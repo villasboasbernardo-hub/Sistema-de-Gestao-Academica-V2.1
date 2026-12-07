@@ -71,7 +71,7 @@ como ele é. **Contenção de escopo (regra 2):** o currículo e o DSA são da C
 
 ## 5. Critérios de sucesso
 
-- **SC-1** · O remoto ganha **três** currículos (versão 2, vigência 01/01/2027): C-Ap-HN 18 disciplinas/1.145 TA, 0 UE,
+- **SC-1** · O remoto ganha **três** currículos (versão 3 — o 2 foi descartado pela tela em 07/12/2026 —, vigência 01/01/2027): C-Ap-HN 18 disciplinas/1.145 TA, 0 UE,
   `competencias`; C-Ap-FR 9/535, 0 UE, `competencias`; CAHO 21/1.668, 131 UEs, `unidades_de_ensino`. Avaliações 25/14/39;
   limites AEC/TR/TAD do documento; AEC previstas 4/4/10; PDF de cada um igual (md5) ao arquivo.
 - **SC-2** · **Nenhuma linha existente muda** — a impressão digital do conteúdo das 14 tabelas e views que a carga toca ou

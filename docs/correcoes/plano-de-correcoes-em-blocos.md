@@ -866,7 +866,8 @@ _Pedido de Bernardo Villas Boas, 03/11/2026, pelo `/corrigir`, com a parada do p
 
 _Pedido de Bernardo Villas Boas, 07/12/2026, pelo `/corrigir`, com a parada do passo 2 conferida no mesmo dia («OK nas
 recomendações D-1 a D-11»)._ Os currículos de 2027 do **C-Ap-HN** e do **C-Ap-FR** (Of nº 11-12/2026 do CIAARA) e do **CAHO**
-(Anexo A, ODT) entram como **Currículo 2**, vigência **01/01/2027**, por uma migration de dado que só acrescenta
+(Anexo A, ODT) entram como **Currículo 3** (o 2 de cada um, criado pela tela em 07/12/2026, foi descartado por Bernardo
+antes da carga — RC-2), vigência **01/01/2027**, por uma migration de dado que só acrescenta
 (`20261207200144_curriculos_2027.sql`), gerada dos CSV revisados em `scripts/etl/dados/curriculos_novos/`. C-Ap-HN e C-Ap-FR
 **por competências e sem UE** (o documento não tem UE); CAHO com as **131 UEs**. **Os C-Espc não mudam**: o documento deles
 também é por competências (item 4 sem objeto) e o PDF já estava no balde (Bloco 18). Nenhuma turma troca de currículo. Spec,

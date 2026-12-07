@@ -15,9 +15,9 @@
 - [x] T013 Teste de unidade `curriculos-2027-carga.test.ts` (7) + dois defeitos deliberados
 - [x] T014 D-10: ODT → PDF pelo LibreOffice, fora do repositório
 - [x] T015 `carregar_pdfs_dos_curriculos.py --curriculos-2027`; ensaio no local: md5 igual, segunda execução pula
-- [x] T016 A tela: página do curso, aba Currículo, «Currículo 2 (vigência 2027) — futuro» (local, sem erro de página)
+- [x] T016 A tela: página do curso, aba Currículo, o currículo de 2027 «futuro» (local, sem erro de página)
 - [x] T017 `verificar` (tipos, lint, unidade, build) e pgTAP + invariantes na base limpa
-- [ ] T018 Commit, push, PR empilhado sobre o #113, CI verde
-- [ ] T019 Rito do remoto (backup, dry-run, `db push`, conferência só de leitura)
-- [ ] T020 PDFs no remoto (`--gravar`, `--conferir`)
-- [ ] T021 Relatório, roteiro de conferência, plano de correções e `CLAUDE.md`
+- [x] T018 Commit, push, PR #114 empilhado sobre o #113, CI verde (`db9338f`) — com o conserto do teste que reprovava pela data
+- [x] T019 Rito do remoto — PARADO uma vez (os Currículos 2 criados pela tela, RC-2), retomado depois do descarte; aplicado
+- [x] T020 PDFs no remoto (`--gravar`, `--conferir`: md5 igual nos três)
+- [x] T021 Roteiro (Currículo 3), plano de aplicação, plano de correções e `CLAUDE.md`
