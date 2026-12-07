@@ -1,0 +1,88 @@
+curso;ordem_doc;codigo_doc;nome_doc;ch_doc;decisao_proposta;disciplina_sistema;cod_sistema;nome_sistema;ch_sistema;diferenca_ch;habilitados_sistema;criterio;nota_nome;candidata_sistema;observacao;pagina_doc
+C-Ap-HN;1;HN-2701-0338;MATEMÁTICA E FÍSICA APLICADAS À HIDROGRAFIA;114;reaproveita_linhagem;23 - C-Ap-HN - I;I;MATEMÁTICA E FÍSICA APLICADAS À HIDROGRAFIA.;126;-12;4;código e nome;1.0;;;14
+C-Ap-HN;2;HN-2702-0315;INFORMÁTICA APLICADA À HIDROGRAFIA;45;reaproveita_linhagem;25 - C-Ap-HN - II;II;INFO. APLICADA À HIDROGRAFIA.;51;-6;1;código e nome;1.0;;;28
+C-Ap-HN;3;HN-2703-0214;INGLÊS TÉCNICO;28;reaproveita_linhagem;26 - C-Ap-HN - III;III;INGLÊS TÉCNICO.;40;-12;2;código e nome;1.0;;;36
+C-Ap-HN;4;HN-2704-0511;METEOROLOGIA;55;reaproveita_linhagem;27 - C-Ap-HN - IV;IV;METEOROLOGIA.;60;-5;31;código e nome;1.0;;;39
+C-Ap-HN;5;HN-2705-0710;NAVEGAÇÃO;70;reaproveita_linhagem;28 - C-Ap-HN - V;V;NAVEGAÇÃO.;92;-22;2;código e nome;1.0;;;47
+C-Ap-HN;6;HN-2706-0310;HIDROGRAFIA E NAVEGAÇÃO - ASPECTOS LEGAIS;30;reaproveita_linhagem;29 - C-Ap-HN - VI;VI;HIDROGRAFIA. E NAVEGAÇÃO - ASPECTOS LEGAIS.;34;-4;1;código e nome;1.0;;;55
+C-Ap-HN;7;HN-2107-0510;NAVEGAÇÃO ASTRONÔMICA;50;reaproveita_linhagem;30 - C-Ap-HN - VII;VII;NAVEGAÇÃO ASTRONÔMICA.;56;-6;1;código e nome;1.0;;;59
+C-Ap-HN;8;HN-2708-0319;CARTOGRAFIA;57;reaproveita_linhagem;31 - C-Ap-HN - VIII;VIII;CARTOGRAFIA.;60;-3;32;código e nome;1.0;;;66
+C-Ap-HN;9;HN-2709-0231;GEODÉSIA;62;reaproveita_linhagem;32 - C-Ap-HN - IX;IX;GEODÉSIA.;70;-8;2;código e nome;1.0;;;74
+C-Ap-HN;10;HN-2710-0229;MARÉS;58;reaproveita_linhagem;33 - C-Ap-HN - X;X;MARÉS.;64;-6;1;código e nome;1.0;;;86
+C-Ap-HN;11;HN-2711-0271;HIDROGRAFIA;142;reaproveita_linhagem;34 - C-Ap-HN - XI;XI;HIDROGRAFIA.;148;-6;28;código e nome;1.0;;;93
+C-Ap-HN;12;HN-2712-0211;GERENCIAMENTO DE DADOS HIDROGRÁFICOS;22;reaproveita_linhagem;35 - C-Ap-HN - XII;XII;GERENCIAMENTO DE DADOS HIDRO..;25;-3;1;código e nome;1.0;;;120
+C-Ap-HN;13;HN-2713-0710;OCEANOGRAFIA;70;reaproveita_linhagem;36 - C-Ap-HN - XIII;XIII;OCEANOGRAFIA.;75;-5;4;código e nome;1.0;;;125
+C-Ap-HN;14;HN-2714-0810;TOPOGRAFIA;80;reaproveita_linhagem;37 - C-Ap-HN - XIV;XIV;TOPOGRAFIA.;90;-10;28;código e nome;1.0;;;132
+C-Ap-HN;15;HN-2715-0217;SENSORIAMENTO REMOTO;34;reaproveita_linhagem;38 - C-Ap-HN - XV;XV;SENSORIAMENTO REMOTO.;38;-4;2;código e nome;1.0;;;140
+C-Ap-HN;16;HN-2716-0214;ACÚSTICA SUBMARINA;28;reaproveita_linhagem;39 - C-Ap-HN - XVI;XVI;ACÚSTICA SUBMARINA.;28;0;1;código e nome;1.0;;;151
+C-Ap-HN;17;HN-2717-0410;TREINAMENTO FÍSICO MILITAR;40;reaproveita_linhagem;40 - C-Ap-HN - XVII;XVII;TFM.;40;0;1;código e nome;1.0;;;162
+C-Ap-HN;18;HN-2718-1610;LEVANTAMENTO HIDROGRÁFICO DE FIM DE CURSO;160;reaproveita_linhagem;41 - C-Ap-HN - XVIII;XVIII;LEVANTAMENTO HIDROGRÁFICO DE  DE CURSO.;160;0;3;código e nome;0.94;;;169
+C-Ap-FR;1;FR-2705-0610;AQUISIÇÃO DE EQUIPAMENTOS E SOBRESSALENTES DE AUXÍLIOS À NAVEGAÇÃO;60;linhagem_nova;;;;;;;sem par;;III EQUIPAMENTOS DE AUXÍLIOS À NAVEGAÇÃO. (75 TA, nota 0.71);nenhuma disciplina do sistema com o mesmo código e nome;11
+C-Ap-FR;2;FR-2701-1210;REDES ELÉTRICAS ORIUNDAS DE DIVERSAS FONTES;120;linhagem_nova;;;;;;;sem par;;XII EQUIPAMENTOS E SISTEMAS ELETRÔNICOS DE AUXÍLIOS À NAVEGAÇÃO. (30 TA, nota 0.43);nenhuma disciplina do sistema com o mesmo código e nome;15
+C-Ap-FR;3;FR-2702-0325;PROJETOS DE AUXÍLIOS À NAVEGAÇÃO;75;reaproveita_linhagem;45 - C-Ap-FR - IV;IV;PROJETOS DE AUXÍLIOS À NAVEGAÇÃO.;104;-29;2;nome;1.0;;;22
+C-Ap-FR;4;FR-2703-0310;INGLÊS TÉCNICO;30;reaproveita_linhagem;48 - C-Ap-FR - VII;VII;INGLÊS TÉCNICO.;50;-20;1;nome;1.0;;;27
+C-Ap-FR;5;FR-2704-0310;OBSERVAÇÃO METEOROLÓGICA;30;linhagem_nova;;;;;;;sem par;;I INSTALAÇÕES ELÉTRICAS. (120 TA, nota 0.51);nenhuma disciplina do sistema com o mesmo código e nome;31
+C-Ap-FR;6;FR-2708-0310;EQUIPAMENTO E SISTEMAS ELETRÔNICOS DE AUXÍLIO À NAVEGAÇÃO;30;reaproveita_linhagem;52 - C-Ap-FR - XII;XII;EQUIPAMENTOS E SISTEMAS ELETRÔNICOS DE AUXÍLIOS À NAVEGAÇÃO.;30;0;1;nome;1.0;;;36
+C-Ap-FR;7;FR-2706-0411;MANOBRAS COM EMBARCAÇÕES MIÚDAS;44;linhagem_nova;;;;;;;sem par;;X TFM. (40 TA, nota 0.4);nenhuma disciplina do sistema com o mesmo código e nome;40
+C-Ap-FR;8;FR-2707-0510;TREINAMENTO FÍSICO MILITAR;50;reaproveita_linhagem;40 - C-Ap-FR - X;X;TFM.;40;10;1;nome;1.0;;;45
+C-Ap-FR;9;FR-2709-0332;PRÁTICA DE FIM DE CURSO EM MANUTENÇÃO DE AUXÍLIOS À NAVEGAÇÃO;96;reaproveita_linhagem;53 - C-Ap-FR - XIII;XIII;PRÁTICA DE  DE CURSO EM MANUTENÇÃO DE AUXÍLIOS À NAVEGAÇÃO.;160;-64;4;nome;0.95;;;52
+C-Ap-FR;;;;;sai_no_novo;42 - C-Ap-FR - I;I;INSTALAÇÕES ELÉTRICAS.;120;;4;sem par no documento;;;"não entra no currículo novo; a do currículo atual fica intacta";
+C-Ap-FR;;;;;sai_no_novo;43 - C-Ap-FR - II;II;AUXÍLIOS À NAVEGAÇÃO.;65;;5;sem par no documento;;;"não entra no currículo novo; a do currículo atual fica intacta";
+C-Ap-FR;;;;;sai_no_novo;44 - C-Ap-FR - III;III;EQUIPAMENTOS DE AUXÍLIOS À NAVEGAÇÃO.;75;;2;sem par no documento;;;"não entra no currículo novo; a do currículo atual fica intacta";
+C-Ap-FR;;;;;sai_no_novo;46 - C-Ap-FR - V;V;OPERAÇÕES E ADM DE AUXÍLIOS À NAVEGAÇÃO.;140;;1;sem par no documento;;;"não entra no currículo novo; a do currículo atual fica intacta";
+C-Ap-FR;;;;;sai_no_novo;47 - C-Ap-FR - VI;VI;NAVEGAÇÃO.;120;;1;sem par no documento;;;"não entra no currículo novo; a do currículo atual fica intacta";
+C-Ap-FR;;;;;sai_no_novo;49 - C-Ap-FR - VIII;VIII;TOPOGRAFIA.;100;;26;sem par no documento;;;"não entra no currículo novo; a do currículo atual fica intacta";
+C-Ap-FR;;;;;sai_no_novo;50 - C-Ap-FR - IX;IX;MANUTENÇÃO EM AUXÍLIOS À NAVEGAÇÃO FEITOS EM ALVENARIA.;110;;3;sem par no documento;;;"não entra no currículo novo; a do currículo atual fica intacta";
+C-Ap-FR;;;;;sai_no_novo;51 - C-Ap-FR - XI;XI;PREVENÇÃO DE ACIDENTES.;50;;1;sem par no documento;;;"não entra no currículo novo; a do currículo atual fica intacta";
+CAHO;1;I;INFORMÁTICA APLICADA À HIDROGRAFIA;45;reaproveita_linhagem;3 - CAHO - I;I;INFORMÁTICA APLICADA À HIDROGRAFIA.;45;0;1;código e nome;1.0;;;9
+CAHO;2;II;OCEANOGRAFIA;87;reaproveita_linhagem;4 - CAHO - II;II;OCEANOGRAFIA.;87;0;5;código e nome;1.0;;;11
+CAHO;3;III;ESTATÍSTICA;39;reaproveita_linhagem;5 - CAHO - III;III;ESTATÍSTICA.;39;0;2;código e nome;1.0;;;15
+CAHO;4;IV;TOPOGRAFIA;140;reaproveita_linhagem;6 - CAHO - IV;IV;TOPOGRAFIA.;148;-8;2;código e nome;1.0;;;18
+CAHO;5;V;METEOROLOGIA;78;reaproveita_linhagem;7 - CAHO - V;V;METEOROLOGIA.;78;0;12;código e nome;1.0;;;21
+CAHO;6;VI;GEODÉSIA;99;reaproveita_linhagem;8 - CAHO - VI;VI;GEODÉSIA.;107;-8;2;código e nome;1.0;;;24
+CAHO;7;VII;GEOLOGIA E GEOFÍSICA MARINHA;40;reaproveita_linhagem;9 - CAHO - VII;VII;GEOLOGIA E GEOFÍSICA MARINHA.;40;0;2;código e nome;1.0;;;27
+CAHO;8;VIII;AUXÍLIOS À NAVEGAÇÃO;30;reaproveita_linhagem;10 - CAHO - VIII;VIII;AUXÍLIOS À NAVEGAÇÃO.;30;0;5;código e nome;1.0;;;30
+CAHO;9;IX;CARTOGRAFIA;41;reaproveita_linhagem;11 - CAHO - IX;IX;CARTOGRAFIA.;41;0;3;código e nome;1.0;;;33
+CAHO;10;X;MARÉS;86;reaproveita_linhagem;12 - CAHO - X;X;MARÉS.;86;0;1;código e nome;1.0;;;36
+CAHO;11;XI;NAVEGAÇÃO - SISTEMAS E NORMAS;49;reaproveita_linhagem;13 - CAHO - XI;XI;NAVEGAÇÃO: SISTEMAS E NORMAS.;49;0;1;código e nome;1.0;;;39
+CAHO;12;XII;AGULHAS NÁUTICAS;32;reaproveita_linhagem;14 - CAHO - XII;XII;AGULHAS NÁUTICAS.;32;0;1;código e nome;1.0;;;42
+CAHO;13;XIII;ACÚSTICA SUBMARINA;47;reaproveita_linhagem;15 - CAHO - XIII;XIII;ACÚSTICA SUBMARINA.;47;0;2;código e nome;1.0;;;45
+CAHO;14;XIV;SENSORIAMENTO REMOTO, AEROFOTOGRAMETRIA e LiDAR;60;reaproveita_linhagem;16 - CAHO - XIV;XIV;SENSORIAMENTO REMOTO, AEROFOTOGRAMETRIA e LiDAR.;60;0;2;código e nome;1.0;;;47
+CAHO;15;XV;GERENCIAMENTO DE DADOS HIDROGRÁFICOS;35;reaproveita_linhagem;17 - CAHO - XV;XV;GERENCIAMENTO DE DADOS HIDROGRÁFICOS.;35;0;1;código e nome;1.0;;;50
+CAHO;16;XVI;HIDROGRAFIA;255;reaproveita_linhagem;18 - CAHO - XVI;XVI;HIDROGRAFIA.;239;16;6;código e nome;1.0;;;53
+CAHO;17;XVII;TEORIA DOS ERROS;60;reaproveita_linhagem;19 - CAHO - XVII;XVII;TEORIA DOS ERROS.;60;0;1;código e nome;1.0;;;60
+CAHO;18;XVIII;LEVANTAMENTO HIDROCEANOGRÁFICO DE FIM DE CURSO;200;reaproveita_linhagem;20 - CAHO - XVIII;XVIII;LEVANTAMENTO HIDROGRÁFICO DE  DE CURSO.;200;0;6;código e nome;0.87;;;62
+CAHO;19;XIX;TREINAMENTO FÍSICO MILITAR;70;reaproveita_linhagem;21 - CAHO - XIX;XIX;TFM.;70;0;1;código e nome;1.0;;;64
+CAHO;20;XX;METODOLOGIA DA PESQUISA;119;reaproveita_linhagem;22 - CAHO - XX;XX;METODOLOGIA DA PESQUISA CIENTÍFICA.;119;0;1;código e nome;0.78;;;70
+CAHO;21;MATFIS;NIVELAMENTO DE MATEMÁTICA E FÍSICA;56;reaproveita_linhagem;1 - CAHO - MAT;MATFIS;NIVELAMENTO DE MATEMÁTICA E FÍSICA.;56;0;2;código e nome;1.0;;;0
+C-Espc-FR;1;MAANFR-001;MATEMÁTICA APLICADA AOS AUXÍLIOS À NAVEGAÇÃO;40;mesma_disciplina;68 - C-Espc-FR - MAANFR-001;MAANFR-001;MATEMÁTICA APLICADA AOS AUX. À NAV..;40;0;1;código e nome;1.0;;;12
+C-Espc-FR;2;FAANFR-005;FÍSICA APLICADA AOS AUXÍLIOS À NAVEGAÇÃO;30;mesma_disciplina;55 - C-Espc-FR - HN-1104-0506;FAANFR-005;FÍSICA APLICADA AOS AUXÍLIOS À NAVEGAÇÃO.;30;0;1;código e nome;1.0;;;15
+C-Espc-FR;3;IITFR-002;INTRODUÇÃO AO INGLÊS TÉCNICO;62;mesma_disciplina;69 - C-Espc-FR - IITFR-003;IITFR-003;INTRODUÇÃO AO INGLÊS TÉCNICO.;62;0;1;nome;1.0;;;18
+C-Espc-FR;4;SN-1204-0512;TREINAMENTO FÍSICO MILITAR;48;mesma_disciplina;70 - C-Espc-FR - TFMFR-004;TFMFR-004;TFM.;48;0;1;nome;1.0;;;21
+C-Espc-FR;5;PREVACFR-008;PREVENÇÃO DE ACIDENTES;40;mesma_disciplina;71 - C-Espc-FR - PPREVACER-005;PPREVACER-005;PREVENÇÃO DE ACIDENTES.;40;0;1;nome;1.0;;;26
+C-Espc-FR;6;INTANFR-006;INTRODUÇÃO AOS AUXÍLIOS À NAVEGAÇÃO;30;mesma_disciplina;72 - C-Espc-FR - INTANFR-006;INTANFR-006;INTRODUÇÃO AOS AUXÍLIOS À NAVEGAÇÃO.;30;0;1;código e nome;1.0;;;35
+C-Espc-FR;7;MFMFR-003;METROLOGIA E FERRAMENTAS MANUAIS;60;mesma_disciplina;73 - C-Espc-FR - MFMFR-007;MFMFR-007;METROLOGIA E FERRA. MANUAIS.;60;0;1;nome;1.0;;;39
+C-Espc-FR;8;AUXNAVFR-007;AUXÍLIOS À NAVEGAÇÃO;90;mesma_disciplina;74 - C-Espc-FR - AUXNAVFR-008;AUXNAVFR-008;AUXÍLIOS À NAVEGAÇÃO.;90;0;2;nome;1.0;;;43
+C-Espc-FR;9;INELEFR-004;INSTALAÇÕES ELÉTRICAS;90;mesma_disciplina;75 - C-Espc-FR - INELEFR-009;INELEFR-009;INSTALAÇÕES ELÉTRICAS.;90;0;4;nome;1.0;;;48
+C-Espc-FR;10;EQUIFR-010;EQUIPAMENTOS DE AUXÍLIOS À NAVEGAÇÃO;110;mesma_disciplina;76 - C-Espc-FR - EQUFR-010;EQUFR-010;EQUIP. DE AUX. À NAVEGAÇÃO.;110;0;2;nome;1.0;;;53
+C-Espc-FR;11;FONFR-011;FONTES DE ENERGIA E PROJETOS DE AUXÍLIOS À NAVEGAÇÃO;115;mesma_disciplina;77 - C-Espc-FR - FONFR-011;FONFR-011;FONTES DE ENERGIA E PROJETOS DE AUXÍLIOS À NAVEGAÇÃO.;115;0;1;código e nome;1.0;;;57
+C-Espc-FR;12;ESTANFR-010;ESTRUTURAS DE AUXÍLIOS À NAVEGAÇÃO;120;mesma_disciplina;78 - C-Espc-FR - ESTANFR-012;ESTANFR-012;ESTRUTURAS DE AUX. À NAV..;120;0;4;nome;1.0;;;63
+C-Espc-FR;13;FANAVFR-012;FAINAS DE AUXÍLIOS À NAVEGAÇÃO;80;mesma_disciplina;79 - C-Espc-FR - FANAVFR-13;FANAVFR-13;FAINAS DE AUXÍLIOS À NAVEGAÇÃO.;80;0;2;nome;1.0;;;67
+C-Espc-FR;14;ADMANFR-011;ADMINISTRAÇÃO DE AUXÍLIOS À NAVEGAÇÃO;80;mesma_disciplina;80 - C-Espc-FR - ADMANFR-014;ADMANFR-014;ADMINISTRAÇÃO DE AUXÍLIOS À NAVEGAÇÃO.;80;0;2;nome;1.0;;;71
+C-Espc-FR;15;NAV-013;NAVEGAÇÃO;123;mesma_disciplina;81 - C-Espc-FR - NAV-015;NAV-015;NAVEGAÇÃO.;123;0;1;nome;1.0;;;77
+C-Espc-FR;16;PSFFR-014;PRIMEIROS SOCORROS EM FARÓIS;40;mesma_disciplina;66 - C-Espc-FR - SN-1103-0506;PSFFR-014;PRIMEIROS SOCORROS EM FARÓIS.;40;0;1;código e nome;1.0;;;80
+C-Espc-FR;17;MBFCFR-015;MANUTENÇÃO DE AUXÍLIOS À NAVEGAÇÃO DE FIM DE CURSO;113;mesma_disciplina;82 - C-Espc-FR - MBFCFR-017;MBFCFR-017;MANUTENÇÃO DE AUXÍLIOS À NAVEGAÇÃO DE  FIM DE CURSO.;113;0;2;nome;1.0;;;84
+C-Espc-HN;1;HN-1104-0808;MATEMÁTICA APLICADA À HIDROGRAFIA;46;mesma_disciplina;54 - C-Espc-HN - HN-1104-0808;HN-1104-0808;MATEMÁTICA APLICADA À HIDROGRAFIA.;46;0;1;código e nome;1.0;;;12
+C-Espc-HN;2;HN-1104-0506;FÍSICA APLICADA À HIDROGRAFIA;30;mesma_disciplina;55 - C-Espc-HN - HN-1104-0506;HN-1104-0506;FÍSICA APLICADA À HIDROGRAFIA.;30;0;1;código e nome;1.0;;;15
+C-Espc-HN;3;HN-1102-0710;INTRODUÇÃO AO INGLÊS TÉCNICO;60;mesma_disciplina;56 - C-Espc-HN - HN-1102-0710;HN-1102-0710;INTRODUÇÃO AO INGLÊS TÉCNICO.;60;0;1;código e nome;1.0;;;18
+C-Espc-HN;4;HN-1103-0506;TREINAMENTO FÍSICO MILITAR;48;mesma_disciplina;57 - C-Espc-HN - HN-1103-0506;HN-1103-0506;TFM.;48;0;1;código e nome;1.0;;;21
+C-Espc-HN;5;HN-1105-0243;CARTOGRAFIA;86;mesma_disciplina;58 - C-Espc-HN - HN-1105-0243;HN-1105-0243;CARTOGRAFIA.;86;0;26;código e nome;1.0;;;26
+C-Espc-HN;6;HN-1106-0423;NAVEGAÇÃO I;108;mesma_disciplina;59 - C-Espc-HN - HN-1106-0423;HN-1106-0423;NAVEGAÇÃO I.;108;0;1;código e nome;1.0;;;32
+C-Espc-HN;7;HN-1107-1011;NAVEGAÇÃO II;120;mesma_disciplina;60 - C-Espc-HN - HN-1107-1011;HN-1107-1011;NAVEGAÇÃO II.;120;0;3;código e nome;1.0;;;45
+C-Espc-HN;8;HN-1108-0619;METEOROLOGIA;114;mesma_disciplina;61 - C-Espc-HN - HN-1108-0619;HN-1108-0619;METEOROLOGIA.;114;0;30;código e nome;1.0;;;58
+C-Espc-HN;9;HN-1109-0812;OCEANOGRAFIA;96;mesma_disciplina;62 - C-Espc-HN - HN-1109-0812;HN-1109-0812;OCEANOGRAFIA.;96;0;4;código e nome;1.0;;;66
+C-Espc-HN;10;;TOPOGRAFIA;108;mesma_disciplina;63 - C-Espc-HN - HN-1110-0815;HN-1110-0815;TOPOGRAFIA.;108;0;26;nome;1.0;;;73
+C-Espc-HN;11;HN-1111-0508;MARÉS;40;mesma_disciplina;64 - C-Espc-HN - HN-1111-0508;HN-1111-0508;MARÉS.;40;0;1;código e nome;1.0;;;80
+C-Espc-HN;12;HN-1112-0815;SONDAGEM;120;mesma_disciplina;65 - C-Espc-HN - HN-1112-0815;HN-1112-0815;SONDAGEM.;120;0;1;código e nome;1.0;;;85
+C-Espc-HN;13;HN-1113-0508;PRIMEIROS SOCORROS;40;mesma_disciplina;66 - C-Espc-HN - SN-1103-0506;SN-1103-0506;PRIMEIROS SOCORROS.;40;0;1;nome;1.0;;;94
+C-Espc-HN;14;HN-1104-0730;HIDROGRAFIA APLICADA;200;mesma_disciplina;67 - C-Espc-HN - HN-1114-0730;HN-1114-0730;HIDROGRAFIA APLICADA.;200;0;8;nome;1.0;;;98

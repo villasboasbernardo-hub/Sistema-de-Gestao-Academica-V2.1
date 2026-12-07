@@ -1,0 +1,21 @@
+curso;tipo;nome_doc;ta_doc;obrigatoria_doc;disciplina_doc;decisao_proposta;aec_sistema;nome_sistema;ta_sistema;mudou;pagina_doc
+C-Ap-HN;Palestra;AMAZÔNIA AZUL (AMAZUL);2;true;;reaproveita_linhagem;AEP-000015;AMAZÔNIA AZUL (AMAZUL);2;;189 (Anexo A)
+C-Ap-HN;Palestra;PATRULHA NAVAL (PN);2;true;;reaproveita_linhagem;AEP-000016;PATRULHA NAVAL (PN);2;;191 (Anexo B)
+C-Ap-HN;Palestra;INTEGRAÇÃO DA MULHER E REGRAS DE CONDUTA E CONVIVÊNCIA (RCCM-MB);8;true;;reaproveita_linhagem;AEP-000017;INTEGRAÇÃO DA MULHER E REGRAS DE CONDUTA E CONVIVÊNCIA (RCCM-MB);2;TA 2 → 8;193 (Anexo C)
+C-Ap-HN;Palestra;SEGURANÇA ORGÂNICA (SEGORG);8;true;;reaproveita_linhagem;AEP-000018;SEGURANÇA ORGÂNICA (SEGORG);8;;194 (Anexo D)
+C-Ap-HN;;;;;;sai_no_novo;AEP-000019;Visitas ao Serviço Meteorológico Marinho no Centro de Hidrografia da Marinha (2 visitas de 2 TA);4;;
+C-Ap-FR;Palestra;AMAZÔNIA AZUL (AMAZUL);2;true;;reaproveita_linhagem;AEP-000011;AMAZÔNIA AZUL (AMAZUL);2;;59 (Anexo A)
+C-Ap-FR;Palestra;PATRULHA NAVAL (PN);2;true;;reaproveita_linhagem;AEP-000012;PATRULHA NAVAL (PN);2;;61 (Anexo B)
+C-Ap-FR;Palestra;INTEGRAÇÃO DA MULHER E REGRAS DE CONDUTA E CONVIVÊNCIA (RCCM-MB);2;true;;reaproveita_linhagem;AEP-000013;INTEGRAÇÃO DA MULHER E REGRAS DE CONDUTA E CONVIVÊNCIA (RCCM-MB);2;;63 (Anexo C)
+C-Ap-FR;Palestra;SEGURANÇA ORGÂNICA (SEGORG);8;true;;reaproveita_linhagem;AEP-000014;SEGURANÇA ORGÂNICA (SEGORG);8;;64 (Anexo D)
+CAHO;Palestra;SEGURANÇA ORGÂNICA (SEGORG);1;true;;reaproveita_linhagem;AEP-000001;SEGURANÇA ORGÂNICA (SEGORG);1;;51 (Anexo B)
+CAHO;Palestra;AMAZÔNIA AZUL (AMAZUL);4;true;;reaproveita_linhagem;AEP-000002;AMAZÔNIA AZUL (AMAZUL);4;;52 (Anexo C)
+CAHO;Palestra;EDUCAÇÃO FINANCEIRA (EDFIN);2;true;;reaproveita_linhagem;AEP-000003;EDUCAÇÃO FINANCEIRA (EDFIN);2;;53 (Anexo D)
+CAHO;Palestra;ESTRATÉGIA NACIONAL DE DEFESA (END);2;true;;reaproveita_linhagem;AEP-000004;ESTRATÉGIA NACIONAL DE DEFESA (END);2;;54 (Anexo E)
+CAHO;Visita Técnica;Visita à Divisão de Previsões Ambientais e à Divisão de Previsão Numérica (CH-12 e CH-13);2;true;V;reaproveita_linhagem;AEP-000007;Visita à Divisão de Previsões Ambientais e à Divisão de Previsão Numérica (CH-12 e CH-13);2;;21 (Sumário da disciplina V)
+CAHO;Visita Técnica;Visita orientada ao Centro de Auxílios à Navegação Almirante Moraes Rego (CAMR);4;false;VIII;reaproveita_linhagem;AEP-000005;Visita orientada ao Centro de Auxílios à Navegação Almirante Moraes Rego (CAMR);4;obrigatória true → false;30 (Sumário da disciplina VIII)
+CAHO;Visita Técnica;Visita ao Centro VTS do Porto do Açu;;false;VIII;linhagem_nova;;;;;30 (Sumário da disciplina VIII)
+CAHO;Visita Técnica;Visita à oficina de Agulhas Magnéticas da Base de Hidrografia da Marinha em Niterói (BHMN);;true;XII;reaproveita_linhagem;AEP-000008;Visita à oficina de Agulhas Magnéticas da Base de Hidrografia da Marinha em Niterói (BHMN);;;42 (Sumário da disciplina XII)
+CAHO;Visita Técnica;Visita técnica à Raia Acústica em Arraial do Cabo (CASOP);;false;XIII;reaproveita_linhagem;AEP-000009;Visita técnica à Raia Acústica em Arraial do Cabo (CASOP);;;45 (Sumário da disciplina XIII)
+CAHO;Visita Técnica;Visitas ao CHM (UE 3 e 4: análise e carga dos dados nos bancos de dados);6;true;XV;reaproveita_linhagem;AEP-000006;Visitas ao CHM (UE 3 e 4: análise e carga dos dados nos bancos de dados);6;;50 (Sumário da disciplina XV)
+CAHO;;;;;;sai_no_novo;AEP-000010;Visita ao Centro de Pesquisa da Eletrobrás (CEPEL);;;
