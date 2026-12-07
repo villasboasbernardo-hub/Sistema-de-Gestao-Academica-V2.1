@@ -37,6 +37,8 @@ try:
 except ImportError:  # pragma: no cover
     sys.exit("PyMuPDF ausente. Instale com: pip install pymupdf")
 
+from scripts.etl.leitura_de_documento import linhas_com_pagina
+
 RAIZ = Path(__file__).resolve().parents[2]
 PAREAMENTO = RAIZ / "scripts" / "etl" / "dados" / "pareamento_ue.csv"
 SAIDA_PADRAO = RAIZ / "scripts" / "etl" / "dados" / "limites_curriculo.csv"
@@ -278,13 +280,12 @@ def _sigla_de(trecho_instr: str) -> str:
 
 def disciplinas_do_pdf(caminho: Path) -> list[DisciplinaAvaliada]:
     """Percorre o PDF e devolve as disciplinas, cada uma com as linhas da sua seção de avaliação."""
-    doc = fitz.open(caminho)
-    linhas: list[tuple[int, str]] = []
-    for indice, pagina in enumerate(doc):
-        for linha in pagina.get_text().split("\n"):
-            if linha.strip() and not RE_RUIDO_AV.match(linha):
-                linhas.append((indice + 1, linha.rstrip()))
-    doc.close()
+    # PDF ou ODT (o CAHO de 2027 veio em ODT — Bloco 19): quem abre o arquivo é `leitura_de_documento`.
+    linhas: list[tuple[int, str]] = [
+        (pagina, linha.rstrip())
+        for pagina, linha in linhas_com_pagina(caminho)
+        if linha.strip() and not RE_RUIDO_AV.match(linha)
+    ]
 
     saida: list[DisciplinaAvaliada] = []
     atual: DisciplinaAvaliada | None = None
