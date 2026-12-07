@@ -448,10 +448,24 @@ describe.each(["turmaComRelogio"] as const)(
         .from("vw_chd_por_fato")
         .select("disciplina_id, data, tempos, origem, sem_posicao")
         .eq("turma_id", turma.id);
-      const somaDaBase = (disciplinaId: string, ate: string | null) =>
+      const somaDaBase = (disciplinaId: string, ate: string | null, desde: string | null = null) =>
         ((base ?? []) as { disciplina_id: string | null; data: string; tempos: number }[])
-          .filter((b) => b.disciplina_id === disciplinaId && (ate === null || b.data <= ate))
+          .filter(
+            (b) =>
+              b.disciplina_id === disciplinaId &&
+              (ate === null || b.data <= ate) &&
+              (desde === null || b.data >= desde),
+          )
           .reduce((n, b) => n + Number(b.tempos), 0);
+      /*
+       * ⚠️ **A CRONOS SÓ TEM AS SEMANAS DA PASTA** (Bloco 19, achado em 07/12/2026): a semente do DSA lança 2 TA «à
+       *    frente de hoje» (`DATA_A_FRENTE`, hoje + 14 dias). Até novembro a data caía dentro da pasta; em 07/12/2026 ela
+       *    caiu em 21/12, DEPOIS da última semana — e a base, somada «o ano inteiro» sem limite, passou a ter 2 TA que a
+       *    CRONOS não tem onde pôr («D95: CRONOS distribuída 40 × base 42»). O caso reprovava pela DATA em que rodava,
+       *    também na ponta do Bloco 18. A régua é a base DENTRO das semanas que a pasta cobre.
+       */
+      const primeiroDiaDaPasta = insumo.semanas[0]?.seisDias[0] ?? null;
+      const ultimoDiaDaPasta = insumo.semanas[insumo.semanas.length - 1]?.seisDias.at(-1) ?? null;
       const semPosicaoNaBase = (
         (base ?? []) as { sem_posicao: boolean; origem: string; tempos: number }[]
       ).filter((b) => b.sem_posicao && Number(b.tempos) > 0);
@@ -477,7 +491,7 @@ describe.each(["turmaComRelogio"] as const)(
         if (q.chAcumulada !== naBase)
           divergencias.push(`${d.codigo}: painel ${q.chAcumulada} × base da CHD ${naBase}`);
         const naCronos = valorDaPasta(ABA.cronos, K_PRIMEIRA_LINHA + i, distribuida);
-        const anoInteiro = somaDaBase(d.id, null);
+        const anoInteiro = somaDaBase(d.id, ultimoDiaDaPasta, primeiroDiaDaPasta);
         if (naCronos !== anoInteiro)
           divergencias.push(
             `${d.codigo}: CRONOS distribuída ${String(naCronos)} × base ${anoInteiro}`,
