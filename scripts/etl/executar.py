@@ -64,6 +64,10 @@ MIGRATIONS_DE_DADO_SPEC_014: tuple[str, ...] = (
     "reservas_do_proens_para_as_turmas", # D-3, PR 1.1
 )
 
+# Bloco 19 (spec 034) — a migration de DADO aplicada pela ETAPA 6d, depois de todas as outras. Lista declarada.
+MIGRATIONS_DE_DADO_SPEC_034: tuple[str, ...] = ("curriculos_2027",)
+
+
 def _linha(titulo: str) -> None:
     print(f"\n{'=' * 74}\n{titulo}\n{'=' * 74}")
 
@@ -233,6 +237,26 @@ def executar(
             ).rowcount
             con.commit()
         print(f"  curriculos 1 atualizados: {mudou}")
+
+        # ⚠️ ETAPA 6d — BLOCO 19 (spec 034): os currículos de 2027 do C-Ap-HN, do C-Ap-FR e do CAHO. A migration de dado
+        #    se abstém no `db reset` (base sem os cursos) e carrega no remoto; aqui ela é aplicada com o MESMO arquivo,
+        #    como a ETAPA 6 faz com as UEs. ⚠️ TEM DE SER A ÚLTIMA: depois dela o curso tem DOIS currículos ativos, e
+        #    `app.versao_unica_do_curso` passa a recusar a linha gravada sem `curriculo_id` — que é como as cargas das
+        #    etapas 6 e 6b inserem. A lista é DECLARADA; arquivo ausente é erro.
+        _linha("ETAPA 6d — os curriculos de 2027 (Bloco 19, spec 034)")
+        for sufixo in MIGRATIONS_DE_DADO_SPEC_034:
+            achados = sorted(pasta.glob(f"*_{sufixo}.sql"))
+            if len(achados) != 1:
+                print(f"[NAO CONFERIDA] esperava UMA migration *_{sufixo}.sql, ha {len(achados)}")
+                return 2
+            try:
+                with psycopg.connect(conexao, autocommit=False) as con:
+                    con.execute(achados[0].read_text(encoding="utf-8"))
+                    con.commit()
+            except Exception as erro:  # noqa: BLE001 — o motivo vai para o relatório
+                print(f"[NAO CONFERIDA] a migration de dado {achados[0].name} falhou: {erro}")
+                return 2
+            print(f"  {achados[0].name}: aplicada")
 
     # ⚠️ A CONTA LOCAL VOLTA SOZINHA AO FIM DA CARGA — decisão de Bernardo Villas Boas,
     #    24/09/2026. Depois da carga o banco tem 5.394 linhas e **nenhuma credencial**: sem

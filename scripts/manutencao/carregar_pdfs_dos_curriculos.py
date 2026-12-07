@@ -19,6 +19,16 @@ sem justificativa nem trilha).
 ⚠️ A CHAVE ADMINISTRATIVA só por script de manutenção versionado rodado à mão (gotcha 2): a do remoto vem do
    `.env.local`; a do local, do `supabase status`. Nunca é impressa.
 ⚠️ Sem `--gravar`, só LÊ e mostra o plano.
+
+BLOCO 19 (spec 034), `--curriculos-2027`:
+> "5. PDFs: carregar no Storage (balde 'curriculos') o documento de cada currículo novo (…) pelo mesmo caminho que a
+> tela de Editar curso → Currículo usa, sem sobrescrever nada. AUTORIZAÇÃO NOMINAL para isso." — e, na D-10: "converta
+> o ODT do CAHO para PDF com o LibreOffice (…) para uma pasta temporária FORA do repositório (…). Carregue o PDF no
+> currículo novo do CAHO." — Bernardo Villas Boas, 07/12/2026
+O mesmo caminho e as mesmas guardas; muda só QUAL currículo recebe — o de 2027, achado pela procedência da migration
+(`origem_migracao_v1`), e não o 1 — e o par arquivo → curso, que vem da extração do Bloco 19 (`resumo.csv`; o PDF
+convertido do CAHO casa pelo nome do ODT). `--pasta` aceita mais de uma pasta (os C-Ap na pasta das fontes, o CAHO na
+temporária). Os C-Espc não têm currículo de 2027 e ficam PULADOS — o PDF deles já está no currículo em uso (Bloco 18).
 """
 
 from __future__ import annotations
@@ -48,6 +58,21 @@ SEM_UE = {
     "of10-82-2024-densm-ana-c-espc-fr.pdf": "C-Espc-FR",
     "of10-82-2024-densm-anb-c-espc-hn.pdf": "C-Espc-HN",
 }
+
+
+MIGRATION_2027 = "20261207200144_curriculos_2027.sql"
+RESUMO_2027 = RAIZ / "scripts" / "etl" / "dados" / "curriculos_novos" / "resumo.csv"
+
+
+def curso_por_arquivo_2027() -> dict[str, str]:
+    """Bloco 19: o par arquivo → curso da extração dos currículos de 2027 (a sigla LIDA do documento). O CAHO veio em
+    ODT e sobe convertido para PDF: o nome convertido é o do ODT com `.pdf`."""
+    mapa: dict[str, str] = {}
+    with RESUMO_2027.open(encoding="utf-8-sig") as f:
+        for linha in csv.DictReader(f, delimiter=";"):
+            mapa[linha["arquivo"]] = linha["curso"]
+            mapa[Path(linha["arquivo"]).stem + ".pdf"] = linha["curso"]
+    return mapa
 
 
 def curso_por_arquivo() -> dict[str, str]:
@@ -105,16 +130,24 @@ def objetos_na_pasta(api: str, chave: str, pasta: str) -> list[str]:
     return [o["name"] for o in json.loads(corpo) if o.get("id")]
 
 
-def conferir(destino: str, pasta: Path, siglas: list[str]) -> int:
+def qual_curriculo(de_2027: bool) -> str:
+    """O filtro do currículo que recebe o PDF: o 1 (Bloco 18) ou o de 2027 desta carga (Bloco 19)."""
+    return f"cu.origem_migracao_v1 = {lit(MIGRATION_2027)}" if de_2027 else "cu.versao = 1"
+
+
+def conferir(destino: str, pastas: list[Path], siglas: list[str], de_2027: bool = False) -> int:
     """O «Baixar PDF» da tela, sem a tela: o link assinado de 60 s do objeto que `curriculos.pdf_caminho` aponta."""
-    arquivo_da_sigla = {s: a for a, s in curso_por_arquivo().items()}
+    mapa = curso_por_arquivo_2027() if de_2027 else curso_por_arquivo()
+    arquivos = {p.name: p for pasta in pastas for p in pasta.glob("*.pdf") if p.name in mapa}
+    arquivo_da_sigla = {mapa[nome]: caminho for nome, caminho in arquivos.items()}
     api, chave = credencial(destino)
     linhas = banco.consultar(destino, f"""
-select c.codigo, cu.pdf_caminho from public.cursos c join public.curriculos cu on cu.curso_id = c.id and cu.versao = 1
+select c.codigo, cu.pdf_caminho from public.cursos c join public.curriculos cu on cu.curso_id = c.id
+   and {qual_curriculo(de_2027)}
  where c.codigo in ({", ".join(lit(s) for s in siglas)}) order by c.codigo;""")
     falhou = 0
     for l in linhas:
-        local = (pasta / arquivo_da_sigla[l["codigo"]]).read_bytes()
+        local = arquivo_da_sigla[l["codigo"]].read_bytes()
         if not l["pdf_caminho"]:
             print(f"  {l['codigo']}: SEM pdf_caminho")
             falhou += 1
@@ -131,7 +164,7 @@ select c.codigo, cu.pdf_caminho from public.cursos c join public.curriculos cu o
             tipo = r.headers.get("Content-Type")
         igual = hashlib.md5(baixado).hexdigest() == hashlib.md5(local).hexdigest()
         print(f"  {l['codigo']}: {len(baixado)} B, {tipo}, md5 {'IGUAL' if igual else 'DIFERENTE'} ao de "
-              f"{arquivo_da_sigla[l['codigo']]}")
+              f"{arquivo_da_sigla[l['codigo']].name}")
         falhou += 0 if igual else 1
     return 1 if falhou else 0
 
@@ -141,18 +174,20 @@ def main() -> int:
         fluxo.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--destino", required=True, choices=sorted(banco.DESTINOS))
-    ap.add_argument("--pasta", default=str(PASTA_PADRAO))
+    ap.add_argument("--pasta", nargs="+", default=[str(PASTA_PADRAO)])
     ap.add_argument("--gravar", action="store_true", help="sem ele, só lê e mostra o plano")
+    ap.add_argument("--curriculos-2027", action="store_true",
+                    help="Bloco 19: carrega no currículo de 2027 de cada curso (a carga 20261207200144), não no 1")
     ap.add_argument("--conferir", nargs="*", metavar="SIGLA",
                     help="só leitura: baixa o PDF de cada curso por link assinado (como o Baixar da tela) e compara o "
                          "md5 com o arquivo da pasta")
     a = ap.parse_args()
+    pastas = [Path(p) for p in a.pasta]
     if a.conferir is not None:
-        return conferir(a.destino, Path(a.pasta), a.conferir)
+        return conferir(a.destino, pastas, a.conferir, a.curriculos_2027)
 
-    pasta = Path(a.pasta)
-    mapa = curso_por_arquivo()
-    pdfs = sorted(p for p in pasta.glob("*.pdf"))
+    mapa = curso_por_arquivo_2027() if a.curriculos_2027 else curso_por_arquivo()
+    pdfs = sorted((p for pasta in pastas for p in pasta.glob("*.pdf")), key=lambda p: p.name)
     sem_par = [p.name for p in pdfs if p.name not in mapa]
     if sem_par:
         print(f"PARADO: {len(sem_par)} PDF(s) sem curso no pareamento: {sem_par}")
@@ -163,7 +198,7 @@ def main() -> int:
 select c.codigo, c.id::text as curso_id, c.status::text as curso_status, cu.id::text as curriculo_id,
        cu.arquivado_em is not null as arquivado, cu.pdf_caminho, cu.pdf_carregado_em::text as carregado_em,
        (select count(*) from public.curriculos o where o.curso_id = c.id) as curriculos
-  from public.cursos c join public.curriculos cu on cu.curso_id = c.id and cu.versao = 1
+  from public.cursos c join public.curriculos cu on cu.curso_id = c.id and {qual_curriculo(a.curriculos_2027)}
  where c.codigo in ({", ".join(lit(s) for s in siglas)})
  order by c.codigo;""")
     por_sigla = {l["codigo"]: l for l in linhas}
@@ -176,7 +211,8 @@ select c.codigo, c.id::text as curso_id, c.status::text as curso_status, cu.id::
         conteudo = p.read_bytes()
         item = {"arquivo": p.name, "sigla": sigla, "bytes": len(conteudo), "md5": hashlib.md5(conteudo).hexdigest()}
         if l is None:
-            item["pulado"] = "o curso não tem o currículo 1"
+            item["pulado"] = ("o curso não tem currículo de 2027 nesta carga" if a.curriculos_2027
+                              else "o curso não tem o currículo 1")
         elif l["curso_status"] != "ativo":
             item["pulado"] = "curso inativo"
         elif l["arquivado"]:
@@ -193,13 +229,13 @@ select c.codigo, c.id::text as curso_id, c.status::text as curso_status, cu.id::
             else:
                 item["curriculo_id"] = l["curriculo_id"]
                 item["caminho"] = f"{pasta_do}/{int(time.time() * 1000)}.pdf"
-                if int(l["curriculos"]) != 1:
+                if int(l["curriculos"]) != 1 and not a.curriculos_2027:
                     item["aviso"] = f"o curso tem {l['curriculos']} currículos: o Baixar de Sobre o Curso usa o vigente"
         item["conteudo"] = conteudo
         plano.append(item)
         time.sleep(0.002)  # instantes distintos em ms, como envios separados
 
-    print(f"[{a.destino}] {len(pdfs)} PDFs em {pasta}")
+    print(f"[{a.destino}] {len(pdfs)} PDFs em {', '.join(str(p) for p in pastas)}")
     for i in plano:
         destino = i.get("caminho") or f"PULADO: {i['pulado']}"
         print(f"  {i['sigla']:<20} {i['arquivo']:<70} {i['bytes']:>9} B  md5 {i['md5']}  → {destino}"

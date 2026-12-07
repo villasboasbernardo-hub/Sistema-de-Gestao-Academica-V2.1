@@ -84,6 +84,7 @@ class Resumo:
     tad: int | None
     pagina: int | None
     conferir: str = ""
+    proposito: str = ""     # RC-1: o propósito do curso neste currículo, como o documento o escreve
 
 
 @dataclass
@@ -209,6 +210,30 @@ def resumo_por_competencia(paginas: list[str], curso: str, arquivo: str, oficio:
         )
     return Resumo(curso, arquivo, oficio, anexo, "competencia", None, None, None, None, None, None, None, None,
                   conferir="conferir: quadro-resumo não encontrado")
+
+
+def proposito_por_competencia(paginas: list[str]) -> str:
+    """"1 - PROPÓSITO" até "2 - PERFIL PROFISSIONAL" (C-Ap e C-Espc)."""
+    texto = "\n".join(l for l in "\n".join(paginas[:20]).split("\n")
+                      if not RE_RODAPE.match(l) and not l.strip().startswith("Continuação"))
+    m = re.search(r"\n\s*1\s*-\s*PROP[ÓO]SITO\s*\n(.+?)\n\s*2\s*-\s*PERFIL", texto, re.S | re.I)
+    return limpo(m.group(1)) if m else ""
+
+
+def proposito_por_lista(linhas: list[tuple[int, str]]) -> str:
+    """CAHO: "1) PROPÓSITO DO CURSO" até "1.1)"."""
+    saida: list[str] = []
+    dentro = False
+    for _, linha in linhas:
+        l = linha.strip()
+        if re.match(r"^1\)\s*PROP[ÓO]SITO", l, re.I):
+            dentro = True
+            continue
+        if dentro and re.match(r"^\d+(\.\d+)?\)", l):
+            break
+        if dentro and l:
+            saida.append(l)
+    return limpo(" ".join(saida))
 
 
 def resumo_por_lista(linhas: list[tuple[int, str]], curso: str, arquivo: str, oficio: str, anexo: str) -> Resumo:
@@ -536,16 +561,23 @@ def indice_do_odt(linhas: list[tuple[int, str]]) -> dict[str, int]:
     for _, linha in linhas[:200]:
         l = linha.strip()
         m = re.match(r"^SUM[ÁA]RIO\s+DA\s+DISCIPLINA\s+([IVXL]+)\b", l, re.I)
-        ma = re.match(r"^ANEXO\s+A\b.*NIVELAMENTO", l, re.I)
+        ma = re.match(r"^ANEXO\s+([A-Z])\b(.*)$", l, re.I)
         if m:
             pendente = m.group(1).upper()
             continue
         if ma:
-            pendente = "MATFIS"
+            # O anexo A do CAHO é a disciplina MATFIS; os demais são os roteiros de palestra ("ANEXO-B", …).
+            pendente = "MATFIS" if re.search(r"NIVELAMENTO", ma.group(2), re.I) else f"ANEXO-{ma.group(1).upper()}"
+            continue
+        if re.match(r"^SINOPSE\s+GERAL", l, re.I):
+            pendente = "SINOPSE"
             continue
         if pendente and re.fullmatch(r"\d{1,3}", l):
             saida[pendente] = int(l)
             pendente = None
+    # No ODT, "ANEXO A" e "NIVELAMENTO DE MATEMÁTICA E FÍSICA" são parágrafos separados da mesma célula.
+    if "ANEXO-A" in saida:
+        saida.setdefault("MATFIS", saida["ANEXO-A"])
     return saida
 
 
@@ -621,15 +653,30 @@ def extrair(pasta: Path, saida: Path) -> int:
 
         if caminho.suffix.lower() == ".odt":
             indice = indice_do_odt(linhas)
-            resumos.append(resumo_por_lista(linhas, curso, arquivo, oficio, anexo))
+            r = resumo_por_lista(linhas, curso, arquivo, oficio, anexo)
+            r.proposito = proposito_por_lista(linhas)
+            r.pagina = indice.get("SINOPSE", r.pagina)  # a página IMPRESSA, pelo índice (a do ODT é aproximada)
+            resumos.append(r)
             tabela += tabela_por_lista(linhas, curso, arquivo)
             ds, us, _ = planos_por_lista(caminho, linhas, curso, arquivo, indice)
             disciplinas += ds
             unidades += us
+            # Avaliações e palestras do ODT: a página é a do ÍNDICE do documento (sumário da disciplina, anexo).
+            por_nome = {normalizar(d.nome): d.pagina for d in ds}
+            por_codigo = {d.codigo: d.pagina for d in ds}
+            for item in itens:
+                item.pagina = por_codigo.get(item.disciplina_cod) or por_nome.get(normalizar(item.disciplina_nome),
+                                                                                  item.pagina)
+            pal = palestras(linhas, curso, arquivo)
+            for p in pal:
+                p.pagina = indice.get(f"ANEXO-{p.anexo}", p.pagina)
+            lista_de_palestras += pal
         else:
             doc = fitz.open(caminho)
             paginas = [doc[i].get_text() for i in range(doc.page_count)]
-            resumos.append(resumo_por_competencia(paginas, curso, arquivo, oficio, anexo))
+            r = resumo_por_competencia(paginas, curso, arquivo, oficio, anexo)
+            r.proposito = proposito_por_competencia(paginas)
+            resumos.append(r)
             tabela += tabela_por_competencia(doc, curso, arquivo)
             ds, inds, comps = planos_por_competencia(doc, curso, arquivo)
             doc.close()
@@ -649,7 +696,7 @@ def extrair(pasta: Path, saida: Path) -> int:
             fundamento = f"{oficio}, anexo {anexo}" if oficio else ""
             unidades += unidades_por_competencia(ds, inds, comps, fundamento, arquivo)
 
-        lista_de_palestras += palestras(linhas, curso, arquivo)
+            lista_de_palestras += palestras(linhas, curso, arquivo)
 
     gravar(saida / "resumo.csv", resumos, Resumo)
     gravar(saida / "tabela_de_cargas.csv", tabela, LinhaDaTabela)
