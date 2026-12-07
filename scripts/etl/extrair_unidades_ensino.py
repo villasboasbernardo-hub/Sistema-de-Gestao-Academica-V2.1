@@ -41,9 +41,9 @@ from dataclasses import dataclass, asdict, field
 from pathlib import Path
 
 try:
-    import fitz  # PyMuPDF
-except ImportError:  # pragma: no cover
-    sys.exit("PyMuPDF ausente. Instale com: pip install pymupdf")
+    from scripts.etl.leitura_de_documento import texto_e_paginas
+except ModuleNotFoundError:  # rodado como `python scripts/etl/extrair_unidades_ensino.py`, fora do pacote
+    from leitura_de_documento import texto_e_paginas  # type: ignore[no-redef]
 
 
 # ---------------------------------------------------------------------------------
@@ -252,10 +252,8 @@ def juntar_translineacao(linhas: list[str]) -> list[str]:
 
 
 def processar(caminho: Path) -> Curriculo:
-    doc = fitz.open(caminho)
-    texto = "\n".join(doc[i].get_text() for i in range(doc.page_count))
-    paginas = doc.page_count
-    doc.close()
+    # PDF ou ODT (o CAHO de 2027 veio em ODT — Bloco 19): quem abre o arquivo é `leitura_de_documento`.
+    texto, paginas = texto_e_paginas(caminho)
 
     linhas = [l.rstrip() for l in texto.splitlines()]
     sigla = extrair_sigla(linhas)

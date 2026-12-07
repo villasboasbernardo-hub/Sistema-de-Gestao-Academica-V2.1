@@ -862,6 +862,33 @@ _Pedido de Bernardo Villas Boas, 03/11/2026, pelo `/corrigir`, com a parada do p
 
 ---
 
+## Bloco 19 — Os currículos de 2027 (spec 034) — 🟨 EM CONFERÊNCIA
+
+_Pedido de Bernardo Villas Boas, 07/12/2026, pelo `/corrigir`, com a parada do passo 2 conferida no mesmo dia («OK nas
+recomendações D-1 a D-11»)._ Os currículos de 2027 do **C-Ap-HN** e do **C-Ap-FR** (Of nº 11-12/2026 do CIAARA) e do **CAHO**
+(Anexo A, ODT) entram como **Currículo 3** (o 2 de cada um, criado pela tela em 07/12/2026, foi descartado por Bernardo
+antes da carga — RC-2), vigência **01/01/2027**, por uma migration de dado que só acrescenta
+(`20261207200144_curriculos_2027.sql`), gerada dos CSV revisados em `scripts/etl/dados/curriculos_novos/`. C-Ap-HN e C-Ap-FR
+**por competências e sem UE** (o documento não tem UE); CAHO com as **131 UEs**. **Os C-Espc não mudam**: o documento deles
+também é por competências (item 4 sem objeto) e o PDF já estava no balde (Bloco 18). Nenhuma turma troca de currículo. Spec,
+pareamento, reversão e roteiro em `specs/034-bloco-19-curriculos-2027/`. PR **#114**, empilhado sobre o #113.
+
+**Pendências novas** (achadas no bloco e não corrigidas — cadastro, documento ou decisão):
+
+| # | Pendência | Bloqueia |
+|---|---|---|
+| **PEND-034-1** | **Cadastro de Bernardo:** as **32** avaliações do currículo lidas com dúvida (D-7), em `scripts/etl/dados/curriculos_novos/avaliacoes_em_duvida.csv` — curso, disciplina, página e a dúvida | Nada |
+| **PEND-034-2** | **Cadastro de Bernardo (D-11):** o dia parado da **C-Ap-HN 2027** em **01/01/2027** («CONFRATERNIZAÇÃO UNIVERSAL», criado em 07/12/2026, fora do período da turma) faz a turma contar como «com lançamento» e **recusa a troca de currículo** dela | A troca da C-Ap-HN 2027 para o Currículo 2 |
+| **PEND-034-3** | **Os documentos de 2027 têm oito pontos estranhos** (atos de aprovação sem data, `HN-2107-0510` × `HN-2707-0510`, dois «TOTAL DE TA» na Navegação Astronômica, total do Inglês Técnico, CH da avaliação em branco no TFM do C-Ap-FR, «da DEnsM» nos anexos, RCCM-MB 8 TA, códigos dos C-Espc) — `specs/034-…/passo-2-pareamento.md` §7. Listados, não corrigidos (regras 1 e 3) | Nada |
+| **PEND-034-4** | **`.claude/worktrees` (cópias antigas `bloco-2`, `bloco-8`) entram no `eslint .` local**: 649 erros que não são de código do repositório; o git não consegue apagá-las («Permission denied»). O CI não as tem. Não apagadas (não são do bloco) | Nada |
+| **PEND-034-5** | **`cursoPorCompetencias` é lido e ninguém consome** (`app/(app)/turmas/[turma]/dsa/leitura.ts`): o DSA trata o currículo por competências igual a qualquer disciplina sem UE (D-DSA-1, alerta «Sem unidade de ensino escolhida»). Decidir se o alerta some no currículo por competências | Nada |
+
+⚠️ **Conserto de teste no PR:** `tests/invariantes/planilha-igual-ao-papel.test.ts` reprovava **pela data em que rodava** — a
+semente do DSA lança 2 TA «à frente de hoje», que em 07/12/2026 caiu depois da última semana da pasta (medido também na ponta
+do Bloco 18, `e0d3f99`). A CRONOS passou a ser comparada com a base só nas semanas da pasta.
+
+---
+
 ## Fora do plano
 
 - **"Revisar o fluxo e tornar o sistema mais amigável"** e **"padronizar os botões"**: vago demais para virar requisito; entra item a item nos blocos (a barra de ações do 1.6 é o primeiro) e no Claude Design.

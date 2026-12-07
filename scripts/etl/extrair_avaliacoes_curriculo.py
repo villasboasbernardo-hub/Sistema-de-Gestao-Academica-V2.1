@@ -37,6 +37,8 @@ try:
 except ImportError:  # pragma: no cover
     sys.exit("PyMuPDF ausente. Instale com: pip install pymupdf")
 
+from scripts.etl.leitura_de_documento import linhas_com_pagina
+
 RAIZ = Path(__file__).resolve().parents[2]
 PAREAMENTO = RAIZ / "scripts" / "etl" / "dados" / "pareamento_ue.csv"
 SAIDA_PADRAO = RAIZ / "scripts" / "etl" / "dados" / "limites_curriculo.csv"
@@ -183,7 +185,8 @@ RE_ITEM_ROTULO = re.compile(rf"^\s*(?:[A-Z]{{1,2}}\d?)\s*[:\-–]\s*(?P<instr>{_
 RE_ITEM_POR_MEIO = re.compile(rf"POR\s+MEIO\s+DE\s+(?P<instr>OD\b|OBSERVACA?O\s+D[EO]\s+DESEMPENHO(?:\s*\(OD\))?)")
 
 RE_INICIO_SECAO = re.compile(r"^\s*(?:\d+|[a-z])\s*[)\-.]\s*AVALIA[CÇ][AÃ]O\s+DA\s+APRENDIZAGEM\s*$", re.I)
-RE_INICIO_SECAO_ESPC = re.compile(r"^\s*AVALIA[CÇ][AÃ]O\s+DA\s+APRENDIZAGEM\s*:", re.I)
+# Bloco 19: nos C-Ap de 2027 a seção também vem numerada — "1- Avaliação da Aprendizagem:" (5 disciplinas do C-Ap-HN).
+RE_INICIO_SECAO_ESPC = re.compile(r"^\s*(?:\d\s*[-–]\s*)?AVALIA[CÇ][AÃ]O\s+DA\s+APRENDIZAGEM\s*:", re.I)
 RE_FIM_SECAO = re.compile(
     r"^\s*(?:(?:\d+|[a-z])\s*[)\-.]\s*(?:RECURSOS?|REFER|BIBLIO|DIRETRIZ|OBJETIV|LISTA|CONTE|T[EÉ]CNICA|METODOLOG)"
     r"|REQUISITOS\s+E\s+QUANTITATIVOS?|CH\s+DA\s*$|CORRIDA\s+DE\s)",
@@ -197,6 +200,9 @@ RE_CAB_CODIGO = re.compile(r"^\s*C[OÓ]DIGO\s*:\s*(.*?)\s*(?:CARGA\s+HOR[AÁ]RIA
 RE_CAB_DISCIPLINA = re.compile(r"^\s*DISCIPLINA\s*[IVXLC]*\s*:\s*(.*)$", re.I)
 RE_CAB_SIGLA = re.compile(r"^\s*SIGLA\s*:\s*(\S.*?)\s*$", re.I)
 RE_CAB_PLANO = re.compile(r"^\s*PLANO\s+DA\s+DISCIPLINA\s+(.+?)\s*$", re.I)
+# Bloco 19: o título sem a palavra PLANO ("DA DISCIPLINA AQUISIÇÃO…", a FR-2705 do C-Ap-FR de 2027). Só vale em
+# MAIÚSCULAS e com "QUADRO RESUMO" logo abaixo — "da disciplina" em prosa nunca abre plano.
+RE_CAB_PLANO_SEM_PLANO = re.compile(r"^\s*DA\s+DISCIPLINA\s+([A-ZÀ-Ü][^a-z]+?)\s*$")
 RE_CH = re.compile(r"CARGA\s+HOR[AÁ]RIA\s*:\s*(\d+)", re.I)
 
 # Menção a tempo: "2 (dois) TA", "1 (TA)", "três (03) TA", "(dois) 02 TA", "dois 2 TA", "2 (duas) horas",
@@ -278,13 +284,12 @@ def _sigla_de(trecho_instr: str) -> str:
 
 def disciplinas_do_pdf(caminho: Path) -> list[DisciplinaAvaliada]:
     """Percorre o PDF e devolve as disciplinas, cada uma com as linhas da sua seção de avaliação."""
-    doc = fitz.open(caminho)
-    linhas: list[tuple[int, str]] = []
-    for indice, pagina in enumerate(doc):
-        for linha in pagina.get_text().split("\n"):
-            if linha.strip() and not RE_RUIDO_AV.match(linha):
-                linhas.append((indice + 1, linha.rstrip()))
-    doc.close()
+    # PDF ou ODT (o CAHO de 2027 veio em ODT — Bloco 19): quem abre o arquivo é `leitura_de_documento`.
+    linhas: list[tuple[int, str]] = [
+        (pagina, linha.rstrip())
+        for pagina, linha in linhas_com_pagina(caminho)
+        if linha.strip() and not RE_RUIDO_AV.match(linha)
+    ]
 
     saida: list[DisciplinaAvaliada] = []
     atual: DisciplinaAvaliada | None = None
@@ -318,6 +323,10 @@ def disciplinas_do_pdf(caminho: Path) -> list[DisciplinaAvaliada]:
                 continue
 
         m = RE_CAB_PLANO.match(linha)
+        if m is None:
+            m = RE_CAB_PLANO_SEM_PLANO.match(linha)
+            if m is not None and not any(re.search(r"QUADRO\s+RESUMO", x, re.I) for _, x in linhas[i + 1:i + 3]):
+                m = None
         if m:  # C-Espc
             atual = DisciplinaAvaliada(codigo="", nome=_limpo(m.group(1)), ch=None, do_plano=True)
             saida.append(atual)

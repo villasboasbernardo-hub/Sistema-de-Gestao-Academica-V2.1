@@ -1,0 +1,153 @@
+curso;disciplina_doc;instrumento_doc;numero_doc;ta_aplicacao_doc;ta_vista_doc;abrange_doc;decisao_proposta;avaliacao_sistema;instrumento_sistema;numero_sistema;ta_aplicacao_sistema;ta_vista_sistema;conferir_doc;pagina_doc
+C-Ap-HN;HN-2701-0338;PM;1;3;1;indicadores 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.21, 1.22 e 1.23;reaproveita_linhagem;AVC-000071;PM;1;3;1;;25
+C-Ap-HN;HN-2701-0338;PM;2;3;1;indicadores 1.8;reaproveita_linhagem;AVC-000072;PM;2;2;1;;25
+C-Ap-HN;HN-2701-0338;PM;3;2;1;indicadores 1.14 e 1.15;reaproveita_linhagem;AVC-000073;PM;3;3;1;;25
+C-Ap-HN;HN-2701-0338;PM;4;2;1;indicadores 1.16, 1.17 e 1.18;reaproveita_linhagem;AVC-000074;PM;4;2;1;;25
+C-Ap-HN;HN-2702-0315;TI;1;2;1;indicadores 1.8, 3.1;reaproveita_linhagem;AVC-000075;TI;1;2;1;;34
+C-Ap-HN;HN-2702-0315;TI;2;2;1;indicadores 3.6;reaproveita_linhagem;AVC-000076;TI;2;2;1;;34
+C-Ap-HN;HN-2703-0214;PM;1;2;1;indicadores 2.1 a 2.2;reaproveita_linhagem;AVC-000077;PM;1;2;1;;38
+C-Ap-HN;HN-2703-0214;PM;2;2;1;indicadores 2.1 a 2.2;reaproveita_linhagem;AVC-000078;PM;2;2;1;;38
+C-Ap-HN;HN-2704-0511;PM;1;2;1;indicadores 6.1 a 6.4;reaproveita_linhagem;AVC-000079;PM;1;2;1;;45
+C-Ap-HN;HN-2704-0511;PM;2;2;1;indicadores 6.5 a 6.9;reaproveita_linhagem;AVC-000080;PM;2;3;1;;45
+C-Ap-HN;HN-2705-0710;PM;1;2;1;;reaproveita_linhagem;AVC-000081;PM;1;2;1;;53
+C-Ap-HN;HN-2705-0710;PM;2;2;1;indicadores 8.19, 8.21, 8.32;reaproveita_linhagem;AVC-000082;PM;2;2;1;;53
+C-Ap-HN;HN-2705-0710;TG;1;2;1;indicadores 10.4, 10.6, 10.7, 10.8 e 10.11;reaproveita_linhagem;AVC-000083;TG;1;4;1;;53
+C-Ap-HN;HN-2706-0310;PM;1;2;1;;reaproveita_linhagem;AVC-000084;PM;1;2;1;;58
+C-Ap-HN;HN-2107-0510;PM;1;2;1;indicadores 8.42, 10.12 a 10.14;reaproveita_linhagem;AVC-000085;PM;1;2;1;conferir: código no plano HN-2107-0510 × no sumário HN-2707-0510;65
+C-Ap-HN;HN-2107-0510;PM;2;2;1;indicadores 10.15 a 10.16;reaproveita_linhagem;AVC-000086;PM;2;2;1;conferir: código no plano HN-2107-0510 × no sumário HN-2707-0510;65
+C-Ap-HN;HN-2107-0510;;;;;;sai_no_novo;AVC-000087;TG;1;4;1;;
+C-Ap-HN;HN-2708-0319;PM;1;;;indicadores 3.9, 5.4, 5.5, 8.9, 8.10, 8.11, 8.29, 8.30, 8.31;reaproveita_linhagem;AVC-000088;PM;1;3;1;conferir: vista em alínea separada, comum às provas: 2). SERAO UTILIZADOS 3 (TRES) TA PARA A APLICACAO E 1 (UM) TA PARA A REALIZACAO DOS COMENT;71
+C-Ap-HN;HN-2708-0319;TI|TG;1;2;1;;linhagem_nova;;;;;;"conferir: instrumento ambíguo: TI ou TG; vista em alínea separada, comum às provas: 2). SERAO UTILIZADOS 3 (TRES) TA PARA A APLICACAO E 1 (UM) TA PARA A REALIZACAO DOS COMENT";71
+C-Ap-HN;HN-2708-0319;;;;;;sai_no_novo;AVC-000089;PM;2;3;1;;
+C-Ap-HN;HN-2709-0231;PM;1;3;1;indicadores 1.17, 8.8, 8.12;reaproveita_linhagem;AVC-000090;PM;1;4;1;conferir: vista em alínea separada, comum às provas: 1). SERAO UTILIZADOS 3 (TRES) TA PARA A ELABORACAO E 1 (UM) TA PARA A REALIZACAO DOS COMEN;84
+C-Ap-HN;HN-2709-0231;TI|TG;1;;;;linhagem_nova;;;;;;"conferir: instrumento ambíguo: TI ou TG; vista em alínea separada, comum às provas: 1). SERAO UTILIZADOS 3 (TRES) TA PARA A ELABORACAO E 1 (UM) TA PARA A REALIZACAO DOS COMEN";84
+C-Ap-HN;HN-2709-0231;;;;;;sai_no_novo;AVC-000091;PM;2;4;1;;
+C-Ap-HN;HN-2710-0229;PM;1;2;1;indicadores 9.1, 9.2, 9.4, 9.13, 9.16 e 9.17;reaproveita_linhagem;AVC-000092;PM;1;3;1;;91
+C-Ap-HN;HN-2710-0229;PP;1;3;1;indicadores 9.3, 9.5, 9.6, 9.7, 9.8, 9.9, 9.10, 9.11, 9.12, 9.13;linhagem_nova;;;;;;;91
+C-Ap-HN;HN-2710-0229;;;;;;sai_no_novo;AVC-000093;PM;2;4;1;;
+C-Ap-HN;HN-2711-0271;PM;1;4;1;indicadores 7.1 a 7.69;reaproveita_linhagem;AVC-000094;PM;1;4;1;;118
+C-Ap-HN;HN-2711-0271;PM;2;3;1;indicadores 3.1, 3.2, 4.7, 8.1, 8.2, 8.48, 8.49, 8.50, 8.51, 8.55 e 8.56;reaproveita_linhagem;AVC-000095;PM;2;4;1;;118
+C-Ap-HN;HN-2711-0271;TG;1;1;1;;linhagem_nova;;;;;;;118
+C-Ap-HN;HN-2711-0271;;;;;;sai_no_novo;AVC-000096;PP;1;8;1;;
+C-Ap-HN;HN-2712-0211;TI|TG;1;2;1;indicadores 7.35, 7.38 e 8.30;linhagem_nova;;;;;;conferir: instrumento ambíguo: TI ou TG;123
+C-Ap-HN;HN-2712-0211;;;;;;sai_no_novo;AVC-000097;TI;1;2;1;;
+C-Ap-HN;HN-2712-0211;;;;;;sai_no_novo;AVC-000098;PM;1;2;1;;
+C-Ap-HN;HN-2713-0710;PM;1;2;1;indicadores 1.19, 3.12, 4.4 e 4.18;reaproveita_linhagem;AVC-000099;PM;1;3;1;;130
+C-Ap-HN;HN-2713-0710;PM;2;2;1;indicadores 1.19, 3.12, 4.11 e 4.16;reaproveita_linhagem;AVC-000100;PM;2;3;1;;130
+C-Ap-HN;HN-2713-0710;PM;3;3;1;indicadores 4.1, 4.2, 4.3, 4.5, 4.6, 4.7, 4.8, 4.9, 4.12, 4.14 e 4.17;linhagem_nova;;;;;;;130
+C-Ap-HN;HN-2714-0810;PM;1;3;1;indicadores 1.7, 8.5, 8.12, 8.23, 8.26;reaproveita_linhagem;AVC-000101;PM;1;2;1;;138
+C-Ap-HN;HN-2714-0810;TI|TG;1;3;1;indicadores 8.34;linhagem_nova;;;;;;conferir: instrumento ambíguo: TI ou TG;138
+C-Ap-HN;HN-2714-0810;;;;;;sai_no_novo;AVC-000102;PM;2;2;1;;
+C-Ap-HN;HN-2714-0810;;;;;;sai_no_novo;AVC-000103;TG;1;8;1;;
+C-Ap-HN;HN-2715-0217;PM;1;2;1;indicadores 8.1, 8.2, 8.3, 8.4, 8.5, 8.6 e 8.38;reaproveita_linhagem;AVC-000104;PM;1;2;1;;148
+C-Ap-HN;HN-2715-0217;TI|TG;1;1;1;indicadores 7.35, 7.37 e 7.38;linhagem_nova;;;;;;conferir: instrumento ambíguo: TI ou TG;148
+C-Ap-HN;HN-2715-0217;;;;;;sai_no_novo;AVC-000105;TG;1;1;1;;
+C-Ap-HN;HN-2716-0214;PM;1;3;1;toda a disciplina;reaproveita_linhagem;AVC-000106;PM;1;3;1;conferir: código no plano HN- 2716-0214 × no sumário HN-2716-0214;161
+C-Ap-HN;HN-2717-0410;PP;1;;;todo o conteudo da disciplina;reaproveita_linhagem;AVC-000222;PP;1;2;;"conferir: 2 itens declarados juntos, com o tempo para o conjunto; CH DA AVALIAÇÃO 6 × soma dos itens 2";167
+C-Ap-HN;HN-2717-0410;PP;2;;;todo o conteudo da disciplina;reaproveita_linhagem;AVC-000223;PP;2;1;;"conferir: 2 itens declarados juntos, com o tempo para o conjunto; CH DA AVALIAÇÃO 6 × soma dos itens 2";167
+C-Ap-HN;HN-2717-0410;PP;3;2;;;reaproveita_linhagem;AVC-000107;PP;3;1;;conferir: CH DA AVALIAÇÃO 6 × soma dos itens 2;167
+C-Ap-HN;HN-2718-1610;OD;1;17;1;toda a disciplina;reaproveita_linhagem;AVC-000108;OD;1;;1;;187
+C-Ap-FR;FR-2705-0610;PM;1;3;1;indicadores 1.1 a 1.5;linhagem_nova;;;;;;;13
+C-Ap-FR;FR-2701-1210;PM;1;3;1;indicadores 2.1, 2.2, 2.3, 2.4, 5.1, 5.2, 5.3, 6.1 e 6.2;linhagem_nova;;;;;;;20
+C-Ap-FR;FR-2701-1210;PP;1;7;1;indicadores 2.2, 5.3, 6.1 e 6.2;linhagem_nova;;;;;;;21
+C-Ap-FR;FR-2702-0325;PM;1;3;1;indicadores 3.1 a 3.5;reaproveita_linhagem;AVC-000051;PM;1;2;1;;25
+C-Ap-FR;FR-2702-0325;PP;1;4;1;indicadores 3.1 a 3.5;linhagem_nova;;;;;;;25
+C-Ap-FR;FR-2702-0325;;;;;;sai_no_novo;AVC-000052;TG;1;8;1;;
+C-Ap-FR;FR-2703-0310;PM;1;2;1;indicadores 4.1 a 4.2;reaproveita_linhagem;AVC-000058;PM;1;2;1;;29
+C-Ap-FR;FR-2703-0310;PP;1;3;1;indicadores 4.1 a 4.2;linhagem_nova;;;;;;;29
+C-Ap-FR;FR-2703-0310;;;;;;sai_no_novo;AVC-000059;PM;2;2;1;;
+C-Ap-FR;FR-2704-0310;PM;1;2;1;indicadores 7.1 a 7.4;linhagem_nova;;;;;;;34
+C-Ap-FR;FR-2704-0310;PP;1;2;1;indicadores 7.2 e 7.4;linhagem_nova;;;;;;;34
+C-Ap-FR;FR-2708-0310;PM;1;2;1;toda a disciplina;reaproveita_linhagem;AVC-000069;PM;1;2;1;;38
+C-Ap-FR;FR-2706-0411;PM;1;2;1;toda a disciplina;linhagem_nova;;;;;;;43
+C-Ap-FR;FR-2706-0411;PP;1;3;1;toda a disciplina;linhagem_nova;;;;;;;43
+C-Ap-FR;FR-2707-0510;PP;1;;;todo o conteudo da disciplina;reaproveita_linhagem;AVC-000220;PP;1;2;;conferir: 2 itens declarados juntos, com o tempo para o conjunto;50
+C-Ap-FR;FR-2707-0510;PP;2;;;todo o conteudo da disciplina;reaproveita_linhagem;AVC-000221;PP;2;1;;conferir: 2 itens declarados juntos, com o tempo para o conjunto;50
+C-Ap-FR;FR-2707-0510;PP;3;2;;;reaproveita_linhagem;AVC-000066;PP;3;1;;;50
+C-Ap-FR;FR-2709-0332;OD;1;7;1;;reaproveita_linhagem;AVC-000070;OD;1;;1;;57
+C-Ap-FR;;;;;;;sai_no_novo;AVC-000046;PM;1;2;1;;
+C-Ap-FR;;;;;;;sai_no_novo;AVC-000047;PM;2;2;1;;
+C-Ap-FR;;;;;;;sai_no_novo;AVC-000048;PM;1;2;1;;
+C-Ap-FR;;;;;;;sai_no_novo;AVC-000049;PM;1;2;1;;
+C-Ap-FR;;;;;;;sai_no_novo;AVC-000050;PP;1;4;1;;
+C-Ap-FR;;;;;;;sai_no_novo;AVC-000053;PM;1;2;1;;
+C-Ap-FR;;;;;;;sai_no_novo;AVC-000054;PM;2;2;1;;
+C-Ap-FR;;;;;;;sai_no_novo;AVC-000055;PM;1;2;1;;
+C-Ap-FR;;;;;;;sai_no_novo;AVC-000056;PM;2;3;1;;
+C-Ap-FR;;;;;;;sai_no_novo;AVC-000057;PP;1;4;1;;
+C-Ap-FR;;;;;;;sai_no_novo;AVC-000060;PM;1;2;1;;
+C-Ap-FR;;;;;;;sai_no_novo;AVC-000061;PM;2;2;1;;
+C-Ap-FR;;;;;;;sai_no_novo;AVC-000062;PM;3;2;1;;
+C-Ap-FR;;;;;;;sai_no_novo;AVC-000063;PP;1;4;1;;
+C-Ap-FR;;;;;;;sai_no_novo;AVC-000064;PM;1;2;1;;
+C-Ap-FR;;;;;;;sai_no_novo;AVC-000065;PP;1;8;1;;
+C-Ap-FR;;;;;;;sai_no_novo;AVC-000067;PM;1;2;1;;
+C-Ap-FR;;;;;;;sai_no_novo;AVC-000068;PP;1;4;1;;
+CAHO;I;TI|TG;1;2;1;UE 1, 2 e 3;linhagem_nova;;;;;;conferir: instrumento ambíguo: TI ou TG;9
+CAHO;I;TI|TG;2;2;1;UE 4, 5 e 6;linhagem_nova;;;;;;conferir: instrumento ambíguo: TI ou TG;9
+CAHO;I;;;;;;sai_no_novo;AVC-000195;TG;1;2;1;;
+CAHO;I;;;;;;sai_no_novo;AVC-000196;TG;2;2;1;;
+CAHO;II;PM;1;3;1;UE 1 a 5;reaproveita_linhagem;AVC-000001;PM;1;3;1;;11
+CAHO;II;PM;2;3;1;UE 6 a 9;reaproveita_linhagem;AVC-000002;PM;2;3;1;;11
+CAHO;II;TI;1;3;1;UE 10;reaproveita_linhagem;AVC-000003;TI;1;3;1;;11
+CAHO;III;PM;1;2;1;toda a disciplina;reaproveita_linhagem;AVC-000004;PM;1;2;1;;15
+CAHO;III;TI|TG;1;;1;toda a disciplina;linhagem_nova;;;;;;"conferir: instrumento ambíguo: TI ou TG; elaboração com a CH das atividades extraclasse";15
+CAHO;III;;;;;;sai_no_novo;AVC-000197;TG;1;;1;;
+CAHO;IV;PM;1;4;1;UE 1 a 4;reaproveita_linhagem;AVC-000005;PM;1;4;1;;18
+CAHO;IV;PM;2;4;1;UE 5;reaproveita_linhagem;AVC-000006;PM;2;4;1;;18
+CAHO;IV;PP;1;40;;UE 6;reaproveita_linhagem;AVC-000198;PP;1;40;;conferir: aplicação e comentários no mesmo tempo;18
+CAHO;V;PM;1;2;1;UE 1 a 3;reaproveita_linhagem;AVC-000007;PM;1;2;1;;21
+CAHO;V;PM;2;2;1;UE 4 a 6;reaproveita_linhagem;AVC-000008;PM;2;2;1;;21
+CAHO;V;OD;1;4;1;;reaproveita_linhagem;AVC-000009;OD;1;4;1;;21
+CAHO;VI;PM;1;3;1;UE 1;reaproveita_linhagem;AVC-000010;PM;1;2;1;;24
+CAHO;VI;PM;2;3;1;UE 2;reaproveita_linhagem;AVC-000011;PM;2;2;1;;24
+CAHO;VI;PM;3;3;1;UE 4;reaproveita_linhagem;AVC-000012;PM;3;2;1;;24
+CAHO;VI;TG;1;3;1;UE 1, 2, 3 ou 4;reaproveita_linhagem;AVC-000014;TG;1;2;1;;24
+CAHO;VI;TG;2;3;1;UE 4;reaproveita_linhagem;AVC-000015;TG;2;2;1;;24
+CAHO;VI;;;;;;sai_no_novo;AVC-000013;TI;1;2;1;;
+CAHO;VII;PM;1;2;1;toda a disciplina;reaproveita_linhagem;AVC-000199;PM;1;2;1;conferir: tempo computado em mais de uma UE: 11, 9;27
+CAHO;VII;TI|TG;1;5;;toda a disciplina;linhagem_nova;;;;;;"conferir: instrumento ambíguo: TI ou TG; tempo distribuído em sub-alíneas: I - 1 (UM) TA DA UE 3; tempo distribuído em sub-alíneas: II - 2 (DOIS) TA DA UE 4; E; tempo distribuído em sub-alíneas: III - 1 (UM) TA DA UE 5 (PESO 1); tempo distribuído em sub-alíneas: C) PARA A REALIZACAO DOS COMENTARIOS SERA UTILIZADO 1 (UM) TA DA UE 11";27
+CAHO;VII;;;;;;sai_no_novo;AVC-000200;TG;1;5;;;
+CAHO;VIII;PM;1;3;1;toda a disciplina;reaproveita_linhagem;AVC-000016;PM;1;2;1;;30
+CAHO;VIII;;;;;;sai_no_novo;AVC-000017;TG;1;2;1;;
+CAHO;IX;PM;1;2;1;toda a disciplina;reaproveita_linhagem;AVC-000018;PM;1;2;1;;33
+CAHO;IX;TI|TG;1;2;1;toda a disciplina;linhagem_nova;;;;;;conferir: instrumento ambíguo: TI ou TG;33
+CAHO;IX;;;;;;sai_no_novo;AVC-000201;TG;1;2;1;;
+CAHO;X;PM;1;3;1;UE 1 a 6;reaproveita_linhagem;AVC-000019;PM;1;3;1;;36
+CAHO;X;PM;2;3;1;UE 7 a 11;reaproveita_linhagem;AVC-000020;PM;2;3;1;;36
+CAHO;X;TI|TG;1;;;UE 3, 6 e 11;linhagem_nova;;;;;;"conferir: instrumento ambíguo: TI ou TG; elaboração com a CH das atividades extraclasse; 3 itens declarados juntos, com o tempo para o conjunto";36
+CAHO;X;TI|TG;2;;;UE 3, 6 e 11;linhagem_nova;;;;;;"conferir: instrumento ambíguo: TI ou TG; elaboração com a CH das atividades extraclasse; 3 itens declarados juntos, com o tempo para o conjunto";36
+CAHO;X;TI|TG;3;;;UE 3, 6 e 11;linhagem_nova;;;;;;"conferir: instrumento ambíguo: TI ou TG; elaboração com a CH das atividades extraclasse; 3 itens declarados juntos, com o tempo para o conjunto";36
+CAHO;X;;;;;;sai_no_novo;AVC-000202;TG;1;;;;
+CAHO;X;;;;;;sai_no_novo;AVC-000203;TG;2;;;;
+CAHO;X;;;;;;sai_no_novo;AVC-000204;TG;3;;;;
+CAHO;XI;PM;1;2;1;UE 1 a 4;reaproveita_linhagem;AVC-000021;PM;1;2;1;;39
+CAHO;XI;PM;2;2;1;UE 5, 6 e 7;reaproveita_linhagem;AVC-000022;PM;2;2;1;;39
+CAHO;XII;PM;1;2;1;UE 1 a 5;reaproveita_linhagem;AVC-000023;PM;1;2;1;;42
+CAHO;XII;PP;1;2;1;UE 6;reaproveita_linhagem;AVC-000024;PP;1;2;1;;42
+CAHO;XIII;PM;1;3;1;toda a disciplina;reaproveita_linhagem;AVC-000025;PM;1;3;1;;45
+CAHO;XIII;TG;1;4;1;UE 5;reaproveita_linhagem;AVC-000026;TG;1;4;1;;45
+CAHO;XIV;PM;1;3;1;toda a disciplina;reaproveita_linhagem;AVC-000027;PM;1;3;1;;47
+CAHO;XIV;TI;1;1;1;;reaproveita_linhagem;AVC-000028;TI;1;1;1;;47
+CAHO;XV;PM;1;2;1;toda a disciplina;reaproveita_linhagem;AVC-000029;PM;1;2;1;;50
+CAHO;XV;TI;1;2;1;toda a disciplina;reaproveita_linhagem;AVC-000030;TI;1;2;1;;50
+CAHO;XVI;PM;1;4;1;UE 1 a 5;reaproveita_linhagem;AVC-000031;PM;1;4;1;;53
+CAHO;XVI;PM;2;3;1;UE 6 a 9;reaproveita_linhagem;AVC-000032;PM;2;3;1;;53
+CAHO;XVI;TI|TG;1;1;1;UE 12 e 13;linhagem_nova;;;;;;conferir: instrumento ambíguo: TI ou TG;53
+CAHO;XVI;TI|TG;2;1;1;UE 10 e 11;linhagem_nova;;;;;;conferir: instrumento ambíguo: TI ou TG;53
+CAHO;XVI;;;;;;sai_no_novo;AVC-000205;TG;1;1;1;;
+CAHO;XVI;;;;;;sai_no_novo;AVC-000206;TG;2;1;1;;
+CAHO;XVII;PM;1;4;1;toda a disciplina;reaproveita_linhagem;AVC-000033;PM;1;4;1;;60
+CAHO;XVII;TI;1;4;1;toda a disciplina;reaproveita_linhagem;AVC-000034;TI;1;4;1;;60
+CAHO;XVIII;OD;1;;;;reaproveita_linhagem;AVC-000035;OD;1;;;;62
+CAHO;XIX;PP;1;;;toda a disciplina;reaproveita_linhagem;AVC-000207;PP;1;2;;conferir: 3 itens declarados juntos, com o tempo para o conjunto;64
+CAHO;XIX;PP;2;;;toda a disciplina;reaproveita_linhagem;AVC-000208;PP;2;2;;conferir: 3 itens declarados juntos, com o tempo para o conjunto;64
+CAHO;XIX;PP;3;;;toda a disciplina;reaproveita_linhagem;AVC-000036;PP;3;1;;conferir: 3 itens declarados juntos, com o tempo para o conjunto;64
+CAHO;XIX;PP;4;2;;;linhagem_nova;;;;;;;64
+CAHO;XIX;PP;5;2;;;linhagem_nova;;;;;;;64
+CAHO;XIX;PP;6;1;;;linhagem_nova;;;;;;;64
+CAHO;XIX;PP;7;1;;UE 2;linhagem_nova;;;;;;;64
+CAHO;XX;PJ;1;;;;reaproveita_linhagem;AVC-000209;PJ;1;;;conferir: o currículo aloca tempo de vista sem dar o número;70
+CAHO;XX;MN;1;;;;reaproveita_linhagem;AVC-000210;MN;1;;;conferir: o currículo aloca tempo de vista sem dar o número;70
+CAHO;MATFIS;PM;1;2;1;UE 1;reaproveita_linhagem;AVC-000037;PM;1;2;1;;72
+CAHO;MATFIS;PM;2;2;1;UE 2;reaproveita_linhagem;AVC-000038;PM;2;2;1;;72

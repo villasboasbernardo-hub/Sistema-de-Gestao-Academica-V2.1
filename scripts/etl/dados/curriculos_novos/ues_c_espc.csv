@@ -1,0 +1,85 @@
+curso;disciplina_sistema;cod_sistema;ch_disciplina_sistema;ch_disciplina_doc;numero;topico;ch_candidata;origem;pagina_doc
+C-Espc-FR;68 - C-Espc-FR - MAANFR-001;MAANFR-001;40;40;1;Aplicação de conceitos básicos de matemática;35;competencia;13
+C-Espc-FR;55 - C-Espc-FR - HN-1104-0506;FAANFR-005;30;30;2;Aplicação de conceitos básicos de física;25;competencia;16
+C-Espc-FR;69 - C-Espc-FR - IITFR-003;IITFR-003;62;62;11;Tradução de manuais técnicos de estrutura simples;53;competencia;19
+C-Espc-FR;70 - C-Espc-FR - TFMFR-004;TFMFR-004;48;48;14;Condicionamento e Higidez Física;41;competencia;22
+C-Espc-FR;71 - C-Espc-FR - PPREVACER-005;PPREVACER-005;40;40;12;Cumprimento das normas de segurança;32;competencia;27
+C-Espc-FR;72 - C-Espc-FR - INTANFR-006;INTANFR-006;30;30;4;Caracterização de auxílios à navegação;23;competencia;36
+C-Espc-FR;72 - C-Espc-FR - INTANFR-006;INTANFR-006;30;30;7;Controle administrativo dos auxílios à navegação;3;competencia;37
+C-Espc-FR;73 - C-Espc-FR - MFMFR-007;MFMFR-007;60;60;10;Utilização de ferramentas, equipamentos e instrumentos de medidas;51;competencia;40
+C-Espc-FR;74 - C-Espc-FR - AUXNAVFR-008;AUXNAVFR-008;90;90;4;Caracterização de auxílios à navegação;83;competencia;44
+C-Espc-FR;75 - C-Espc-FR - INELEFR-009;INELEFR-009;90;90;3;Aplicação de conceitos básicos de eletricidade;83;competencia;49
+C-Espc-FR;76 - C-Espc-FR - EQUFR-010;EQUFR-010;110;110;5;Manutenção e dimensionamento de componentes eletrônicos de auxílio à navegação;101;competencia;54
+C-Espc-FR;77 - C-Espc-FR - FONFR-011;FONFR-011;115;115;5;Manutenção e dimensionamento de componentes eletrônicos de auxílio à navegação;96;competencia;58
+C-Espc-FR;78 - C-Espc-FR - ESTANFR-012;ESTANFR-012;120;120;6;Manutenção, instalação e dimensionamento de estruturas utilizadas nos auxílios à navegação;108;competencia;64
+C-Espc-FR;79 - C-Espc-FR - FANAVFR-13;FANAVFR-13;80;80;8;Execução de manobras para implantação e manutenção dos auxílios à navegação;69;competencia;68
+C-Espc-FR;80 - C-Espc-FR - ADMANFR-014;ADMANFR-014;80;80;7;Controle administrativo dos auxílios à navegação;73;competencia;72
+C-Espc-FR;81 - C-Espc-FR - NAV-015;NAV-015;123;123;9;Aplicação de conceitos básicos de navegação no posicionamento de sinais flutuantes;107;competencia;78
+C-Espc-FR;66 - C-Espc-FR - SN-1103-0506;PSFFR-014;40;40;13;Execução de procedimentos de primeiros socorros;31;competencia;81
+C-Espc-FR;82 - C-Espc-FR - MBFCFR-017;MBFCFR-017;113;113;4;Caracterização de auxílios à navegação;6;competencia;85
+C-Espc-FR;82 - C-Espc-FR - MBFCFR-017;MBFCFR-017;113;113;5;Manutenção e dimensionamento de componentes eletroeletrônicos de auxílios à navegação;19;competencia;85
+C-Espc-FR;82 - C-Espc-FR - MBFCFR-017;MBFCFR-017;113;113;6;(competência 6 sem título lido);16;competencia;88
+C-Espc-FR;82 - C-Espc-FR - MBFCFR-017;MBFCFR-017;113;113;7;(competência 7 sem título lido);16;competencia;89
+C-Espc-FR;82 - C-Espc-FR - MBFCFR-017;MBFCFR-017;113;113;8;(competência 8 sem título lido);16;competencia;91
+C-Espc-FR;82 - C-Espc-FR - MBFCFR-017;MBFCFR-017;113;113;9;(competência 9 sem título lido);9;competencia;92
+C-Espc-FR;82 - C-Espc-FR - MBFCFR-017;MBFCFR-017;113;113;10;(competência 10 sem título lido);18;competencia;92
+C-Espc-FR;82 - C-Espc-FR - MBFCFR-017;MBFCFR-017;113;113;12;(competência 12 sem título lido);4;competencia;95
+C-Espc-HN;54 - C-Espc-HN - HN-1104-0808;HN-1104-0808;46;46;1;Aplicação de conceitos básicos de matemática;40;competencia;13
+C-Espc-HN;55 - C-Espc-HN - HN-1104-0506;HN-1104-0506;30;30;2;Aplicação de conceitos básicos de física;25;competencia;16
+C-Espc-HN;56 - C-Espc-HN - HN-1102-0710;HN-1102-0710;60;60;4;Produção oral e escrita em Inglês;51;competencia;19
+C-Espc-HN;57 - C-Espc-HN - HN-1103-0506;HN-1103-0506;48;48;22;Condicionamento e Higidez Física;41;competencia;22
+C-Espc-HN;58 - C-Espc-HN - HN-1105-0243;HN-1105-0243;86;86;7;Utilização e calibração dos equipamentos e instrumentos de medidas digitais e analógicas;4;competencia;27
+C-Espc-HN;58 - C-Espc-HN - HN-1105-0243;HN-1105-0243;86;86;9;Determinação de rumos, distâncias e marcações em carta náutica;24;competencia;27
+C-Espc-HN;58 - C-Espc-HN - HN-1105-0243;HN-1105-0243;86;86;11;Execução de cálculos náuticos, topográficos, maregráficos e hidrográficos;14;competencia;28
+C-Espc-HN;58 - C-Espc-HN - HN-1105-0243;HN-1105-0243;86;86;15;Execução de métodos de sondagem;10;competencia;29
+C-Espc-HN;58 - C-Espc-HN - HN-1105-0243;HN-1105-0243;86;86;16;Levantamentos hidroceanográficos;25;competencia;29
+C-Espc-HN;59 - C-Espc-HN - HN-1106-0423;HN-1106-0423;108;108;3;Emprego de manuais e desenhos técnicos;4;competencia;33
+C-Espc-HN;59 - C-Espc-HN - HN-1106-0423;HN-1106-0423;108;108;7;Utilização e calibração dos equipamentos e instrumentos de medidas digitais e analógicas;5;competencia;33
+C-Espc-HN;59 - C-Espc-HN - HN-1106-0423;HN-1106-0423;108;108;8;Utilização de instrumentos e ferramentas de uso comum;15;competencia;34
+C-Espc-HN;59 - C-Espc-HN - HN-1106-0423;HN-1106-0423;108;108;9;Determinação de rumos, distâncias e marcações em carta náutica;35;competencia;35
+C-Espc-HN;59 - C-Espc-HN - HN-1106-0423;HN-1106-0423;108;108;10;Operação de equipamentos de navegação, topografia, hidrografia, oceanografia e meteorologia;8;competencia;40
+C-Espc-HN;59 - C-Espc-HN - HN-1106-0423;HN-1106-0423;108;108;11;Execução de cálculos náuticos, topográficos, maregráficos e hidrográficos;8;competencia;41
+C-Espc-HN;59 - C-Espc-HN - HN-1106-0423;HN-1106-0423;108;108;12;Execução de tarefas básicas de auxílio à navegação;22;competencia;41
+C-Espc-HN;60 - C-Espc-HN - HN-1107-1011;HN-1107-1011;120;120;3;Emprego de manuais e desenhos técnicos;9;competencia;46
+C-Espc-HN;60 - C-Espc-HN - HN-1107-1011;HN-1107-1011;120;120;7;Utilização e calibração dos equipamentos e instrumentos;2;competencia;46
+C-Espc-HN;60 - C-Espc-HN - HN-1107-1011;HN-1107-1011;120;120;8;Utilização de instrumentos e ferramentas de uso comum;2;competencia;47
+C-Espc-HN;60 - C-Espc-HN - HN-1107-1011;HN-1107-1011;120;120;9;Determinação de rumos, distâncias e marcações em carta náutica;22;competencia;47
+C-Espc-HN;60 - C-Espc-HN - HN-1107-1011;HN-1107-1011;120;120;10;Operação de equipamentos de navegação, topografia, hidrografia, oceanografia e meteorologia;13;competencia;50
+C-Espc-HN;60 - C-Espc-HN - HN-1107-1011;HN-1107-1011;120;120;11;Execução de cálculos náuticos, topográficos, maregráficos e hidrográficos;20;competencia;51
+C-Espc-HN;60 - C-Espc-HN - HN-1107-1011;HN-1107-1011;120;120;12;Execução de tarefas básicas de auxílio à navegação;26;competencia;53
+C-Espc-HN;60 - C-Espc-HN - HN-1107-1011;HN-1107-1011;120;120;17;Operações maregráficas;4;competencia;56
+C-Espc-HN;60 - C-Espc-HN - HN-1107-1011;HN-1107-1011;120;120;18;Registros técnicos;5;competencia;56
+C-Espc-HN;61 - C-Espc-HN - HN-1108-0619;HN-1108-0619;114;114;10;Operação de equipamentos de navegação, topografia, hidrografia, oceanografia e meteorologia;24;competencia;59
+C-Espc-HN;61 - C-Espc-HN - HN-1108-0619;HN-1108-0619;114;114;14;Decodificação e plotagem de observações meteorológicas;72;competencia;61
+C-Espc-HN;61 - C-Espc-HN - HN-1108-0619;HN-1108-0619;114;114;18;Registrar observação meteorológica de superfície;4;competencia;64
+C-Espc-HN;62 - C-Espc-HN - HN-1109-0812;HN-1109-0812;96;96;10;"Operação de equipamentos de navegação, topografia, hidrografia, oceanografia e meteorologia;; e 18 - Registros técnicos";30;competencia;67
+C-Espc-HN;62 - C-Espc-HN - HN-1109-0812;HN-1109-0812;96;96;13;(competência 13 sem título lido);46;competencia;70
+C-Espc-HN;62 - C-Espc-HN - HN-1109-0812;HN-1109-0812;96;96;18;(competência 18 sem título lido);0;competencia;71
+C-Espc-HN;63 - C-Espc-HN - HN-1110-0815;HN-1110-0815;108;108;7;Utilização e calibração dos equipamentos e instrumentos de medidas digitais e analógicas;14;competencia;74
+C-Espc-HN;63 - C-Espc-HN - HN-1110-0815;HN-1110-0815;108;108;8;Utilização de instrumentos e ferramentas de uso comum;6;competencia;74
+C-Espc-HN;63 - C-Espc-HN - HN-1110-0815;HN-1110-0815;108;108;10;Operação de equipamentos de navegação, topografia, hidrografia, oceanografia e meteorologia;67;competencia;75
+C-Espc-HN;63 - C-Espc-HN - HN-1110-0815;HN-1110-0815;108;108;11;Execução de cálculos náuticos, topográficos, maregráficos e hidrográficos;6;competencia;76
+C-Espc-HN;63 - C-Espc-HN - HN-1110-0815;HN-1110-0815;108;108;18;Confecção de registros técnicos;6;competencia;77
+C-Espc-HN;64 - C-Espc-HN - HN-1111-0508;HN-1111-0508;40;40;8;"Utilização de instrumentos e ferramentas de uso comum; 10 - Operação de equipamentos de navegação, topografia, hidrografia, oceanografia e meteorologia; 11 - Execução de cálculos náuticos, topográficos, maregráficos e hidrográficos; 17 -";7;competencia;81
+C-Espc-HN;64 - C-Espc-HN - HN-1111-0508;HN-1111-0508;40;40;11;(competência 11 sem título lido);3;competencia;81
+C-Espc-HN;64 - C-Espc-HN - HN-1111-0508;HN-1111-0508;40;40;17;(competência 17 sem título lido);17;competencia;81
+C-Espc-HN;64 - C-Espc-HN - HN-1111-0508;HN-1111-0508;40;40;18;(competência 18 sem título lido);3;competencia;83
+C-Espc-HN;65 - C-Espc-HN - HN-1112-0815;HN-1112-0815;120;120;7;Utilização e calibração dos equipamentos e instrumentos;3;competencia;86
+C-Espc-HN;65 - C-Espc-HN - HN-1112-0815;HN-1112-0815;120;120;9;Determinação de rumos, distâncias e marcações em carta náutica;10;competencia;86
+C-Espc-HN;65 - C-Espc-HN - HN-1112-0815;HN-1112-0815;120;120;10;Operação de equipamentos de navegação, topografia, hidrografia, oceanografia e meteorologia;27;competencia;87
+C-Espc-HN;65 - C-Espc-HN - HN-1112-0815;HN-1112-0815;120;120;13;Operação de equipamentos e sistemas oceanográficos;12;competencia;88
+C-Espc-HN;65 - C-Espc-HN - HN-1112-0815;HN-1112-0815;120;120;15;Execução de métodos de sondagem;53;competencia;89
+C-Espc-HN;65 - C-Espc-HN - HN-1112-0815;HN-1112-0815;120;120;16;Levantamentos hidroceanográficos;1;competencia;92
+C-Espc-HN;66 - C-Espc-HN - SN-1103-0506;SN-1103-0506;40;40;5;Cumprimento de normas de segurança e 19 - Execução de procedimentos de primeiros socorros;8;competencia;95
+C-Espc-HN;66 - C-Espc-HN - SN-1103-0506;SN-1103-0506;40;40;19;(competência 19 sem título lido);23;competencia;96
+C-Espc-HN;67 - C-Espc-HN - HN-1114-0730;HN-1114-0730;200;200;3;Emprego de manuais e desenhos técnicos;10;competencia;99
+C-Espc-HN;67 - C-Espc-HN - HN-1114-0730;HN-1114-0730;200;200;5;Cumprimento de normas de segurança;4;competencia;101
+C-Espc-HN;67 - C-Espc-HN - HN-1114-0730;HN-1114-0730;200;200;6;Cumprimento do Sistema de Manutenção Planejada (SMP) dos equipamentos de hidroceanografia e navegação;7;competencia;102
+C-Espc-HN;67 - C-Espc-HN - HN-1114-0730;HN-1114-0730;200;200;7;Utilização e calibração dos equipamentos e instrumentos;9;competencia;104
+C-Espc-HN;67 - C-Espc-HN - HN-1114-0730;HN-1114-0730;200;200;8;Utilização de instrumentos e ferramentas de uso comum;5;competencia;105
+C-Espc-HN;67 - C-Espc-HN - HN-1114-0730;HN-1114-0730;200;200;10;Operação de equipamentos de navegação, topografia, hidrografia, oceanografia e meteorologia;22;competencia;106
+C-Espc-HN;67 - C-Espc-HN - HN-1114-0730;HN-1114-0730;200;200;11;Execução de cálculos náuticos, topográficos, maregráficos e hidrográficos;1;competencia;106
+C-Espc-HN;67 - C-Espc-HN - HN-1114-0730;HN-1114-0730;200;200;16;Levantamentos hidroceanográficos;112;competencia;107
+C-Espc-HN;67 - C-Espc-HN - HN-1114-0730;HN-1114-0730;200;200;18;Registros técnicos;3;competencia;109
+C-Espc-HN;67 - C-Espc-HN - HN-1114-0730;HN-1114-0730;200;200;20;Preenchimento de Pedidos de Serviços (PS);5;competencia;110
+C-Espc-HN;67 - C-Espc-HN - HN-1114-0730;HN-1114-0730;200;200;21;Preenchimento de pedidos de material;3;competencia;111

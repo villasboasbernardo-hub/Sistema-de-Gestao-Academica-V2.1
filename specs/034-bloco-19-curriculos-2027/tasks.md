@@ -1,0 +1,23 @@
+# Tarefas — Spec 034 (Bloco 19)
+
+- [x] T001 Medir a cópia `remoto-20261207-135033.sql` (os cinco cursos, as turmas de 2027) — passo 0
+- [x] T002 `leitura_de_documento.py` e os dois extratores usando-o; prova byte a byte sobre os 24 PDFs de 2026
+- [x] T003 `extrair_curriculos_novos.py` (competência e lista de UE; propósito; procedência)
+- [x] T004 `conferir_curriculos_novos.py` + `divergencias_do_documento.csv`; defeito deliberado reprova
+- [x] T005 `parear_curriculos_novos.py` + `visitas.csv` + `passo-2-pareamento.md` — **PARADA**, aprovada em 07/12/2026
+- [x] T006 Leitor de avaliações: seção numerada e título sem PLANO (prova byte a byte de novo)
+- [x] T007 `gerar_carga_de_curriculos_novos.py` → `20261207200144_curriculos_2027.sql` + `avaliacoes_em_duvida.csv`
+- [x] T008 Aplicar na cópia do remoto: impressão digital do existente igual (14 de 14); linhagens não achadas = 0
+- [x] T009 Idempotência (segunda execução pula os três)
+- [x] T010 Reversão provada (`reversao.sql`): volta à impressão digital de antes
+- [x] T011 ETAPA 6d do ETL; `executar` sai 0 numa base limpa; pgTAP 157 sobre a base do ETL
+- [x] T012 pgTAP `157_curriculos_2027.sql` (13 asserções) + defeito deliberado
+- [x] T013 Teste de unidade `curriculos-2027-carga.test.ts` (7) + dois defeitos deliberados
+- [x] T014 D-10: ODT → PDF pelo LibreOffice, fora do repositório
+- [x] T015 `carregar_pdfs_dos_curriculos.py --curriculos-2027`; ensaio no local: md5 igual, segunda execução pula
+- [x] T016 A tela: página do curso, aba Currículo, o currículo de 2027 «futuro» (local, sem erro de página)
+- [x] T017 `verificar` (tipos, lint, unidade, build) e pgTAP + invariantes na base limpa
+- [x] T018 Commit, push, PR #114 empilhado sobre o #113, CI verde (`db9338f`) — com o conserto do teste que reprovava pela data
+- [x] T019 Rito do remoto — PARADO uma vez (os Currículos 2 criados pela tela, RC-2), retomado depois do descarte; aplicado
+- [x] T020 PDFs no remoto (`--gravar`, `--conferir`: md5 igual nos três)
+- [x] T021 Roteiro (Currículo 3), plano de aplicação, plano de correções e `CLAUDE.md`
