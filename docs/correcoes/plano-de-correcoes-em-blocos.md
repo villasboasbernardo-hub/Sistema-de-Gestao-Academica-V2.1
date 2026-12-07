@@ -834,7 +834,9 @@ riscadas lá):
 
 ---
 
-## Bloco 18 — O módulo de Atividades (spec 033) — 🟨 EM CONFERÊNCIA
+## Bloco 18 — O módulo de Atividades (spec 033) — ✅ ENCERRADO
+
+_Aprovado por Bernardo Villas Boas em 07/12/2026 e mesclado na `main` por squash em `ae7a323` (PR #113); a Production serve o merge._
 
 _Pedido de Bernardo Villas Boas, 03/11/2026, pelo `/corrigir`, com a parada do passo 0 conferida no mesmo dia
 («recomendações, com estes detalhes»)._ Regras novas **RA-1 a RA-9** em
@@ -862,7 +864,9 @@ _Pedido de Bernardo Villas Boas, 03/11/2026, pelo `/corrigir`, com a parada do p
 
 ---
 
-## Bloco 19 — Os currículos de 2027 (spec 034) — 🟨 EM CONFERÊNCIA
+## Bloco 19 — Os currículos de 2027 (spec 034) — ✅ ENCERRADO
+
+_Aprovado por Bernardo Villas Boas em 07/12/2026 e mesclado na `main` por squash em `3b4fcd0` (PR #114). CI na `main`: [pendente]._
 
 _Pedido de Bernardo Villas Boas, 07/12/2026, pelo `/corrigir`, com a parada do passo 2 conferida no mesmo dia («OK nas
 recomendações D-1 a D-11»)._ Os currículos de 2027 do **C-Ap-HN** e do **C-Ap-FR** (Of nº 11-12/2026 do CIAARA) e do **CAHO**
