@@ -64,9 +64,9 @@ export function desmontarEndereco(ref: string): Endereco {
 
 /** `"AC7:AF7"` → os dois cantos; `"B9"` → o mesmo canto duas vezes. */
 export function cantosDoIntervalo(ref: string): { readonly de: Endereco; readonly ate: Endereco } {
-  const [a, b] = ref.split(":");
-  const de = desmontarEndereco(a as string);
-  return { de, ate: b === undefined ? de : desmontarEndereco(b) };
+  const separador = ref.indexOf(":");
+  const de = desmontarEndereco(separador === -1 ? ref : ref.slice(0, separador));
+  return { de, ate: separador === -1 ? de : desmontarEndereco(ref.slice(separador + 1)) };
 }
 
 /** Dias desde 30/12/1899 → `aaaa-mm-dd` (a inversa de `serieDaData`, R-13 da spec 015). Fração de dia é descartada. */
@@ -150,21 +150,25 @@ export function desescaparXml(texto: string): string {
   return texto.replace(/&(?:amp|lt|gt|quot|apos|#x[0-9a-fA-F]+|#\d+);/g, (e) => {
     const fixa = ENTIDADES[e];
     if (fixa !== undefined) return fixa;
-    const codigo = e.startsWith("&#x") ? parseInt(e.slice(3, -1), 16) : parseInt(e.slice(2, -1), 10);
+    const codigo = e.startsWith("&#x")
+      ? parseInt(e.slice(3, -1), 16)
+      : parseInt(e.slice(2, -1), 10);
     return Number.isFinite(codigo) ? String.fromCodePoint(codigo) : e;
   });
 }
 
 function atributos(trecho: string): Map<string, string> {
   const m = new Map<string, string>();
-  for (const a of trecho.matchAll(/([\w:.-]+)\s*=\s*"([^"]*)"/g)) m.set(a[1] as string, a[2] as string);
+  for (const a of trecho.matchAll(/([\w:.-]+)\s*=\s*"([^"]*)"/g))
+    m.set(a[1] as string, a[2] as string);
   return m;
 }
 
 /** Os textos de todos os `<t>` de um trecho, concatenados — cobre o texto simples e as corridas ricas (`<r><t>`). */
 function textoDosT(trecho: string): string {
   let texto = "";
-  for (const t of trecho.matchAll(/<t\b[^>]*?(?:\/>|>([\s\S]*?)<\/t>)/g)) texto += desescaparXml(t[1] ?? "");
+  for (const t of trecho.matchAll(/<t\b[^>]*?(?:\/>|>([\s\S]*?)<\/t>)/g))
+    texto += desescaparXml(t[1] ?? "");
   return texto;
 }
 
@@ -185,7 +189,8 @@ function lerCadeias(partes: ReadonlyMap<string, ParteDoZip>): readonly string[] 
   if (!parte) return [];
   const xml = texto(parte.ler());
   const lista: string[] = [];
-  for (const si of xml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)) lista.push(textoDosT(si[1] as string));
+  for (const si of xml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g))
+    lista.push(textoDosT(si[1] as string));
   return lista;
 }
 
@@ -233,13 +238,16 @@ export function lerXlsx(bytes: Uint8Array): PastaLida {
   const partes = lerZip(bytes);
   const workbook = partes.get("xl/workbook.xml");
   if (!workbook) throw new Error("O arquivo não é um .xlsx (não há xl/workbook.xml).");
-  const relsXml = texto((partes.get("xl/_rels/workbook.xml.rels") ?? { ler: () => new Uint8Array() }).ler());
+  const relsXml = texto(
+    (partes.get("xl/_rels/workbook.xml.rels") ?? { ler: () => new Uint8Array() }).ler(),
+  );
   const alvos = new Map<string, string>();
   for (const r of relsXml.matchAll(/<Relationship\b([^>]*)\/?>/g)) {
     const a = atributos(r[1] as string);
     const id = a.get("Id");
     const alvo = a.get("Target");
-    if (id !== undefined && alvo !== undefined) alvos.set(id, normalizarCaminho("xl/workbook.xml", alvo));
+    if (id !== undefined && alvo !== undefined)
+      alvos.set(id, normalizarCaminho("xl/workbook.xml", alvo));
   }
   const cadeias = lerCadeias(partes);
   const abas: AbaLida[] = [];
@@ -279,7 +287,11 @@ function letras(coluna: number): string {
 }
 
 /** A mescla horizontal que contém a célula, como `{ de, ate }` em colunas, ou `undefined` se a célula não está mesclada. */
-export function mesclaDe(aba: AbaLida, linha: number, coluna: number): { readonly de: number; readonly ate: number } | undefined {
+export function mesclaDe(
+  aba: AbaLida,
+  linha: number,
+  coluna: number,
+): { readonly de: number; readonly ate: number } | undefined {
   for (const m of aba.mesclas) {
     const { de, ate } = cantosDoIntervalo(m);
     if (linha >= de.linha && linha <= ate.linha && coluna >= de.coluna && coluna <= ate.coluna)

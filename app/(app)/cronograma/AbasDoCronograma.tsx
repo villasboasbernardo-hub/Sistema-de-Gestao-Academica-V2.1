@@ -25,7 +25,11 @@ export function AbasDoCronograma({
 
   return (
     <div className="flex flex-col gap-4" data-slot="abas-do-cronograma">
-      <div role="tablist" aria-label="Visões do cronograma" className="border-borda flex flex-wrap gap-1 border-b">
+      <div
+        role="tablist"
+        aria-label="Visões do cronograma"
+        className="border-borda flex flex-wrap gap-1 border-b"
+      >
         {abas.map((v) => (
           <button
             key={v}
@@ -38,14 +42,21 @@ export function AbasDoCronograma({
             onClick={() => void definirVisao(v)}
             className={cn(
               "-mb-px border-b-2 px-3 py-2 text-sm",
-              atual === v ? "border-marca text-texto font-semibold" : "text-texto-suave hover:text-texto border-transparent",
+              atual === v
+                ? "border-marca text-texto font-semibold"
+                : "text-texto-suave hover:text-texto border-transparent",
             )}
           >
             {ROTULO_DA_VISAO[v]}
           </button>
         ))}
       </div>
-      <div role="tabpanel" id={`painel-${atual}`} aria-labelledby={`aba-${atual}`} className="flex flex-col gap-4">
+      <div
+        role="tabpanel"
+        id={`painel-${atual}`}
+        aria-labelledby={`aba-${atual}`}
+        className="flex flex-col gap-4"
+      >
         {children}
       </div>
     </div>

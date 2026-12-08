@@ -19,8 +19,13 @@ import { TOKEN_DO_PAPEL } from "@/lib/dominio/cronograma/cores";
 import { aplicarEdicao, interpretarTa } from "@/lib/dominio/cronograma/edicao";
 import { montarGrade, valorDasCelulas, type GradePorTurma } from "@/lib/dominio/cronograma/grade";
 import type { SemanaDaGrade } from "@/lib/dominio/cronograma/semanas";
-import type { CelulaDoPrevisto, LinhaDoPrevisto, PapelDaCelula } from "@/lib/dominio/cronograma/tipos";
+import type {
+  CelulaDoPrevisto,
+  LinhaDoPrevisto,
+  PapelDaCelula,
+} from "@/lib/dominio/cronograma/tipos";
 import type { CelulaComparada } from "@/lib/dominio/cronograma/comparacao";
+import { diaMes } from "@/lib/formato/data";
 
 import { NOME_DO_PAPEL, type Modo } from "./consulta";
 
@@ -81,7 +86,14 @@ function classeDoPapel(papel: PapelDaCelula): string {
 export function paraTela(
   grade: GradePorTurma,
   instrutorDaLinha: (chave: string) => string | null,
-  comparacao?: ReadonlyMap<string, { readonly celulas: readonly CelulaComparada[]; readonly executadaAteHoje: number; readonly saldo: number | null }>,
+  comparacao?: ReadonlyMap<
+    string,
+    {
+      readonly celulas: readonly CelulaComparada[];
+      readonly executadaAteHoje: number;
+      readonly saldo: number | null;
+    }
+  >,
 ): GradeParaTela {
   return {
     semanas: grade.semanas,
@@ -100,7 +112,13 @@ export function paraTela(
           const comp = comparada?.celulas[i];
           return {
             texto: comp ? comp.texto : c.ta === null ? "" : String(c.ta),
-            papel: comp ? (comp.tom === "atencao" ? "total_nao_fecha" : c.papel === "vazia" && comp.texto === "" ? "vazia" : c.papel) : c.papel,
+            papel: comp
+              ? comp.tom === "atencao"
+                ? "total_nao_fecha"
+                : c.papel === "vazia" && comp.texto === ""
+                  ? "vazia"
+                  : c.papel
+              : c.papel,
             rotuloEspecial: c.texto,
             ...(comp ? { comparada: comp } : {}),
           };
@@ -109,7 +127,9 @@ export function paraTela(
         distribuida: l.tipo === "meta" ? null : l.distribuida,
         situacao: l.situacao,
         restante: l.restante,
-        ...(comparada ? { executadaAteHoje: comparada.executadaAteHoje, saldo: comparada.saldo } : {}),
+        ...(comparada
+          ? { executadaAteHoje: comparada.executadaAteHoje, saldo: comparada.saldo }
+          : {}),
         editavel: l.editavel,
         ehTotal: l.tipo === "total" || l.tipo === "meta",
       };
@@ -128,27 +148,50 @@ type Props = {
     readonly celulas: readonly CelulaDoPrevisto[];
     readonly meta: Readonly<Record<string, number | null>>;
     readonly instrutorDaLinha: Readonly<Record<string, string | null>>;
-    readonly gravar: (entrada: { turmaId: string; linhaId: string; semana: string; ta: number | null }) => Promise<RespostaDoCronograma>;
+    readonly gravar: (entrada: {
+      turmaId: string;
+      linhaId: string;
+      semana: string;
+      ta: number | null;
+    }) => Promise<RespostaDoCronograma>;
   };
   readonly className?: string;
 };
 
 export function GradeDoCronograma({ grade: inicial, modo, rotulo, edicao, className }: Props) {
-  const [celulas, definirCelulas] = React.useState<readonly CelulaDoPrevisto[]>(edicao?.celulas ?? []);
+  const [celulas, definirCelulas] = React.useState<readonly CelulaDoPrevisto[]>(
+    edicao?.celulas ?? [],
+  );
   const [grade, definirGrade] = React.useState(inicial);
-  const [editando, definirEditando] = React.useState<{ chave: string; semana: string; texto: string } | null>(null);
+  const [editando, definirEditando] = React.useState<{
+    chave: string;
+    semana: string;
+    texto: string;
+  } | null>(null);
   const [aviso, definirAviso] = React.useState<{ tipo: "erro" | "ok"; texto: string } | null>(null);
   const [ocupado, iniciar] = React.useTransition();
-
-  React.useEffect(() => {
+  /*
+   * A grade e as células seguem o que o servidor mandou da última vez (depois de um `router.refresh`, outra pessoa pode ter
+   * gravado): o estado é ajustado DURANTE a renderização quando a propriedade muda — não num efeito, que renderizaria duas
+   * vezes (`react-hooks/set-state-in-effect`).
+   */
+  const [vista, definirVista] = React.useState(inicial);
+  if (vista !== inicial) {
+    definirVista(inicial);
     definirGrade(inicial);
     definirCelulas(edicao?.celulas ?? []);
-  }, [inicial, edicao?.celulas]);
+  }
 
   const remontar = React.useCallback(
     (novas: readonly CelulaDoPrevisto[]) => {
       if (!edicao) return;
-      const g = montarGrade({ semanas: inicial.semanas, linhas: edicao.linhas, valor: valorDasCelulas(novas), meta: (s) => edicao.meta[s] ?? null, editavel: true });
+      const g = montarGrade({
+        semanas: inicial.semanas,
+        linhas: edicao.linhas,
+        valor: valorDasCelulas(novas),
+        meta: (s) => edicao.meta[s] ?? null,
+        editavel: true,
+      });
       definirGrade(paraTela(g, (chave) => edicao.instrutorDaLinha[chave] ?? null));
     },
     [edicao, inicial.semanas],
@@ -166,7 +209,12 @@ export function GradeDoCronograma({ grade: inicial, modo, rotulo, edicao, classN
     remontar(novas);
     definirEditando(null);
     iniciar(async () => {
-      const r = await edicao.gravar({ turmaId: edicao.turmaId, linhaId: chave, semana, ta: lido.ta });
+      const r = await edicao.gravar({
+        turmaId: edicao.turmaId,
+        linhaId: chave,
+        semana,
+        ta: lido.ta,
+      });
       definirAviso(r.ok ? { tipo: "ok", texto: r.mensagem } : { tipo: "erro", texto: r.erro });
       if (!r.ok) {
         definirCelulas(edicao.celulas);
@@ -176,39 +224,84 @@ export function GradeDoCronograma({ grade: inicial, modo, rotulo, edicao, classN
   };
 
   const colunasFixas = 2;
-  const colunasDaDireita = modo === "comparacao" ? ["CH prevista", "CH executada até hoje", "Saldo", "Instrutor"] : ["CH prevista", "CH distribuída", "Situação", "CH restante", "Instrutor"];
+  const colunasDaDireita =
+    modo === "comparacao"
+      ? ["CH prevista", "CH executada até hoje", "Saldo", "Instrutor"]
+      : ["CH prevista", "CH distribuída", "Situação", "CH restante", "Instrutor"];
 
   return (
-    <div className={cn("flex flex-col gap-2", className)} data-slot="grade-do-cronograma" data-modo={modo}>
+    <div
+      className={cn("flex flex-col gap-2", className)}
+      data-slot="grade-do-cronograma"
+      data-modo={modo}
+    >
       {aviso ? (
-        <p role={aviso.tipo === "erro" ? "alert" : "status"} className={cn("text-sm", aviso.tipo === "erro" ? "text-conflito-tinta" : "text-executado-tinta")} data-slot="aviso-da-grade">
+        <p
+          role={aviso.tipo === "erro" ? "alert" : "status"}
+          className={cn(
+            "text-sm",
+            aviso.tipo === "erro" ? "text-conflito-tinta" : "text-executado-tinta",
+          )}
+          data-slot="aviso-da-grade"
+        >
           {aviso.texto}
         </p>
       ) : null}
       <div className="border-borda min-w-0 overflow-x-auto rounded-md border">
-        <table className="w-full border-collapse text-xs" aria-label={rotulo} data-ocupado={ocupado ? "sim" : "nao"}>
+        <table
+          className="w-full border-collapse text-xs"
+          aria-label={rotulo}
+          data-ocupado={ocupado ? "sim" : "nao"}
+        >
           <thead>
             {/* As quatro linhas do cabeçalho da planilha: MÊS · dd–dd · segunda · nº */}
             {(["mes", "faixa", "segunda", "numero"] as const).map((linha, i) => (
               <tr key={linha} className="bg-superficie-2 text-texto-suave">
                 {i === 0 ? (
                   <>
-                    <th rowSpan={4} scope="col" className="border-borda sticky top-0 left-0 z-20 min-w-12 border-r border-b p-1 text-left align-bottom font-medium bg-superficie-2">
+                    <th
+                      rowSpan={4}
+                      scope="col"
+                      className="border-borda sticky top-0 left-0 z-20 min-w-12 border-r border-b p-1 text-left align-bottom font-medium bg-superficie-2"
+                    >
                       CÓD.
                     </th>
-                    <th rowSpan={4} scope="col" className="border-borda sticky top-0 left-12 z-20 min-w-56 border-r border-b p-1 text-left align-bottom font-medium bg-superficie-2">
+                    <th
+                      rowSpan={4}
+                      scope="col"
+                      className="border-borda sticky top-0 left-12 z-20 min-w-56 border-r border-b p-1 text-left align-bottom font-medium bg-superficie-2"
+                    >
                       DISCIPLINAS
                     </th>
                   </>
                 ) : null}
                 {grade.semanas.map((s) => (
-                  <th key={`${linha}-${s.segunda}`} scope="col" className={cn("border-borda sticky z-10 min-w-10 border-l border-b px-1 py-0.5 text-center font-medium", s.fase === "a_distancia" && "italic")} style={{ top: `${i * 1.5}rem` }}>
-                    {linha === "mes" ? s.mes : linha === "faixa" ? s.faixa : linha === "segunda" ? s.segunda.slice(8, 10) + "/" + s.segunda.slice(5, 7) : s.numero ?? "---"}
+                  <th
+                    key={`${linha}-${s.segunda}`}
+                    scope="col"
+                    className={cn(
+                      "border-borda sticky z-10 min-w-10 border-l border-b px-1 py-0.5 text-center font-medium",
+                      s.fase === "a_distancia" && "italic",
+                    )}
+                    style={{ top: `${i * 1.5}rem` }}
+                  >
+                    {linha === "mes"
+                      ? s.mes
+                      : linha === "faixa"
+                        ? s.faixa
+                        : linha === "segunda"
+                          ? diaMes(s.segunda)
+                          : (s.numero ?? "---")}
                   </th>
                 ))}
                 {i === 0
                   ? colunasDaDireita.map((c) => (
-                      <th key={c} rowSpan={4} scope="col" className="border-borda sticky top-0 z-10 min-w-16 border-l border-b p-1 text-center align-bottom font-medium">
+                      <th
+                        key={c}
+                        rowSpan={4}
+                        scope="col"
+                        className="border-borda sticky top-0 z-10 min-w-16 border-l border-b p-1 text-center align-bottom font-medium"
+                      >
                         {c}
                       </th>
                     ))
@@ -218,17 +311,36 @@ export function GradeDoCronograma({ grade: inicial, modo, rotulo, edicao, classN
           </thead>
           <tbody>
             {grade.linhas.map((l) => (
-              <tr key={l.chave} data-linha={l.chave} data-tipo={l.tipo} className={cn(l.ehTotal && "font-semibold bg-superficie-2")}>
-                <th scope="row" className="border-borda bg-superficie sticky left-0 z-10 border-r border-b p-1 text-left font-medium">
+              <tr
+                key={l.chave}
+                data-linha={l.chave}
+                data-tipo={l.tipo}
+                className={cn(l.ehTotal && "font-semibold bg-superficie-2")}
+              >
+                <th
+                  scope="row"
+                  className="border-borda bg-superficie sticky left-0 z-10 border-r border-b p-1 text-left font-medium"
+                >
                   {l.sigla ?? ""}
                 </th>
-                <th scope="row" className={cn("border-borda bg-superficie sticky left-12 z-10 border-r border-b p-1 text-left font-medium whitespace-nowrap", l.nivel === 1 && "pl-4 font-normal")}>
+                <th
+                  scope="row"
+                  className={cn(
+                    "border-borda bg-superficie sticky left-12 z-10 border-r border-b p-1 text-left font-medium whitespace-nowrap",
+                    l.nivel === 1 && "pl-4 font-normal",
+                  )}
+                >
                   {l.rotulo}
-                  {l.aDefinir ? <span className="text-atrasado-tinta ml-1 text-[10px]" data-slot="a-definir">a definir</span> : null}
+                  {l.aDefinir ? (
+                    <span className="text-atrasado-tinta ml-1 text-[10px]" data-slot="a-definir">
+                      a definir
+                    </span>
+                  ) : null}
                 </th>
                 {l.celulas.map((c, i) => {
                   const semana = grade.semanas[i]!;
-                  const estaEditando = editando?.chave === l.chave && editando.semana === semana.segunda;
+                  const estaEditando =
+                    editando?.chave === l.chave && editando.semana === semana.segunda;
                   const podeEditar = !!edicao && l.editavel && modo === "previsto";
                   return (
                     <td
@@ -236,9 +348,27 @@ export function GradeDoCronograma({ grade: inicial, modo, rotulo, edicao, classN
                       data-tom={c.papel}
                       data-semana={semana.segunda}
                       aria-label={`${l.rotulo}, semana de ${semana.faixa}: ${c.texto || "vazia"} — ${NOME_DO_PAPEL[c.papel]}`}
-                      title={c.rotuloEspecial ?? (c.comparada ? `previsto ${c.comparada.previsto ?? 0} · executado ${c.comparada.executado ?? "—"}` : undefined)}
-                      className={cn("border-borda border-l border-b p-0 text-center tabular-nums", classeDoPapel(c.papel), podeEditar && "cursor-text")}
-                      onClick={podeEditar ? () => definirEditando({ chave: l.chave, semana: semana.segunda, texto: c.texto }) : undefined}
+                      title={
+                        c.rotuloEspecial ??
+                        (c.comparada
+                          ? `previsto ${c.comparada.previsto ?? 0} · executado ${c.comparada.executado ?? "—"}`
+                          : undefined)
+                      }
+                      className={cn(
+                        "border-borda border-l border-b p-0 text-center tabular-nums",
+                        classeDoPapel(c.papel),
+                        podeEditar && "cursor-text",
+                      )}
+                      onClick={
+                        podeEditar
+                          ? () =>
+                              definirEditando({
+                                chave: l.chave,
+                                semana: semana.segunda,
+                                texto: c.texto,
+                              })
+                          : undefined
+                      }
                     >
                       {estaEditando ? (
                         <input
@@ -262,35 +392,80 @@ export function GradeDoCronograma({ grade: inicial, modo, rotulo, edicao, classN
                     </td>
                   );
                 })}
-                <td className="border-borda border-l border-b p-1 text-center tabular-nums">{l.chPrevista ?? ""}</td>
+                <td className="border-borda border-l border-b p-1 text-center tabular-nums">
+                  {l.chPrevista ?? ""}
+                </td>
                 {modo === "comparacao" ? (
                   <>
-                    <td className="border-borda border-l border-b p-1 text-center tabular-nums">{l.executadaAteHoje ?? ""}</td>
-                    <td className={cn("border-borda border-l border-b p-1 text-center tabular-nums", (l.saldo ?? 0) < 0 && "text-conflito-tinta")}>{l.saldo ?? ""}</td>
+                    <td className="border-borda border-l border-b p-1 text-center tabular-nums">
+                      {l.executadaAteHoje ?? ""}
+                    </td>
+                    <td
+                      className={cn(
+                        "border-borda border-l border-b p-1 text-center tabular-nums",
+                        (l.saldo ?? 0) < 0 && "text-conflito-tinta",
+                      )}
+                    >
+                      {l.saldo ?? ""}
+                    </td>
                   </>
                 ) : (
                   <>
-                    <td className="border-borda border-l border-b p-1 text-center tabular-nums">{l.distribuida ?? ""}</td>
-                    <td className={cn("border-borda border-l border-b p-1 text-center", l.situacao === "ATENÇÃO" ? "text-conflito-tinta font-semibold" : "text-executado-tinta")} data-situacao={l.situacao ?? ""}>
+                    <td className="border-borda border-l border-b p-1 text-center tabular-nums">
+                      {l.distribuida ?? ""}
+                    </td>
+                    <td
+                      className={cn(
+                        "border-borda border-l border-b p-1 text-center",
+                        l.situacao === "ATENÇÃO"
+                          ? "text-conflito-tinta font-semibold"
+                          : "text-executado-tinta",
+                      )}
+                      data-situacao={l.situacao ?? ""}
+                    >
                       {l.situacao ?? ""}
                     </td>
-                    <td className={cn("border-borda border-l border-b p-1 text-center tabular-nums", (l.restante ?? 0) !== 0 && l.restante !== null && "text-conflito-tinta")}>{l.restante ?? ""}</td>
+                    <td
+                      className={cn(
+                        "border-borda border-l border-b p-1 text-center tabular-nums",
+                        (l.restante ?? 0) !== 0 && l.restante !== null && "text-conflito-tinta",
+                      )}
+                    >
+                      {l.restante ?? ""}
+                    </td>
                   </>
                 )}
-                <td className="border-borda text-texto-suave border-l border-b p-1 whitespace-nowrap">{l.instrutor ?? ""}</td>
+                <td className="border-borda text-texto-suave border-l border-b p-1 whitespace-nowrap">
+                  {l.instrutor ?? ""}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <ul className="text-texto-suave flex flex-wrap gap-x-4 gap-y-1 text-[11px]" aria-label="Legenda" data-slot="legenda-da-grade">
+      <ul
+        className="text-texto-suave flex flex-wrap gap-x-4 gap-y-1 text-[11px]"
+        aria-label="Legenda"
+        data-slot="legenda-da-grade"
+      >
         {grade.legenda.map((item) => (
           <li key={item.papel} className="flex items-center gap-1">
-            <span aria-hidden className={cn("border-borda inline-block h-3 w-5 rounded-sm border", classeDoPapel(item.papel))} />
+            <span
+              aria-hidden
+              className={cn(
+                "border-borda inline-block h-3 w-5 rounded-sm border",
+                classeDoPapel(item.papel),
+              )}
+            />
             {item.texto}
           </li>
         ))}
-        {modo === "comparacao" ? <li>Célula «previsto/executado»; destaque quando divergem na semana (RN-CRONOS-03); «—» = semana futura.</li> : null}
+        {modo === "comparacao" ? (
+          <li>
+            Célula «previsto/executado»; destaque quando divergem na semana (RN-CRONOS-03); «—» =
+            semana futura.
+          </li>
+        ) : null}
       </ul>
       <span className="sr-only">{colunasFixas} colunas fixas</span>
     </div>

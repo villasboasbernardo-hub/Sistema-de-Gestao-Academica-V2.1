@@ -65,11 +65,15 @@ export function TabelaDoAno({
   readonly comExpansao?: boolean;
 }) {
   const maes = linhas.filter((l) => l.nivel === 0).map((l) => l.chave);
-  const [abertas, definirAbertas] = React.useState<ReadonlySet<string>>(() => new Set(expandirInicial === "todos" ? maes : []));
-  React.useEffect(() => {
+  const [abertas, definirAbertas] = React.useState<ReadonlySet<string>>(
+    () => new Set(expandirInicial === "todos" ? maes : []),
+  );
+  /* O `?expandir=` manda quando muda — ajuste de estado durante a renderização, não em efeito (`set-state-in-effect`). */
+  const [expandirVisto, definirExpandirVisto] = React.useState(expandirInicial);
+  if (expandirVisto !== expandirInicial) {
+    definirExpandirVisto(expandirInicial);
     definirAbertas(new Set(expandirInicial === "todos" ? maes : []));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- só quando o parâmetro muda
-  }, [expandirInicial]);
+  }
   const alternar = (chave: string) =>
     definirAbertas((atual) => {
       const proximo = new Set(atual);
@@ -82,10 +86,20 @@ export function TabelaDoAno({
     <div className="flex flex-col gap-2" data-slot="tabela-do-ano">
       {comExpansao ? (
         <div className="flex gap-2 text-xs">
-          <button type="button" className="text-marca underline" onClick={() => definirAbertas(new Set(maes))} data-slot="expandir-todos">
+          <button
+            type="button"
+            className="text-marca underline"
+            onClick={() => definirAbertas(new Set(maes))}
+            data-slot="expandir-todos"
+          >
             Expandir todos
           </button>
-          <button type="button" className="text-marca underline" onClick={() => definirAbertas(new Set())} data-slot="recolher-todos">
+          <button
+            type="button"
+            className="text-marca underline"
+            onClick={() => definirAbertas(new Set())}
+            data-slot="recolher-todos"
+          >
             Recolher todos
           </button>
         </div>
@@ -96,18 +110,32 @@ export function TabelaDoAno({
             {(["mes", "faixa"] as const).map((linha, i) => (
               <tr key={linha} className="bg-superficie-2 text-texto-suave">
                 {i === 0 ? (
-                  <th rowSpan={2} scope="col" className="border-borda bg-superficie-2 sticky top-0 left-0 z-20 min-w-64 border-r border-b p-1 text-left align-bottom font-medium">
+                  <th
+                    rowSpan={2}
+                    scope="col"
+                    className="border-borda bg-superficie-2 sticky top-0 left-0 z-20 min-w-64 border-r border-b p-1 text-left align-bottom font-medium"
+                  >
                     {rotulo}
                   </th>
                 ) : null}
                 {semanas.map((s) => (
-                  <th key={`${linha}-${s.segunda}`} scope="col" className="border-borda sticky z-10 min-w-9 border-l border-b px-1 py-0.5 text-center font-medium" style={{ top: `${i * 1.5}rem` }}>
+                  <th
+                    key={`${linha}-${s.segunda}`}
+                    scope="col"
+                    className="border-borda sticky z-10 min-w-9 border-l border-b px-1 py-0.5 text-center font-medium"
+                    style={{ top: `${i * 1.5}rem` }}
+                  >
                     {linha === "mes" ? s.mes : s.faixa}
                   </th>
                 ))}
                 {i === 0
                   ? ["TOTAL", ...colunasExtras].map((c) => (
-                      <th key={c} rowSpan={2} scope="col" className="border-borda sticky top-0 z-10 min-w-14 border-l border-b p-1 text-center align-bottom font-medium">
+                      <th
+                        key={c}
+                        rowSpan={2}
+                        scope="col"
+                        className="border-borda sticky top-0 z-10 min-w-14 border-l border-b p-1 text-center align-bottom font-medium"
+                      >
                         {c}
                       </th>
                     ))
@@ -117,18 +145,45 @@ export function TabelaDoAno({
           </thead>
           <tbody>
             {linhas.map((l) => {
-              if (l.nivel === 1 && l.chaveDaMae !== null && comExpansao && !abertas.has(l.chaveDaMae)) return null;
+              if (
+                l.nivel === 1 &&
+                l.chaveDaMae !== null &&
+                comExpansao &&
+                !abertas.has(l.chaveDaMae)
+              )
+                return null;
               const temFilhos = l.nivel === 0 && linhas.some((x) => x.chaveDaMae === l.chave);
               return (
-                <tr key={l.chave} data-linha={l.chave} data-nivel={l.nivel} className={cn(l.nivel === 0 && "font-semibold", l.inativo && "opacity-70")}>
-                  <th scope="row" className={cn("border-borda bg-superficie sticky left-0 z-10 border-r border-b p-1 text-left font-medium whitespace-nowrap", l.nivel === 1 && "pl-5 font-normal")}>
+                <tr
+                  key={l.chave}
+                  data-linha={l.chave}
+                  data-nivel={l.nivel}
+                  className={cn(l.nivel === 0 && "font-semibold", l.inativo && "opacity-70")}
+                >
+                  <th
+                    scope="row"
+                    className={cn(
+                      "border-borda bg-superficie sticky left-0 z-10 border-r border-b p-1 text-left font-medium whitespace-nowrap",
+                      l.nivel === 1 && "pl-5 font-normal",
+                    )}
+                  >
                     {temFilhos && comExpansao ? (
-                      <button type="button" aria-expanded={abertas.has(l.chave)} aria-label={`${abertas.has(l.chave) ? "Recolher" : "Expandir"} ${l.rotulo}`} onClick={() => alternar(l.chave)} className="text-marca mr-1 inline-block w-4" data-slot="alternar-subitens">
+                      <button
+                        type="button"
+                        aria-expanded={abertas.has(l.chave)}
+                        aria-label={`${abertas.has(l.chave) ? "Recolher" : "Expandir"} ${l.rotulo}`}
+                        onClick={() => alternar(l.chave)}
+                        className="text-marca mr-1 inline-block w-4"
+                        data-slot="alternar-subitens"
+                      >
                         {abertas.has(l.chave) ? "−" : "+"}
                       </button>
                     ) : null}
                     {l.rotulo}
-                    {l.inativo ? <span className="text-texto-tenue ml-1 text-[10px]">inativo</span> : null}
+                    {/* veste: a dica «inativo» ao lado do rótulo — texto fixo, nunca valor */}
+                    {l.inativo ? (
+                      <span className="text-texto-tenue ml-1 text-[10px]">inativo</span>
+                    ) : null}
                   </th>
                   {semanas.map((s) => {
                     const texto = l.porSemana[s.segunda] ?? "";
@@ -139,15 +194,23 @@ export function TabelaDoAno({
                         key={s.segunda}
                         data-faixa={pinta ? faixaDoTotal(ta, limite) : undefined}
                         aria-label={`${l.rotulo}, semana de ${s.faixa}: ${texto || "vazia"}`}
-                        className={cn("border-borda border-l border-b p-1 text-center tabular-nums", pinta && classeDaFaixa(ta, limite))}
+                        className={cn(
+                          "border-borda border-l border-b p-1 text-center tabular-nums",
+                          pinta && classeDaFaixa(ta, limite),
+                        )}
                       >
                         {texto}
                       </td>
                     );
                   })}
-                  <td className="border-borda bg-superficie-2 border-l border-b p-1 text-center font-semibold tabular-nums">{l.totalTexto}</td>
+                  <td className="border-borda bg-superficie-2 border-l border-b p-1 text-center font-semibold tabular-nums">
+                    {l.totalTexto}
+                  </td>
                   {(l.extras ?? colunasExtras.map(() => "")).map((e, i) => (
-                    <td key={i} className="border-borda border-l border-b p-1 text-center whitespace-nowrap">
+                    <td
+                      key={i}
+                      className="border-borda border-l border-b p-1 text-center whitespace-nowrap"
+                    >
                       {e}
                     </td>
                   ))}

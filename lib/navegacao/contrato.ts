@@ -925,9 +925,27 @@ export const CONTRATO = {
         historico: "substitui",
         avisaServidor: true,
       },
-      turma: { nome: "turma", tipo: "texto", padrao: "", historico: "empilha", avisaServidor: true },
-      instrutor: { nome: "instrutor", tipo: "texto", padrao: "", historico: "empilha", avisaServidor: true },
-      disciplina: { nome: "disciplina", tipo: "texto", padrao: "", historico: "empilha", avisaServidor: true },
+      turma: {
+        nome: "turma",
+        tipo: "texto",
+        padrao: "",
+        historico: "empilha",
+        avisaServidor: true,
+      },
+      instrutor: {
+        nome: "instrutor",
+        tipo: "texto",
+        padrao: "",
+        historico: "empilha",
+        avisaServidor: true,
+      },
+      disciplina: {
+        nome: "disciplina",
+        tipo: "texto",
+        padrao: "",
+        historico: "empilha",
+        avisaServidor: true,
+      },
       expandir: {
         nome: "expandir",
         tipo: "escolha",
@@ -945,33 +963,10 @@ export const CONTRATO = {
         limiteDeFrequenciaMs: LIMITE_DE_FREQUENCIA_MS,
       },
       ano: { nome: "ano", tipo: "texto", padrao: "", historico: "substitui", avisaServidor: true },
-    },
-  },
-  /* Spec 035: a impressão de cada visão do cronograma, A4 ou A3 paisagem — os mesmos parâmetros da tela, mais o papel. */
-  "/print/cronograma": {
-    rota: "/print/cronograma",
-    origem: "RF-PDF-03",
-    parametros: {
-      visao: {
-        nome: "visao",
-        tipo: "escolha",
-        padrao: "turma",
-        opcoes: ["turma", "instrutor", "disciplina", "calendario", "salas"],
-        historico: "substitui",
-        avisaServidor: true,
-      },
-      modo: {
-        nome: "modo",
-        tipo: "escolha",
-        padrao: "previsto",
-        opcoes: ["previsto", "executado", "comparacao"],
-        historico: "substitui",
-        avisaServidor: true,
-      },
-      turma: { nome: "turma", tipo: "texto", padrao: "", historico: "substitui", avisaServidor: true },
-      instrutor: { nome: "instrutor", tipo: "texto", padrao: "", historico: "substitui", avisaServidor: true },
-      disciplina: { nome: "disciplina", tipo: "texto", padrao: "", historico: "substitui", avisaServidor: true },
-      ano: { nome: "ano", tipo: "texto", padrao: "", historico: "substitui", avisaServidor: true },
+      /*
+       * Spec 035: o papel da impressão (A4 ou A3 paisagem). Lido só por `/print/cronograma`, que HERDA os parâmetros desta
+       * rota (`FR-035`: nenhuma rota de impressão entra no contrato; `parametrosDaImpressaoDe("/cronograma")`).
+       */
       papel: {
         nome: "papel",
         tipo: "escolha",

@@ -23,11 +23,24 @@ const tas = (l: LinhaDaGrade) => l.celulas.map((c) => c.ta);
 describe("spec 035 · a grade por turma (US1, FR-010, C-14)", () => {
   it("as linhas na ordem da planilha, com os totais calculados nos lugares da aba CRONOS", () => {
     expect(grade.linhas.map((l) => l.chave)).toEqual([
-      "mat", "mat-a", "mat-b", "met", "tfm", "lhfc", "total:disciplinas",
-      "lp", "fe", "tr", "total:reserva",
-      "ad", "total:administracao",
-      "so", "ex", "total:extraclasse",
-      "total:geral", "meta",
+      "mat",
+      "mat-a",
+      "mat-b",
+      "met",
+      "tfm",
+      "lhfc",
+      "total:disciplinas",
+      "lp",
+      "fe",
+      "tr",
+      "total:reserva",
+      "ad",
+      "total:administracao",
+      "so",
+      "ex",
+      "total:extraclasse",
+      "total:geral",
+      "meta",
     ]);
     expect(grade.linhas.filter((l) => l.tipo === "semana_especial")).toEqual([]);
   });
@@ -74,7 +87,12 @@ describe("spec 035 · a grade por turma (US1, FR-010, C-14)", () => {
   it("TOTAL GERAL ≠ META destaca a semana; a semana sem aula (META 0 e vazio) fecha", () => {
     const geral = linha("total:geral");
     expect(geral.celulas.map((c) => c.papel)).toEqual([
-      "total_nao_fecha", "total_fecha", "total_nao_fecha", "total_fecha", "total_fecha", "total_fecha",
+      "total_nao_fecha",
+      "total_fecha",
+      "total_nao_fecha",
+      "total_fecha",
+      "total_fecha",
+      "total_fecha",
     ]);
     expect(grade.semanasForaDaMeta).toEqual(["2027-05-10", "2027-05-24"]);
     expect(tas(linha("meta"))).toEqual([45, 45, 45, 0, 45, 45]);
@@ -82,7 +100,11 @@ describe("spec 035 · a grade por turma (US1, FR-010, C-14)", () => {
 
   it("a semana especial pinta as células: sem aula (não conta) e especial/LHFC (conta); o texto vai na célula", () => {
     const met = linha("met");
-    expect(met.celulas[3]).toMatchObject({ segunda: SEGUNDAS[3], papel: "sem_aula", texto: "TREINAMENTO CIAA" });
+    expect(met.celulas[3]).toMatchObject({
+      segunda: SEGUNDAS[3],
+      papel: "sem_aula",
+      texto: "TREINAMENTO CIAA",
+    });
     expect(met.celulas[5]).toMatchObject({ papel: "semana_especial", texto: "LHFC" });
     expect(linha("lp").celulas[2]?.papel).toBe("reserva");
     expect(linha("ad").celulas[4]?.papel).toBe("administracao");
@@ -93,22 +115,34 @@ describe("spec 035 · a grade por turma (US1, FR-010, C-14)", () => {
 
   it("encerramento e formatura é o terceiro papel de semana especial", () => {
     const g = montarGrade({
-      semanas: semanasSinteticas().map((s, i) => (i === 5 ? { ...s, numero: null, rotuloEspecial: "ENCERRAMENTO E FORMATURA" } : s)),
+      semanas: semanasSinteticas().map((s, i) =>
+        i === 5 ? { ...s, numero: null, rotuloEspecial: "ENCERRAMENTO E FORMATURA" } : s,
+      ),
       linhas: LINHAS,
       valor: valorDasCelulas([]),
       meta: () => null,
       editavel: false,
     });
     expect(g.linhas[0]?.celulas[5]?.papel).toBe("encerramento");
-    expect(g.linhas.find((l) => l.chave === "total:geral")?.celulas.every((c) => c.papel === "vazia")).toBe(true);
+    expect(
+      g.linhas.find((l) => l.chave === "total:geral")?.celulas.every((c) => c.papel === "vazia"),
+    ).toBe(true);
     expect(g.semanasForaDaMeta).toEqual([]);
     expect(g.linhas.every((l) => !l.editavel)).toBe(true);
   });
 
   it("sem META (sem regime) nenhuma semana é marcada e a linha META sai vazia", () => {
-    const g = montarGrade({ semanas, linhas: LINHAS, valor: valorDasCelulas(CELULAS), meta: () => null, editavel: true });
+    const g = montarGrade({
+      semanas,
+      linhas: LINHAS,
+      valor: valorDasCelulas(CELULAS),
+      meta: () => null,
+      editavel: true,
+    });
     expect(g.semanasForaDaMeta).toEqual([]);
-    expect(g.linhas.find((l) => l.chave === "meta")?.celulas.every((c) => c.ta === null)).toBe(true);
+    expect(g.linhas.find((l) => l.chave === "meta")?.celulas.every((c) => c.ta === null)).toBe(
+      true,
+    );
   });
 });
 
@@ -123,7 +157,13 @@ describe("spec 035 · a edição da célula (FR-004) recalcula pela mesma `monta
 
   it("trocar a célula de Meteorologia na semana 3 de 29 para 30 fecha o TOTAL GERAL em 45 e muda a SITUAÇÃO da linha", () => {
     const editadas = aplicarEdicao(CELULAS, { linhaId: "met", semana: "2027-05-24", ta: 30 });
-    const g = montarGrade({ semanas, linhas: LINHAS, valor: valorDasCelulas(editadas), meta: (s) => META_POR_SEMANA.get(s) ?? null, editavel: true });
+    const g = montarGrade({
+      semanas,
+      linhas: LINHAS,
+      valor: valorDasCelulas(editadas),
+      meta: (s) => META_POR_SEMANA.get(s) ?? null,
+      editavel: true,
+    });
     expect(g.linhas.find((l) => l.chave === "total:geral")?.celulas[2]?.papel).toBe("total_fecha");
     expect(g.semanasForaDaMeta).toEqual(["2027-05-10"]);
     const met = g.linhas.find((l) => l.chave === "met")!;

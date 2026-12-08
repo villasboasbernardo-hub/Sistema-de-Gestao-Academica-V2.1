@@ -27,8 +27,22 @@ export type LinhaParaGravar = {
   readonly celulas: ReadonlyMap<string, number>;
 };
 
-export function chaveNatural(l: { readonly tipo: TipoDeLinha; readonly sigla: string | null; readonly rotulo: string; readonly parte: string | null }, chaveDaMae: string | null): string {
-  return [chaveDaMae ?? "", l.tipo, normalizarTexto(l.sigla ?? ""), normalizarTexto(l.rotulo), normalizarTexto(l.parte ?? "")].join("|");
+export function chaveNatural(
+  l: {
+    readonly tipo: TipoDeLinha;
+    readonly sigla: string | null;
+    readonly rotulo: string;
+    readonly parte: string | null;
+  },
+  chaveDaMae: string | null,
+): string {
+  return [
+    chaveDaMae ?? "",
+    l.tipo,
+    normalizarTexto(l.sigla ?? ""),
+    normalizarTexto(l.rotulo),
+    normalizarTexto(l.parte ?? ""),
+  ].join("|");
 }
 
 export type MudancaDeCelula = {
@@ -42,7 +56,8 @@ export type MudancaDeCelula = {
 export type MudancaDeLinha = {
   readonly chave: string;
   readonly rotulo: string;
-  readonly campo: "disciplina" | "instrutor" | "coletivo" | "ch_prevista" | "ordem" | "conta_na_numeracao";
+  readonly campo:
+    "disciplina" | "instrutor" | "coletivo" | "ch_prevista" | "ordem" | "conta_na_numeracao";
   readonly antes: string | number | boolean | null;
   readonly depois: string | number | boolean | null;
 };
@@ -92,11 +107,16 @@ export function previaDaTurma(entrada: {
     const atual = atuais.get(chave);
     if (atual === undefined) {
       entra.push(lida);
-      for (const [semana, ta] of lida.celulas) celulas.push({ chave, rotulo: lida.rotulo, semana, antes: null, depois: ta });
+      for (const [semana, ta] of lida.celulas)
+        celulas.push({ chave, rotulo: lida.rotulo, semana, antes: null, depois: ta });
       continue;
     }
     idExistente.set(chave, atual.id);
-    const campo = (nome: MudancaDeLinha["campo"], antes: MudancaDeLinha["antes"], depois: MudancaDeLinha["depois"]) => {
+    const campo = (
+      nome: MudancaDeLinha["campo"],
+      antes: MudancaDeLinha["antes"],
+      depois: MudancaDeLinha["depois"],
+    ) => {
       if (antes !== depois) linhas.push({ chave, rotulo: lida.rotulo, campo: nome, antes, depois });
     };
     campo("disciplina", atual.disciplinaId, lida.disciplinaId);
@@ -114,7 +134,15 @@ export function previaDaTurma(entrada: {
     }
   }
   const sai = entrada.linhasAtuais.filter((l) => !vistas.has(chaveDaAtual(l)));
-  return { entra, sai, celulas, linhas, semMudanca: entra.length === 0 && sai.length === 0 && celulas.length === 0 && linhas.length === 0, idExistente };
+  return {
+    entra,
+    sai,
+    celulas,
+    linhas,
+    semMudanca:
+      entra.length === 0 && sai.length === 0 && celulas.length === 0 && linhas.length === 0,
+    idExistente,
+  };
 }
 
 /** O resumo em uma frase: «3 linhas entram, 2 saem, 14 células mudam». */

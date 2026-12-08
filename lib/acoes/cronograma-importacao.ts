@@ -18,7 +18,11 @@ import { revalidatePath } from "next/cache";
 
 import { traduzirRecusa, type ErroDoBanco } from "@/lib/acoes/traducao-de-recusas";
 import type { TurmaDoCalendario } from "@/lib/dominio/cronograma/calendario-proens";
-import type { Apelido, DisciplinaCandidata, InstrutorCandidato } from "@/lib/dominio/cronograma/importacao/casamento";
+import type {
+  Apelido,
+  DisciplinaCandidata,
+  InstrutorCandidato,
+} from "@/lib/dominio/cronograma/importacao/casamento";
 import {
   loteParaRpc,
   montarImportacaoCronos,
@@ -61,14 +65,37 @@ export type PreviaSerializavel = {
   readonly nomeArquivo: string;
   readonly versao: string | null;
   readonly abas: readonly AbaDaPrevia[];
-  readonly divergencias: readonly { readonly turmaCodigo: string | null; readonly campo: string; readonly proens: string | null; readonly sistema: string | null; readonly cursoDoProens: string; readonly turmaDoProens: string }[];
-  readonly alocacoes: readonly { readonly turmaCodigo: string; readonly salaNome: string; readonly inicio: string; readonly fim: string }[];
-  readonly pendencias: readonly { readonly aba: string | null; readonly tipo: string; readonly descricao: string }[];
+  readonly divergencias: readonly {
+    readonly turmaCodigo: string | null;
+    readonly campo: string;
+    readonly proens: string | null;
+    readonly sistema: string | null;
+    readonly cursoDoProens: string;
+    readonly turmaDoProens: string;
+  }[];
+  readonly alocacoes: readonly {
+    readonly turmaCodigo: string;
+    readonly salaNome: string;
+    readonly inicio: string;
+    readonly fim: string;
+  }[];
+  readonly pendencias: readonly {
+    readonly aba: string | null;
+    readonly tipo: string;
+    readonly descricao: string;
+  }[];
 };
 
-export type RespostaDaPrevia = { readonly ok: true; readonly previa: PreviaSerializavel } | { readonly ok: false; readonly erro: string };
+export type RespostaDaPrevia =
+  | { readonly ok: true; readonly previa: PreviaSerializavel }
+  | { readonly ok: false; readonly erro: string };
 export type RespostaDaConfirmacao =
-  | { readonly ok: true; readonly mensagem: string; readonly importacaoId: string; readonly pendencias: number }
+  | {
+      readonly ok: true;
+      readonly mensagem: string;
+      readonly importacaoId: string;
+      readonly pendencias: number;
+    }
   | { readonly ok: false; readonly erro: string };
 
 const SEM_PERMISSAO = "O seu perfil não importa cronogramas (só o Admin).";
@@ -77,7 +104,12 @@ function recusa(erro: ErroDoBanco): string {
   return erro.code === "42501" ? SEM_PERMISSAO : traduzirRecusa(erro);
 }
 
-type Lido = { readonly pasta: PastaLida; readonly md5: string; readonly nomeArquivo: string; readonly ano: number };
+type Lido = {
+  readonly pasta: PastaLida;
+  readonly md5: string;
+  readonly nomeArquivo: string;
+  readonly ano: number;
+};
 
 async function lerArquivo(formData: FormData): Promise<Lido | { readonly erro: string }> {
   const conferido = conferirArquivo(formData.get("arquivo"));
@@ -97,14 +129,24 @@ async function lerArquivo(formData: FormData): Promise<Lido | { readonly erro: s
 
 type TurmaLida = TurmaParaImportar & TurmaDoCalendario;
 
-async function turmasDoAno(supabase: Cliente, ano: number): Promise<TurmaLida[] | { readonly erro: string }> {
+async function turmasDoAno(
+  supabase: Cliente,
+  ano: number,
+): Promise<TurmaLida[] | { readonly erro: string }> {
   const { data, error } = await supabase
     .from("turmas")
-    .select("id, codigo, turma, ano_letivo, data_inicio, data_termino, curso:cursos(codigo, nome_curso, classificacao)")
+    .select(
+      "id, codigo, turma, ano_letivo, data_inicio, data_termino, curso:cursos(codigo, nome_curso, classificacao)",
+    )
     .eq("ano_letivo", ano);
   if (error) return { erro: recusa(error as ErroDoBanco) };
   const turmas = (data ?? []) as unknown as {
-    id: string; codigo: string; turma: string | null; ano_letivo: number; data_inicio: string | null; data_termino: string | null;
+    id: string;
+    codigo: string;
+    turma: string | null;
+    ano_letivo: number;
+    data_inicio: string | null;
+    data_termino: string | null;
     curso: { codigo: string; nome_curso: string; classificacao: string | null } | null;
   }[];
   const ids = turmas.map((t) => t.id);
@@ -112,14 +154,28 @@ async function turmasDoAno(supabase: Cliente, ano: number): Promise<TurmaLida[] 
   const [{ data: td, error: eTd }, linhas, celulas] = await Promise.all([
     supabase
       .from("turma_disciplina")
-      .select("turma_id, disciplina:disciplinas(id, cod_disciplina, nome_disciplina, nome_no_dsa, carga_horaria_tempos)")
+      .select(
+        "turma_id, disciplina:disciplinas(id, cod_disciplina, nome_disciplina, nome_no_dsa, carga_horaria_tempos)",
+      )
       .in("turma_id", ids)
       .eq("status", "ativo"),
     lerTodasAsPaginas((faixa) =>
-      supabase.from("cronograma_linhas").select("*", contagemNaPrimeira(faixa)).in("turma_id", ids).eq("status", "ativo").order("ordem").range(faixa.de, faixa.ate),
+      supabase
+        .from("cronograma_linhas")
+        .select("*", contagemNaPrimeira(faixa))
+        .in("turma_id", ids)
+        .eq("status", "ativo")
+        .order("ordem")
+        .range(faixa.de, faixa.ate),
     ),
     lerTodasAsPaginas((faixa) =>
-      supabase.from("cronograma_celulas").select("linha_id, semana, ta, turma_id", contagemNaPrimeira(faixa)).in("turma_id", ids).eq("status", "ativo").order("id").range(faixa.de, faixa.ate),
+      supabase
+        .from("cronograma_celulas")
+        .select("linha_id, semana, ta, turma_id", contagemNaPrimeira(faixa))
+        .in("turma_id", ids)
+        .eq("status", "ativo")
+        .order("id")
+        .range(faixa.de, faixa.ate),
     ),
   ]);
   if (eTd) return { erro: recusa(eTd as ErroDoBanco) };
@@ -127,11 +183,26 @@ async function turmasDoAno(supabase: Cliente, ano: number): Promise<TurmaLida[] 
   if (celulas.error) return { erro: celulas.error.message };
 
   const disciplinasPorTurma = new Map<string, DisciplinaCandidata[]>();
-  for (const l of (td ?? []) as unknown as { turma_id: string; disciplina: { id: string; cod_disciplina: string; nome_disciplina: string; nome_no_dsa: string | null; carga_horaria_tempos: number | null } | null }[]) {
+  for (const l of (td ?? []) as unknown as {
+    turma_id: string;
+    disciplina: {
+      id: string;
+      cod_disciplina: string;
+      nome_disciplina: string;
+      nome_no_dsa: string | null;
+      carga_horaria_tempos: number | null;
+    } | null;
+  }[]) {
     if (!l.disciplina) continue;
     disciplinasPorTurma.set(l.turma_id, [
       ...(disciplinasPorTurma.get(l.turma_id) ?? []),
-      { id: l.disciplina.id, codigo: l.disciplina.cod_disciplina, nome: l.disciplina.nome_disciplina, nomeNoDsa: l.disciplina.nome_no_dsa, chPrevista: l.disciplina.carga_horaria_tempos },
+      {
+        id: l.disciplina.id,
+        codigo: l.disciplina.cod_disciplina,
+        nome: l.disciplina.nome_disciplina,
+        nomeNoDsa: l.disciplina.nome_no_dsa,
+        chPrevista: l.disciplina.carga_horaria_tempos,
+      },
     ]);
   }
   const linhasPorTurma = new Map<string, LinhaDoPrevisto[]>();
@@ -140,17 +211,32 @@ async function turmasDoAno(supabase: Cliente, ano: number): Promise<TurmaLida[] 
     linhasPorTurma.set(turmaId, [
       ...(linhasPorTurma.get(turmaId) ?? []),
       {
-        id: l.id as string, tipo: l.tipo as LinhaDoPrevisto["tipo"], linhaMaeId: (l.linha_mae_id as string | null) ?? null,
-        disciplinaId: (l.disciplina_id as string | null) ?? null, rotulo: l.rotulo as string, sigla: (l.sigla as string | null) ?? null,
-        parte: (l.parte as string | null) ?? null, instrutorId: (l.instrutor_id as string | null) ?? null,
-        responsavelColetivo: (l.responsavel_coletivo as string | null) ?? null, chPrevista: (l.ch_prevista as number | null) ?? null,
-        contaNaNumeracao: l.conta_na_numeracao as boolean, ordem: l.ordem as number,
+        id: l.id as string,
+        tipo: l.tipo as LinhaDoPrevisto["tipo"],
+        linhaMaeId: (l.linha_mae_id as string | null) ?? null,
+        disciplinaId: (l.disciplina_id as string | null) ?? null,
+        rotulo: l.rotulo as string,
+        sigla: (l.sigla as string | null) ?? null,
+        parte: (l.parte as string | null) ?? null,
+        instrutorId: (l.instrutor_id as string | null) ?? null,
+        responsavelColetivo: (l.responsavel_coletivo as string | null) ?? null,
+        chPrevista: (l.ch_prevista as number | null) ?? null,
+        contaNaNumeracao: l.conta_na_numeracao as boolean,
+        ordem: l.ordem as number,
       },
     ]);
   }
   const celulasPorTurma = new Map<string, CelulaDoPrevisto[]>();
-  for (const c of (celulas.data ?? []) as { linha_id: string; semana: string; ta: number; turma_id: string }[]) {
-    celulasPorTurma.set(c.turma_id, [...(celulasPorTurma.get(c.turma_id) ?? []), { linhaId: c.linha_id, semana: c.semana, ta: c.ta }]);
+  for (const c of (celulas.data ?? []) as {
+    linha_id: string;
+    semana: string;
+    ta: number;
+    turma_id: string;
+  }[]) {
+    celulasPorTurma.set(c.turma_id, [
+      ...(celulasPorTurma.get(c.turma_id) ?? []),
+      { linhaId: c.linha_id, semana: c.semana, ta: c.ta },
+    ]);
   }
   return turmas.map((t) => ({
     id: t.id,
@@ -168,45 +254,106 @@ async function turmasDoAno(supabase: Cliente, ano: number): Promise<TurmaLida[] 
   }));
 }
 
-async function instrutoresEApelidos(supabase: Cliente): Promise<{ instrutores: InstrutorCandidato[]; apelidos: Map<string, Apelido> } | { readonly erro: string }> {
+async function instrutoresEApelidos(
+  supabase: Cliente,
+): Promise<
+  { instrutores: InstrutorCandidato[]; apelidos: Map<string, Apelido> } | { readonly erro: string }
+> {
   const [{ data: ins, error: eI }, { data: ap, error: eA }] = await Promise.all([
-    supabase.from("instrutores").select("id, codigo, posto_graduacao, nome_completo, nome_guerra, categoria").eq("status", "ativo"),
-    supabase.from("cronograma_apelidos_de_instrutor").select("texto, instrutor_id, coletivo").eq("status", "ativo"),
+    /* `RN-ANT-01`/`SC-002.1`: toda lista de instrutor pede a antiguidade ao banco — a ordem decide o desempate do casamento. */
+    supabase
+      .from("vw_instrutores")
+      .select("id, codigo, posto_graduacao, nome_completo, nome_guerra, categoria")
+      .eq("status", "ativo")
+      .order("ordem_antiguidade"),
+    supabase
+      .from("cronograma_apelidos_de_instrutor")
+      .select("texto, instrutor_id, coletivo")
+      .eq("status", "ativo"),
   ]);
   if (eI) return { erro: recusa(eI as ErroDoBanco) };
   if (eA) return { erro: recusa(eA as ErroDoBanco) };
   return {
-    instrutores: (ins ?? []).map((i) => ({ id: i.id, codigo: i.codigo, pg: i.posto_graduacao, nomeCompleto: i.nome_completo, nomeDeGuerra: i.nome_guerra, categoria: i.categoria })),
-    apelidos: new Map((ap ?? []).map((a) => [a.texto, { instrutorId: a.instrutor_id, coletivo: a.coletivo }])),
+    instrutores: (
+      (ins ?? []) as {
+        id: string;
+        codigo: string;
+        posto_graduacao: string;
+        nome_completo: string;
+        nome_guerra: string | null;
+        categoria: string | null;
+      }[]
+    ).map((i) => ({
+      id: i.id,
+      codigo: i.codigo,
+      pg: i.posto_graduacao,
+      nomeCompleto: i.nome_completo,
+      nomeDeGuerra: i.nome_guerra,
+      categoria: i.categoria,
+    })),
+    apelidos: new Map(
+      (ap ?? []).map((a) => [a.texto, { instrutorId: a.instrutor_id, coletivo: a.coletivo }]),
+    ),
   };
 }
 
 async function salasDoCadastro(supabase: Cliente): Promise<{ id: string; nome: string }[]> {
-  const { data } = await supabase.from("config_listas").select("id, valor").eq("lista", "salas").eq("ativo", true);
+  const { data } = await supabase
+    .from("config_listas")
+    .select("id, valor")
+    .eq("lista", "salas")
+    .eq("ativo", true);
   return (data ?? []).map((s) => ({ id: s.id, nome: s.valor }));
 }
 
 type Montado =
   | { readonly tipo: "cronos"; readonly importacao: ImportacaoCronos; readonly turmas: TurmaLida[] }
-  | { readonly tipo: "proens"; readonly importacao: ImportacaoProens; readonly turmas: TurmaLida[]; readonly salas: { id: string; nome: string }[] };
+  | {
+      readonly tipo: "proens";
+      readonly importacao: ImportacaoProens;
+      readonly turmas: TurmaLida[];
+      readonly salas: { id: string; nome: string }[];
+    };
 
 async function montar(supabase: Cliente, lido: Lido): Promise<Montado | { readonly erro: string }> {
   const tipo = tipoDoArquivo(lido.pasta);
-  if (tipo === null) return { erro: "O arquivo não é o CRONOS (abas CRONOS e CARGA POR INSTRUTOR) nem o Calendário PROENS (Datas dos cursos e Alocação por sala)." };
+  if (tipo === null)
+    return {
+      erro: "O arquivo não é o CRONOS (abas CRONOS e CARGA POR INSTRUTOR) nem o Calendário PROENS (Datas dos cursos e Alocação por sala).",
+    };
   const turmas = await turmasDoAno(supabase, lido.ano);
   if ("erro" in turmas) return turmas;
   if (tipo === "cronos") {
     const ia = await instrutoresEApelidos(supabase);
     if ("erro" in ia) return ia;
-    return { tipo, importacao: montarImportacaoCronos({ pasta: lido.pasta, turmasDoAno: turmas, instrutores: ia.instrutores, apelidos: ia.apelidos }), turmas };
+    return {
+      tipo,
+      importacao: montarImportacaoCronos({
+        pasta: lido.pasta,
+        turmasDoAno: turmas,
+        instrutores: ia.instrutores,
+        apelidos: ia.apelidos,
+      }),
+      turmas,
+    };
   }
   const salas = await salasDoCadastro(supabase);
-  return { tipo, importacao: montarImportacaoProens({ pasta: lido.pasta, turmasDoAno: turmas, salas }), turmas, salas };
+  return {
+    tipo,
+    importacao: montarImportacaoProens({ pasta: lido.pasta, turmasDoAno: turmas, salas }),
+    turmas,
+    salas,
+  };
 }
 
 function serializar(lido: Lido, m: Montado): PreviaSerializavel {
-  const base = { md5: lido.md5, nomeArquivo: lido.nomeArquivo, versao: versaoDoNome(lido.nomeArquivo) };
-  const pendencias = (ps: readonly PendenciaDaImportacao[]) => ps.map((p) => ({ aba: p.aba, tipo: p.tipo, descricao: p.descricao }));
+  const base = {
+    md5: lido.md5,
+    nomeArquivo: lido.nomeArquivo,
+    versao: versaoDoNome(lido.nomeArquivo),
+  };
+  const pendencias = (ps: readonly PendenciaDaImportacao[]) =>
+    ps.map((p) => ({ aba: p.aba, tipo: p.tipo, descricao: p.descricao }));
   if (m.tipo === "cronos") {
     return {
       ...base,
@@ -235,8 +382,20 @@ function serializar(lido: Lido, m: Montado): PreviaSerializavel {
     ...base,
     tipo: "proens",
     abas: [],
-    divergencias: m.importacao.divergencias.map((d) => ({ turmaCodigo: d.turmaCodigo, campo: d.campo, proens: d.proens, sistema: d.sistema, cursoDoProens: d.cursoDoProens, turmaDoProens: d.turmaDoProens })),
-    alocacoes: m.importacao.alocacoes.map((a) => ({ turmaCodigo: codigo(a.turmaId), salaNome: a.salaNome, inicio: a.inicio, fim: a.fim })),
+    divergencias: m.importacao.divergencias.map((d) => ({
+      turmaCodigo: d.turmaCodigo,
+      campo: d.campo,
+      proens: d.proens,
+      sistema: d.sistema,
+      cursoDoProens: d.cursoDoProens,
+      turmaDoProens: d.turmaDoProens,
+    })),
+    alocacoes: m.importacao.alocacoes.map((a) => ({
+      turmaCodigo: codigo(a.turmaId),
+      salaNome: a.salaNome,
+      inicio: a.inicio,
+      fim: a.fim,
+    })),
     pendencias: pendencias(m.importacao.pendencias),
   };
 }
@@ -256,8 +415,12 @@ export async function confirmarImportacao(formData: FormData): Promise<RespostaD
   const lido = await lerArquivo(formData);
   if ("erro" in lido) return { ok: false, erro: lido.erro };
   const md5Esperado = String(formData.get("md5") ?? "");
-  if (md5Esperado !== lido.md5) return { ok: false, erro: "O arquivo mudou desde a prévia. Gere a prévia de novo." };
-  const escolhidas = String(formData.get("turmas") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  if (md5Esperado !== lido.md5)
+    return { ok: false, erro: "O arquivo mudou desde a prévia. Gere a prévia de novo." };
+  const escolhidas = String(formData.get("turmas") ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
   const supabase = await criarClienteDeServidor();
   const m = await montar(supabase, lido);
   if ("erro" in m) return { ok: false, erro: m.erro };
@@ -267,9 +430,19 @@ export async function confirmarImportacao(formData: FormData): Promise<RespostaD
   const pendencias: PendenciaDaImportacao[] = [];
 
   if (m.tipo === "cronos") {
-    const abas = m.importacao.abas.filter((a) => a.turma !== null && a.previa !== null && (escolhidas.length === 0 || escolhidas.includes(a.turma.id)));
+    const abas = m.importacao.abas.filter(
+      (a) =>
+        a.turma !== null &&
+        a.previa !== null &&
+        (escolhidas.length === 0 || escolhidas.includes(a.turma.id)),
+    );
     const { error: eImp } = await supabase.from("cronograma_importacoes").insert({
-      id: importacaoId, tipo: "cronos", nome_arquivo: lido.nomeArquivo, md5: lido.md5, versao: versaoDoNome(lido.nomeArquivo), resumo: { ...resumo, abas: abas.length },
+      id: importacaoId,
+      tipo: "cronos",
+      nome_arquivo: lido.nomeArquivo,
+      md5: lido.md5,
+      versao: versaoDoNome(lido.nomeArquivo),
+      resumo: { ...resumo, abas: abas.length },
     });
     if (eImp) return { ok: false, erro: recusa(eImp as ErroDoBanco) };
     const gravadas: Record<string, unknown>[] = [];
@@ -279,35 +452,67 @@ export async function confirmarImportacao(formData: FormData): Promise<RespostaD
         gravadas.push({ turma: a.turma.codigo, resultado: "sem mudança" });
         continue;
       }
-      const { data, error } = await supabase.rpc("gravar_previsto_da_turma", { p_turma: a.turma.id, p_linhas: loteParaRpc(a.previa, a.lote) as never, p_importacao: importacaoId });
+      const { data, error } = await supabase.rpc("gravar_previsto_da_turma", {
+        p_turma: a.turma.id,
+        p_linhas: loteParaRpc(a.previa, a.lote) as never,
+        p_importacao: importacaoId,
+      });
       if (error) return { ok: false, erro: `${a.turma.codigo}: ${recusa(error as ErroDoBanco)}` };
       gravadas.push({ turma: a.turma.codigo, resultado: data });
     }
     for (const a of m.importacao.abas) pendencias.push(...a.pendencias);
     pendencias.push(...m.importacao.pendencias);
     const apelidos = new Map<string, { textoOriginal: string; instrutorId: string }>();
-    for (const a of abas) for (const ap of a.apelidosNovos) if (!apelidos.has(ap.texto)) apelidos.set(ap.texto, { textoOriginal: ap.textoOriginal, instrutorId: ap.instrutorId });
+    for (const a of abas)
+      for (const ap of a.apelidosNovos)
+        if (!apelidos.has(ap.texto))
+          apelidos.set(ap.texto, { textoOriginal: ap.textoOriginal, instrutorId: ap.instrutorId });
     for (const [texto, ap] of apelidos) {
-      const { error } = await supabase.from("cronograma_apelidos_de_instrutor").insert({ texto, texto_original: ap.textoOriginal, instrutor_id: ap.instrutorId });
+      const { error } = await supabase
+        .from("cronograma_apelidos_de_instrutor")
+        .insert({ texto, texto_original: ap.textoOriginal, instrutor_id: ap.instrutorId });
       if (error && error.code !== "23505") return { ok: false, erro: recusa(error as ErroDoBanco) };
     }
-    await supabase.from("cronograma_importacoes").update({ resumo: { ...resumo, abas: abas.length, gravadas } }).eq("id", importacaoId);
+    await supabase
+      .from("cronograma_importacoes")
+      .update({ resumo: { ...resumo, abas: abas.length, gravadas } })
+      .eq("id", importacaoId);
   } else {
     const { error: eImp } = await supabase.from("cronograma_importacoes").insert({
-      id: importacaoId, tipo: "proens", nome_arquivo: lido.nomeArquivo, md5: lido.md5, versao: versaoDoNome(lido.nomeArquivo),
-      resumo: { ...resumo, divergencias: m.importacao.divergencias.length, alocacoes: m.importacao.alocacoes.length },
+      id: importacaoId,
+      tipo: "proens",
+      nome_arquivo: lido.nomeArquivo,
+      md5: lido.md5,
+      versao: versaoDoNome(lido.nomeArquivo),
+      resumo: {
+        ...resumo,
+        divergencias: m.importacao.divergencias.length,
+        alocacoes: m.importacao.alocacoes.length,
+      },
     });
     if (eImp) return { ok: false, erro: recusa(eImp as ErroDoBanco) };
     pendencias.push(...m.importacao.pendencias);
     const salaPorNome = new Map(m.salas.map((s) => [s.nome, s.id]));
     const turmasComAlocacao = [...new Set(m.importacao.alocacoes.map((a) => a.turmaId))];
     if (turmasComAlocacao.length > 0) {
-      const { error } = await supabase.from("alocacoes_de_sala").update({ status: "inativo" }).in("turma_id", turmasComAlocacao).eq("origem", "proens").eq("status", "ativo");
+      const { error } = await supabase
+        .from("alocacoes_de_sala")
+        .update({ status: "inativo" })
+        .in("turma_id", turmasComAlocacao)
+        .eq("origem", "proens")
+        .eq("status", "ativo");
       if (error) return { ok: false, erro: recusa(error as ErroDoBanco) };
     }
     if (m.importacao.alocacoes.length > 0) {
       const { error } = await supabase.from("alocacoes_de_sala").insert(
-        m.importacao.alocacoes.map((a) => ({ turma_id: a.turmaId, sala_id: salaPorNome.get(a.salaNome) as string, inicio: a.inicio, fim: a.fim, origem: "proens", importacao_id: importacaoId })),
+        m.importacao.alocacoes.map((a) => ({
+          turma_id: a.turmaId,
+          sala_id: salaPorNome.get(a.salaNome) as string,
+          inicio: a.inicio,
+          fim: a.fim,
+          origem: "proens",
+          importacao_id: importacaoId,
+        })),
       );
       if (error) return { ok: false, erro: recusa(error as ErroDoBanco) };
     }
@@ -315,7 +520,14 @@ export async function confirmarImportacao(formData: FormData): Promise<RespostaD
 
   if (pendencias.length > 0) {
     const { error } = await supabase.from("cronograma_pendencias").insert(
-      pendencias.map((p) => ({ importacao_id: importacaoId, turma_id: p.turmaId, aba: p.aba, tipo: p.tipo, descricao: p.descricao.slice(0, 1000), dados: p.dados as never })),
+      pendencias.map((p) => ({
+        importacao_id: importacaoId,
+        turma_id: p.turmaId,
+        aba: p.aba,
+        tipo: p.tipo,
+        descricao: p.descricao.slice(0, 1000),
+        dados: p.dados as never,
+      })),
     );
     if (error) return { ok: false, erro: recusa(error as ErroDoBanco) };
   }
@@ -325,8 +537,9 @@ export async function confirmarImportacao(formData: FormData): Promise<RespostaD
     ok: true,
     importacaoId,
     pendencias: pendencias.length,
-    mensagem: m.tipo === "cronos"
-      ? `CRONOS importado: ${m.importacao.abas.filter((a) => a.turma).length} turma(s) casada(s), ${pendencias.length} pendência(s).`
-      : `PROENS importado: ${m.importacao.alocacoes.length} alocação(ões) de sala, ${m.importacao.divergencias.length} divergência(s) de data listada(s).`,
+    mensagem:
+      m.tipo === "cronos"
+        ? `CRONOS importado: ${m.importacao.abas.filter((a) => a.turma).length} turma(s) casada(s), ${pendencias.length} pendência(s).`
+        : `PROENS importado: ${m.importacao.alocacoes.length} alocação(ões) de sala, ${m.importacao.divergencias.length} divergência(s) de data listada(s).`,
   };
 }

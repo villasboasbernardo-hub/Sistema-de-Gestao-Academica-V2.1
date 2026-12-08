@@ -4,7 +4,14 @@
  */
 import type { PapelDaCelula } from "@/lib/dominio/cronograma/tipos";
 
-export const VISOES = ["turma", "instrutor", "disciplina", "calendario", "salas", "importar"] as const;
+export const VISOES = [
+  "turma",
+  "instrutor",
+  "disciplina",
+  "calendario",
+  "salas",
+  "importar",
+] as const;
 export type Visao = (typeof VISOES)[number];
 
 export const MODOS = ["previsto", "executado", "comparacao"] as const;
@@ -46,9 +53,10 @@ export type TurmaDoCronograma = {
   readonly arquivada: boolean;
 };
 
-export const AVISO_SEM_PREVISTO = "Esta turma não tem cronograma previsto. O que aparece é só o executado.";
-export const AVISO_SEM_PERIODO = "A turma não tem data de início ou de término: não há semanas para a grade.";
-export const AVISO_EAD = "Turma EAD: o andamento é controlado pela Divisão de Ensino a Distância, em sistema próprio.";
+export const AVISO_SEM_PREVISTO =
+  "Esta turma não tem cronograma previsto. O que aparece é só o executado.";
+export const AVISO_SEM_PERIODO =
+  "A turma não tem data de início ou de término: não há semanas para a grade.";
 
 export function visaoValida(v: string | number | readonly string[]): Visao {
   return (VISOES as readonly string[]).includes(String(v)) ? (String(v) as Visao) : "turma";

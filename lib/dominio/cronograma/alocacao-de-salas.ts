@@ -34,7 +34,12 @@ export type AlocacaoDeSala = {
 
 export type CelulaDeSala = {
   readonly segunda: string;
-  readonly turmas: readonly { readonly alocacaoId: string; readonly turmaId: string; readonly rotulo: string; readonly classificacao: string | null }[];
+  readonly turmas: readonly {
+    readonly alocacaoId: string;
+    readonly turmaId: string;
+    readonly rotulo: string;
+    readonly classificacao: string | null;
+  }[];
   /** Duas ou mais turmas numa sala FÍSICA. */
   readonly sobreposta: boolean;
 };
@@ -71,9 +76,19 @@ export function gradeDeSalas(entrada: {
     const celulas: CelulaDeSala[] = entrada.semanas.map((s) => {
       const turmas = daSala
         .filter((a) => segundasDaJanela(a.inicio, a.fim).includes(s.segunda))
-        .map((a) => ({ alocacaoId: a.id, turmaId: a.turmaId, rotulo: a.cursoCodigo, classificacao: a.classificacao }));
+        .map((a) => ({
+          alocacaoId: a.id,
+          turmaId: a.turmaId,
+          rotulo: a.cursoCodigo,
+          classificacao: a.classificacao,
+        }));
       const sobreposta = !sala.virtual && turmas.length > 1;
-      if (sobreposta) sobreposicoes.push({ salaNome: sala.nome, segunda: s.segunda, turmas: turmas.map((t) => t.rotulo) });
+      if (sobreposta)
+        sobreposicoes.push({
+          salaNome: sala.nome,
+          segunda: s.segunda,
+          turmas: turmas.map((t) => t.rotulo),
+        });
       return { segunda: s.segunda, turmas, sobreposta };
     });
     const faixasLivres: FaixaLivre[] = [];
@@ -91,7 +106,12 @@ export function gradeDeSalas(entrada: {
       }
     }
     if (aberta !== null) faixasLivres.push(aberta);
-    return { sala, celulas, semanasLivres: faixasLivres.reduce((n, f) => n + f.semanas, 0), faixasLivres };
+    return {
+      sala,
+      celulas,
+      semanasLivres: faixasLivres.reduce((n, f) => n + f.semanas, 0),
+      faixasLivres,
+    };
   });
   return { semanas: entrada.semanas, linhas, sobreposicoes };
 }
@@ -103,7 +123,12 @@ export function textoDasSemanasLivres(n: number): string {
 
 /** As turmas do ano sem alocação nenhuma, com a sala da ficha como sugestão. */
 export function turmasSemSala(
-  turmas: readonly { readonly id: string; readonly codigo: string; readonly salaAlocada: string | null; readonly dataInicio: string | null }[],
+  turmas: readonly {
+    readonly id: string;
+    readonly codigo: string;
+    readonly salaAlocada: string | null;
+    readonly dataInicio: string | null;
+  }[],
   alocacoes: readonly { readonly turmaId: string }[],
 ): readonly { readonly id: string; readonly codigo: string; readonly sugestao: string | null }[] {
   const comSala = new Set(alocacoes.map((a) => a.turmaId));
@@ -113,11 +138,23 @@ export function turmasSemSala(
 }
 
 /** A frase do alerta do diálogo quando a alocação nova se sobrepõe a outra na mesma sala (alerta, nunca bloqueio). */
-export function alertaDeSobreposicao(nova: { readonly salaId: string; readonly inicio: string; readonly fim: string; readonly turmaId: string }, existentes: readonly AlocacaoDeSala[], salaVirtual: boolean): string | null {
+export function alertaDeSobreposicao(
+  nova: {
+    readonly salaId: string;
+    readonly inicio: string;
+    readonly fim: string;
+    readonly turmaId: string;
+  },
+  existentes: readonly AlocacaoDeSala[],
+  salaVirtual: boolean,
+): string | null {
   if (salaVirtual) return null;
   const semanasNovas = new Set(segundasDaJanela(nova.inicio, nova.fim));
   const atingidas = existentes.filter(
-    (a) => a.salaId === nova.salaId && a.turmaId !== nova.turmaId && segundasDaJanela(a.inicio, a.fim).some((s) => semanasNovas.has(s)),
+    (a) =>
+      a.salaId === nova.salaId &&
+      a.turmaId !== nova.turmaId &&
+      segundasDaJanela(a.inicio, a.fim).some((s) => semanasNovas.has(s)),
   );
   if (atingidas.length === 0) return null;
   const nomes = [...new Set(atingidas.map((a) => a.turmaCodigo))].join(", ");

@@ -14,7 +14,13 @@ export function BuscaNaLista({ valor }: { readonly valor: string }) {
     <div className="flex items-end gap-2">
       <label className="flex flex-col gap-1 text-sm">
         <span className="text-texto-suave">Filtrar (classificação, curso, turma, início, fim)</span>
-        <Input id="busca-das-datas" defaultValue={valor} onChange={(e) => void definir(e.target.value)} className="w-72" data-slot="busca-das-datas" />
+        <Input
+          id="busca-das-datas"
+          defaultValue={valor}
+          onChange={(e) => void definir(e.target.value)}
+          className="w-72"
+          data-slot="busca-das-datas"
+        />
       </label>
       <BotaoLimparFiltros haFiltroAtivo={valor !== ""} aoLimpar={() => void definir(null)} />
     </div>

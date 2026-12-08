@@ -6,7 +6,11 @@
  * ⚠️ Nenhum nome real: os instrutores são `i1`, `i2`, `i3`.
  */
 import type { CelulaDoPrevisto, LinhaDoPrevisto } from "@/lib/dominio/cronograma/tipos";
-import { semanasDaTurma, type SemanaDaGrade, type TurmaParaSemanas } from "@/lib/dominio/cronograma/semanas";
+import {
+  semanasDaTurma,
+  type SemanaDaGrade,
+  type TurmaParaSemanas,
+} from "@/lib/dominio/cronograma/semanas";
 
 export const TURMA: TurmaParaSemanas = {
   modalidade: "presencial",
@@ -17,7 +21,14 @@ export const TURMA: TurmaParaSemanas = {
 };
 
 /** As seis segundas-feiras. */
-export const SEGUNDAS = ["2027-05-10", "2027-05-17", "2027-05-24", "2027-05-31", "2027-06-07", "2027-06-14"] as const;
+export const SEGUNDAS = [
+  "2027-05-10",
+  "2027-05-17",
+  "2027-05-24",
+  "2027-05-31",
+  "2027-06-07",
+  "2027-06-14",
+] as const;
 
 const linha = (
   id: string,
@@ -41,16 +52,53 @@ const linha = (
 });
 
 export const LINHAS: readonly LinhaDoPrevisto[] = [
-  linha("mat", "disciplina", 1, { sigla: "I", rotulo: "MAT E FÍSICA APLICADAS À HIDROGRAFIA", disciplinaId: "d-mat" }),
-  linha("mat-a", "subitem", 2, { linhaMaeId: "mat", rotulo: "↳ Matemática", instrutorId: "i1", chPrevista: 12, disciplinaId: "d-mat" }),
-  linha("mat-b", "subitem", 3, { linhaMaeId: "mat", rotulo: "↳ Física", instrutorId: "i2", chPrevista: 6, disciplinaId: "d-mat" }),
-  linha("met", "disciplina", 4, { sigla: "IV", rotulo: "METEOROLOGIA", disciplinaId: "d-met", instrutorId: "i3", chPrevista: 20 }),
-  linha("tfm", "disciplina", 5, { sigla: "XVII", rotulo: "TFM", disciplinaId: "d-tfm", chPrevista: 8 }),
-  linha("lhfc", "disciplina", 6, { sigla: "XVIII", rotulo: "LEVAN. HIDROG. FIM DE CURSO", disciplinaId: "d-lhfc", responsavelColetivo: "LHFC – todos os instrutores", chPrevista: 45 }),
+  linha("mat", "disciplina", 1, {
+    sigla: "I",
+    rotulo: "MAT E FÍSICA APLICADAS À HIDROGRAFIA",
+    disciplinaId: "d-mat",
+  }),
+  linha("mat-a", "subitem", 2, {
+    linhaMaeId: "mat",
+    rotulo: "↳ Matemática",
+    instrutorId: "i1",
+    chPrevista: 12,
+    disciplinaId: "d-mat",
+  }),
+  linha("mat-b", "subitem", 3, {
+    linhaMaeId: "mat",
+    rotulo: "↳ Física",
+    instrutorId: "i2",
+    chPrevista: 6,
+    disciplinaId: "d-mat",
+  }),
+  linha("met", "disciplina", 4, {
+    sigla: "IV",
+    rotulo: "METEOROLOGIA",
+    disciplinaId: "d-met",
+    instrutorId: "i3",
+    chPrevista: 20,
+  }),
+  linha("tfm", "disciplina", 5, {
+    sigla: "XVII",
+    rotulo: "TFM",
+    disciplinaId: "d-tfm",
+    chPrevista: 8,
+  }),
+  linha("lhfc", "disciplina", 6, {
+    sigla: "XVIII",
+    rotulo: "LEVAN. HIDROG. FIM DE CURSO",
+    disciplinaId: "d-lhfc",
+    responsavelColetivo: "LHFC – todos os instrutores",
+    chPrevista: 45,
+  }),
   linha("lp", "lp", 7, { sigla: "LP", rotulo: "LICENÇA DE PAGAMENTO", chPrevista: 9 }),
   linha("fe", "feriados", 8, { sigla: "FE", rotulo: "FERIADOS", chPrevista: 9 }),
   linha("tr", "tr", 9, { sigla: "TR", rotulo: "TEMPO RESERVA", chPrevista: 4 }),
-  linha("ad", "administracao", 10, { sigla: "AD", rotulo: "TEMPO PARA ADMINISTRAÇÃO", chPrevista: 5 }),
+  linha("ad", "administracao", 10, {
+    sigla: "AD",
+    rotulo: "TEMPO PARA ADMINISTRAÇÃO",
+    chPrevista: 5,
+  }),
   linha("so", "extraclasse", 11, { sigla: "SO", rotulo: "SEGORG", chPrevista: 8 }),
   linha("ex", "extraclasse", 12, { sigla: "EX", rotulo: "EXTRA-CLASSE", chPrevista: 9 }),
   linha("esp-ciaa", "semana_especial", 13, { rotulo: "TREINAMENTO CIAA", contaNaNumeracao: false }),

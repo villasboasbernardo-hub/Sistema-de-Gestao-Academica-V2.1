@@ -6,7 +6,17 @@
 
 import { useParametro } from "@/lib/navegacao/usar-parametro";
 
-export function EscolhaDaDisciplina({ opcoes, valor }: { readonly opcoes: readonly { readonly chave: string; readonly rotulo: string; readonly turmas: number }[]; readonly valor: string }) {
+export function EscolhaDaDisciplina({
+  opcoes,
+  valor,
+}: {
+  readonly opcoes: readonly {
+    readonly chave: string;
+    readonly rotulo: string;
+    readonly turmas: number;
+  }[];
+  readonly valor: string;
+}) {
   const [, definir] = useParametro("/cronograma", "disciplina");
   return (
     <label className="flex min-w-72 flex-col gap-1 text-sm">

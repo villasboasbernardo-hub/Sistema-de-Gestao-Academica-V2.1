@@ -9,7 +9,14 @@
  * ⚠️ **NÃO HÁ DATA NA ALOCAÇÃO**: a coluna só diz «04–08» e o mês. A segunda-feira de cada coluna é a da primeira coluna (o dia e o
  * mês do cabeçalho, no ano do título) mais 7 dias por coluna — e o «dd» de cada coluna é CONFERIDO; divergência é pendência.
  */
-import { dataDaSerie, mesclaDe, valorEm, type AbaLida, type ValorLido } from "@/lib/planilha/leitura";
+import { diaDoMes } from "@/lib/formato/data";
+import {
+  dataDaSerie,
+  mesclaDe,
+  valorEm,
+  type AbaLida,
+  type ValorLido,
+} from "@/lib/planilha/leitura";
 
 import { MESES } from "../semanas";
 import { normalizarTexto } from "../texto";
@@ -29,7 +36,8 @@ export type PendenciaDoProens = {
   readonly dados: Readonly<Record<string, unknown>>;
 };
 
-const texto = (v: ValorLido | undefined): string | null => (typeof v === "string" && v.trim() !== "" ? v.trim() : null);
+const texto = (v: ValorLido | undefined): string | null =>
+  typeof v === "string" && v.trim() !== "" ? v.trim() : null;
 
 function dataOuTexto(v: ValorLido | undefined): string | null {
   if (typeof v === "number") return dataDaSerie(v);
@@ -65,7 +73,12 @@ export function lerDatasDosCursos(aba: AbaLida): readonly DataLidaDoProens[] {
 }
 
 const DIA_MS = 86_400_000;
-const somarDias = (data: string, n: number) => new Date(Date.UTC(Number(data.slice(0, 4)), Number(data.slice(5, 7)) - 1, Number(data.slice(8, 10))) + n * DIA_MS).toISOString().slice(0, 10);
+const somarDias = (data: string, n: number) => {
+  const [a, m, d] = data.split("-").map(Number);
+  return new Date(Date.UTC(a ?? 1970, (m ?? 1) - 1, d ?? 1) + n * DIA_MS)
+    .toISOString()
+    .slice(0, 10);
+};
 
 /** O ano do título «… PROENS 2027», ou `null`. */
 export function anoDoTitulo(aba: AbaLida): number | null {
@@ -78,7 +91,11 @@ export function anoDoTitulo(aba: AbaLida): number | null {
 }
 
 /** As segundas-feiras das colunas de semana (E…), pelo cabeçalho «dd–dd» e pelo mês mesclado da linha 4. */
-export function segundasDasColunas(aba: AbaLida, ano: number, pendencias: PendenciaDoProens[]): ReadonlyMap<number, string> {
+export function segundasDasColunas(
+  aba: AbaLida,
+  ano: number,
+  pendencias: PendenciaDoProens[],
+): ReadonlyMap<number, string> {
   const colunas = new Map<number, string>();
   let mesAtual: number | null = null;
   let segunda: string | null = null;
@@ -97,14 +114,22 @@ export function segundasDasColunas(aba: AbaLida, ano: number, pendencias: Penden
     if (dd === undefined) continue;
     if (segunda === null) {
       if (mesAtual === null) {
-        pendencias.push({ tipo: "cabecalho_de_semana", descricao: "A primeira coluna de semana não tem mês na linha 4.", dados: { coluna: c } });
+        pendencias.push({
+          tipo: "cabecalho_de_semana",
+          descricao: "A primeira coluna de semana não tem mês na linha 4.",
+          dados: { coluna: c },
+        });
         break;
       }
       segunda = `${ano}-${String(mesAtual + 1).padStart(2, "0")}-${dd}`;
     } else {
       segunda = somarDias(segunda, 7);
-      if (segunda.slice(8, 10) !== dd)
-        pendencias.push({ tipo: "cabecalho_de_semana", descricao: `A coluna ${c} diz «${faixa}», e a semana calculada começa em ${segunda}.`, dados: { coluna: c, faixa, segunda } });
+      if (diaDoMes(segunda) !== dd)
+        pendencias.push({
+          tipo: "cabecalho_de_semana",
+          descricao: `A coluna ${c} diz «${faixa}», e a semana calculada começa em ${segunda}.`,
+          dados: { coluna: c, faixa, segunda },
+        });
     }
     colunas.set(c, segunda);
   }
@@ -112,11 +137,18 @@ export function segundasDasColunas(aba: AbaLida, ano: number, pendencias: Penden
 }
 
 /** A aba *Alocação por sala*: um período contínuo por célula com texto (as semanas da mescla). */
-export function lerAlocacaoPorSala(aba: AbaLida): { readonly alocacoes: readonly AlocacaoLida[]; readonly pendencias: readonly PendenciaDoProens[] } {
+export function lerAlocacaoPorSala(aba: AbaLida): {
+  readonly alocacoes: readonly AlocacaoLida[];
+  readonly pendencias: readonly PendenciaDoProens[];
+} {
   const pendencias: PendenciaDoProens[] = [];
   const ano = anoDoTitulo(aba);
   if (ano === null) {
-    pendencias.push({ tipo: "sem_ano", descricao: "A aba não tem o ano no título («… PROENS 2027»).", dados: {} });
+    pendencias.push({
+      tipo: "sem_ano",
+      descricao: "A aba não tem o ano no título («… PROENS 2027»).",
+      dados: {},
+    });
     return { alocacoes: [], pendencias };
   }
   const colunas = segundasDasColunas(aba, ano, pendencias);
@@ -131,9 +163,18 @@ export function lerAlocacaoPorSala(aba: AbaLida): { readonly alocacoes: readonly
       const t = texto(valorEm(aba, r, c));
       if (t === null) continue;
       const mescla = mesclaDe(aba, r, c);
-      const ultima = mescla ? colunas.get(mescla.ate) ?? segunda : segunda;
-      for (const turmaTexto of t.split("/").map((x) => x.trim()).filter(Boolean)) {
-        alocacoes.push({ salaTexto: sala, turmaTexto, inicio: segunda, fim: somarDias(ultima, 6), linhaDaPlanilha: r });
+      const ultima = mescla ? (colunas.get(mescla.ate) ?? segunda) : segunda;
+      for (const turmaTexto of t
+        .split("/")
+        .map((x) => x.trim())
+        .filter(Boolean)) {
+        alocacoes.push({
+          salaTexto: sala,
+          turmaTexto,
+          inicio: segunda,
+          fim: somarDias(ultima, 6),
+          linhaDaPlanilha: r,
+        });
       }
     }
   }

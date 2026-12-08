@@ -12,12 +12,21 @@ export type InstrutorParaEscolher = {
   readonly id: string;
   readonly codigo: string;
   readonly pg: string;
+  readonly especialidade: string | null;
   readonly nomeCompleto: string;
   readonly nomeDeGuerra: string | null;
   readonly antiguidadeDeclarada: number | null;
 };
 
-export function EscolhaDoInstrutor({ instrutores, escala, valor }: { readonly instrutores: readonly InstrutorParaEscolher[]; readonly escala: EscalaDeAntiguidade; readonly valor: string }) {
+export function EscolhaDoInstrutor({
+  instrutores,
+  escala,
+  valor,
+}: {
+  readonly instrutores: readonly InstrutorParaEscolher[];
+  readonly escala: EscalaDeAntiguidade;
+  readonly valor: string;
+}) {
   const [, definir] = useParametro("/cronograma", "instrutor");
   const porId = new Map(instrutores.map((i) => [i.id, i.codigo]));
   const escolhido = instrutores.find((i) => i.codigo === valor);
@@ -25,7 +34,14 @@ export function EscolhaDoInstrutor({ instrutores, escala, valor }: { readonly in
     <div className="flex items-end gap-2">
       <SeletorInstrutor
         rotulo="Instrutor (vazio = visão geral)"
-        instrutores={instrutores.map((i) => ({ id: i.id, pg: i.pg, especialidade: null, nomeCompleto: i.nomeCompleto, nomeDeGuerra: i.nomeDeGuerra, antiguidadeDeclarada: i.antiguidadeDeclarada }))}
+        instrutores={instrutores.map((i) => ({
+          id: i.id,
+          pg: i.pg,
+          especialidade: i.especialidade,
+          nomeCompleto: i.nomeCompleto,
+          nomeDeGuerra: i.nomeDeGuerra,
+          antiguidadeDeclarada: i.antiguidadeDeclarada,
+        }))}
         escala={escala}
         {...(escolhido ? { valor: escolhido.id } : {})}
         aoMudar={(id) => void definir(porId.get(id) ?? null)}
@@ -33,7 +49,12 @@ export function EscolhaDoInstrutor({ instrutores, escala, valor }: { readonly in
         className="min-w-72"
       />
       {escolhido ? (
-        <button type="button" className="text-marca text-sm underline" onClick={() => void definir(null)} data-slot="visao-geral">
+        <button
+          type="button"
+          className="text-marca text-sm underline"
+          onClick={() => void definir(null)}
+          data-slot="visao-geral"
+        >
           Visão geral
         </button>
       ) : null}

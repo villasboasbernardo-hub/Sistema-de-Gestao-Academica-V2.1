@@ -8,7 +8,12 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
-import { confirmarImportacao, preverImportacao, type PreviaSerializavel } from "@/lib/acoes/cronograma-importacao";
+import {
+  confirmarImportacao,
+  preverImportacao,
+  type PreviaSerializavel,
+} from "@/lib/acoes/cronograma-importacao";
+import { diaMes } from "@/lib/formato/data";
 
 export function Importar({ ano }: { readonly ano: number }) {
   const router = useRouter();
@@ -43,7 +48,9 @@ export function Importar({ ano }: { readonly ano: number }) {
         return;
       }
       definirPrevia(r.previa);
-      definirEscolhidas(new Set(r.previa.abas.filter((a) => a.turma && !a.semMudanca).map((a) => a.turma!.id)));
+      definirEscolhidas(
+        new Set(r.previa.abas.filter((a) => a.turma && !a.semMudanca).map((a) => a.turma!.id)),
+      );
     });
   };
 
@@ -68,10 +75,13 @@ export function Importar({ ano }: { readonly ano: number }) {
 
   return (
     <section className="flex flex-col gap-3" data-slot="importar-cronograma">
-      <h2 className="text-texto text-sm font-semibold">Importar o CRONOS ou o Calendário PROENS ({ano})</h2>
+      <h2 className="text-texto text-sm font-semibold">
+        Importar o CRONOS ou o Calendário PROENS ({ano})
+      </h2>
       <p className="text-texto-suave text-sm">
-        Envie o arquivo <code>.xlsx</code>. A prévia mostra o que entra, o que muda e o que sai, por turma, e as pendências — nada é gravado até você confirmar. A
-        importação não toca em DSA, turmas, disciplinas nem currículos.
+        Envie o arquivo <code>.xlsx</code>. A prévia mostra o que entra, o que muda e o que sai, por
+        turma, e as pendências — nada é gravado até você confirmar. A importação não toca em DSA,
+        turmas, disciplinas nem currículos.
       </p>
       <form
         className="flex flex-wrap items-end gap-3"
@@ -100,27 +110,63 @@ export function Importar({ ano }: { readonly ano: number }) {
           {ocupado && !previa ? "Lendo…" : "Pré-visualizar"}
         </Button>
       </form>
-      {erro ? <p role="alert" className="text-conflito-tinta text-sm" data-slot="erro-da-importacao">{erro}</p> : null}
-      {mensagem ? <p role="status" className="text-executado-tinta text-sm" data-slot="mensagem-da-importacao">{mensagem}</p> : null}
+      {erro ? (
+        <p role="alert" className="text-conflito-tinta text-sm" data-slot="erro-da-importacao">
+          {erro}
+        </p>
+      ) : null}
+      {mensagem ? (
+        <p
+          role="status"
+          className="text-executado-tinta text-sm"
+          data-slot="mensagem-da-importacao"
+        >
+          {mensagem}
+        </p>
+      ) : null}
 
       {previa ? (
-        <div className="border-borda flex flex-col gap-3 rounded-md border p-3" data-slot="previa-da-importacao" data-tipo={previa.tipo}>
+        <div
+          className="border-borda flex flex-col gap-3 rounded-md border p-3"
+          data-slot="previa-da-importacao"
+          data-tipo={previa.tipo}
+        >
           <p className="text-texto text-sm">
-            <strong>{previa.tipo === "cronos" ? "CRONOS" : "Calendário PROENS"}</strong> · {previa.nomeArquivo}
-            {previa.versao ? ` · ${previa.versao}` : ""} · md5 <code className="text-xs">{previa.md5.slice(0, 8)}</code>
+            <strong>{previa.tipo === "cronos" ? "CRONOS" : "Calendário PROENS"}</strong> ·{" "}
+            {previa.nomeArquivo}
+            {previa.versao ? ` · ${previa.versao}` : ""} · md5{" "}
+            <code className="text-xs">{previa.md5.slice(0, 8)}</code>
           </p>
           {previa.tipo === "cronos" ? (
             <table className="w-full border-collapse text-xs" aria-label="Prévia por turma">
               <thead>
                 <tr className="bg-superficie-2 text-texto-suave">
-                  {["Gravar", "Aba", "Turma no sistema", "Linhas", "TA", "Diferença", "Pendências"].map((c) => (
-                    <th key={c} scope="col" className="border-borda border-b p-1 text-left font-medium">{c}</th>
+                  {[
+                    "Gravar",
+                    "Aba",
+                    "Turma no sistema",
+                    "Linhas",
+                    "TA",
+                    "Diferença",
+                    "Pendências",
+                  ].map((c) => (
+                    <th
+                      key={c}
+                      scope="col"
+                      className="border-borda border-b p-1 text-left font-medium"
+                    >
+                      {c}
+                    </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {previa.abas.map((a) => (
-                  <tr key={a.nomeDaAba} data-aba={a.nomeDaAba} data-casada={a.turma ? "sim" : "nao"}>
+                  <tr
+                    key={a.nomeDaAba}
+                    data-aba={a.nomeDaAba}
+                    data-casada={a.turma ? "sim" : "nao"}
+                  >
                     <td className="border-borda border-b p-1 text-center">
                       {a.turma && !a.semMudanca ? (
                         <input
@@ -137,33 +183,48 @@ export function Importar({ ano }: { readonly ano: number }) {
                       ) : null}
                     </td>
                     <td className="border-borda border-b p-1">{a.nomeDaAba}</td>
-                    <td className="border-borda border-b p-1">{a.turma ? a.turma.codigo : <span className="text-conflito-tinta">sem par</span>}</td>
+                    <td className="border-borda border-b p-1">
+                      {a.turma ? (
+                        a.turma.codigo
+                      ) : (
+                        <span className="text-conflito-tinta">sem par</span>
+                      )}
+                    </td>
                     <td className="border-borda border-b p-1 tabular-nums">{a.linhas}</td>
                     <td className="border-borda border-b p-1 tabular-nums">{a.ta}</td>
                     <td className="border-borda border-b p-1">
                       {a.resumo}
                       {a.celulas.length > 0 ? (
                         <details className="mt-1">
-                          <summary className="text-marca cursor-pointer">célula a célula ({a.celulas.length})</summary>
+                          <summary className="text-marca cursor-pointer">
+                            célula a célula ({a.celulas.length})
+                          </summary>
                           <ul className="mt-1 max-h-40 overflow-y-auto">
                             {a.celulas.slice(0, 400).map((c, i) => (
                               <li key={i}>
-                                {c.rotulo} · {c.semana.slice(8, 10)}/{c.semana.slice(5, 7)}: {c.antes ?? "—"} → {c.depois ?? "—"}
+                                {c.rotulo} · {diaMes(c.semana)}: {c.antes ?? "—"} →{" "}
+                                {c.depois ?? "—"}
                               </li>
                             ))}
                           </ul>
                         </details>
                       ) : null}
-                      {a.sai.length > 0 ? <p className="text-conflito-tinta mt-1">Sai: {a.sai.join(", ")}</p> : null}
+                      {a.sai.length > 0 ? (
+                        <p className="text-conflito-tinta mt-1">Sai: {a.sai.join(", ")}</p>
+                      ) : null}
                     </td>
                     <td className="border-borda border-b p-1">
-                      {a.pendencias.length === 0 ? "—" : (
+                      {a.pendencias.length === 0 ? (
+                        "—"
+                      ) : (
                         <details>
-                          <summary className="text-atrasado-tinta cursor-pointer">{a.pendencias.length}</summary>
+                          <summary className="text-atrasado-tinta cursor-pointer">
+                            {a.pendencias.length}
+                          </summary>
                           <ul className="mt-1">
                             {a.pendencias.map((p, i) => (
                               <li key={i}>
-                                <span className="text-texto-tenue">{p.tipo}</span> {p.descricao}
+                                <span className="text-texto-suave">{p.tipo}</span> {p.descricao}
                               </li>
                             ))}
                           </ul>
@@ -177,13 +238,15 @@ export function Importar({ ano }: { readonly ano: number }) {
           ) : (
             <div className="flex flex-col gap-2 text-xs">
               <p>
-                <strong>{previa.alocacoes.length}</strong> alocação(ões) de sala a gravar · <strong>{previa.divergencias.length}</strong> divergência(s) de data (só listadas).
+                <strong>{previa.alocacoes.length}</strong> alocação(ões) de sala a gravar ·{" "}
+                <strong>{previa.divergencias.length}</strong> divergência(s) de data (só listadas).
               </p>
               {previa.divergencias.length > 0 ? (
                 <ul className="max-h-48 overflow-y-auto" data-slot="divergencias-da-previa">
                   {previa.divergencias.map((d, i) => (
                     <li key={i}>
-                      {d.turmaCodigo ?? `${d.cursoDoProens} ${d.turmaDoProens}`} · {d.campo}: PROENS {d.proens ?? "a definir"} × sistema {d.sistema ?? "sem data"}
+                      {d.turmaCodigo ?? `${d.cursoDoProens} ${d.turmaDoProens}`} · {d.campo}: PROENS{" "}
+                      {d.proens ?? "a definir"} × sistema {d.sistema ?? "sem data"}
                     </li>
                   ))}
                 </ul>
@@ -205,10 +268,17 @@ export function Importar({ ano }: { readonly ano: number }) {
             </ul>
           ) : null}
           <div className="flex gap-2">
-            <Button type="button" onClick={confirmar} disabled={ocupado || (previa.tipo === "cronos" && escolhidas.size === 0)} data-slot="confirmar-importacao">
+            <Button
+              type="button"
+              onClick={confirmar}
+              disabled={ocupado || (previa.tipo === "cronos" && escolhidas.size === 0)}
+              data-slot="confirmar-importacao"
+            >
               {ocupado ? "Gravando…" : "Confirmar e gravar"}
             </Button>
-            <Button type="button" variant="outline" onClick={() => definirPrevia(null)}>Cancelar</Button>
+            <Button type="button" variant="outline" onClick={() => definirPrevia(null)}>
+              Cancelar
+            </Button>
           </div>
         </div>
       ) : null}

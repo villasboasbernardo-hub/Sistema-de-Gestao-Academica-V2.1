@@ -29,10 +29,20 @@ export async function VisaoPorDisciplina({
   readonly hoje: string;
   readonly impressao?: boolean;
 }) {
-  const [instrutores, limite, ano] = await Promise.all([lerInstrutores(supabase), lerLimiteSemanal(supabase), montarTurmasDoAno({ supabase, turmas, modo, hoje })]);
+  const [instrutores, limite, ano] = await Promise.all([
+    lerInstrutores(supabase),
+    lerLimiteSemanal(supabase),
+    montarTurmasDoAno({ supabase, turmas, modo, hoje }),
+  ]);
   const opcoes = opcoesDeDisciplina(ano.montadas);
   if (opcoes.length === 0) {
-    return <EstadoVazio motivo="sem-dado" titulo="Nenhum cronograma previsto neste ano" detalhe="A visão por disciplina lê o previsto das turmas do ano. Importe o CRONOS na aba Importar." />;
+    return (
+      <EstadoVazio
+        motivo="sem-dado"
+        titulo="Nenhum cronograma previsto neste ano"
+        detalhe="A visão por disciplina lê o previsto das turmas do ano. Importe o CRONOS na aba Importar."
+      />
+    );
   }
   const porId = new Map(instrutores.dados.map((i) => [i.id, i]));
   const instrutorDaLinha = (l: LinhaDoPrevisto): string | null => {
@@ -40,7 +50,15 @@ export async function VisaoPorDisciplina({
     const i = l.instrutorId ? porId.get(l.instrutorId) : undefined;
     return i ? rotuloDoInstrutor(i) : l.instrutorId ? "fora do cadastro" : null;
   };
-  const paraTurmas = (m: Modo) => ano.montadas.map((t) => ({ id: t.turma.id, codigo: t.turma.codigo, cursoCodigo: t.turma.cursoCodigo, linhas: t.linhas, valor: valorDoModo(t, m), instrutorDaLinha }));
+  const paraTurmas = (m: Modo) =>
+    ano.montadas.map((t) => ({
+      id: t.turma.id,
+      codigo: t.turma.codigo,
+      cursoCodigo: t.turma.cursoCodigo,
+      linhas: t.linhas,
+      valor: valorDoModo(t, m),
+      instrutorDaLinha,
+    }));
   const escolhida = opcoes.find((o) => o.chave === chave) ?? null;
   const seletor = <EscolhaDaDisciplina opcoes={opcoes} valor={escolhida?.chave ?? ""} />;
 
@@ -48,12 +66,27 @@ export async function VisaoPorDisciplina({
     return (
       <div className="flex flex-col gap-4">
         {!impressao ? seletor : null}
-        <EstadoVazio motivo="sem-dado" titulo="Escolha a disciplina" detalhe="Uma linha por turma em que ela ocorre no ano — para Meteorologia, Oceanografia, TFM e as demais que aparecem em vários cursos." />
+        <EstadoVazio
+          motivo="sem-dado"
+          titulo="Escolha a disciplina"
+          detalhe="Uma linha por turma em que ela ocorre no ano — para Meteorologia, Oceanografia, TFM e as demais que aparecem em vários cursos."
+        />
       </div>
     );
   }
-  const linhasDoModo = visaoPorDisciplina({ chave: escolhida.chave, semanas: ano.semanas, turmas: paraTurmas(modo === "comparacao" ? "executado" : modo) });
-  const linhasPrevistas = modo === "comparacao" ? visaoPorDisciplina({ chave: escolhida.chave, semanas: ano.semanas, turmas: paraTurmas("previsto") }) : null;
+  const linhasDoModo = visaoPorDisciplina({
+    chave: escolhida.chave,
+    semanas: ano.semanas,
+    turmas: paraTurmas(modo === "comparacao" ? "executado" : modo),
+  });
+  const linhasPrevistas =
+    modo === "comparacao"
+      ? visaoPorDisciplina({
+          chave: escolhida.chave,
+          semanas: ano.semanas,
+          turmas: paraTurmas("previsto"),
+        })
+      : null;
   const linhas: LinhaDaTabelaDoAno[] = linhasDoModo.map((l, i) => {
     const prevista = linhasPrevistas?.[i];
     const porSemana: Record<string, string> = {};
@@ -74,8 +107,15 @@ export async function VisaoPorDisciplina({
       porSemana,
       porSemanaTa,
       total: l.distribuida,
-      totalTexto: modo === "comparacao" ? `${prevista?.distribuida ?? 0}/${l.distribuida}` : String(l.distribuida),
-      extras: [l.instrutor ?? "a definir", l.chPrevista === null ? "" : String(l.chPrevista), String(l.distribuida)],
+      totalTexto:
+        modo === "comparacao"
+          ? `${prevista?.distribuida ?? 0}/${l.distribuida}`
+          : String(l.distribuida),
+      extras: [
+        l.instrutor ?? "a definir",
+        l.chPrevista === null ? "" : String(l.chPrevista),
+        String(l.distribuida),
+      ],
     };
   });
 
@@ -87,8 +127,21 @@ export async function VisaoPorDisciplina({
           <AlternanciaDeModo modo={modo} semPrevisto={false} />
         </div>
       ) : null}
-      {ano.erro ? <p role="alert" className="text-conflito-tinta text-sm">{ano.erro}</p> : null}
-      <TabelaDoAno semanas={ano.semanas} linhas={linhas} limite={limite} rotulo={`${escolhida.rotulo} — turma/curso`} expandirInicial="" colunasExtras={["Instrutor", "CH prevista", "CH distribuída"]} comFaixas={false} comExpansao={false} />
+      {ano.erro ? (
+        <p role="alert" className="text-conflito-tinta text-sm">
+          {ano.erro}
+        </p>
+      ) : null}
+      <TabelaDoAno
+        semanas={ano.semanas}
+        linhas={linhas}
+        limite={limite}
+        rotulo={`${escolhida.rotulo} — turma/curso`}
+        expandirInicial=""
+        colunasExtras={["Instrutor", "CH prevista", "CH distribuída"]}
+        comFaixas={false}
+        comExpansao={false}
+      />
     </div>
   );
 }

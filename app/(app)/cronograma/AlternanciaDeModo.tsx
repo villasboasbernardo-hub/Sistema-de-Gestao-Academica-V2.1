@@ -19,7 +19,12 @@ export function AlternanciaDeModo({
 }) {
   const [, definirModo] = useParametro("/cronograma", "modo");
   return (
-    <div role="radiogroup" aria-label="Previsto, executado ou comparação" className="border-borda inline-flex rounded-md border" data-slot="alternancia-de-modo">
+    <div
+      role="radiogroup"
+      aria-label="Previsto, executado ou comparação"
+      className="border-borda inline-flex rounded-md border"
+      data-slot="alternancia-de-modo"
+    >
       {MODOS.map((m) => {
         const indisponivel = semPrevisto && m !== "executado";
         return (
@@ -34,7 +39,9 @@ export function AlternanciaDeModo({
             onClick={() => void definirModo(m)}
             className={cn(
               "px-3 py-1.5 text-sm first:rounded-l-md last:rounded-r-md",
-              modo === m ? "bg-marca text-marca-contraste font-semibold" : "text-texto-suave hover:bg-superficie-2",
+              modo === m
+                ? "bg-marca text-marca-contraste font-semibold"
+                : "text-texto-suave hover:bg-superficie-2",
               indisponivel && "cursor-not-allowed opacity-50",
             )}
           >

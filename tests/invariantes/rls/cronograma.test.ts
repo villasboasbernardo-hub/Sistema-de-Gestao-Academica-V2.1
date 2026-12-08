@@ -24,7 +24,9 @@ const SENHA = "senha-de-teste-com-12+";
 const ANO = 2045;
 const SEGUNDA = "2045-03-06";
 
-const servico = createClient(URL_SUPABASE, CHAVE_SERVICO, { auth: { persistSession: false, autoRefreshToken: false } });
+const servico = createClient(URL_SUPABASE, CHAVE_SERVICO, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
 
 const CONTAS = {
   admin: { perfil: "admin", escopo: "geral" },
@@ -45,7 +47,11 @@ function conferir(o: string, error: { message: string } | null): void {
 }
 
 async function criarConta(c: Conta): Promise<void> {
-  const { data, error } = await servico.auth.admin.createUser({ email: email(c), password: SENHA, email_confirm: true });
+  const { data, error } = await servico.auth.admin.createUser({
+    email: email(c),
+    password: SENHA,
+    email_confirm: true,
+  });
   conferir(`conta ${c}`, error);
   const { error: e2 } = await servico.from("usuarios").insert({
     codigo: `USR-CRON-${c.toUpperCase()}`,
@@ -56,19 +62,42 @@ async function criarConta(c: Conta): Promise<void> {
     escopo_curso: CONTAS[c].escopo,
   });
   conferir(`cadastro ${c}`, e2);
-  const cliente = createClient(URL_SUPABASE, CHAVE_ANON, { auth: { persistSession: false, autoRefreshToken: false } });
+  const cliente = createClient(URL_SUPABASE, CHAVE_ANON, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
   const { error: e3 } = await cliente.auth.signInWithPassword({ email: email(c), password: SENHA });
   conferir(`login ${c}`, e3);
   sessoes.set(c, cliente);
 }
 
 async function cursoRegular(): Promise<string> {
-  const { data: existe } = await servico.from("cursos").select("id").eq("codigo", "CRON-REG").maybeSingle();
+  const { data: existe } = await servico
+    .from("cursos")
+    .select("id")
+    .eq("codigo", "CRON-REG")
+    .maybeSingle();
   if (existe) return (existe as { id: string }).id;
-  const { data, error } = await servico.rpc("criar_curso_com_regime" as never, {
-    p_curso: { codigo: "CRON-REG", nome_curso: "Curso CRON regular", classificacao: "regular", modalidade: "presencial", duracao_dias: 200 },
-    p_regime: { regime_tempos: 8, ta_duracao_min: 45, intervalo_manha_min: 10, intervalo_tarde_min: 10, hora_inicio_manha: "07:30", hora_inicio_tarde: "13:30", vigente_de: "2020-01-01" },
-  } as never);
+  const { data, error } = await servico.rpc(
+    "criar_curso_com_regime" as never,
+    {
+      p_curso: {
+        codigo: "CRON-REG",
+        nome_curso: "Curso CRON regular",
+        classificacao: "regular",
+        modalidade: "presencial",
+        duracao_dias: 200,
+      },
+      p_regime: {
+        regime_tempos: 8,
+        ta_duracao_min: 45,
+        intervalo_manha_min: 10,
+        intervalo_tarde_min: 10,
+        hora_inicio_manha: "07:30",
+        hora_inicio_tarde: "13:30",
+        vigente_de: "2020-01-01",
+      },
+    } as never,
+  );
   conferir("curso", error);
   return (data as unknown as { id: string }).id;
 }
@@ -77,23 +106,54 @@ async function limpar(): Promise<void> {
   for (let pagina = 1; pagina <= 20; pagina += 1) {
     const { data, error } = await servico.auth.admin.listUsers({ page: pagina, perPage: 200 });
     if (error || !data.users.length) break;
-    for (const u of data.users) if ((u.email ?? "").endsWith(`@${DOMINIO}`)) await servico.auth.admin.deleteUser(u.id).catch(() => undefined);
+    for (const u of data.users)
+      if ((u.email ?? "").endsWith(`@${DOMINIO}`))
+        await servico.auth.admin.deleteUser(u.id).catch(() => undefined);
     if (data.users.length < 200) break;
   }
-  conferir("usuarios", (await servico.from("usuarios").delete().like("codigo", "USR-CRON-%")).error);
-  const { data: c } = await servico.from("cursos").select("id").eq("codigo", "CRON-REG").maybeSingle();
+  conferir(
+    "usuarios",
+    (await servico.from("usuarios").delete().like("codigo", "USR-CRON-%")).error,
+  );
+  const { data: c } = await servico
+    .from("cursos")
+    .select("id")
+    .eq("codigo", "CRON-REG")
+    .maybeSingle();
   if (c) {
-    const { data: turmas } = await servico.from("turmas").select("id").eq("curso_id", (c as { id: string }).id);
+    const { data: turmas } = await servico
+      .from("turmas")
+      .select("id")
+      .eq("curso_id", (c as { id: string }).id);
     for (const t of (turmas ?? []) as { id: string }[]) {
-      conferir("células", (await servico.from("cronograma_celulas").delete().eq("turma_id", t.id)).error);
-      conferir("linhas", (await servico.from("cronograma_linhas").delete().eq("turma_id", t.id)).error);
-      conferir("alocações", (await servico.from("alocacoes_de_sala").delete().eq("turma_id", t.id)).error);
-      conferir("linhas da turma", (await servico.from("turma_disciplina").delete().eq("turma_id", t.id)).error);
+      conferir(
+        "células",
+        (await servico.from("cronograma_celulas").delete().eq("turma_id", t.id)).error,
+      );
+      conferir(
+        "linhas",
+        (await servico.from("cronograma_linhas").delete().eq("turma_id", t.id)).error,
+      );
+      conferir(
+        "alocações",
+        (await servico.from("alocacoes_de_sala").delete().eq("turma_id", t.id)).error,
+      );
+      conferir(
+        "linhas da turma",
+        (await servico.from("turma_disciplina").delete().eq("turma_id", t.id)).error,
+      );
       conferir("turma", (await servico.from("turmas").delete().eq("id", t.id)).error);
     }
   }
-  conferir("apelidos", (await servico.from("cronograma_apelidos_de_instrutor").delete().like("texto", "cron prova%")).error);
-  conferir("disciplinas", (await servico.from("disciplinas").delete().like("codigo", "CRON-%")).error);
+  conferir(
+    "apelidos",
+    (await servico.from("cronograma_apelidos_de_instrutor").delete().like("texto", "cron prova%"))
+      .error,
+  );
+  conferir(
+    "disciplinas",
+    (await servico.from("disciplinas").delete().like("codigo", "CRON-%")).error,
+  );
 }
 
 beforeAll(async () => {
@@ -101,18 +161,39 @@ beforeAll(async () => {
   const cursoId = await cursoRegular();
   const { data: d, error: eD } = await servico
     .from("disciplinas")
-    .insert({ codigo: "CRON-DIS-1", curso_id: cursoId, cod_disciplina: "I", nome_disciplina: "Navegação CRON", carga_horaria_tempos: 40 })
+    .insert({
+      codigo: "CRON-DIS-1",
+      curso_id: cursoId,
+      cod_disciplina: "I",
+      nome_disciplina: "Navegação CRON",
+      carga_horaria_tempos: 40,
+    })
     .select("id")
     .single();
   conferir("disciplina", eD);
   disciplinaId = (d as { id: string }).id;
   const { error: eT } = await servico.from("turmas").insert({
-    curso_id: cursoId, ano_letivo: ANO, status: "planejada", modalidade: "presencial", data_inicio: `${ANO}-03-06`, data_termino: `${ANO}-06-30`,
+    curso_id: cursoId,
+    ano_letivo: ANO,
+    status: "planejada",
+    modalidade: "presencial",
+    data_inicio: `${ANO}-03-06`,
+    data_termino: `${ANO}-06-30`,
   });
   conferir("turma", eT);
-  const { data: t } = await servico.from("turmas").select("id").eq("curso_id", cursoId).eq("ano_letivo", ANO).single();
+  const { data: t } = await servico
+    .from("turmas")
+    .select("id")
+    .eq("curso_id", cursoId)
+    .eq("ano_letivo", ANO)
+    .single();
   turmaId = (t as { id: string }).id;
-  const { data: s } = await servico.from("config_listas").select("id").eq("lista", "salas").eq("valor", "Sala 01").single();
+  const { data: s } = await servico
+    .from("config_listas")
+    .select("id")
+    .eq("lista", "salas")
+    .eq("valor", "Sala 01")
+    .single();
   salaId = (s as { id: string }).id;
   for (const c of Object.keys(CONTAS) as Conta[]) await criarConta(c);
 }, 120_000);
@@ -122,91 +203,198 @@ afterAll(async () => {
 });
 
 const LOTE = () => [
-  { chave: "a", chave_da_mae: null, id_existente: null, tipo: "disciplina", disciplina_id: disciplinaId, rotulo: "NAVEGAÇÃO CRON", sigla: "I",
-    parte: null, instrutor_id: null, responsavel_coletivo: null, ch_prevista: 40, conta_na_numeracao: true, ordem: 1, celulas: { [SEGUNDA]: 8 } },
-  { chave: "b", chave_da_mae: null, id_existente: null, tipo: "lp", disciplina_id: null, rotulo: "LICENÇA DE PAGAMENTO", sigla: "LP",
-    parte: null, instrutor_id: null, responsavel_coletivo: null, ch_prevista: 8, conta_na_numeracao: true, ordem: 2, celulas: {} },
+  {
+    chave: "a",
+    chave_da_mae: null,
+    id_existente: null,
+    tipo: "disciplina",
+    disciplina_id: disciplinaId,
+    rotulo: "NAVEGAÇÃO CRON",
+    sigla: "I",
+    parte: null,
+    instrutor_id: null,
+    responsavel_coletivo: null,
+    ch_prevista: 40,
+    conta_na_numeracao: true,
+    ordem: 1,
+    celulas: { [SEGUNDA]: 8 },
+  },
+  {
+    chave: "b",
+    chave_da_mae: null,
+    id_existente: null,
+    tipo: "lp",
+    disciplina_id: null,
+    rotulo: "LICENÇA DE PAGAMENTO",
+    sigla: "LP",
+    parte: null,
+    instrutor_id: null,
+    responsavel_coletivo: null,
+    ch_prevista: 8,
+    conta_na_numeracao: true,
+    ordem: 2,
+    celulas: {},
+  },
 ];
 
 describe("FR-003 / C-10 · o previsto do cronograma", () => {
   it("o Admin grava pela RPC (controle positivo) e a trilha recebe as linhas", async () => {
-    const { data, error } = await sessao("admin").rpc("gravar_previsto_da_turma" as never, { p_turma: turmaId, p_linhas: LOTE(), p_importacao: null } as never);
+    const { data, error } = await sessao("admin").rpc(
+      "gravar_previsto_da_turma" as never,
+      { p_turma: turmaId, p_linhas: LOTE(), p_importacao: null } as never,
+    );
     expect(error).toBeNull();
     expect(data).toMatchObject({ inseridas: 2, alteradas: 0, inativadas: 0, celulas_gravadas: 1 });
-    const { data: trilha } = await sessao("admin").from("cronograma_alteracoes").select("campo").eq("turma_id", turmaId);
+    const { data: trilha } = await sessao("admin")
+      .from("cronograma_alteracoes")
+      .select("campo")
+      .eq("turma_id", turmaId);
     expect((trilha ?? []).length).toBeGreaterThanOrEqual(3);
   });
 
   it("a visualização LÊ o previsto, a trilha e as células da turma (C-10)", async () => {
-    const { data: linhas, error } = await sessao("visualizacao").from("cronograma_linhas").select("id, rotulo").eq("turma_id", turmaId);
+    const { data: linhas, error } = await sessao("visualizacao")
+      .from("cronograma_linhas")
+      .select("id, rotulo")
+      .eq("turma_id", turmaId);
     expect(error).toBeNull();
-    expect((linhas ?? []).map((l) => l.rotulo).sort()).toEqual(["LICENÇA DE PAGAMENTO", "NAVEGAÇÃO CRON"]);
-    const { data: celulas } = await sessao("visualizacao").from("cronograma_celulas").select("ta").eq("turma_id", turmaId);
+    expect((linhas ?? []).map((l) => l.rotulo).sort()).toEqual([
+      "LICENÇA DE PAGAMENTO",
+      "NAVEGAÇÃO CRON",
+    ]);
+    const { data: celulas } = await sessao("visualizacao")
+      .from("cronograma_celulas")
+      .select("ta")
+      .eq("turma_id", turmaId);
     expect(celulas).toEqual([{ ta: 8 }]);
-    const { data: trilha } = await sessao("visualizacao").from("cronograma_alteracoes").select("id").eq("turma_id", turmaId);
+    const { data: trilha } = await sessao("visualizacao")
+      .from("cronograma_alteracoes")
+      .select("id")
+      .eq("turma_id", turmaId);
     expect((trilha ?? []).length).toBeGreaterThanOrEqual(3);
   });
 
   it("⚠️ a visualização NÃO grava: INSERT de linha completa → 42501; a RPC → 42501", async () => {
-    const { error } = await sessao("visualizacao").from("cronograma_linhas").insert({
-      turma_id: turmaId, tipo: "tr", rotulo: "TEMPO RESERVA", sigla: "TR", ch_prevista: 4, ordem: 9,
-    } as never);
+    const { error } = await sessao("visualizacao")
+      .from("cronograma_linhas")
+      .insert({
+        turma_id: turmaId,
+        tipo: "tr",
+        rotulo: "TEMPO RESERVA",
+        sigla: "TR",
+        ch_prevista: 4,
+        ordem: 9,
+      } as never);
     expect(error?.code).toBe("42501");
-    const { error: eRpc } = await sessao("visualizacao").rpc("gravar_previsto_da_turma" as never, { p_turma: turmaId, p_linhas: LOTE(), p_importacao: null } as never);
+    const { error: eRpc } = await sessao("visualizacao").rpc(
+      "gravar_previsto_da_turma" as never,
+      { p_turma: turmaId, p_linhas: LOTE(), p_importacao: null } as never,
+    );
     expect(eRpc?.code).toBe("42501");
   });
 
   it("⚠️ o operador de cursos EXPEDITOS não vê o previsto da turma regular (lista vazia, sem erro) e a RPC recusa", async () => {
-    const { data, error } = await sessao("operador").from("cronograma_linhas").select("id").eq("turma_id", turmaId);
+    const { data, error } = await sessao("operador")
+      .from("cronograma_linhas")
+      .select("id")
+      .eq("turma_id", turmaId);
     expect(error).toBeNull();
     expect(data).toEqual([]);
-    const { error: eRpc } = await sessao("operador").rpc("gravar_previsto_da_turma" as never, { p_turma: turmaId, p_linhas: LOTE(), p_importacao: null } as never);
+    const { error: eRpc } = await sessao("operador").rpc(
+      "gravar_previsto_da_turma" as never,
+      { p_turma: turmaId, p_linhas: LOTE(), p_importacao: null } as never,
+    );
     expect(eRpc?.code).toBe("42501");
   });
 
   it("SC-003 · o mesmo lote com `id_existente` não insere nada e não gera trilha nova", async () => {
-    const { data: linhas } = await sessao("admin").from("cronograma_linhas").select("id, rotulo").eq("turma_id", turmaId);
+    const { data: linhas } = await sessao("admin")
+      .from("cronograma_linhas")
+      .select("id, rotulo")
+      .eq("turma_id", turmaId);
     const idDe = (rotulo: string) => (linhas ?? []).find((l) => l.rotulo === rotulo)?.id ?? null;
     const lote = LOTE().map((l) => ({ ...l, id_existente: idDe(l.rotulo) }));
-    const { count: antes } = await sessao("admin").from("cronograma_alteracoes").select("id", { count: "exact", head: true }).eq("turma_id", turmaId);
-    const { data, error } = await sessao("admin").rpc("gravar_previsto_da_turma" as never, { p_turma: turmaId, p_linhas: lote, p_importacao: null } as never);
+    const { count: antes } = await sessao("admin")
+      .from("cronograma_alteracoes")
+      .select("id", { count: "exact", head: true })
+      .eq("turma_id", turmaId);
+    const { data, error } = await sessao("admin").rpc(
+      "gravar_previsto_da_turma" as never,
+      { p_turma: turmaId, p_linhas: lote, p_importacao: null } as never,
+    );
     expect(error).toBeNull();
     expect(data).toMatchObject({ inseridas: 0, alteradas: 2, inativadas: 0 });
-    const { count: depois } = await sessao("admin").from("cronograma_alteracoes").select("id", { count: "exact", head: true }).eq("turma_id", turmaId);
+    const { count: depois } = await sessao("admin")
+      .from("cronograma_alteracoes")
+      .select("id", { count: "exact", head: true })
+      .eq("turma_id", turmaId);
     expect(depois).toBe(antes);
   });
 });
 
 describe("C-8 · o de-para de instrutor é só do Admin (nome de pessoa)", () => {
   it("o Admin grava; a visualização recebe lista VAZIA (não erro — gotcha 4); o operador não grava (42501)", async () => {
-    const { data: ins } = await servico.from("instrutores").select("id").eq("status", "ativo").limit(1).single();
-    const { error } = await sessao("admin").from("cronograma_apelidos_de_instrutor").insert({
-      texto: "cron prova apelido", texto_original: "CRON Prova Apelido", instrutor_id: (ins as { id: string }).id,
-    } as never);
+    const { data: ins } = await servico
+      .from("instrutores")
+      .select("id")
+      .eq("status", "ativo")
+      .limit(1)
+      .single();
+    const { error } = await sessao("admin")
+      .from("cronograma_apelidos_de_instrutor")
+      .insert({
+        texto: "cron prova apelido",
+        texto_original: "CRON Prova Apelido",
+        instrutor_id: (ins as { id: string }).id,
+      } as never);
     expect(error).toBeNull();
-    const { data, error: eV } = await sessao("visualizacao").from("cronograma_apelidos_de_instrutor").select("id").eq("texto", "cron prova apelido");
+    const { data, error: eV } = await sessao("visualizacao")
+      .from("cronograma_apelidos_de_instrutor")
+      .select("id")
+      .eq("texto", "cron prova apelido");
     expect(eV).toBeNull();
     expect(data).toEqual([]);
-    const { error: eO } = await sessao("operador").from("cronograma_apelidos_de_instrutor").insert({
-      texto: "cron prova outro", texto_original: "x", coletivo: "LHFC",
-    } as never);
+    const { error: eO } = await sessao("operador")
+      .from("cronograma_apelidos_de_instrutor")
+      .insert({
+        texto: "cron prova outro",
+        texto_original: "x",
+        coletivo: "LHFC",
+      } as never);
     expect(eO?.code).toBe("42501");
   });
 });
 
 describe("FR-014 · a alocação de sala", () => {
   it("o Admin grava duas na mesma sala e semana (alerta, não bloqueio); a visualização lê; a visualização não grava", async () => {
-    const nova = { turma_id: turmaId, sala_id: salaId, inicio: `${ANO}-03-06`, fim: `${ANO}-03-10` };
-    const r1 = await sessao("admin").from("alocacoes_de_sala").insert(nova as never);
+    const nova = {
+      turma_id: turmaId,
+      sala_id: salaId,
+      inicio: `${ANO}-03-06`,
+      fim: `${ANO}-03-10`,
+    };
+    const r1 = await sessao("admin")
+      .from("alocacoes_de_sala")
+      .insert(nova as never);
     expect(r1.error).toBeNull();
-    const r2 = await sessao("admin").from("alocacoes_de_sala").insert(nova as never);
+    const r2 = await sessao("admin")
+      .from("alocacoes_de_sala")
+      .insert(nova as never);
     expect(r2.error).toBeNull();
-    const { data, error } = await sessao("visualizacao").from("alocacoes_de_sala").select("id").eq("turma_id", turmaId);
+    const { data, error } = await sessao("visualizacao")
+      .from("alocacoes_de_sala")
+      .select("id")
+      .eq("turma_id", turmaId);
     expect(error).toBeNull();
     expect(data).toHaveLength(2);
-    const { error: eV } = await sessao("visualizacao").from("alocacoes_de_sala").insert(nova as never);
+    const { error: eV } = await sessao("visualizacao")
+      .from("alocacoes_de_sala")
+      .insert(nova as never);
     expect(eV?.code).toBe("42501");
-    const { data: doOperador } = await sessao("operador").from("alocacoes_de_sala").select("id").eq("turma_id", turmaId);
+    const { data: doOperador } = await sessao("operador")
+      .from("alocacoes_de_sala")
+      .select("id")
+      .eq("turma_id", turmaId);
     expect(doOperador).toEqual([]);
   });
 });

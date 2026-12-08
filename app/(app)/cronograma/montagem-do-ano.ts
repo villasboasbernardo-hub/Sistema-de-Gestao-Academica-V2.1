@@ -4,7 +4,11 @@
  */
 import { executadoDaTurma } from "@/lib/dominio/cronograma/executado";
 import { valorDasCelulas } from "@/lib/dominio/cronograma/grade";
-import { semanasDaTurma, semanasDoAnoLetivo, type SemanaDaGrade } from "@/lib/dominio/cronograma/semanas";
+import {
+  semanasDaTurma,
+  semanasDoAnoLetivo,
+  type SemanaDaGrade,
+} from "@/lib/dominio/cronograma/semanas";
 import type { LinhaDoPrevisto } from "@/lib/dominio/cronograma/tipos";
 
 import type { Modo, TurmaDoCronograma } from "./consulta";
@@ -22,9 +26,14 @@ export async function montarTurmasDoAno(entrada: {
   readonly turmas: readonly TurmaDoCronograma[];
   readonly modo: Modo;
   readonly hoje: string;
-}): Promise<{ readonly semanas: readonly SemanaDaGrade[]; readonly montadas: readonly TurmaMontada[]; readonly erro: string | null }> {
+}): Promise<{
+  readonly semanas: readonly SemanaDaGrade[];
+  readonly montadas: readonly TurmaMontada[];
+  readonly erro: string | null;
+}> {
   const semanas = semanasDoAnoLetivo(entrada.turmas);
-  if (entrada.turmas.length === 0 || semanas.length === 0) return { semanas, montadas: [], erro: null };
+  if (entrada.turmas.length === 0 || semanas.length === 0)
+    return { semanas, montadas: [], erro: null };
   const ids = entrada.turmas.map((t) => t.id);
   const de = semanas[0]!.segunda;
   const ate = semanas.at(-1)!.dias.at(-1)!;
@@ -41,14 +50,31 @@ export async function montarTurmasDoAno(entrada: {
     let executado: TurmaMontada["executado"] = () => null;
     const f = fatos?.get(turma.id);
     if (f) {
-      const semanasDaTurmaAtual = semanasDaTurma({ turma: { modalidade: turma.modalidade, inicioEtapaPresencial: turma.inicioEtapaPresencial, terminoEtapaPresencial: turma.terminoEtapaPresencial, dataInicio: turma.dataInicio, dataTermino: turma.dataTermino }, especiais: p.especiais });
-      const ex = executadoDaTurma({ semanas: semanasDaTurmaAtual, linhas, fatos: f.porInstrutor, hoje: entrada.hoje });
+      const semanasDaTurmaAtual = semanasDaTurma({
+        turma: {
+          modalidade: turma.modalidade,
+          inicioEtapaPresencial: turma.inicioEtapaPresencial,
+          terminoEtapaPresencial: turma.terminoEtapaPresencial,
+          dataInicio: turma.dataInicio,
+          dataTermino: turma.dataTermino,
+        },
+        especiais: p.especiais,
+      });
+      const ex = executadoDaTurma({
+        semanas: semanasDaTurmaAtual,
+        linhas,
+        fatos: f.porInstrutor,
+        hoje: entrada.hoje,
+      });
       const porId = new Map(linhas.map((l) => [l.id, l]));
       const hojeSegunda = entrada.hoje.slice(0, 10);
       executado = (linhaId, segunda) => {
         const l = porId.get(linhaId);
         if (!l || segunda > hojeSegunda) return null;
-        if (l.instrutorId && l.disciplinaId) return ex.porInstrutorEDisciplina.get(`${l.instrutorId}|${l.disciplinaId}|${segunda}`) ?? 0;
+        if (l.instrutorId && l.disciplinaId)
+          return (
+            ex.porInstrutorEDisciplina.get(`${l.instrutorId}|${l.disciplinaId}|${segunda}`) ?? 0
+          );
         return ex.porLinha.get(`${linhaId}|${segunda}`) ?? 0;
       };
     }
@@ -59,6 +85,9 @@ export async function montarTurmasDoAno(entrada: {
 }
 
 /** O `valor` do modo: previsto, executado, ou — na comparação — o executado (a célula escreve «p/e» com os dois). */
-export function valorDoModo(t: TurmaMontada, modo: Modo): (linhaId: string, segunda: string) => number | null {
+export function valorDoModo(
+  t: TurmaMontada,
+  modo: Modo,
+): (linhaId: string, segunda: string) => number | null {
   return modo === "previsto" ? t.previsto : t.executado;
 }

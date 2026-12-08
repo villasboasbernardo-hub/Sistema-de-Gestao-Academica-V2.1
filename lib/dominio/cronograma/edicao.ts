@@ -9,10 +9,13 @@
 import type { CelulaDoPrevisto } from "./tipos";
 
 /** O valor digitado, aceito como TA: inteiro ≥ 0; vazio = sem célula. Qualquer outra coisa é recusa com frase. */
-export function interpretarTa(digitado: string): { readonly ta: number | null } | { readonly erro: string } {
+export function interpretarTa(
+  digitado: string,
+): { readonly ta: number | null } | { readonly erro: string } {
   const t = digitado.trim();
   if (t === "") return { ta: null };
-  if (!/^\d{1,3}$/.test(t)) return { erro: "Digite um número inteiro de TA (0 a 999), ou deixe vazio." };
+  if (!/^\d{1,3}$/.test(t))
+    return { erro: "Digite um número inteiro de TA (0 a 999), ou deixe vazio." };
   return { ta: Number(t) };
 }
 
@@ -21,6 +24,10 @@ export function aplicarEdicao(
   celulas: readonly CelulaDoPrevisto[],
   edicao: { readonly linhaId: string; readonly semana: string; readonly ta: number | null },
 ): readonly CelulaDoPrevisto[] {
-  const semEla = celulas.filter((c) => !(c.linhaId === edicao.linhaId && c.semana === edicao.semana));
-  return edicao.ta === null ? semEla : [...semEla, { linhaId: edicao.linhaId, semana: edicao.semana, ta: edicao.ta }];
+  const semEla = celulas.filter(
+    (c) => !(c.linhaId === edicao.linhaId && c.semana === edicao.semana),
+  );
+  return edicao.ta === null
+    ? semEla
+    : [...semEla, { linhaId: edicao.linhaId, semana: edicao.semana, ta: edicao.ta }];
 }

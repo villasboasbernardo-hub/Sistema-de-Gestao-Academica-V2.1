@@ -66,7 +66,10 @@ describe("spec 035 · o executado (RN-CRONOS-01/02; FR-005 a FR-007)", () => {
     expect(ex.porInstrutor.get("i9|2027-05-10")).toBe(2);
     expect(ex.porInstrutorEDisciplina.get("i2|d-mat|2027-05-10")).toBe(4);
     // A turma: 3 + 2 + 4 = 9, uma vez só.
-    const daTurma = ["mat", "mat-a", "mat-b"].reduce((s, id) => s + (ex.porLinha.get(`${id}|2027-05-10`) ?? 0), 0);
+    const daTurma = ["mat", "mat-a", "mat-b"].reduce(
+      (s, id) => s + (ex.porLinha.get(`${id}|2027-05-10`) ?? 0),
+      0,
+    );
     expect(daTurma).toBe(9);
   });
 
@@ -80,8 +83,18 @@ describe("spec 035 · o executado (RN-CRONOS-01/02; FR-005 a FR-007)", () => {
         fato("2027-05-11", 9, { categoria: "FE", disciplinaId: null, instrutorIds: [] }),
         fato("2027-05-12", 2, { categoria: "TR", disciplinaId: null, instrutorIds: [] }),
         fato("2027-05-12", 1, { categoria: "AD", disciplinaId: null, instrutorIds: [] }),
-        fato("2027-05-13", 8, { categoria: "AEC", disciplinaId: null, instrutorIds: ["i3"], tipo: "SEGORG" }),
-        fato("2027-05-13", 2, { categoria: "AEC", disciplinaId: null, instrutorIds: [], tipo: "Visita técnica" }),
+        fato("2027-05-13", 8, {
+          categoria: "AEC",
+          disciplinaId: null,
+          instrutorIds: ["i3"],
+          tipo: "SEGORG",
+        }),
+        fato("2027-05-13", 2, {
+          categoria: "AEC",
+          disciplinaId: null,
+          instrutorIds: [],
+          tipo: "Visita técnica",
+        }),
         fato("2027-05-14", 5, { categoria: "EI", disciplinaId: null, instrutorIds: [] }),
       ],
     });
@@ -93,11 +106,18 @@ describe("spec 035 · o executado (RN-CRONOS-01/02; FR-005 a FR-007)", () => {
     expect(ex.porLinha.get("ex|2027-05-10")).toBe(2); // o tipo sem linha própria cai na genérica
     expect(ex.estudoIndividual.get("2027-05-10")).toBe(5);
     expect(ex.porInstrutor.get("i3|2027-05-10")).toBe(8); // a AEC conta para quem a deu
-    expect([...ex.porLinha.keys()].some((k) => k.startsWith("met|") || k.startsWith("tfm|"))).toBe(false);
+    expect([...ex.porLinha.keys()].some((k) => k.startsWith("met|") || k.startsWith("tfm|"))).toBe(
+      false,
+    );
   });
 
   it("fato de disciplina sem linha na grade não some: vai para `semLinha`", () => {
-    const ex = executadoDaTurma({ semanas, linhas: LINHAS, hoje: HOJE, fatos: [fato("2027-05-10", 4, { disciplinaId: "d-outra" })] });
+    const ex = executadoDaTurma({
+      semanas,
+      linhas: LINHAS,
+      hoje: HOJE,
+      fatos: [fato("2027-05-10", 4, { disciplinaId: "d-outra" })],
+    });
     expect(ex.semLinha.get("d-outra|2027-05-10")).toBe(4);
   });
 
@@ -106,7 +126,15 @@ describe("spec 035 · o executado (RN-CRONOS-01/02; FR-005 a FR-007)", () => {
       { id: "d1", codigo: "I", nome: "NAVEGAÇÃO", chPrevista: 70 },
       { id: "d2", codigo: "II", nome: "MARÉS", chPrevista: null },
     ]);
-    expect(linhas.map((l) => l.tipo)).toEqual(["disciplina", "disciplina", "lp", "feriados", "tr", "administracao", "extraclasse"]);
+    expect(linhas.map((l) => l.tipo)).toEqual([
+      "disciplina",
+      "disciplina",
+      "lp",
+      "feriados",
+      "tr",
+      "administracao",
+      "extraclasse",
+    ]);
     expect(linhas[0]).toMatchObject({ disciplinaId: "d1", chPrevista: 70, sigla: "I" });
     expect(linhas.map((l) => l.ordem)).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
@@ -122,16 +150,36 @@ describe("spec 035 · o executado (RN-CRONOS-01/02; FR-005 a FR-007)", () => {
       temposPorDia: (d) => (d === "2027-06-01" ? null : 9),
     });
     expect(fatos).toEqual([
-      { data: "2027-05-27", tempos: 9, categoria: "FE", disciplinaId: null, instrutorIds: [], tipo: null },
-      { data: "2027-05-31", tempos: 9, categoria: "LP", disciplinaId: null, instrutorIds: [], tipo: null },
+      {
+        data: "2027-05-27",
+        tempos: 9,
+        categoria: "FE",
+        disciplinaId: null,
+        instrutorIds: [],
+        tipo: null,
+      },
+      {
+        data: "2027-05-31",
+        tempos: 9,
+        categoria: "LP",
+        disciplinaId: null,
+        instrutorIds: [],
+        tipo: null,
+      },
     ]);
   });
 });
 
 describe("spec 035 · RN-CRONOS-03 — a comparação é por SEMANA, e o total é derivado dela", () => {
   it("o caso que caracteriza a regra: o total fecha e duas semanas divergem em sentidos opostos — as duas em atenção", () => {
-    const previsto = new Map([["2027-05-10", 10], ["2027-05-17", 10]]);
-    const executado = new Map([["2027-05-10", 7], ["2027-05-17", 13]]);
+    const previsto = new Map([
+      ["2027-05-10", 10],
+      ["2027-05-17", 10],
+    ]);
+    const executado = new Map([
+      ["2027-05-10", 7],
+      ["2027-05-17", 13],
+    ]);
     const linha = compararLinha({
       chave: "met",
       semanas,
@@ -148,9 +196,37 @@ describe("spec 035 · RN-CRONOS-03 — a comparação é por SEMANA, e o total �
   });
 
   it("semana futura é «previsto/—» sem atenção; previsto = executado é neutro; nada dos dois é vazia", () => {
-    expect(compararCelula({ segunda: "2027-06-07", previsto: 9, executado: null, hojeSegunda: "2027-05-24" })).toMatchObject({ tom: "futuro", texto: "9/—" });
-    expect(compararCelula({ segunda: "2027-05-10", previsto: 9, executado: 9, hojeSegunda: "2027-05-24" })).toMatchObject({ tom: "neutro", desvio: 0 });
-    expect(compararCelula({ segunda: "2027-05-10", previsto: null, executado: 0, hojeSegunda: "2027-05-24" })).toMatchObject({ tom: "vazia", texto: "" });
-    expect(compararCelula({ segunda: "2027-05-10", previsto: null, executado: 4, hojeSegunda: "2027-05-24" })).toMatchObject({ tom: "atencao", texto: "0/4", desvio: 4 });
+    expect(
+      compararCelula({
+        segunda: "2027-06-07",
+        previsto: 9,
+        executado: null,
+        hojeSegunda: "2027-05-24",
+      }),
+    ).toMatchObject({ tom: "futuro", texto: "9/—" });
+    expect(
+      compararCelula({
+        segunda: "2027-05-10",
+        previsto: 9,
+        executado: 9,
+        hojeSegunda: "2027-05-24",
+      }),
+    ).toMatchObject({ tom: "neutro", desvio: 0 });
+    expect(
+      compararCelula({
+        segunda: "2027-05-10",
+        previsto: null,
+        executado: 0,
+        hojeSegunda: "2027-05-24",
+      }),
+    ).toMatchObject({ tom: "vazia", texto: "" });
+    expect(
+      compararCelula({
+        segunda: "2027-05-10",
+        previsto: null,
+        executado: 4,
+        hojeSegunda: "2027-05-24",
+      }),
+    ).toMatchObject({ tom: "atencao", texto: "0/4", desvio: 4 });
   });
 });

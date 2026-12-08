@@ -22,7 +22,11 @@ export type TurmaParaDisciplina = {
   readonly instrutorDaLinha: (linha: LinhaDoPrevisto) => string | null;
 };
 
-export type OpcaoDeDisciplina = { readonly chave: string; readonly rotulo: string; readonly turmas: number };
+export type OpcaoDeDisciplina = {
+  readonly chave: string;
+  readonly rotulo: string;
+  readonly turmas: number;
+};
 
 export type LinhaPorDisciplina = {
   readonly turmaId: string;
@@ -36,7 +40,9 @@ export type LinhaPorDisciplina = {
 };
 
 /** As disciplinas que existem nas turmas do ano, pela chave normalizada, com o primeiro rótulo visto. */
-export function opcoesDeDisciplina(turmas: readonly { readonly linhas: readonly LinhaDoPrevisto[] }[]): readonly OpcaoDeDisciplina[] {
+export function opcoesDeDisciplina(
+  turmas: readonly { readonly linhas: readonly LinhaDoPrevisto[] }[],
+): readonly OpcaoDeDisciplina[] {
   const mapa = new Map<string, { rotulo: string; turmas: number }>();
   for (const t of turmas) {
     const vistas = new Set<string>();
@@ -62,7 +68,9 @@ export function visaoPorDisciplina(entrada: {
 }): readonly LinhaPorDisciplina[] {
   const saida: LinhaPorDisciplina[] = [];
   for (const t of entrada.turmas) {
-    const maes = t.linhas.filter((l) => l.tipo === "disciplina" && chaveDeDisciplina(l.rotulo) === entrada.chave);
+    const maes = t.linhas.filter(
+      (l) => l.tipo === "disciplina" && chaveDeDisciplina(l.rotulo) === entrada.chave,
+    );
     for (const mae of maes) {
       const subitens = t.linhas.filter((l) => l.tipo === "subitem" && l.linhaMaeId === mae.id);
       const ids = [mae.id, ...subitens.map((s) => s.id)];
@@ -77,9 +85,14 @@ export function visaoPorDisciplina(entrada: {
         turmaCodigo: t.codigo,
         cursoCodigo: t.cursoCodigo,
         rotulo: mae.rotulo,
-        instrutor: subitens.length > 0 ? subitens.map((s) => t.instrutorDaLinha(s) ?? "a definir").join(" · ") : t.instrutorDaLinha(mae),
+        instrutor:
+          subitens.length > 0
+            ? subitens.map((s) => t.instrutorDaLinha(s) ?? "a definir").join(" · ")
+            : t.instrutorDaLinha(mae),
         porSemana,
-        chPrevista: mae.chPrevista ?? (subitens.length ? subitens.reduce((a, s) => a + (s.chPrevista ?? 0), 0) : null),
+        chPrevista:
+          mae.chPrevista ??
+          (subitens.length ? subitens.reduce((a, s) => a + (s.chPrevista ?? 0), 0) : null),
         distribuida,
       });
     }

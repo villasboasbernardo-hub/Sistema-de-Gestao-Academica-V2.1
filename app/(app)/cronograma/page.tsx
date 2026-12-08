@@ -47,7 +47,11 @@ export default async function Cronograma({
   const supabase = await criarClienteDeServidor();
   const turmas = podeLer ? await lerTurmasDoAno(supabase, ano) : { dados: [], erro: null };
 
-  const impressao = new URLSearchParams({ visao: visao === "importar" ? "turma" : visao, modo, ano: String(ano) });
+  const impressao = new URLSearchParams({
+    visao: visao === "importar" ? "turma" : visao,
+    modo,
+    ano: String(ano),
+  });
   if (valores.turma) impressao.set("turma", String(valores.turma));
   if (valores.instrutor) impressao.set("instrutor", String(valores.instrutor));
   if (valores.disciplina) impressao.set("disciplina", String(valores.disciplina));
@@ -58,36 +62,86 @@ export default async function Cronograma({
         <div className="flex flex-col gap-1">
           <h1 className="text-texto text-xl font-semibold">Cronograma</h1>
           <p className="text-texto-suave text-sm">
-            Por turma, por instrutor e por disciplina — previsto, executado e comparação —, o Calendário PROENS e a alocação por sala, no
-            formato das planilhas da Divisão. Ano: <strong className="text-texto">{ano}</strong>.
+            Por turma, por instrutor e por disciplina — previsto, executado e comparação —, o
+            Calendário PROENS e a alocação por sala, no formato das planilhas da Divisão. Ano:{" "}
+            <strong className="text-texto">{ano}</strong>.
           </p>
         </div>
         {visao !== "importar" ? (
           <BarraDeAcoes rotulo="Ações do cronograma">
-            <BotaoDeIcone acao="imprimir" rotulo="Imprimir (A4 paisagem)" href={`/print/cronograma?${impressao.toString()}&papel=A4`} nativo data-slot="imprimir-a4" />
-            <BotaoDeIcone acao="imprimir" rotulo="Imprimir em A3" href={`/print/cronograma?${impressao.toString()}&papel=A3`} nativo data-slot="imprimir-a3" />
+            <BotaoDeIcone
+              acao="imprimir"
+              rotulo="Imprimir (A4 paisagem)"
+              href={`/print/cronograma?${impressao.toString()}&papel=A4`}
+              nativo
+              data-slot="imprimir-a4"
+            />
+            <BotaoDeIcone
+              acao="imprimir"
+              rotulo="Imprimir em A3"
+              href={`/print/cronograma?${impressao.toString()}&papel=A3`}
+              nativo
+              data-slot="imprimir-a3"
+            />
           </BarraDeAcoes>
         ) : null}
       </header>
 
       {!podeLer ? (
-        <EstadoVazio motivo="sem-permissao" titulo="Você não vê o cronograma" detalhe="O seu perfil não tem a permissão de leitura do cronograma." />
+        <EstadoVazio
+          motivo="sem-permissao"
+          titulo="Você não vê o cronograma"
+          detalhe="O seu perfil não tem a permissão de leitura do cronograma."
+        />
       ) : turmas.erro ? (
-        <p role="alert" className="text-conflito-tinta text-sm">Não foi possível ler as turmas: {turmas.erro}</p>
+        <p role="alert" className="text-conflito-tinta text-sm">
+          Não foi possível ler as turmas: {turmas.erro}
+        </p>
       ) : (
         <AbasDoCronograma comImportacao={podeEditar}>
           {visao === "turma" ? (
-            <VisaoPorTurma supabase={supabase} turmas={turmas.dados} codigoDaTurma={String(valores.turma ?? "")} modoPedido={modo} permissoes={permissoes} hoje={hoje} />
+            <VisaoPorTurma
+              supabase={supabase}
+              turmas={turmas.dados}
+              codigoDaTurma={String(valores.turma ?? "")}
+              modoPedido={modo}
+              permissoes={permissoes}
+              hoje={hoje}
+            />
           ) : null}
           {visao === "instrutor" ? (
-            <VisaoPorInstrutor supabase={supabase} turmas={turmas.dados} codigoDoInstrutor={String(valores.instrutor ?? "")} modo={modo} expandir={String(valores.expandir ?? "")} hoje={hoje} />
+            <VisaoPorInstrutor
+              supabase={supabase}
+              turmas={turmas.dados}
+              codigoDoInstrutor={String(valores.instrutor ?? "")}
+              modo={modo}
+              expandir={String(valores.expandir ?? "")}
+              hoje={hoje}
+            />
           ) : null}
           {visao === "disciplina" ? (
-            <VisaoPorDisciplina supabase={supabase} turmas={turmas.dados} chave={String(valores.disciplina ?? "")} modo={modo} hoje={hoje} />
+            <VisaoPorDisciplina
+              supabase={supabase}
+              turmas={turmas.dados}
+              chave={String(valores.disciplina ?? "")}
+              modo={modo}
+              hoje={hoje}
+            />
           ) : null}
-          {visao === "calendario" ? <CalendarioProens supabase={supabase} turmas={turmas.dados} ano={ano} busca={String(valores.busca ?? "")} /> : null}
-          {visao === "salas" ? <Salas supabase={supabase} turmas={turmas.dados} podeEditar={podeEditar} /> : null}
-          {visao === "importar" ? <Importacao supabase={supabase} ano={ano} turmas={turmas.dados} /> : null}
+          {visao === "calendario" ? (
+            <CalendarioProens
+              supabase={supabase}
+              turmas={turmas.dados}
+              ano={ano}
+              busca={String(valores.busca ?? "")}
+            />
+          ) : null}
+          {visao === "salas" ? (
+            <Salas supabase={supabase} turmas={turmas.dados} podeEditar={podeEditar} />
+          ) : null}
+          {visao === "importar" ? (
+            <Importacao supabase={supabase} ano={ano} turmas={turmas.dados} />
+          ) : null}
         </AbasDoCronograma>
       )}
     </section>

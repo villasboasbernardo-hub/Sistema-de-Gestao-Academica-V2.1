@@ -14,7 +14,13 @@
  *
  * Função pura: recebe a aba já lida (`lib/planilha/leitura.ts`) e devolve linhas, células, semanas especiais e pendências.
  */
-import { dataDaSerie, mesclaDe, valorEm, type AbaLida, type ValorLido } from "@/lib/planilha/leitura";
+import {
+  dataDaSerie,
+  mesclaDe,
+  valorEm,
+  type AbaLida,
+  type ValorLido,
+} from "@/lib/planilha/leitura";
 
 import { normalizarTexto } from "../texto";
 import type { TipoDeLinha } from "../tipos";
@@ -72,12 +78,18 @@ export type AbaCronosLida = {
   /** A linha META lida, `segunda` → TA (vazia quando a aba não tem META). */
   readonly metaLida: ReadonlyMap<string, number>;
   /** Os totais lidos, por rótulo, para conferir com a grade. */
-  readonly totaisLidos: readonly { readonly rotulo: string; readonly porSemana: ReadonlyMap<string, number>; readonly prevista: number | null }[];
+  readonly totaisLidos: readonly {
+    readonly rotulo: string;
+    readonly porSemana: ReadonlyMap<string, number>;
+    readonly prevista: number | null;
+  }[];
   readonly pendencias: readonly PendenciaLida[];
 };
 
-const texto = (v: ValorLido | undefined): string | null => (typeof v === "string" && v.trim() !== "" ? v.trim() : null);
-const numero = (v: ValorLido | undefined): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+const texto = (v: ValorLido | undefined): string | null =>
+  typeof v === "string" && v.trim() !== "" ? v.trim() : null;
+const numero = (v: ValorLido | undefined): number | null =>
+  typeof v === "number" && Number.isFinite(v) ? v : null;
 
 /** As abas do arquivo que são cronogramas de turma: tudo menos PREMISSAS e CARGA POR INSTRUTOR. */
 export function ehAbaDeTurma(nome: string): boolean {
@@ -85,7 +97,9 @@ export function ehAbaDeTurma(nome: string): boolean {
   return n !== "premissas" && n !== "carga por instrutor";
 }
 
-const SIGLAS_FIXAS: Readonly<Record<string, Exclude<TipoDeLinha, "semana_especial" | "disciplina" | "subitem">>> = {
+const SIGLAS_FIXAS: Readonly<
+  Record<string, Exclude<TipoDeLinha, "semana_especial" | "disciplina" | "subitem">>
+> = {
   lp: "lp",
   fe: "feriados",
   tr: "tr",
@@ -94,20 +108,32 @@ const SIGLAS_FIXAS: Readonly<Record<string, Exclude<TipoDeLinha, "semana_especia
 };
 
 const EH_TOTAL = (sigla: string | null, rotulo: string | null) =>
-  ["re", "tec", "ge"].includes(normalizarTexto(sigla ?? "")) || normalizarTexto(rotulo ?? "").startsWith("total");
+  ["re", "tec", "ge"].includes(normalizarTexto(sigla ?? "")) ||
+  normalizarTexto(rotulo ?? "").startsWith("total");
 
 /** «↳ Matemática – 2ºTen (RM2-T) Fulana» → rótulo, instrutor e parte. */
-export function separarSubitem(textoDoSubitem: string): { readonly rotulo: string; readonly instrutorTexto: string | null; readonly parte: string | null } {
+export function separarSubitem(textoDoSubitem: string): {
+  readonly rotulo: string;
+  readonly instrutorTexto: string | null;
+  readonly parte: string | null;
+} {
   const semSeta = textoDoSubitem.replace(/^↳\s*/, "").trim();
-  const i = Math.max(semSeta.lastIndexOf(" – "), semSeta.lastIndexOf(" - "), semSeta.lastIndexOf(" — "));
+  const i = Math.max(
+    semSeta.lastIndexOf(" – "),
+    semSeta.lastIndexOf(" - "),
+    semSeta.lastIndexOf(" — "),
+  );
   const rotulo = (i >= 0 ? semSeta.slice(0, i) : semSeta).trim();
   const instrutorTexto = i >= 0 ? semSeta.slice(i + 3).trim() || null : null;
   const parte = /\b(em sala|pr[aá]tica\b[^,]*|recon)\b/i.exec(rotulo)?.[0]?.trim() ?? null;
   return { rotulo, instrutorTexto, parte };
 }
 
-export function lerTitulo(titulo: string | null): Pick<AbaCronosLida, "nomeDaTurma" | "taPorSemanaDeclarado" | "taPorDiaDeclarado"> {
-  if (titulo === null) return { nomeDaTurma: "", taPorSemanaDeclarado: null, taPorDiaDeclarado: null };
+export function lerTitulo(
+  titulo: string | null,
+): Pick<AbaCronosLida, "nomeDaTurma" | "taPorSemanaDeclarado" | "taPorDiaDeclarado"> {
+  if (titulo === null)
+    return { nomeDaTurma: "", taPorSemanaDeclarado: null, taPorDiaDeclarado: null };
   const nome = titulo.split(/\s[—–-]\sCRONOS/i)[0]?.trim() ?? titulo.trim();
   const semana = /(\d+)\s*TA por semana/i.exec(titulo);
   const dia = /(\d+)\s*TA\s*\/\s*dia/i.exec(titulo);
@@ -121,7 +147,12 @@ export function lerTitulo(titulo: string | null): Pick<AbaCronosLida, "nomeDaTur
 export function lerAbaCronos(aba: AbaLida): AbaCronosLida {
   const pendencias: PendenciaLida[] = [];
   const titulo = texto(valorEm(aba, 1, 1));
-  if (titulo === null) pendencias.push({ tipo: "sem_titulo", descricao: `A aba «${aba.nome}» não tem o título na célula A1.`, dados: {} });
+  if (titulo === null)
+    pendencias.push({
+      tipo: "sem_titulo",
+      descricao: `A aba «${aba.nome}» não tem o título na célula A1.`,
+      dados: {},
+    });
   const cabecalho = lerTitulo(titulo);
 
   // As colunas: da C até a coluna cujo título tem «PREVISTA»; a de INSTRUTOR pelo título.
@@ -141,10 +172,18 @@ export function lerAbaCronos(aba: AbaLida): AbaCronosLida {
     const serie = numero(valorEm(aba, 5, c));
     if (serie === null) continue;
     const n = valorEm(aba, 6, c);
-    semanas.push({ coluna: c, segunda: dataDaSerie(serie), numero: typeof n === "number" ? n : null });
+    semanas.push({
+      coluna: c,
+      segunda: dataDaSerie(serie),
+      numero: typeof n === "number" ? n : null,
+    });
   }
-  if (semanas.length === 0) pendencias.push({ tipo: "sem_semanas", descricao: `A aba «${aba.nome}» não tem colunas de semana (linha 5 sem datas).`, dados: {} });
-  const segundaDaColuna = new Map(semanas.map((s) => [s.coluna, s]));
+  if (semanas.length === 0)
+    pendencias.push({
+      tipo: "sem_semanas",
+      descricao: `A aba «${aba.nome}» não tem colunas de semana (linha 5 sem datas).`,
+      dados: {},
+    });
 
   const especiais = new Map<string, SemanaEspecialLida>();
   const linhas: LinhaLida[] = [];
@@ -163,7 +202,11 @@ export function lerAbaCronos(aba: AbaLida): AbaCronosLida {
         if (Number.isInteger(v) && v >= 0) {
           if (v > 0) celulas.set(s.segunda, v);
         } else {
-          pendencias.push({ tipo: "celula_nao_inteira", descricao: `Valor não inteiro (${v}) na linha ${r}, semana de ${s.segunda}.`, dados: { linha: r, semana: s.segunda, valor: v } });
+          pendencias.push({
+            tipo: "celula_nao_inteira",
+            descricao: `Valor não inteiro (${v}) na linha ${r}, semana de ${s.segunda}.`,
+            dados: { linha: r, semana: s.segunda, valor: v },
+          });
         }
         continue;
       }
@@ -173,13 +216,24 @@ export function lerAbaCronos(aba: AbaLida): AbaCronosLida {
       const maiusculo = t === t.toUpperCase() && t.replace(/[^A-ZÀ-Ü]/g, "").length >= 4;
       if (ehDisciplina && maiusculo) {
         const mescla = mesclaDe(aba, r, s.coluna);
-        const colunas = mescla ? semanas.filter((x) => x.coluna >= mescla.de && x.coluna <= mescla.ate) : [s];
+        const colunas = mescla
+          ? semanas.filter((x) => x.coluna >= mescla.de && x.coluna <= mescla.ate)
+          : [s];
         for (const col of colunas) {
-          if (!especiais.has(col.segunda)) especiais.set(col.segunda, { segunda: col.segunda, rotulo: t, contaNaNumeracao: col.numero !== null });
+          if (!especiais.has(col.segunda))
+            especiais.set(col.segunda, {
+              segunda: col.segunda,
+              rotulo: t,
+              contaNaNumeracao: col.numero !== null,
+            });
         }
         continue;
       }
-      pendencias.push({ tipo: "celula_com_texto", descricao: `Texto «${t}» na célula de carga da linha ${r}, semana de ${s.segunda} — a célula ficou vazia.`, dados: { linha: r, semana: s.segunda, texto: t } });
+      pendencias.push({
+        tipo: "celula_com_texto",
+        descricao: `Texto «${t}» na célula de carga da linha ${r}, semana de ${s.segunda} — a célula ficou vazia.`,
+        dados: { linha: r, semana: s.segunda, texto: t },
+      });
     }
     return celulas;
   };
@@ -210,7 +264,11 @@ export function lerAbaCronos(aba: AbaLida): AbaCronosLida {
         const v = numero(valorEm(aba, r, s.coluna));
         if (v !== null) porSemana.set(s.segunda, v);
       }
-      totaisLidos.push({ rotulo: b ?? a ?? "", porSemana, prevista: colunaPrevista === null ? null : numero(valorEm(aba, r, colunaPrevista)) });
+      totaisLidos.push({
+        rotulo: b ?? a ?? "",
+        porSemana,
+        prevista: colunaPrevista === null ? null : numero(valorEm(aba, r, colunaPrevista)),
+      });
       if (na === "re") bloco = "reserva";
       else if (nb.startsWith("total reserva")) bloco = "administracao";
       else if (nb.startsWith("total administracao")) bloco = "extraclasse";
@@ -218,7 +276,8 @@ export function lerAbaCronos(aba: AbaLida): AbaCronosLida {
       continue;
     }
     const chPrevista = colunaPrevista === null ? null : numero(valorEm(aba, r, colunaPrevista));
-    const instrutorTexto = colunaInstrutor === null ? null : texto(valorEm(aba, r, colunaInstrutor));
+    const instrutorTexto =
+      colunaInstrutor === null ? null : texto(valorEm(aba, r, colunaInstrutor));
 
     if (b !== null && b.startsWith("↳")) {
       const partes = separarSubitem(b);
@@ -270,7 +329,9 @@ export function lerAbaCronos(aba: AbaLida): AbaCronosLida {
 
   // A mãe com subitens traz as fórmulas de soma com o valor em cache: as células dela são a soma dos subitens, e a grade
   // recalcula — ficar com as duas contaria a disciplina duas vezes (medido no v13: 1.259 em vez de 1.145).
-  const semSomaNaMae = linhas.map((l) => (l.subitens.length > 0 ? { ...l, celulas: new Map<string, number>() } : l));
+  const semSomaNaMae = linhas.map((l) =>
+    l.subitens.length > 0 ? { ...l, celulas: new Map<string, number>() } : l,
+  );
 
   return {
     nomeDaAba: aba.nome,

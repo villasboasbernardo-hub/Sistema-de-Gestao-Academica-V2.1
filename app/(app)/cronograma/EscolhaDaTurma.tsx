@@ -6,7 +6,13 @@
 import { SeletorTurma, type TurmaParaExibir } from "@/components/ciaara/seletor-turma";
 import { useParametro } from "@/lib/navegacao/usar-parametro";
 
-export function EscolhaDaTurma({ turmas, valor }: { readonly turmas: readonly TurmaParaExibir[]; readonly valor: string }) {
+export function EscolhaDaTurma({
+  turmas,
+  valor,
+}: {
+  readonly turmas: readonly TurmaParaExibir[];
+  readonly valor: string;
+}) {
   const [, definirTurma] = useParametro("/cronograma", "turma");
   return (
     <SeletorTurma

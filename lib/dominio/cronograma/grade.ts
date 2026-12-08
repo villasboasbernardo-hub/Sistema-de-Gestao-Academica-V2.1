@@ -162,7 +162,9 @@ export function montarGrade(entrada: {
   readonly valorDaLinhaMae?: ValorDaCelula;
 }): GradePorTurma {
   const { semanas } = entrada;
-  const linhas = [...entrada.linhas].filter((l) => l.tipo !== "semana_especial").sort((a, b) => a.ordem - b.ordem);
+  const linhas = [...entrada.linhas]
+    .filter((l) => l.tipo !== "semana_especial")
+    .sort((a, b) => a.ordem - b.ordem);
   const subitensDe = new Map<string, LinhaDoPrevisto[]>();
   for (const l of linhas) {
     if (l.tipo === "subitem" && l.linhaMaeId !== null) {
@@ -228,22 +230,37 @@ export function montarGrade(entrada: {
   };
   const prevista = (b: readonly LinhaDaGrade[]) => {
     const topo = b.filter((l) => l.nivel === 0);
-    return topo.length === 0 || topo.every((l) => l.chPrevista === null) ? null : somar(topo.map((l) => l.chPrevista));
+    return topo.length === 0 || topo.every((l) => l.chPrevista === null)
+      ? null
+      : somar(topo.map((l) => l.chPrevista));
   };
-  const neutro = (_: string, ta: number | null): PapelDaCelula => (ta === null ? "vazia" : "disciplina");
+  const neutro = (_: string, ta: number | null): PapelDaCelula =>
+    ta === null ? "vazia" : "disciplina";
 
   const disciplinas = bloco(["disciplina", "subitem"]);
   saida.push(...disciplinas);
   const totalDisciplinas = linhaCalculada(
-    "total:disciplinas", "total", SIGLAS.totalDisciplinas, ROTULOS.totalDisciplinas, semanas,
-    somaDoBloco(disciplinas), prevista(disciplinas), neutro,
+    "total:disciplinas",
+    "total",
+    SIGLAS.totalDisciplinas,
+    ROTULOS.totalDisciplinas,
+    semanas,
+    somaDoBloco(disciplinas),
+    prevista(disciplinas),
+    neutro,
   );
   saida.push(totalDisciplinas);
 
   const reserva = bloco(["lp", "feriados", "tr"]);
   saida.push(...reserva);
   const totalReserva = linhaCalculada(
-    "total:reserva", "total", null, ROTULOS.totalReserva, semanas, somaDoBloco(reserva), prevista(reserva),
+    "total:reserva",
+    "total",
+    null,
+    ROTULOS.totalReserva,
+    semanas,
+    somaDoBloco(reserva),
+    prevista(reserva),
     (_, ta) => (ta === null ? "vazia" : "reserva"),
   );
   saida.push(totalReserva);
@@ -251,16 +268,28 @@ export function montarGrade(entrada: {
   const administracao = bloco(["administracao"]);
   saida.push(...administracao);
   const totalAdministracao = linhaCalculada(
-    "total:administracao", "total", null, ROTULOS.totalAdministracao, semanas, somaDoBloco(administracao),
-    prevista(administracao), (_, ta) => (ta === null ? "vazia" : "administracao"),
+    "total:administracao",
+    "total",
+    null,
+    ROTULOS.totalAdministracao,
+    semanas,
+    somaDoBloco(administracao),
+    prevista(administracao),
+    (_, ta) => (ta === null ? "vazia" : "administracao"),
   );
   saida.push(totalAdministracao);
 
   const extraclasse = bloco(["extraclasse"]);
   saida.push(...extraclasse);
   const totalExtraclasse = linhaCalculada(
-    "total:extraclasse", "total", SIGLAS.totalExtraclasse, ROTULOS.totalExtraclasse, semanas,
-    somaDoBloco(extraclasse), prevista(extraclasse), (_, ta) => (ta === null ? "vazia" : "extraclasse"),
+    "total:extraclasse",
+    "total",
+    SIGLAS.totalExtraclasse,
+    ROTULOS.totalExtraclasse,
+    semanas,
+    somaDoBloco(extraclasse),
+    prevista(extraclasse),
+    (_, ta) => (ta === null ? "vazia" : "extraclasse"),
   );
   saida.push(totalExtraclasse);
 
@@ -271,7 +300,13 @@ export function montarGrade(entrada: {
   };
   const semanasForaDaMeta: string[] = [];
   const totalGeral = linhaCalculada(
-    "total:geral", "total", SIGLAS.totalGeral, ROTULOS.totalGeral, semanas, geral, prevista(totais),
+    "total:geral",
+    "total",
+    SIGLAS.totalGeral,
+    ROTULOS.totalGeral,
+    semanas,
+    geral,
+    prevista(totais),
     (segunda, ta) => {
       const m = entrada.meta(segunda);
       if (m === null) return ta === null ? "vazia" : "disciplina";
@@ -283,8 +318,15 @@ export function montarGrade(entrada: {
   saida.push(totalGeral);
 
   saida.push(
-    linhaCalculada("meta", "meta", SIGLAS.meta, ROTULOS.meta, semanas, entrada.meta, null, (_, ta) =>
-      ta === null ? "vazia" : "disciplina",
+    linhaCalculada(
+      "meta",
+      "meta",
+      SIGLAS.meta,
+      ROTULOS.meta,
+      semanas,
+      entrada.meta,
+      null,
+      (_, ta) => (ta === null ? "vazia" : "disciplina"),
     ),
   );
 
@@ -292,8 +334,11 @@ export function montarGrade(entrada: {
 }
 
 /** O valor de uma célula a partir da lista gravada — o `valor` do previsto. */
-export function valorDasCelulas(celulas: readonly { readonly linhaId: string; readonly semana: string; readonly ta: number }[]): ValorDaCelula {
+export function valorDasCelulas(
+  celulas: readonly { readonly linhaId: string; readonly semana: string; readonly ta: number }[],
+): ValorDaCelula {
   const mapa = new Map<string, number>();
-  for (const c of celulas) mapa.set(`${c.linhaId}|${c.semana}`, (mapa.get(`${c.linhaId}|${c.semana}`) ?? 0) + c.ta);
+  for (const c of celulas)
+    mapa.set(`${c.linhaId}|${c.semana}`, (mapa.get(`${c.linhaId}|${c.semana}`) ?? 0) + c.ta);
   return (linhaId, segunda) => mapa.get(`${linhaId}|${segunda}`) ?? null;
 }

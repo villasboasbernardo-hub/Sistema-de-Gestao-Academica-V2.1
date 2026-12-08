@@ -14,8 +14,22 @@
  */
 import { datasDaSemanaIso, semanaIsoDe } from "@/lib/dominio/carga-semanal";
 import { etapaDaSemana, type TurmaParaEtapa } from "@/lib/dominio/dsa/etapa-presencial";
+import { diaDoMes } from "@/lib/formato/data";
 
-export const MESES = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"] as const;
+export const MESES = [
+  "JAN",
+  "FEV",
+  "MAR",
+  "ABR",
+  "MAI",
+  "JUN",
+  "JUL",
+  "AGO",
+  "SET",
+  "OUT",
+  "NOV",
+  "DEZ",
+] as const;
 
 export type FaseDaSemana = "presencial" | "a_distancia";
 
@@ -50,16 +64,25 @@ export type SemanaEspecial = {
 };
 
 const DIA_MS = 86_400_000;
-const dia = (d: string) => Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10))) / DIA_MS;
+/** As três partes de `AAAA-MM-DD`, como números (aritmética de calendário, não formato — o formato é de `lib/formato`). */
+const partes = (d: string): [number, number, number] => {
+  const [a, m, dd] = d.split("-").map(Number);
+  return [a ?? 1970, m ?? 1, dd ?? 1];
+};
+const dia = (d: string) => {
+  const [a, m, dd] = partes(d);
+  return Date.UTC(a, m - 1, dd) / DIA_MS;
+};
 const data = (n: number) => new Date(n * DIA_MS).toISOString().slice(0, 10);
 const FORMATO = /^\d{4}-\d{2}-\d{2}$/;
 
-/** `dd` de uma data. */
-const dd = (d: string) => d.slice(8, 10);
-
 /** As segundas-feiras das semanas ISO que a janela toca, em ordem. Lista vazia sem período válido. */
-export function segundasDaJanela(dataInicio: string | null, dataTermino: string | null): readonly string[] {
-  if (!dataInicio || !dataTermino || !FORMATO.test(dataInicio) || !FORMATO.test(dataTermino)) return [];
+export function segundasDaJanela(
+  dataInicio: string | null,
+  dataTermino: string | null,
+): readonly string[] {
+  if (!dataInicio || !dataTermino || !FORMATO.test(dataInicio) || !FORMATO.test(dataTermino))
+    return [];
   const de = semanaIsoDe(dataInicio);
   const ate = semanaIsoDe(dataTermino);
   if (de === null || ate === null || dia(de.segunda) > dia(ate.segunda)) return [];
@@ -69,16 +92,19 @@ export function segundasDaJanela(dataInicio: string | null, dataTermino: string 
 }
 
 /** O cabeçalho de uma semana a partir da segunda-feira. */
-export function semanaDaSegunda(segunda: string): Omit<SemanaDaGrade, "numero" | "rotuloEspecial" | "fase"> {
+export function semanaDaSegunda(
+  segunda: string,
+): Omit<SemanaDaGrade, "numero" | "rotuloEspecial" | "fase"> {
   const iso = semanaIsoDe(segunda);
   const dias = iso ? datasDaSemanaIso(iso.ano, iso.numero) : [];
   const sexta = dias[4] ?? segunda;
+  const [ano, mes] = partes(segunda);
   return {
     segunda,
-    iso: iso ? { ano: iso.ano, numero: iso.numero } : { ano: Number(segunda.slice(0, 4)), numero: 0 },
+    iso: iso ? { ano: iso.ano, numero: iso.numero } : { ano, numero: 0 },
     dias,
-    mes: MESES[Number(segunda.slice(5, 7)) - 1] ?? "",
-    faixa: `${dd(segunda)}–${dd(sexta)}`,
+    mes: MESES[mes - 1] ?? "",
+    faixa: `${diaDoMes(segunda)}–${diaDoMes(sexta)}`,
   };
 }
 
@@ -105,14 +131,27 @@ export function semanasDaTurma(entrada: {
       if (etapa.tipo === "dentro") fase = "presencial";
       else if (etapa.tipo === "fora") fase = "a_distancia";
     }
-    return { ...base, numero: conta ? numero : null, rotuloEspecial: especial?.rotulo ?? null, fase };
+    return {
+      ...base,
+      numero: conta ? numero : null,
+      rotuloEspecial: especial?.rotulo ?? null,
+      fase,
+    };
   });
 }
 
 /** As semanas de um ANO letivo — do menor início ao maior término das turmas do ano (Calendário PROENS, por instrutor). */
-export function semanasDoAnoLetivo(janelas: readonly { readonly dataInicio: string | null; readonly dataTermino: string | null }[]): readonly SemanaDaGrade[] {
-  const inicios = janelas.map((j) => j.dataInicio).filter((d): d is string => !!d && FORMATO.test(d)).sort();
-  const terminos = janelas.map((j) => j.dataTermino).filter((d): d is string => !!d && FORMATO.test(d)).sort();
+export function semanasDoAnoLetivo(
+  janelas: readonly { readonly dataInicio: string | null; readonly dataTermino: string | null }[],
+): readonly SemanaDaGrade[] {
+  const inicios = janelas
+    .map((j) => j.dataInicio)
+    .filter((d): d is string => !!d && FORMATO.test(d))
+    .sort();
+  const terminos = janelas
+    .map((j) => j.dataTermino)
+    .filter((d): d is string => !!d && FORMATO.test(d))
+    .sort();
   const de = inicios[0];
   const ate = terminos.at(-1);
   if (de === undefined || ate === undefined) return [];

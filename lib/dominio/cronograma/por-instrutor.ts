@@ -14,6 +14,7 @@
  * aqui é o limite por semana do planejamento, outra coisa.
  */
 import { ordenarPorAntiguidade, type EscalaDeAntiguidade } from "@/lib/dominio/antiguidade";
+import { nomeEmTexto } from "@/lib/dominio/nome-instrutor";
 
 import type { SemanaDaGrade } from "./semanas";
 import { normalizarTexto } from "./texto";
@@ -22,6 +23,8 @@ import type { LinhaDoPrevisto } from "./tipos";
 export type InstrutorDaVisao = {
   readonly id: string;
   readonly pg: string;
+  /** Especialidade/habilitação — parte do formato do `RF-INSTR-15`; opcional porque a amostra sintética não a tem. */
+  readonly especialidade?: string | null;
   readonly nomeCompleto: string;
   readonly nomeDeGuerra: string | null;
   readonly antiguidadeDeclarada?: number | null;
@@ -84,7 +87,9 @@ export function faixaDoTotal(ta: number, limite: number): 0 | 1 | 2 | 3 | 4 | 5 
 }
 
 /** Os textos da legenda, com o limite. */
-export function legendaDasFaixas(limite: number): readonly { readonly faixa: 1 | 2 | 3 | 4 | 5; readonly texto: string }[] {
+export function legendaDasFaixas(
+  limite: number,
+): readonly { readonly faixa: 1 | 2 | 3 | 4 | 5; readonly texto: string }[] {
   return [
     { faixa: 1, texto: "1 a 4 TA" },
     { faixa: 2, texto: "5 a 9 TA" },
@@ -95,9 +100,20 @@ export function legendaDasFaixas(limite: number): readonly { readonly faixa: 1 |
 }
 
 /** O rótulo do instrutor como a aba escreve: posto + nome de guerra (ou o nome completo). */
-export function rotuloDoInstrutor(i: Pick<InstrutorDaVisao, "pg" | "nomeCompleto" | "nomeDeGuerra">): string {
-  const guerra = i.nomeDeGuerra?.trim();
-  return `${i.pg.trim()} ${guerra || i.nomeCompleto.trim()}`.trim();
+/**
+ * O rótulo da linha do instrutor — o formato do `RF-INSTR-15` (`P/G Especialidade Nome Completo`), pelo ponto único
+ * `nomeEmTexto`, nunca montado aqui (`SC-005` da spec 006).
+ */
+export function rotuloDoInstrutor(
+  i: Pick<InstrutorDaVisao, "pg" | "nomeCompleto" | "nomeDeGuerra" | "especialidade">,
+): string {
+  return nomeEmTexto({
+    id: "",
+    pg: i.pg,
+    especialidade: i.especialidade ?? null,
+    nomeCompleto: i.nomeCompleto,
+    nomeDeGuerra: i.nomeDeGuerra,
+  });
 }
 
 function somarEm(mapa: Map<string, number>, chave: string, ta: number) {
@@ -123,7 +139,11 @@ export function visaoPorInstrutor(entrada: {
 
   for (const turma of entrada.turmas) {
     const maes = new Map(turma.linhas.filter((l) => l.tipo === "disciplina").map((l) => [l.id, l]));
-    const comSubitens = new Set(turma.linhas.filter((l) => l.tipo === "subitem" && l.linhaMaeId).map((l) => l.linhaMaeId as string));
+    const comSubitens = new Set(
+      turma.linhas
+        .filter((l) => l.tipo === "subitem" && l.linhaMaeId)
+        .map((l) => l.linhaMaeId as string),
+    );
     for (const l of turma.linhas) {
       if (l.tipo !== "disciplina" && l.tipo !== "subitem") continue;
       if (l.tipo === "disciplina" && comSubitens.has(l.id)) continue; // a mãe com subitens é a soma deles
@@ -136,24 +156,53 @@ export function visaoPorInstrutor(entrada: {
       const mae = l.tipo === "subitem" && l.linhaMaeId ? maes.get(l.linhaMaeId) : undefined;
       const nomeDaDisciplina = (mae?.rotulo ?? l.rotulo).replace(/^↳\s*/, "").toUpperCase();
       const rotulo = `↳ ${nomeDaDisciplina} – ${turma.cursoCodigo}`;
-      const chave = l.instrutorId ?? (l.responsavelColetivo ? `coletivo:${normalizarTexto(l.responsavelColetivo)}` : null);
+      const chave =
+        l.instrutorId ??
+        (l.responsavelColetivo ? `coletivo:${normalizarTexto(l.responsavelColetivo)}` : null);
       if (chave === null) {
-        semInstrutor.push({ turmaCodigo: turma.codigo, rotulo: nomeDaDisciplina, chPrevista: l.chPrevista });
+        semInstrutor.push({
+          turmaCodigo: turma.codigo,
+          rotulo: nomeDaDisciplina,
+          chPrevista: l.chPrevista,
+        });
         continue;
       }
-      if (l.responsavelColetivo && !coletivos.has(chave)) coletivos.set(chave, l.responsavelColetivo);
+      if (l.responsavelColetivo && !coletivos.has(chave))
+        coletivos.set(chave, l.responsavelColetivo);
       subitensPor.set(chave, [
         ...(subitensPor.get(chave) ?? []),
-        { rotulo, turmaId: turma.id, turmaCodigo: turma.codigo, disciplinaId: mae?.disciplinaId ?? l.disciplinaId, porSemana, total },
+        {
+          rotulo,
+          turmaId: turma.id,
+          turmaCodigo: turma.codigo,
+          disciplinaId: mae?.disciplinaId ?? l.disciplinaId,
+          porSemana,
+          total,
+        },
       ]);
     }
   }
 
-  const linhaDe = (chave: string, rotulo: string, coletivo: boolean, instrutorId: string | null, inativo: boolean): LinhaDoInstrutor => {
+  const linhaDe = (
+    chave: string,
+    rotulo: string,
+    coletivo: boolean,
+    instrutorId: string | null,
+    inativo: boolean,
+  ): LinhaDoInstrutor => {
     const subitens = subitensPor.get(chave) ?? [];
     const porSemana = new Map<string, number>();
     for (const s of subitens) for (const [seg, ta] of s.porSemana) somarEm(porSemana, seg, ta);
-    return { chave, instrutorId, rotulo, coletivo, inativo, porSemana, total: subitens.reduce((a, s) => a + s.total, 0), subitens };
+    return {
+      chave,
+      instrutorId,
+      rotulo,
+      coletivo,
+      inativo,
+      porSemana,
+      total: subitens.reduce((a, s) => a + s.total, 0),
+      subitens,
+    };
   };
 
   const cadastrados = [...subitensPor.keys()].filter((k) => !k.startsWith("coletivo:"));
@@ -165,7 +214,9 @@ export function visaoPorInstrutor(entrada: {
       id,
       pg: i?.pg ?? "",
       nomeCompleto: i?.nomeCompleto ?? id,
-      ...(i?.antiguidadeDeclarada !== undefined ? { antiguidadeDeclarada: i.antiguidadeDeclarada } : {}),
+      ...(i?.antiguidadeDeclarada !== undefined
+        ? { antiguidadeDeclarada: i.antiguidadeDeclarada }
+        : {}),
     };
   });
   const ordenacao = ordenarPorAntiguidade(paraOrdenar, entrada.escala);
@@ -173,7 +224,13 @@ export function visaoPorInstrutor(entrada: {
 
   const linhas: LinhaDoInstrutor[] = ordenacao.ordenados.map((o) => {
     const i = instrutores.get(o.id);
-    return linhaDe(o.id, i ? rotuloDoInstrutor(i) : o.nomeCompleto, false, o.id, i ? !i.ativo : false);
+    return linhaDe(
+      o.id,
+      i ? rotuloDoInstrutor(i) : o.nomeCompleto,
+      false,
+      o.id,
+      i ? !i.ativo : false,
+    );
   });
   for (const [chave, texto] of [...coletivos].sort((a, b) => a[1].localeCompare(b[1], "pt-BR"))) {
     linhas.push(linhaDe(chave, texto, true, null, false));

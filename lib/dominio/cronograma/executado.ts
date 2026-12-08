@@ -61,11 +61,32 @@ function somarEm(mapa: Map<string, number>, chave: string, ta: number) {
 
 /** As linhas padrão de uma turma SEM previsto (só executado): uma por disciplina e as cinco não letivas. */
 export function linhasPadraoDoExecutado(
-  disciplinas: readonly { readonly id: string; readonly codigo: string; readonly nome: string; readonly chPrevista: number | null }[],
+  disciplinas: readonly {
+    readonly id: string;
+    readonly codigo: string;
+    readonly nome: string;
+    readonly chPrevista: number | null;
+  }[],
 ): readonly LinhaDoPrevisto[] {
-  const base = (id: string, tipo: TipoDeLinha, sigla: string, rotulo: string, ordem: number): LinhaDoPrevisto => ({
-    id, tipo, linhaMaeId: null, disciplinaId: null, rotulo, sigla, parte: null, instrutorId: null,
-    responsavelColetivo: null, chPrevista: null, contaNaNumeracao: true, ordem,
+  const base = (
+    id: string,
+    tipo: TipoDeLinha,
+    sigla: string,
+    rotulo: string,
+    ordem: number,
+  ): LinhaDoPrevisto => ({
+    id,
+    tipo,
+    linhaMaeId: null,
+    disciplinaId: null,
+    rotulo,
+    sigla,
+    parte: null,
+    instrutorId: null,
+    responsavelColetivo: null,
+    chPrevista: null,
+    contaNaNumeracao: true,
+    ordem,
   });
   const linhas: LinhaDoPrevisto[] = disciplinas.map((d, i) => ({
     ...base(`disc:${d.id}`, "disciplina", d.codigo, d.nome, i + 1),
@@ -108,19 +129,25 @@ export function executadoDaTurma(entrada: {
   const primeiraDoTipo = new Map<TipoDeLinha, LinhaDoPrevisto>();
   const extraclasses: LinhaDoPrevisto[] = [];
   for (const l of [...linhas].sort((a, b) => a.ordem - b.ordem)) {
-    if (l.tipo === "disciplina" && l.disciplinaId !== null && !porDisciplina.has(l.disciplinaId)) porDisciplina.set(l.disciplinaId, l);
-    if (l.tipo === "subitem" && l.linhaMaeId !== null) subitens.set(l.linhaMaeId, [...(subitens.get(l.linhaMaeId) ?? []), l]);
+    if (l.tipo === "disciplina" && l.disciplinaId !== null && !porDisciplina.has(l.disciplinaId))
+      porDisciplina.set(l.disciplinaId, l);
+    if (l.tipo === "subitem" && l.linhaMaeId !== null)
+      subitens.set(l.linhaMaeId, [...(subitens.get(l.linhaMaeId) ?? []), l]);
     if (!primeiraDoTipo.has(l.tipo)) primeiraDoTipo.set(l.tipo, l);
     if (l.tipo === "extraclasse") extraclasses.push(l);
   }
   const extraclasseGenerica =
-    extraclasses.find((l) => l.sigla === "EX" || /extra/i.test(l.rotulo)) ?? extraclasses[0] ?? null;
+    extraclasses.find((l) => l.sigla === "EX" || /extra/i.test(l.rotulo)) ??
+    extraclasses[0] ??
+    null;
 
   const linhaDeExtraclasse = (tipo: string | null): LinhaDoPrevisto | null => {
     if (tipo !== null) {
       const chave = normalizarTexto(tipo);
       const porSiglaOuRotulo = extraclasses.find(
-        (l) => (l.sigla !== null && normalizarTexto(l.sigla) === chave) || normalizarTexto(l.rotulo) === chave,
+        (l) =>
+          (l.sigla !== null && normalizarTexto(l.sigla) === chave) ||
+          normalizarTexto(l.rotulo) === chave,
       );
       if (porSiglaOuRotulo) return porSiglaOuRotulo;
     }
@@ -139,7 +166,8 @@ export function executadoDaTurma(entrada: {
     }
     for (const i of f.instrutorIds) {
       somarEm(porInstrutor, `${i}|${segunda}`, f.tempos);
-      if (f.disciplinaId !== null) somarEm(porInstrutorEDisciplina, `${i}|${f.disciplinaId}|${segunda}`, f.tempos);
+      if (f.disciplinaId !== null)
+        somarEm(porInstrutorEDisciplina, `${i}|${f.disciplinaId}|${segunda}`, f.tempos);
     }
     if (f.categoria === "CHD") {
       const mae = f.disciplinaId === null ? undefined : porDisciplina.get(f.disciplinaId);
@@ -148,12 +176,17 @@ export function executadoDaTurma(entrada: {
         continue;
       }
       const filhos = subitens.get(mae.id) ?? [];
-      const doInstrutor = filhos.find((s) => s.instrutorId !== null && f.instrutorIds.includes(s.instrutorId));
+      const doInstrutor = filhos.find(
+        (s) => s.instrutorId !== null && f.instrutorIds.includes(s.instrutorId),
+      );
       // A turma conta a aula UMA vez: no subitem do (primeiro) instrutor dela, ou na mãe.
       somarEm(porLinha, `${(doInstrutor ?? mae).id}|${segunda}`, f.tempos);
       continue;
     }
-    const linha = f.categoria === "AEC" ? linhaDeExtraclasse(f.tipo) : (primeiraDoTipo.get(TIPO_DA_CATEGORIA[f.categoria]) ?? null);
+    const linha =
+      f.categoria === "AEC"
+        ? linhaDeExtraclasse(f.tipo)
+        : (primeiraDoTipo.get(TIPO_DA_CATEGORIA[f.categoria]) ?? null);
     if (linha === null) somarEm(semLinha, `${f.categoria}|${segunda}`, f.tempos);
     else somarEm(porLinha, `${linha.id}|${segunda}`, f.tempos);
   }
@@ -185,7 +218,14 @@ export function fatosDeReserva(entrada: {
     vistos.add(chave);
     const ta = entrada.temposPorDia(d.data);
     if (ta === null || ta <= 0) continue;
-    fatos.push({ data: d.data, tempos: ta, categoria: d.tipo, disciplinaId: null, instrutorIds: [], tipo: null });
+    fatos.push({
+      data: d.data,
+      tempos: ta,
+      categoria: d.tipo,
+      disciplinaId: null,
+      instrutorIds: [],
+      tipo: null,
+    });
   }
   return fatos;
 }

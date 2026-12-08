@@ -18,7 +18,12 @@ import { lerParametros } from "@/lib/navegacao/esquema";
 import { criarClienteDeServidor } from "@/lib/supabase/server";
 
 import { CalendarioProens } from "../../(app)/cronograma/CalendarioProens";
-import { modoValido, ROTULO_DA_VISAO, ROTULO_DO_MODO, visaoValida } from "../../(app)/cronograma/consulta";
+import {
+  modoValido,
+  ROTULO_DA_VISAO,
+  ROTULO_DO_MODO,
+  visaoValida,
+} from "../../(app)/cronograma/consulta";
 import { GradeDoCronograma, paraTela } from "../../(app)/cronograma/GradeDoCronograma";
 import {
   lerDisciplinasDasTurmas,
@@ -43,7 +48,8 @@ export default async function ImpressaoDoCronograma({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { valores } = lerParametros("/print/cronograma", await searchParams);
+  /* `FR-035`: a impressão HERDA os parâmetros da tela de origem — não há rota de impressão no contrato. */
+  const { valores } = lerParametros("/cronograma", await searchParams);
   const usuario = await usuarioDaSessao();
   const permissoes = await permissoesDoPerfil(usuario?.perfil ?? null);
   if (!pode(permissoes, "cronograma", "ler")) notFound();
@@ -64,13 +70,22 @@ export default async function ImpressaoDoCronograma({
     const turma = turmas.dados.find((t) => t.codigo === codigo);
     if (!turma) notFound();
     recorte = `${turma.codigo} · ${turma.nomeCurso}`;
-    const [previstos, disciplinas, instrutores] = await Promise.all([lerPrevisto(supabase, [turma.id]), lerDisciplinasDasTurmas(supabase, [turma.id]), lerInstrutores(supabase)]);
+    const [previstos, disciplinas, instrutores] = await Promise.all([
+      lerPrevisto(supabase, [turma.id]),
+      lerDisciplinasDasTurmas(supabase, [turma.id]),
+      lerInstrutores(supabase),
+    ]);
     const previsto = previstos.dados.get(turma.id);
     const modoReal = previsto?.temPrevisto ? modo : "executado";
     const semanas = semanasDaGrade(turma, previsto);
     if (semanas.length === 0) notFound();
     const linhas = linhasDaGrade(previsto, disciplinas.get(turma.id) ?? []);
-    const [meta, fatos] = await Promise.all([lerMeta(supabase, turma, semanas), modoReal === "previsto" ? Promise.resolve(null) : lerFatos(supabase, [turma.id], semanas[0]!.segunda, semanas.at(-1)!.dias.at(-1)!)]);
+    const [meta, fatos] = await Promise.all([
+      lerMeta(supabase, turma, semanas),
+      modoReal === "previsto"
+        ? Promise.resolve(null)
+        : lerFatos(supabase, [turma.id], semanas[0]!.segunda, semanas.at(-1)!.dias.at(-1)!),
+    ]);
     const montada = montarGradeDaTurma({
       modo: modoReal,
       semanas,
@@ -83,27 +98,63 @@ export default async function ImpressaoDoCronograma({
       editavel: false,
     });
     recorte += ` · ${ROTULO_DO_MODO[modoReal]}`;
-    corpo = <GradeDoCronograma grade={paraTela(montada.grade, montada.instrutorDaLinha, montada.comparacao)} modo={modoReal} rotulo={`Cronograma da ${turma.codigo}`} />;
+    corpo = (
+      <GradeDoCronograma
+        grade={paraTela(montada.grade, montada.instrutorDaLinha, montada.comparacao)}
+        modo={modoReal}
+        rotulo={`Cronograma da ${turma.codigo}`}
+      />
+    );
   } else if (visao === "instrutor") {
-    recorte = String(valores.instrutor ?? "") ? `Instrutor ${String(valores.instrutor)} · ${ROTULO_DO_MODO[modo]}` : `Todos os instrutores · ${ROTULO_DO_MODO[modo]}`;
-    corpo = <VisaoPorInstrutor supabase={supabase} turmas={turmas.dados} codigoDoInstrutor={String(valores.instrutor ?? "")} modo={modo} expandir="todos" hoje={hoje} impressao />;
+    recorte = String(valores.instrutor ?? "")
+      ? `Instrutor ${String(valores.instrutor)} · ${ROTULO_DO_MODO[modo]}`
+      : `Todos os instrutores · ${ROTULO_DO_MODO[modo]}`;
+    corpo = (
+      <VisaoPorInstrutor
+        supabase={supabase}
+        turmas={turmas.dados}
+        codigoDoInstrutor={String(valores.instrutor ?? "")}
+        modo={modo}
+        expandir="todos"
+        hoje={hoje}
+        impressao
+      />
+    );
   } else if (visao === "disciplina") {
     recorte = `${String(valores.disciplina ?? "")} · ${ROTULO_DO_MODO[modo]}`;
-    corpo = <VisaoPorDisciplina supabase={supabase} turmas={turmas.dados} chave={String(valores.disciplina ?? "")} modo={modo} hoje={hoje} impressao />;
+    corpo = (
+      <VisaoPorDisciplina
+        supabase={supabase}
+        turmas={turmas.dados}
+        chave={String(valores.disciplina ?? "")}
+        modo={modo}
+        hoje={hoje}
+        impressao
+      />
+    );
   } else if (visao === "calendario") {
     recorte = `Calendário PROENS ${ano}`;
-    corpo = <CalendarioProens supabase={supabase} turmas={turmas.dados} ano={ano} busca="" impressao />;
+    corpo = (
+      <CalendarioProens supabase={supabase} turmas={turmas.dados} ano={ano} busca="" impressao />
+    );
   } else {
     recorte = `Alocação por sala ${ano}`;
     corpo = <Salas supabase={supabase} turmas={turmas.dados} podeEditar={false} impressao />;
   }
 
   return (
-    <main className="cronograma-impressao bg-superficie text-texto" data-slot="cronograma-impressao" data-papel={papel} data-visao={visao}>
+    <main
+      className="cronograma-impressao bg-superficie text-texto"
+      data-slot="cronograma-impressao"
+      data-papel={papel}
+      data-visao={visao}
+    >
       <TemaClaroNaImpressao />
       <header className="border-borda mb-3 flex flex-wrap items-baseline justify-between gap-2 border-b pb-2">
         <div>
-          <p className="text-texto-suave text-[10px] uppercase">CIAARA-11 · Sistema de Gestão Acadêmica · Cronograma</p>
+          <p className="text-texto-suave text-[10px] uppercase">
+            CIAARA-11 · Sistema de Gestão Acadêmica · Cronograma
+          </p>
           <h1 className="text-sm font-semibold">
             {ROTULO_DA_VISAO[visao]} — {recorte}
           </h1>

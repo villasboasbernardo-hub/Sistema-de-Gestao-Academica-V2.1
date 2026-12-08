@@ -35,7 +35,14 @@ export function compararCelula(entrada: {
   const { segunda, previsto, executado } = entrada;
   const futura = entrada.hojeSegunda !== null && segunda > entrada.hojeSegunda;
   if (futura) {
-    return { segunda, previsto, executado: null, desvio: null, tom: "futuro", texto: previsto === null ? "" : `${previsto}/—` };
+    return {
+      segunda,
+      previsto,
+      executado: null,
+      desvio: null,
+      tom: "futuro",
+      texto: previsto === null ? "" : `${previsto}/—`,
+    };
   }
   if (previsto === null && (executado === null || executado === 0)) {
     return { segunda, previsto, executado, desvio: null, tom: "vazia", texto: "" };
@@ -43,7 +50,14 @@ export function compararCelula(entrada: {
   const p = previsto ?? 0;
   const e = executado ?? 0;
   const desvio = e - p;
-  return { segunda, previsto, executado, desvio, tom: desvio === 0 ? "neutro" : "atencao", texto: `${p}/${e}` };
+  return {
+    segunda,
+    previsto,
+    executado,
+    desvio,
+    tom: desvio === 0 ? "neutro" : "atencao",
+    texto: `${p}/${e}`,
+  };
 }
 
 export type LinhaComparada = {
@@ -68,9 +82,17 @@ export function compararLinha(entrada: {
 }): LinhaComparada {
   const hojeSegunda = segundaDe(entrada.hoje);
   const celulas = entrada.semanas.map((s) =>
-    compararCelula({ segunda: s.segunda, previsto: entrada.previsto(s.segunda), executado: entrada.executado(s.segunda), hojeSegunda }),
+    compararCelula({
+      segunda: s.segunda,
+      previsto: entrada.previsto(s.segunda),
+      executado: entrada.executado(s.segunda),
+      hojeSegunda,
+    }),
   );
-  const executadaAteHoje = celulas.reduce((soma, c) => soma + (c.tom === "futuro" ? 0 : (c.executado ?? 0)), 0);
+  const executadaAteHoje = celulas.reduce(
+    (soma, c) => soma + (c.tom === "futuro" ? 0 : (c.executado ?? 0)),
+    0,
+  );
   return {
     chave: entrada.chave,
     celulas,

@@ -38,8 +38,14 @@ describe("endereços e datas", () => {
     expect(indiceDaColuna("BB")).toBe(54);
     expect(desmontarEndereco("C7")).toEqual({ linha: 7, coluna: 3 });
     expect(desmontarEndereco("$AC$7")).toEqual({ linha: 7, coluna: 29 });
-    expect(cantosDoIntervalo("AC7:AF7")).toEqual({ de: { linha: 7, coluna: 29 }, ate: { linha: 7, coluna: 32 } });
-    expect(cantosDoIntervalo("B9")).toEqual({ de: { linha: 9, coluna: 2 }, ate: { linha: 9, coluna: 2 } });
+    expect(cantosDoIntervalo("AC7:AF7")).toEqual({
+      de: { linha: 7, coluna: 29 },
+      ate: { linha: 7, coluna: 32 },
+    });
+    expect(cantosDoIntervalo("B9")).toEqual({
+      de: { linha: 9, coluna: 2 },
+      ate: { linha: 9, coluna: 2 },
+    });
     expect(() => desmontarEndereco("7C")).toThrow();
   });
 
@@ -51,14 +57,16 @@ describe("endereços e datas", () => {
   });
 
   it("desescapa as cinco entidades e as numéricas", () => {
-    expect(desescaparXml("a &amp; b &lt;c&gt; &quot;d&quot; &apos;e&apos; &#231; &#x2013;")).toBe("a & b <c> \"d\" 'e' ç –");
+    expect(desescaparXml("a &amp; b &lt;c&gt; &quot;d&quot; &apos;e&apos; &#231; &#x2013;")).toBe(
+      "a & b <c> \"d\" 'e' ç –",
+    );
   });
 });
 
 describe("ida e volta com o escritor", () => {
   function pastaDeProva(): Pasta {
     const a = novaAba("Primeira");
-    definir(a, 1, 1, { valor: "Título & <mescla> \"aspas\"" });
+    definir(a, 1, 1, { valor: 'Título & <mescla> "aspas"' });
     definir(a, 2, 1, { valor: 45 });
     definir(a, 2, 2, { valor: 1.5 });
     definir(a, 3, 1, { data: "2027-05-10" });
@@ -82,7 +90,11 @@ describe("ida e volta com o escritor", () => {
 
   it("lê de volta nomes, texto, número, data (como série), lógico e o cache da fórmula", () => {
     const pasta = lerXlsx(escreverXlsx(pastaDeProva()));
-    expect(pasta.abas.map((x) => x.nome)).toEqual(["Primeira", "Exp-OBS-ME 1", "CARGA POR INSTRUTOR"]);
+    expect(pasta.abas.map((x) => x.nome)).toEqual([
+      "Primeira",
+      "Exp-OBS-ME 1",
+      "CARGA POR INSTRUTOR",
+    ]);
     const a = abaChamada(pasta, "Primeira")!;
     expect(valorEm(a, 1, 1)).toBe('Título & <mescla> "aspas"');
     expect(valorEm(a, 2, 1)).toBe(45);
@@ -98,7 +110,9 @@ describe("ida e volta com o escritor", () => {
   });
 
   it("recusa o que não é .xlsx, com frase", () => {
-    expect(() => lerXlsx(new TextEncoder().encode("isto é um CSV;não;um zip"))).toThrow(/não é um \.xlsx/);
+    expect(() => lerXlsx(new TextEncoder().encode("isto é um CSV;não;um zip"))).toThrow(
+      /não é um \.xlsx/,
+    );
   });
 
   it("acusa conteúdo corrompido pelo CRC, em vez de devolver aba vazia", () => {
@@ -247,7 +261,12 @@ describe.skipIf(!existsSync(CRONOS) || !existsSync(PROENS))(
 
     it("o PROENS v10: 4 abas, as salas e as datas", () => {
       const pasta = lerXlsx(new Uint8Array(readFileSync(PROENS)));
-      expect(pasta.abas.map((a) => a.nome)).toEqual(["Calendário", "Calendário escolar", "Datas dos cursos", "Alocação por sala"]);
+      expect(pasta.abas.map((a) => a.nome)).toEqual([
+        "Calendário",
+        "Calendário escolar",
+        "Datas dos cursos",
+        "Alocação por sala",
+      ]);
       const salas = abaChamada(pasta, "Alocação por sala")!;
       expect(valorEm(salas, 9, 2)).toBe("Sala CAHO");
       expect(valorEm(salas, 23, 2)).toBe("EAD (Moodle)");
