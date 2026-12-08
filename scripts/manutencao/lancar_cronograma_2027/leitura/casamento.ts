@@ -135,7 +135,16 @@ export function casarDisciplina(entrada: {
         return { tipo: "casada", disciplina: porRomano[0] as DisciplinaCandidata, por: "codigo" };
     }
   }
-  const chave = chaveDeDisciplina(entrada.rotulo);
+  // O código entre parênteses no fim do nome («CONCEITOS BÁSICOS… (OPAP I)») é o código do currículo — medido no ensaio de
+  // 08/12/2026: as quatro disciplinas da C-Esp-OpAP ficavam sem par, porque o parêntese mudava a contagem de palavras.
+  const parentese = /\(([^()]+)\)\s*$/.exec(entrada.rotulo);
+  if (parentese) {
+    const doParentese = normalizarTexto(parentese[1] as string);
+    const porCodigo = lista.filter((d) => normalizarTexto(d.codigo) === doParentese);
+    if (porCodigo.length === 1)
+      return { tipo: "casada", disciplina: porCodigo[0] as DisciplinaCandidata, por: "codigo" };
+  }
+  const chave = chaveDeDisciplina(entrada.rotulo.replace(/\s*\([^()]*\)\s*$/, ""));
   if (chave === "") return { tipo: "sem_par", candidatos: [] };
   const exatos = lista.filter(
     (d) =>

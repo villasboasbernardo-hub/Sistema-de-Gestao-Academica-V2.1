@@ -405,7 +405,21 @@ test("o lançamento do cronograma de 2027: gera o SQL e o relatório, sem gravar
   const pendencias: (PendenciaDaImportacao & { importacao: string })[] = [
     ...cronos.pendencias.map((p) => ({ ...p, importacao: idCronos })),
     ...cronos.abas.flatMap((a) => a.pendencias.map((p) => ({ ...p, importacao: idCronos }))),
-    ...proens.pendencias.map((p) => ({ ...p, importacao: idProens })),
+    ...proens.pendencias.map((p) => {
+      // A data que o lançamento AJUSTA não é «só listada»: a descrição diz o que aconteceu (D-E7).
+      const ajuste = ajustes.find(
+        (a) => p.tipo === "data_diverge" && a.turmaId === p.turmaId && a.campo === p.dados.campo,
+      );
+      return {
+        ...p,
+        importacao: idProens,
+        ...(ajuste
+          ? {
+              descricao: `${ajuste.codigo}: ${ajuste.campo === "inicio" ? "início" : "fim"} ajustado ao PROENS v10 — de ${ajuste.antes ?? "sem data"} para ${ajuste.depois} (D-E7).`,
+            }
+          : {}),
+      };
+    }),
   ];
   const apelidosNovos = new Map<string, { original: string; instrutorId: string }>();
   for (const a of cronos.abas)

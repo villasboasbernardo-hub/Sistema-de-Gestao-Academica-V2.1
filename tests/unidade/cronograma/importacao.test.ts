@@ -344,6 +344,35 @@ describe("spec 035 · o casamento (FR-017; C-8, C-9)", () => {
     });
   });
 
+  it("o código entre parênteses no fim do nome casa o código do currículo («… (OPAP I)»)", () => {
+    const opap = [
+      {
+        id: "o1",
+        codigo: "OPAP I",
+        nome: "CONCEITOS BÁSICOS SOBRE OPERAÇÕES POLARES.",
+        nomeNoDsa: null,
+        chPrevista: 15,
+      },
+      {
+        id: "o2",
+        codigo: "OPAP II",
+        nome: "METEOROLOGIA ANTÁRTICA.",
+        nomeNoDsa: null,
+        chPrevista: 13,
+      },
+    ];
+    expect(
+      casarDisciplina({
+        sigla: "II",
+        rotulo: "METEOROLOGIA ANTÁRTICA (OPAP II)",
+        disciplinasDaTurma: opap,
+      }),
+    ).toMatchObject({ tipo: "casada", disciplina: { id: "o2" } });
+    expect(
+      casarDisciplina({ sigla: "AV", rotulo: "AMBIENTAÇÃO (AVA)", disciplinasDaTurma: opap }),
+    ).toMatchObject({ tipo: "sem_par" });
+  });
+
   it("a aba com sufixo de modalidade (-SP) NÃO casa o curso presencial de mesma raiz (ensaio de 08/12/2026)", () => {
     const semSp = turmas.filter((t) => t.id !== "t-metocsp");
     expect(
