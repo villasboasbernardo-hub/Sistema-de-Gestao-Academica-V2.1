@@ -55,12 +55,15 @@ tela, a criação de cronograma para turmas novas e a edição completa."*
   script (`leitura/`), fora do aplicativo; os testes de unidade deles continuam na suíte.
 - **D-E3** · **Nenhum nome de pessoa no git**: o SQL, o relatório e o resumo do lançamento ficam em `docs/fontes/2027/lancamento/`
   (ignorado); o mapa texto → instrutor vai para o banco (`cronograma_apelidos_de_instrutor`), não para o código.
+  ⚠️ **SUBSTITUÍDA EM PARTE pela D-E11** (segunda emenda, abaixo): o mapa saiu também do banco — o casamento roda a cada
+  execução, só pelo cadastro.
 - **D-E4** · **Casamento**: a disciplina casa com o currículo **da turma** (`turmas.curriculo_id`), não com a grade antiga; a aba
   com sufixo de modalidade («…-SP», «…-EAD») **não** casa o curso presencial de mesma raiz (o ensaio mostrou «Exp-METOC-OF-SP»
   casando a C-Exp-Metoc-Of 2027); «TFM» lê-se «Treinamento Físico Militar»; e a mesma palavra em flexão diferente casa
   («HIDRO.» × «Hidrográficos», seis letras de radical comum).
 - **D-E5** · **Instrutor ambíguo ou sem par** fica sem instrutor, com a pendência registrada (`cronograma_pendencias`) e listada no
-  relatório; o Admin escolhe depois na tela (*Editar a linha*).
+  relatório; o Admin escolhe depois na tela (*Editar a linha*). ⚠️ **SUBSTITUÍDA pela D-E13**: a pendência de instrutor não vai ao
+  banco — a lista vai só no relatório.
 - **D-E6** · **Turma 2027 sem aba** recebe o cronograma **em branco do currículo** (o mesmo de *Criar cronograma → a partir do
   currículo*); **aba sem turma** não cria turma — só é listada.
 - **D-E7** · **Datas**: onde o período da turma diverge do PROENS v10, o lançamento **ajusta ao PROENS** (escrita em `turmas`,
@@ -76,7 +79,8 @@ tela, a criação de cronograma para turmas novas e a edição completa."*
   seletor canônico **ou** responsável coletivo, ou «a definir»), *Dividir em subitens* (2 a 6 partes; a carga vai para a
   primeira, a soma da semana não muda), *Juntar os subitens* (a mãe fica com a soma por semana), *Retirar*; na barra da grade,
   *Incluir linha* (extraclasse, AD, TR, LP, FE) e *Semana especial* (marcar e desmarcar, com rótulo e «conta na numeração»). TR,
-  AD, LP e FE da semana mudam na célula, como as demais. Totais, SITUAÇÃO e META continuam **calculados**.
+  AD, LP e FE da semana mudam na célula, como as demais. Totais, SITUAÇÃO e META continuam **calculados**. ⚠️ **O instrutor da
+  linha e o coletivo foram SUBSTITUÍDOS pela D-E11 e pela D-E14** (segunda emenda, abaixo).
 
 **Requisitos novos:**
 - **FR-023** O Admin MUST poder criar o cronograma de uma turma sem previsto, a partir do currículo ou copiando outra turma do mesmo
@@ -86,6 +90,54 @@ tela, a criação de cronograma para turmas novas e a edição completa."*
   instrutor de uma linha; incluir e retirar linhas; marcar e desmarcar semana especial. Tudo passa pela trilha imutável.
 - **FR-026** O lançamento de 2027 MUST ser feito uma vez, por SQL gerado e revisado, com guardas que abortam se a turma já tiver
   previsto ou se o período ou o currículo dela mudaram desde a cópia; ensaio no local sobre uma cópia NOVA do remoto antes.
+
+## 0.2 Segunda emenda de 08/12/2026 — o cronograma LIGADO à ficha da turma
+
+**Pedido:** Bernardo Villas Boas, 08/12/2026, antes de gravar no remoto — *"O cronograma NÃO guarda instrutor. Cada linha de
+disciplina mostra os instrutores DESIGNADOS na ficha da turma para aquela disciplina (a mesma designação que a ficha e o DSA usam),
+com a CH de cada um. Sem designação = "a definir". Subitem por instrutor = uma designação da ficha. Subitem por parte (em sala /
+Prática / RECON) continua só no cronograma. "Editar a linha → instrutor" e "dividir por instrutor" passam a criar/alterar a
+designação na ficha da turma, com as mesmas regras e validações da ficha (habilitação etc.). Uma fonte só [...]. Turma, nome da
+turma, curso, período, sala, currículo e regime são sempre lidos do cadastro, nunca copiados. Se o período da turma mudar, a grade
+acompanha e marca as células que ficaram fora do período. Remova o que guarda texto de instrutor (os 22 textos e o que mais
+houver)."* E, para o lançamento: *"Prof/Profª equivale a SC NS (servidor civil). [...] Os instrutores que casarem de forma única e
+forem habilitados para a disciplina viram DESIGNAÇÃO na ficha da turma, com a CH da linha/subitem do CRONOS. NÃO carregue: os
+ambíguos, os sem par, os não habilitados. [...] Não grave pendência nem texto com nome de pessoa no banco [...]. Designação que já
+exista na ficha (ex.: CAHO 2027) prevalece: não sobrescreva; se divergir do CRONOS, só liste. Coletivos (LHFC – todos os
+instrutores, Orientadores): se a ficha já aceitar responsável coletivo para essas disciplinas, use; senão, "a definir"."*
+
+**As decisões (adotadas pela recomendação — Bernardo confere no fim):**
+
+- **D-E11** · **Uma fonte só: a designação da ficha** (`turma_disciplina_instrutor`). O cronograma não tem mais coluna de instrutor:
+  saem `cronograma_linhas.instrutor_id` e `responsavel_coletivo` e a tabela `cronograma_apelidos_de_instrutor` (migration
+  `20261208150444`, portão 9.4 com a autorização do pedido; as três estavam **vazias** no remoto, medido na cópia
+  `remoto-20261208-123707.sql`, e um porteiro recusa a migration se houver dado). O **subitem por instrutor** (o subitem sem
+  *parte*) aponta a designação (`turma_disciplina_instrutor_id`, com gatilho que exige a mesma turma e a mesma disciplina); a linha
+  de disciplina e a **parte** mostram os designados da disciplina na ficha, com a CH que a ficha dá (`vw_instrutor_carga_prevista`,
+  o rateio do `RN-MAT-05` nos cinco casos). Designação desativada na ficha = subitem «a definir».
+- **D-E12** · **«Prof»/«Profª» é o servidor civil** — no cadastro, posto «SC» com categoria «SCNS» (e «SC NS» por extenso também).
+- **D-E13** · **Nada com nome de pessoa no banco por causa do cronograma**: pendência de instrutor é recusada por `CHECK`
+  (`crp_sem_pendencia_de_instrutor`); a lista de quem ficou «a definir» (ambíguo, sem par, não habilitado, coletivo) vai só no
+  relatório do lançamento, fora do git.
+- **D-E14** · **Coletivo**: a ficha **não** aceita responsável coletivo (a designação exige um instrutor do cadastro) — então LHFC
+  «todos os instrutores» e «Orientadores» ficam «a definir»; o campo de coletivo saiu da tela.
+- **D-E15** · **O período é sempre o do cadastro**: a grade monta as semanas pelo período da turma a cada leitura; a carga gravada
+  em semana que ficou fora dele aparece numa coluna «fora», com a célula marcada (papel *fora do período*) e um aviso no cabeçalho —
+  nunca some e continua somando na linha. Turma, curso, currículo, regime e sala já eram lidos do cadastro (nada copiado).
+- **D-E16** · **Na tela, escolher o instrutor grava na ficha pela ação da ficha** (`definirInstrutoresDaTurma` → RPC
+  `definir_instrutores_da_turma`, com o rateio conferido pelo gatilho adiado do banco), só com instrutor **habilitado** na
+  disciplina (a mesma lista que a ficha oferece; conferido também no servidor). A lista que vai à ficha sai de uma função só
+  (`listaParaAFicha`): subitens por instrutor que cobrem a CH → cada um com a soma dos seus subitens (caso 4); troca pura → quem
+  entra herda a parcela; nos demais casos, sem parcela (divisão igual, caso 3, que sempre fecha) — nunca uma lista que a ficha
+  recusaria. Disciplina com mais de um designado e sem subitens: a escolha é na ficha. Juntar os subitens **não** mexe na ficha.
+  No lançamento de 2027, a designação que já existe **prevalece** e a divergência com o CRONOS só é listada.
+
+**Requisitos novos:**
+- **FR-027** O cronograma MUST NOT guardar instrutor nem texto com nome de pessoa: quem ministra é lido da designação da ficha da
+  turma, a mesma da ficha e do DSA.
+- **FR-028** Escolher o instrutor de uma linha (editar, dividir por instrutor) MUST criar ou alterar a designação na ficha da turma,
+  com a mesma validação dela (habilitação, rateio), e o que muda numa tela MUST aparecer na outra.
+- **FR-029** A grade MUST seguir o período do cadastro e marcar a carga que ficou fora dele, sem escondê-la.
 
 ## 1. Cenários de uso
 
@@ -217,7 +269,8 @@ e não traz disciplina ausente do currículo novo; (3) excluir deixa as linhas i
 
 O Admin clica no nome de uma linha e a barra dela oferece *Editar*, *Dividir em subitens* / *Juntar os subitens* e *Retirar*; a
 barra da grade oferece *Incluir linha* e *Semana especial*. **Aceite:** dividir em duas partes e juntar de volta deixa a soma
-de cada semana igual à de antes, conferida no banco; trocar o instrutor grava `instrutor_id` e limpa o coletivo.
+de cada semana igual à de antes, conferida no banco; dividir por instrutor liga o subitem à designação da ficha; deixar o subitem
+«a definir» tira a designação da ficha (se ninguém mais a usa) e escolher de novo a reativa — conferido no banco (D-E11, D-E16).
 
 ### (Registro da US7 retirada)
 

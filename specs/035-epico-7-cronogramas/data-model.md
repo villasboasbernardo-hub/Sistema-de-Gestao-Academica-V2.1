@@ -15,14 +15,16 @@ delete, truncate` de `authenticated`/`anon`. **Só acréscimo** (regra 9.4).
 | `rotulo` | text not null | como na planilha («MAT E FÍSICA APLICADAS À HIDROGRAFIA», «↳ Matemática», «SEGORG», «TREINAMENTO CIAA») |
 | `sigla` | text null | a coluna CÓD. («I», «LP», «SO»…) |
 | `parte` | text null | «em sala», «Prática», «RECON» (subitem por parte) |
-| `instrutor_id` | uuid → `instrutores` null | |
-| `responsavel_coletivo` | text null | «LHFC (Ap-HN) – todos os instrutores», «Orientadores»; exclusivo com `instrutor_id` (CHECK) |
+| ~~`instrutor_id`~~, ~~`responsavel_coletivo`~~ | — | **saíram em 08/12/2026** (`20261208150444`, D-E11/D-E14): o cronograma não guarda instrutor |
+| `turma_disciplina_instrutor_id` | uuid → `turma_disciplina_instrutor` null | só no **subitem por instrutor** (CHECK `crl_designacao_so_em_subitem`): a designação da ficha da turma; o gatilho `crl_designacao_coerente` exige a mesma turma e a mesma disciplina da linha (D-E11) |
 | `ch_prevista` | integer null, ≥ 0 | nula na `semana_especial` e na linha-mãe com subitens (calculada) |
 | `conta_na_numeracao` | boolean not null default true | `false` na `semana_especial` cujas semanas são «---» |
 | `ordem` | integer not null | a ordem da planilha; única por turma entre ativas |
 | `importacao_id` | uuid → `cronograma_importacoes` null | nula = criada/editada na grade |
 
-**«A definir»** = `tipo in ('disciplina','subitem') and instrutor_id is null and responsavel_coletivo is null` — derivado, nunca coluna.
+**Quem ministra** (D-E11) é LIDO da ficha, nunca gravado aqui: o subitem por instrutor (sem `parte`) mostra a designação que
+aponta (ativa); a linha de disciplina e a parte mostram as designações ativas da disciplina na turma, com a CH de
+`vw_instrutor_carga_prevista`. **«A definir»** = disciplina ou subitem sem ninguém assim — derivado, nunca coluna.
 
 ## `cronograma_celulas` — o TA de uma linha numa semana
 
@@ -53,10 +55,10 @@ tabelas (`SECURITY DEFINER`); `UPDATE`/`DELETE`/`TRUNCATE` recusados por gatilho
 `sala_sem_turma`), `descricao text`, `dados jsonb` (candidatos, números, célula), `situacao` enum `situacao_pendencia`
 (`aberta`, `resolvida`, `sem_objeto`), `resolvida_por`, `resolvida_em`, `resolucao jsonb`. Admin lê e resolve.
 
-## `cronograma_apelidos_de_instrutor` — de-para texto → instrutor
+## ~~`cronograma_apelidos_de_instrutor`~~ — saiu em 08/12/2026 (D-E11)
 
-`texto text` (normalizado — sem acento, caixa baixa, espaços simples; único entre ativos), `texto_original text`, `instrutor_id uuid
-null`, `coletivo text null` (exclusivos; um dos dois obrigatório). **Só o Admin lê** (nome de pessoa).
+Era o de-para texto → instrutor, com nome de pessoa. Saiu com a sequência `CRN-` (`20261208150444`; vazia no remoto). E
+`cronograma_pendencias` recusa pendência de instrutor (`crp_sem_pendencia_de_instrutor`, D-E13).
 
 ## `alocacoes_de_sala` — turma × sala × período
 
@@ -86,8 +88,8 @@ não estão no lote, insere/atualiza as linhas do lote (chave: `ordem` + `rotulo
 
 ## Sequências (`app`)
 
-`CRL-` (`cronograma_linhas`), `CRC-` (`cronograma_celulas`), `CRI-` (importações), `CRP-` (pendências), `CRN-` (apelidos),
-`ASL-` (alocações) — declaradas em `carregar.avancar_sequencias` (ETL) e cobertas por `sequencias-apos-restaurar.test.ts`.
+`CRL-` (`cronograma_linhas`), `CRC-` (`cronograma_celulas`), `CRI-` (importações), `CRP-` (pendências), `ASL-` (alocações) — o
+`CRN-` (apelidos) saiu em 08/12/2026 — — declaradas em `carregar.avancar_sequencias` (ETL) e cobertas por `sequencias-apos-restaurar.test.ts`.
 
 ## Estados
 

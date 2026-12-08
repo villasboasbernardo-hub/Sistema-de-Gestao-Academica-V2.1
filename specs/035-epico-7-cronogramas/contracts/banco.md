@@ -22,5 +22,18 @@ do parâmetro, `drop function/sequence` em `app`. Impressão digital volta a `da
 
 **pgTAP `158_cronograma.sql`:** tabelas e colunas; RLS ligada e `FORCE` desligado; zero policy `FOR DELETE` no catálogo inteiro (a
 asserção do `107` continua em zero); trilha recusa `UPDATE`/`DELETE`/`TRUNCATE`; `extract(isodow from semana) = 1` recusa terça;
-subitem exige linha-mãe; `instrutor_id` × `responsavel_coletivo` exclusivos; RPC sem sessão → `42501`; view com `security_invoker`;
+subitem exige linha-mãe; ~~`instrutor_id` × `responsavel_coletivo` exclusivos~~ (as duas colunas saíram — ver abaixo); RPC sem sessão → `42501`; view com `security_invoker`;
 matriz com os dois recursos; parâmetro presente; `fim >= inicio` na alocação; **nenhuma `EXCLUDE` em `alocacoes_de_sala`**.
+
+
+## Emenda de 08/12/2026 — `20261208150444_cronograma_ligado_a_ficha.sql` (D-E11 a D-E14)
+
+Portão 9.4 (altera o que existe), com a autorização do pedido. Acrescenta `cronograma_linhas.turma_disciplina_instrutor_id` (FK
+`restrict` para `turma_disciplina_instrutor`; CHECK só no subitem; gatilho `crl_designacao_coerente`, `SECURITY DEFINER`, recusa
+com `23514`/`cronograma_designacao_de_outra_linha` a designação de outra turma ou disciplina); **apaga** `instrutor_id`,
+`responsavel_coletivo` e `cronograma_apelidos_de_instrutor` (com a sequência e a função do código) — um porteiro recusa a
+migration se houver dado nelas (no remoto as três estavam vazias, medido na cópia `remoto-20261208-123707.sql`); acrescenta o
+CHECK `crp_sem_pendencia_de_instrutor`; recria a trilha e a RPC sem as colunas que saíram (mesmas assinaturas e privilégios).
+pgTAP `158`: `hasnt_column` × 2, `hasnt_table`, o CHECK presente, o gatilho recusando e a pendência de instrutor recusada. Reversão
+em `reversao-ligado-a-ficha.sql`, **provada** numa base limpa: com ela, 3.170 objetos `dd39b258…`; revertida, 3.200 `e0ac43a7…`
+(a de antes).

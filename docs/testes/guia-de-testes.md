@@ -96,7 +96,8 @@ O menu tem sete itens, nesta ordem:
 **Início · Cursos · Turmas · Instrutores · Cronograma · Atividades · Administração**
 
 - Todos os sete abrem. **Cronograma** (Épico 7, 08/12/2026) mostra o previsto × executado por turma, por instrutor e por
-  disciplina, o Calendário PROENS e a alocação por sala — no formato das planilhas da Divisão. Quem não é Admin só lê.
+  disciplina, o Calendário PROENS e a alocação por sala — no formato das planilhas da Divisão. Quem não é Admin só lê. O
+  instrutor de cada linha é **o designado na ficha da turma**: escolher o instrutor no cronograma muda a ficha, e vice-versa.
 - No **computador**, o menu começa **recolhido**, mostrando só os ícones. **Passe o mouse** por cima
   e ele se abre com os nomes; afaste o mouse e ele se recolhe.
 - No **topo** do menu há um botão pequeno, sem texto, com o desenho de um painel. Clicando nele o

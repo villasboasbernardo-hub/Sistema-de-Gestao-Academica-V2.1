@@ -420,8 +420,9 @@ garantia do motor. Cite-a quando precisar do exemplo.
 >   quando, importação), imutável inclusive para a `service_role`.
 > - **`cronograma_pendencias`** — o que a importação não casou (turma, disciplina, instrutor; CH diferente; texto em célula;
 >   datas do PROENS); nunca trava a importação.
-> - **`cronograma_apelidos_de_instrutor`** — o de-para «texto da planilha → instrutor ou coletivo» decidido pelo Admin.
->   **Nome é dado pessoal: só quem edita o cronograma lê.**
+> - ~~**`cronograma_apelidos_de_instrutor`**~~ — **saiu em 08/12/2026** (emenda D-E11 da spec 035, migration `20261208150444`):
+>   o cronograma não guarda instrutor — quem ministra é a designação da ficha da turma (`turma_disciplina_instrutor`), e o
+>   de-para trazia nome de pessoa.
 > - **`alocacoes_de_sala`** — turma × sala × período. **Planejamento e leitura, nunca reserva de recurso**: sem `EXCLUDE`;
 >   sobreposição é alerta (`RN-CONF-01`).
 >

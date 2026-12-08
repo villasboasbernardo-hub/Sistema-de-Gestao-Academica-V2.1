@@ -21,10 +21,30 @@ prévia e pendências; a alocação de sala por período; impressão A4/A3. **Se
   `gravar_previsto_da_turma`, tudo ou nada), `excluirCronograma` (lógica), `dividirDisciplina`, `juntarSubitens`; a ordem da linha
   nova sai de `proximaOrdem` (máximo ativo + 10). Folhas de cliente: `CriarCronograma`, `EditorDoPrevisto`, `DialogoDaLinha`,
   `DialogoDaNovaLinha`, `DialogoDaSemanaEspecial`; a grade ganha a escolha da linha pelo rótulo.
+- ⚠️ *(A frase «sem migration … apelido ficam» acima foi superada pela segunda emenda — ver abaixo.)*
 - **Lançamento único** (`scripts/manutencao/lancar_cronograma_2027/gerar.test.ts`, executado por `vitest` com configuração
   própria, fora da suíte): lê a cópia local do remoto e os dois `.xlsx`, gera `lancamento.sql` (transação com guardas) e
   `relatorio.json` em `docs/fontes/2027/lancamento/` (fora do git). Ensaio: aplicar o SQL no local sobre uma cópia NOVA; remoto
   só com a aprovação de Bernardo, pelo rito (backup citado, `supabase db query --linked -f`, conferência só de leitura).
+
+
+### Segunda emenda de 08/12/2026 (spec §0.2, D-E11 a D-E16) — o cronograma ligado à ficha
+
+- **Migration** `20261208150444_cronograma_ligado_a_ficha.sql` (portão 9.4, autorizado no pedido): `turma_disciplina_instrutor_id`
+  no subitem; saem `instrutor_id`, `responsavel_coletivo` e `cronograma_apelidos_de_instrutor`; `CHECK` contra pendência de
+  instrutor; a trilha e a RPC recriadas. Reversão provada (`reversao-ligado-a-ficha.sql`).
+- **Domínio** `lib/dominio/cronograma/designacoes.ts` (puro): `ligarAsDesignacoes` (a linha recebe os designados da ficha),
+  `repartirNaSemana` (a visão por instrutor do previsto reparte a semana na proporção da ficha; simultâneo = inteiro) e
+  `listaParaAFicha` (a lista final que a ficha recebe, sem nunca uma soma que ela recusaria). `LinhaDoPrevisto` troca
+  `instrutorId`/`responsavelColetivo` por `designacaoId` (gravado), `instrutores` e `simultaneo` (lidos). `semanas.ts` ganha
+  `comSemanasForaDoPeriodo` e a grade, o papel `fora_do_periodo` (token `conflito`).
+- **Leitura** `lib/cronograma/ler-designacoes.ts` (`vw_instrutor_carga_prevista`), a mesma na tela e nas ações; `lerHabilitados`
+  para o seletor. **Ações**: `gravarLinhaDoPrevisto` e `dividirDisciplina` designam pela ação da ficha
+  (`definirInstrutoresDaTurma`), conferindo a habilitação no servidor; a cópia liga o subitem à designação da turma nova.
+- **Tela**: o diálogo da linha sem coletivo (sai `EscolhaDoColetivo.tsx`), o seletor só com habilitados, a parte marcada na
+  divisão; a coluna INSTRUTOR com os designados e a CH; a coluna «fora».
+- **Lançamento**: «Prof»/«Profª» = SC NS; o casado de forma única e habilitado vira designação (parcelas do CRONOS quando cobrem a
+  CH); a designação existente prevalece e a divergência é listada; nada de pendência de instrutor nem apelido no SQL.
 
 ## Contexto técnico
 

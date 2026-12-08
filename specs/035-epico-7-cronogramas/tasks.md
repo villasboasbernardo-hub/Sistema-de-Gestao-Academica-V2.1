@@ -106,5 +106,21 @@ Ordem de dentro para fora (`lib/dominio` → validação → ações → telas �
       ícones *Dividir* e *Semana especial*; e2e: criar do currículo, dividir/juntar e excluir, conferidos no banco.
 - [x] T040 Casamento: aba com sufixo de modalidade não casa o curso presencial; «TFM»; radical comum de 6 letras — com o caso que
       discrimina.
-- [ ] T041 Lançamento único de 2027: gerador, cópia NOVA do remoto, ensaio no local, resumo para Bernardo; **remoto só com o ok**.
+- [x] T041 Lançamento único de 2027: gerador, cópia NOVA do remoto, ensaio no local, resumo para Bernardo (refeito na T047; o remoto é a T048).
 - [ ] T042 Documentos: roteiro, plano de correções (PEND-035-5/8), `CLAUDE.md`, documento 25, guia de testes.
+
+## Fase 8 — segunda emenda de 08/12/2026 (spec §0.2: o cronograma ligado à ficha da turma)
+
+- [x] T043 Migration `20261208150444_cronograma_ligado_a_ficha` (designação no subitem, com gatilho de coerência; saem
+      `instrutor_id`, `responsavel_coletivo` e o de-para; CHECK contra pendência de instrutor; trilha e RPC recriadas), tipos
+      regenerados, pgTAP `158` e inventário do `010`; reversão escrita e provada (3.170 `dd39b258…` → 3.200 `e0ac43a7…`).
+- [x] T044 `lib/dominio/cronograma/designacoes.ts` (ligar, repartir, lista para a ficha) e a carga fora do período
+      (`comSemanasForaDoPeriodo`, papel `fora_do_periodo`) + `tests/unidade/cronograma/designacoes.test.ts`.
+- [x] T045 Leitura pela ficha (`lib/cronograma/ler-designacoes.ts`, `lerHabilitados`); ações designando pela ação da ficha com
+      habilitação conferida no servidor; a cópia liga o subitem à designação da turma nova.
+- [x] T046 Telas: diálogo da linha só com habilitados e sem coletivo (sai `EscolhaDoColetivo.tsx`); a parte na divisão; a coluna
+      INSTRUTOR pela ficha; a coluna «fora»; visão por instrutor repartindo pela ficha; RLS e e2e (dividir por instrutor e por
+      parte, deixar «a definir» e designar de novo, conferido no banco).
+- [x] T047 Gerador: «Prof»/«Profª» = SC NS; casado único e habilitado → designação; a existente prevalece; nada de pendência de
+      instrutor nem apelido; relatório com o «a definir» e as divergências. Ensaio na cópia `remoto-20261208-123707.sql`.
+- [ ] T048 Remoto: backup → dry-run só com a `20261208150444` → `db push` → conferência → o lançamento → conferência.

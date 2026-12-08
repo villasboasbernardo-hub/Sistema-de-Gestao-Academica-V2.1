@@ -6,7 +6,7 @@ real, a cópia do remoto no local (`python -m scripts.manutencao.dado_do_remoto`
 1. **Unidade:** `pnpm vitest run tests/unidade/cronograma tests/unidade/planilha-leitura.test.ts` — tudo verde; o teste sobre o
    arquivo real roda só com `docs/fontes/2027/` presente (no CI: `skipped`, nomeado).
 2. **Banco:** `pnpm db:reset:limpo && pnpm test:pgtap` (o `158`) e `pnpm test:rls` (`cronograma.test.ts`: `visualizacao` lê,
-   `operador` recebe `42501` ao gravar, Admin grava; apelidos: lista vazia para quem não é Admin).
+   `operador` recebe `42501` ao gravar, Admin grava; o subitem aponta a designação da ficha e a de outra disciplina é recusada).
 3. **Tela (local, cópia do remoto com o lançamento ensaiado):** ⛔ *a aba Importar saiu (D-E1)*. Gerar e aplicar o lançamento
    (`scripts/manutencao/lancar_cronograma_2027/gerar.test.ts`, cabeçalho) → `pnpm dev:local` → Admin → *Cronograma* → *Por turma*
    → C-Ap-HN 2027 → Previsto: as disciplinas do Currículo 3, TOTAL DAS DISCIPLINAS conforme o relatório; clicar no nome de uma linha

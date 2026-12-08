@@ -38,7 +38,8 @@ cursos` e `Alocação por sala` → **PROENS**. Nenhum dos dois → recusa com f
   prefixo) contra `nome_disciplina`, `nome_no_dsa` e `cod_disciplina` das `turma_disciplina` ativas da turma. Sem par →
   `disciplina_sem_par` (a linha entra com `disciplina_id` nulo). CH lida ≠ `carga_horaria_tempos` → `ch_diferente` (a linha entra
   com a CH lida).
-- **Instrutor:** texto normalizado → `cronograma_apelidos_de_instrutor`; senão: (a) posto + nome de guerra; (b) posto + último
+- ⚠️ *(Superado pela segunda emenda de 08/12/2026, D-E11 a D-E13: não há mais apelido no banco nem instrutor no cronograma; o
+  gerador do lançamento transforma o instrutor casado e habilitado em designação na ficha.)* **Instrutor:** texto normalizado → `cronograma_apelidos_de_instrutor`; senão: (a) posto + nome de guerra; (b) posto + último
   sobrenome do nome completo; (c) sem posto («Prof», «Profª», «Professor») → civis pelo primeiro nome; exatamente 1 candidato →
   casa **e** cria o apelido; 0 → `instrutor_sem_par`; > 1 → `instrutor_ambiguo` com os candidatos (código, posto, nome). «LHFC …»,
   «todos os instrutores», «Orientadores», «oficiais-monitores» → `responsavel_coletivo`. Vazio → «a definir» (sem pendência; é o

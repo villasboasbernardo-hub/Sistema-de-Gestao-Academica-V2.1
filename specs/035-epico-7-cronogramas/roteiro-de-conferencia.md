@@ -19,15 +19,20 @@ Perfil: **Admin** (os passos de leitura também valem para a **Visualização**,
 2. ⚠️ Barra da grade → **Excluir o cronograma** → confirmar: as linhas saem (ficam inativas no histórico); aparece o aviso
    *"Esta turma não tem cronograma previsto"* e, ao lado, o ícone **Criar cronograma**.
 3. ⚠️ **Criar cronograma** → *Copiar de outra turma do mesmo curso* → **C-Exp-BATI T1 2027** → **Criar**: a carga da T1 vem semana a
-   semana pela posição, com o instrutor; o diálogo lista o que não coube no período da T2 e o que cai em semana com feriado.
+   semana pela posição; o instrutor NÃO é copiado — a linha mostra quem está designado na **ficha da T2** (ou «a definir»); o
+   diálogo lista o que não coube no período da T2 e o que cai em semana com feriado.
    **Ver o cronograma**.
 4. Se preferir o branco de volta: exclua de novo e **Criar cronograma** → *A partir do currículo*.
 5. Numa turma de 2026 sem previsto, o executado por semana aparece e a *CH distribuída* fecha com a CH executada da ficha.
 ## 2. O lançamento de 2027 (já feito no remoto, com o resumo aprovado)
 
 1. *Por turma* no ano **2027**: as turmas com aba no CRONOS v13 mostram o previsto da planilha; as sem aba, o cronograma em branco
-   do currículo. O mapa aba → turma, os instrutores não casados e os ajustes de data estão no resumo do lançamento.
-2. As linhas de instrutor **ambíguo ou sem par** estão «a definir»: decida-as no passo 3.4.
+   do currículo. O mapa aba → turma, as designações criadas, o «a definir» e os ajustes de data estão no resumo do lançamento.
+2. **O instrutor é o da ficha da turma** (D-E11): **C-Ap-HN 2027** → a coluna INSTRUTOR de *Mat e Física* mostra os quatro
+   designados com a CH de cada um (45, 18, 33, 18) e os «↳» Matemática, Estatística, Teoria dos Erros e Física, cada um com o
+   seu. Abra **Turmas → C-Ap-HN 2027 → Disciplinas**: as mesmas designações, com a mesma CH.
+3. As linhas de instrutor **ambíguo, sem par, não habilitado ou coletivo** estão «a definir»: decida-as no passo 3.3 (ou na
+   ficha da turma — é a mesma designação).
 ## 3. Por turma, COM previsto
 
 1. *Por turma* → **C-Ap-HN 2027**: a grade reproduz a aba CRONOS — as 18 disciplinas (código romano + nome), os «↳» por
@@ -36,10 +41,14 @@ Perfil: **Admin** (os passos de leitura também valem para a **Visualização**,
    rotuladas; à direita *CH prevista · CH distribuída · SITUAÇÃO · CH restante · INSTRUTOR*. A legenda de cores abaixo.
 2. ⚠️ Clique numa célula (de disciplina, ou de TR, AD, LP, FE) → digite outro número → **Enter**. *"Gravado: N TA na semana de
    dd/mm/aaaa"*; o TOTAL e a SITUAÇÃO recalculam na hora; **Esc** cancela.
-3. ⚠️ Clique no **nome** de uma disciplina: a barra da linha aparece. **Editar** → troque o instrutor no seletor (ou escolha um
-   responsável coletivo, ou *Deixar «a definir»*) → Gravar.
-4. ⚠️ Na mesma barra, **Dividir em subitens** → duas partes (ex.: «em sala» e «Prática», cada uma com o seu instrutor) → Dividir:
-   os «↳» aparecem e a carga fica no primeiro; redistribua nas células. **Juntar os subitens** devolve a soma à disciplina.
+3. ⚠️ Clique no **nome** de uma disciplina «a definir»: a barra da linha aparece. **Editar** → o seletor traz só os
+   **habilitados** na disciplina → escolha → Gravar: *"Designado na ficha da turma"*. Abra a ficha da turma: o instrutor está lá.
+   *Deixar «a definir»* tira a designação da ficha. Disciplina com mais de um designado: o diálogo manda alterar na ficha.
+4. ⚠️ Na mesma barra, **Dividir em subitens** → duas partes: «Teoria» com um instrutor (vira designação na ficha) e «Prática»
+   marcada **É uma parte** (fica só no cronograma, segue os designados da disciplina) → Dividir: os «↳» aparecem e a carga fica no
+   primeiro; redistribua nas células. **Juntar os subitens** devolve a soma à disciplina e não mexe na ficha.
+4a. ⚠️ **O período manda** (D-E15): na ficha da turma, encurte o término em uma semana → volte ao cronograma: a semana que saiu
+   aparece como coluna **«fora»**, com a carga marcada e o aviso no cabeçalho. Devolva o término.
 5. ⚠️ Barra da grade: **Incluir linha** (extraclasse — uma palestra, por exemplo; ou AD, TR, LP, FE); **Semana especial** → marque
    uma semana com um rótulo (e desmarque). **Retirar** (na barra da linha) tira uma linha incluída.
 6. Alternância **Executado**: só o lançado no DSA, semanas futuras em branco. **Comparação**: cada célula «previsto/executado»,
@@ -52,7 +61,8 @@ Perfil: **Admin** (os passos de leitura também valem para a **Visualização**,
 
 1. *Por instrutor*: uma linha por instrutor (antiguidade), o total semanal somando as turmas do ano; **+** abre os «↳ disciplina
    – curso»; *Expandir todos* / *Recolher todos*; a coluna TOTAL; as faixas 1–4, 5–9, 10–15, 16–20 (acima do limite geral de 15)
-   e >20 com a legenda; os coletivos (*LHFC – todos os instrutores*, *Orientadores*) no fim; *Disciplinas sem instrutor* abaixo.
+   e >20 com a legenda; *Disciplinas sem instrutor* abaixo (o que não tem designado na ficha — LHFC e Orientadores inclusive, D-E14).
+   No previsto, a disciplina com dois designados reparte a semana na proporção da CH de cada um na ficha.
 2. Escolha um instrutor no seletor: o cronograma dele — todas as disciplinas de todas as turmas. **Visão geral** volta.
 3. Executado e Comparação valem aqui também (o executado por instrutor abre os adicionais da aula — RD-9).
 

@@ -25,8 +25,12 @@ parâmetros e `papel=A4`; `A3` na dica/segundo ícone). Estado vazio distingue �
   META; legenda abaixo. `data-tom` por papel; o número no texto.
 - Admin em Previsto (`EditorDoPrevisto`, emenda de 08/12/2026, US10): célula editável (clique → campo; `Enter`/`Tab` grava;
   `Esc` cancela) por `gravarCelulaDoPrevisto` — inclusive TR, AD, LP e FE; clicar no **nome** da linha abre a barra dela: *Editar*
-  (diálogo RT-3: rótulo, sigla, CH prevista, instrutor do seletor canônico **ou** coletivo, ou «a definir»), *Dividir em subitens*
-  (`dividirDisciplina`) ou *Juntar os subitens* (`juntarSubitens`), *Retirar*. Barra da grade: *Incluir linha*, *Semana especial*
+  (diálogo RT-3: rótulo, sigla, CH prevista e — na disciplina com até um designado e no subitem por instrutor — o instrutor do
+  seletor canônico entre os **habilitados** na disciplina, ou «a definir»; a escolha **grava a designação na ficha da turma**,
+  D-E11/D-E16), *Dividir em subitens* (`dividirDisciplina`: cada parte é «por instrutor», que vira designação, ou «parte», que
+  fica só no cronograma) ou *Juntar os subitens* (`juntarSubitens`, que não mexe na ficha), *Retirar*. A coluna INSTRUTOR mostra
+  os designados da ficha com a CH de cada um, ou «a definir»; a semana com carga fora do período da turma aparece como «fora»
+  (D-E15). Barra da grade: *Incluir linha*, *Semana especial*
   (marcar/desmarcar), *Excluir o cronograma* (`excluirCronograma`, lógica, com confirmação).
 - Turma sem previsto: aviso + `modo=executado` forçado; Comparação desabilitada; para o Admin, **Criar cronograma**
   (`criarCronograma`: a partir do currículo, ou copiando outra turma do mesmo curso — US9).
