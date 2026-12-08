@@ -62,6 +62,7 @@ import {
   ANCORA_DAS_DISCIPLINAS,
   enderecoDaEdicaoDaTurma,
   enderecoDaPlanilhaDeContingencia,
+  enderecoDoCronogramaDaTurma,
   enderecoDoCurriculoNoCurso,
   enderecoDoCurso,
   enderecoDoDsa,
@@ -589,6 +590,15 @@ export default async function FichaDaTurma({
               />
             </SePodeVer>
           )}
+          {/* Spec 035 (Épico 7): o cronograma da turma — a permissão é a da página de destino (`cronograma:ler`). */}
+          <SePodeVer permissoes={permissoes} recurso="cronograma" acao="ler">
+            <BotaoDeIcone
+              acao="abrir-cronograma"
+              rotulo="Abrir o cronograma da turma"
+              href={enderecoDoCronogramaDaTurma(turma.codigo as string)}
+              data-slot="abrir-o-cronograma"
+            />
+          </SePodeVer>
           {podeBaixarPlanilhaDeContingencia(permissoes, turma.modalidade as string | null) ? (
             <BotaoDeIcone
               acao="baixar"

@@ -154,6 +154,12 @@ export function montarGrade(entrada: {
   readonly meta: (segunda: string) => number | null;
   /** `false` no executado e na comparação: nada é editável. */
   readonly editavel: boolean;
+  /**
+   * O valor da LINHA-MÃE com subitens, quando não é a soma deles: no executado, a mãe recebe o total da turma
+   * (`vw_chd_por_fato`, uma vez por aula) e os subitens o que cada instrutor deu (a aula a dois conta inteira nos dois) —
+   * somar os subitens contaria a aula duas vezes na turma (FR-007). Sem isto, a mãe é a soma (o previsto da planilha).
+   */
+  readonly valorDaLinhaMae?: ValorDaCelula;
 }): GradePorTurma {
   const { semanas } = entrada;
   const linhas = [...entrada.linhas].filter((l) => l.tipo !== "semana_especial").sort((a, b) => a.ordem - b.ordem);
@@ -176,7 +182,12 @@ export function montarGrade(entrada: {
     const temSubitens = subitens.length > 0;
     const ids = [l.id, ...subitens.map((s) => s.id)];
     const papel: PapelDaCelula = temSubitens ? "linha_mae" : PAPEL_DO_TIPO[l.tipo];
-    const celulas = celulasDe(semanas, porSemana(ids), papel);
+    const valorDaMae = entrada.valorDaLinhaMae;
+    const celulas = celulasDe(
+      semanas,
+      temSubitens && valorDaMae ? (segunda) => valorDaMae(l.id, segunda) : porSemana(ids),
+      papel,
+    );
     const chPrevista =
       l.chPrevista ?? (temSubitens ? somar(subitens.map((s) => s.chPrevista)) : null);
     const distribuida = somar(celulas.map((c) => c.ta));

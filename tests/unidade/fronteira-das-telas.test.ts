@@ -42,6 +42,20 @@ const FOLHAS_DE_CLIENTE: Readonly<Record<string, string>> = {
   "app/(app)/disciplinas/paineis/SituacaoDaDisciplina.tsx": "desativar e reativar a disciplina",
   // Spec 022 (Bloco 7, D-10): abrir a página Avisos marca as chaves como vistas, no navegador.
   "app/(app)/avisos/MarcarComoVistos.tsx": "o visto dos avisos, guardado no navegador",
+  // ── Épico 7 (spec 035): os cronogramas ─────────────────────────────────────────────────────
+  "app/(app)/cronograma/AbasDoCronograma.tsx": "as abas das visões, escritas na URL (?visao=)",
+  "app/(app)/cronograma/AlternanciaDeModo.tsx": "Previsto | Executado | Comparação, na URL (?modo=)",
+  "app/(app)/cronograma/EscolhaDaTurma.tsx": "o SeletorTurma canônico escrevendo ?turma=",
+  "app/(app)/cronograma/EscolhaDoInstrutor.tsx": "o SeletorInstrutor canônico escrevendo ?instrutor=",
+  "app/(app)/cronograma/EscolhaDaDisciplina.tsx": "a disciplina (pelo nome) escrevendo ?disciplina=",
+  "app/(app)/cronograma/GradeDoCronograma.tsx": "a grade da aba CRONOS com a célula editável pelo Admin (FR-004)",
+  "app/(app)/cronograma/TabelaDoAno.tsx": "a tabela semanal do ano com os subitens expansíveis (+/−)",
+  "app/(app)/cronograma/BuscaNaLista.tsx": "a busca da lista Datas dos cursos, na URL (?busca=)",
+  "app/(app)/cronograma/DialogoDeAlocacao.tsx": "a alocação de sala em diálogo, com o alerta de sobreposição",
+  "app/(app)/cronograma/Importar.tsx": "o envio do .xlsx, a prévia e a confirmação da importação",
+  "app/(app)/cronograma/Pendencias.tsx": "resolver as pendências da importação (de-para de instrutor)",
+  "app/print/cronograma/TemaClaroNaImpressao.tsx": "o papel sem tema escuro, sem tocar na preferência guardada",
+
   // ── Épico 3: autenticação ──────────────────────────────────────────────────────────────────
   "app/(auth)/login/FormularioDeLogin.tsx": "entrar: campo, envio e a recusa de credencial",
   /*

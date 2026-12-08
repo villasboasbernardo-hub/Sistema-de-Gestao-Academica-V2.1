@@ -154,11 +154,15 @@ export const MENU: readonly EntradaDeMenu[] = [
     disponivel: true,
     entregaEm: "Épico 5 (c)",
   },
+  /*
+   * Spec 035 (Épico 7, 08/12/2026): a página `/cronograma` nasceu NESTE commit, e a bandeira virou junto — a guarda do
+   * shell cobra os dois sentidos.
+   */
   {
     rotulo: "Cronograma",
     rota: "/cronograma",
     icone: "cronograma",
-    disponivel: false,
+    disponivel: true,
     entregaEm: "Épico 7",
   },
   {

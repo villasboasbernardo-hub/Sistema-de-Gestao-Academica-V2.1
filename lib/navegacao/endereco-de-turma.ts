@@ -272,6 +272,24 @@ export function enderecoDoDsa(
 
 export const ROTA_DO_DSA = "/turmas/[turma]/dsa" as const;
 
+/** A rota do cronograma (spec 035, Épico 7) — a turma vai na consulta, porque a rota não tem segmento dinâmico. */
+export const ROTA_DO_CRONOGRAMA = "/cronograma" as const;
+
+/** `/cronograma?visao=turma&turma=<código>` — o único lugar que escreve `?turma=` para o cronograma (gotcha 12). */
+export function enderecoDoCronogramaDaTurma(
+  codigo: string,
+  modo?: "previsto" | "executado" | "comparacao",
+): string {
+  const busca = new URLSearchParams({ visao: "turma", turma: codigo });
+  if (modo) busca.set("modo", modo);
+  return `${ROTA_DO_CRONOGRAMA}?${busca.toString()}`;
+}
+
+/** `/cronograma?visao=instrutor&instrutor=<código do instrutor>`. */
+export function enderecoDoCronogramaDoInstrutor(codigoDoInstrutor: string): string {
+  return `${ROTA_DO_CRONOGRAMA}?${new URLSearchParams({ visao: "instrutor", instrutor: codigoDoInstrutor }).toString()}`;
+}
+
 /** A rota da impressão do DSA — **fora** de `(app)`, sem casca (`RF-PDF-01`). */
 export const ROTA_DA_IMPRESSAO_DO_DSA = "/print/dsa" as const;
 

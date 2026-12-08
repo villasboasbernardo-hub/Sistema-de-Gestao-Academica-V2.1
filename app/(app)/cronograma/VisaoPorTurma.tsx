@@ -1,0 +1,147 @@
+/**
+ * A visão POR TURMA (spec 035, US1 e US2) — Server Component: lê o previsto, os fatos e a META, monta a grade por modo e a
+ * entrega à folha de cliente `GradeDoCronograma` (com a edição só para quem tem `cronograma:editar`).
+ */
+import { EstadoVazio } from "@/components/ciaara/EstadoVazio";
+import { gravarCelulaDoPrevisto } from "@/lib/acoes/cronograma";
+import type { Permissoes } from "@/lib/autorizacao/matriz";
+import { pode } from "@/lib/autorizacao/matriz";
+import { compararTurmas } from "@/lib/dominio/ordem-de-cursos";
+
+import { AlternanciaDeModo } from "./AlternanciaDeModo";
+import { AVISO_EAD, AVISO_SEM_PERIODO, AVISO_SEM_PREVISTO, type Modo, type TurmaDoCronograma } from "./consulta";
+import { EscolhaDaTurma } from "./EscolhaDaTurma";
+import { GradeDoCronograma, paraTela } from "./GradeDoCronograma";
+import {
+  lerDisciplinasDasTurmas,
+  lerFatos,
+  lerInstrutores,
+  lerMeta,
+  lerPrevisto,
+  linhasDaGrade,
+  semanasDaGrade,
+  type Cliente,
+} from "./leitura";
+import { montarGradeDaTurma } from "./montagem-da-turma";
+
+export async function VisaoPorTurma({
+  supabase,
+  turmas,
+  codigoDaTurma,
+  modoPedido,
+  permissoes,
+  hoje,
+}: {
+  readonly supabase: Cliente;
+  readonly turmas: readonly TurmaDoCronograma[];
+  readonly codigoDaTurma: string;
+  readonly modoPedido: Modo;
+  readonly permissoes: Permissoes;
+  readonly hoje: string;
+}) {
+  const visiveis = [...turmas]
+    .filter((t) => !t.arquivada)
+    .sort((a, b) => compararTurmas({ codigo: a.codigo, cursoCodigo: a.cursoCodigo, cursoClassificacao: a.classificacao, ano: a.ano }, { codigo: b.codigo, cursoCodigo: b.cursoCodigo, cursoClassificacao: b.classificacao, ano: b.ano }));
+  const turma = visiveis.find((t) => t.codigo === codigoDaTurma) ?? null;
+  const seletor = <EscolhaDaTurma turmas={visiveis.map((t) => ({ id: t.codigo, rotulo: t.codigo }))} valor={turma?.codigo ?? ""} />;
+
+  if (visiveis.length === 0) {
+    return <EstadoVazio motivo="sem-dado" titulo="Nenhuma turma neste ano" detalhe="Não há turmas cadastradas no ano escolhido no cabeçalho." />;
+  }
+  if (turma === null) {
+    return (
+      <div className="flex flex-col gap-4">
+        {seletor}
+        <EstadoVazio motivo="sem-dado" titulo="Escolha a turma" detalhe="O cronograma por turma mostra a grade semanal da turma escolhida, como na aba CRONOS." />
+      </div>
+    );
+  }
+
+  const [previstos, disciplinas, instrutores] = await Promise.all([
+    lerPrevisto(supabase, [turma.id]),
+    lerDisciplinasDasTurmas(supabase, [turma.id]),
+    lerInstrutores(supabase),
+  ]);
+  const previsto = previstos.dados.get(turma.id);
+  const semPrevisto = !previsto?.temPrevisto;
+  const modo: Modo = semPrevisto ? "executado" : modoPedido;
+  const semanas = semanasDaGrade(turma, previsto);
+  const editavel = modo === "previsto" && pode(permissoes, "cronograma", "editar") && !turma.arquivada;
+
+  if (semanas.length === 0) {
+    return (
+      <div className="flex flex-col gap-4">
+        {seletor}
+        <EstadoVazio motivo="sem-dado" titulo={turma.codigo} detalhe={AVISO_SEM_PERIODO} />
+      </div>
+    );
+  }
+
+  const de = semanas[0]!.segunda;
+  const ate = semanas.at(-1)!.dias.at(-1)!;
+  const linhas = linhasDaGrade(previsto, disciplinas.get(turma.id) ?? []);
+  const [meta, fatos] = await Promise.all([lerMeta(supabase, turma, semanas), modo === "previsto" ? Promise.resolve(null) : lerFatos(supabase, [turma.id], de, ate)]);
+  const fatosDaTurma = fatos?.get(turma.id) ?? { daTurma: [], porInstrutor: [], erro: null };
+  const porId = new Map(instrutores.dados.map((i) => [i.id, i]));
+  const montada = montarGradeDaTurma({
+    modo,
+    semanas,
+    linhas,
+    celulas: previsto?.celulas ?? [],
+    fatos: fatosDaTurma,
+    meta,
+    instrutores: porId,
+    hoje,
+    editavel,
+  });
+  const grade = paraTela(montada.grade, montada.instrutorDaLinha, montada.comparacao);
+  const metaPorSemana = Object.fromEntries(semanas.map((s) => [s.segunda, meta.meta(s.segunda)]));
+  const instrutorPorLinha = Object.fromEntries(linhas.map((l) => [l.id, montada.instrutorDaLinha(l.id)]));
+  const ei = [...montada.estudoIndividual.values()].reduce((a, b) => a + b, 0);
+
+  return (
+    <div className="flex flex-col gap-4" data-slot="visao-por-turma">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        {seletor}
+        <AlternanciaDeModo modo={modo} semPrevisto={semPrevisto} />
+      </div>
+      <div className="text-texto-suave flex flex-wrap gap-x-4 gap-y-1 text-sm" data-slot="cabecalho-da-grade">
+        <span>
+          <strong className="text-texto">{turma.codigo}</strong> · {turma.nomeCurso}
+        </span>
+        <span>{semanas.length} semanas</span>
+        {turma.modalidade === "ead" ? <span className="text-atrasado-tinta">{AVISO_EAD}</span> : null}
+        {turma.modalidade === "semipresencial" ? <span>Semipresencial: as semanas em itálico são da etapa a distância.</span> : null}
+      </div>
+      {semPrevisto ? <p role="status" className="text-atrasado-tinta text-sm" data-slot="aviso-sem-previsto">{AVISO_SEM_PREVISTO}</p> : null}
+      {fatosDaTurma.erro ? <p role="alert" className="text-conflito-tinta text-sm">Não foi possível ler o executado: {fatosDaTurma.erro}</p> : null}
+      {modo !== "previsto" && montada.semLinha > 0 ? (
+        <p role="status" className="text-atrasado-tinta text-sm" data-slot="aviso-sem-linha">
+          {montada.semLinha} TA lançados em disciplina que não tem linha nesta grade.
+        </p>
+      ) : null}
+      <GradeDoCronograma
+        grade={grade}
+        modo={modo}
+        rotulo={`Cronograma da ${turma.codigo} — ${modo}`}
+        {...(editavel
+          ? {
+              edicao: {
+                turmaId: turma.id,
+                linhas,
+                celulas: previsto?.celulas ?? [],
+                meta: metaPorSemana,
+                instrutorDaLinha: instrutorPorLinha,
+                gravar: gravarCelulaDoPrevisto,
+              },
+            }
+          : {})}
+      />
+      {modo !== "previsto" ? (
+        <p className="text-texto-suave text-xs" data-slot="estudo-individual">
+          Estudo Individual no período: <strong className="text-texto">{ei} TA</strong> — fora da soma, como manda o RF-CRONOS-04.
+        </p>
+      ) : null}
+    </div>
+  );
+}

@@ -1,0 +1,61 @@
+/*
+ * O CSS da impressão do cronograma (spec 035, FR-022; RF-PDF-03): A4 ou A3 paisagem, pelo nome da página.
+ *
+ * ⚠️ SEM COR LITERAL: o papel imprime os tokens do tema claro (`TemaClaroNaImpressao`). A única exceção de cor escrita à mão
+ *    continua sendo o CSS do DSA, nomeada no `eslint.config.mjs`.
+ * ⚠️ A faixa de ambiente sai da rota inteira (o contrato da impressão: a rota é só o documento) — mesma regra do DSA.
+ */
+@page a4 {
+  size: A4 landscape;
+  margin: 8mm;
+}
+
+@page a3 {
+  size: A3 landscape;
+  margin: 10mm;
+}
+
+.cronograma-impressao[data-papel="A4"] {
+  page: a4;
+}
+
+.cronograma-impressao[data-papel="A3"] {
+  page: a3;
+}
+
+[data-slot="faixa-de-ambiente"] {
+  display: none;
+}
+
+.cronograma-impressao {
+  padding: 8mm;
+  font-size: 10px;
+}
+
+.cronograma-impressao table {
+  font-size: 9px;
+  page-break-inside: auto;
+}
+
+.cronograma-impressao tr {
+  page-break-inside: avoid;
+}
+
+.cronograma-impressao thead {
+  display: table-header-group;
+}
+
+/* Na impressão nada fica preso nem rola: a folha é o limite. */
+.cronograma-impressao .sticky {
+  position: static;
+}
+
+.cronograma-impressao .overflow-x-auto {
+  overflow: visible;
+}
+
+@media print {
+  .cronograma-impressao {
+    padding: 0;
+  }
+}

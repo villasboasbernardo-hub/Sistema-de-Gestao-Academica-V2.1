@@ -900,6 +900,88 @@ export const CONTRATO = {
    * A de `ano`, 2020..2099, é a **mesma** do `CHECK config_param_ano_valido` do banco (medido), e
    * não um palpite.
    */
+  /*
+   * Spec 035 (Épico 7): os cronogramas — a visão (aba), o modo (previsto × executado × comparação), a turma, o instrutor,
+   * a disciplina, o estado inicial dos subitens por instrutor e a importação aberta. O ano é o do cabeçalho (RT-6).
+   * `contracts/telas-e-url.md`.
+   */
+  "/cronograma": {
+    rota: "/cronograma",
+    origem: "RF-CRONOS-01",
+    parametros: {
+      visao: {
+        nome: "visao",
+        tipo: "escolha",
+        padrao: "turma",
+        opcoes: ["turma", "instrutor", "disciplina", "calendario", "salas", "importar"],
+        historico: "empilha",
+        avisaServidor: true,
+      },
+      modo: {
+        nome: "modo",
+        tipo: "escolha",
+        padrao: "previsto",
+        opcoes: ["previsto", "executado", "comparacao"],
+        historico: "substitui",
+        avisaServidor: true,
+      },
+      turma: { nome: "turma", tipo: "texto", padrao: "", historico: "empilha", avisaServidor: true },
+      instrutor: { nome: "instrutor", tipo: "texto", padrao: "", historico: "empilha", avisaServidor: true },
+      disciplina: { nome: "disciplina", tipo: "texto", padrao: "", historico: "empilha", avisaServidor: true },
+      expandir: {
+        nome: "expandir",
+        tipo: "escolha",
+        padrao: "",
+        opcoes: ["todos", "nenhum"],
+        historico: "substitui",
+        avisaServidor: false,
+      },
+      busca: {
+        nome: "busca",
+        tipo: "texto",
+        padrao: "",
+        historico: "substitui",
+        avisaServidor: true,
+        limiteDeFrequenciaMs: LIMITE_DE_FREQUENCIA_MS,
+      },
+      ano: { nome: "ano", tipo: "texto", padrao: "", historico: "substitui", avisaServidor: true },
+    },
+  },
+  /* Spec 035: a impressão de cada visão do cronograma, A4 ou A3 paisagem — os mesmos parâmetros da tela, mais o papel. */
+  "/print/cronograma": {
+    rota: "/print/cronograma",
+    origem: "RF-PDF-03",
+    parametros: {
+      visao: {
+        nome: "visao",
+        tipo: "escolha",
+        padrao: "turma",
+        opcoes: ["turma", "instrutor", "disciplina", "calendario", "salas"],
+        historico: "substitui",
+        avisaServidor: true,
+      },
+      modo: {
+        nome: "modo",
+        tipo: "escolha",
+        padrao: "previsto",
+        opcoes: ["previsto", "executado", "comparacao"],
+        historico: "substitui",
+        avisaServidor: true,
+      },
+      turma: { nome: "turma", tipo: "texto", padrao: "", historico: "substitui", avisaServidor: true },
+      instrutor: { nome: "instrutor", tipo: "texto", padrao: "", historico: "substitui", avisaServidor: true },
+      disciplina: { nome: "disciplina", tipo: "texto", padrao: "", historico: "substitui", avisaServidor: true },
+      ano: { nome: "ano", tipo: "texto", padrao: "", historico: "substitui", avisaServidor: true },
+      papel: {
+        nome: "papel",
+        tipo: "escolha",
+        padrao: "A4",
+        opcoes: ["A4", "A3"],
+        historico: "substitui",
+        avisaServidor: true,
+      },
+    },
+  },
   "/turmas/[turma]/dsa": {
     rota: "/turmas/[turma]/dsa",
     origem: "RF-DSA-01",

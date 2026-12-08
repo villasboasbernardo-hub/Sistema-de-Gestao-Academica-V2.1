@@ -42,6 +42,7 @@ import {
   CalendarDays,
   CalendarMinus,
   CalendarPlus,
+  CalendarRange,
   CalendarSearch,
   ChartColumn,
   Check,
@@ -143,6 +144,8 @@ export const ICONE_DA_ACAO = {
   continuar: Play,
   /* Bloco 16 (spec 031, FR-001): o envio do formulário de lançamento do DSA, em ícone. */
   lancar: SquarePlus,
+  /* Spec 035 (Épico 7): o cronograma da turma e do instrutor, a partir das fichas e da lista de salas. */
+  "abrir-cronograma": CalendarRange,
 } as const satisfies Record<string, LucideIcon>;
 
 export type AcaoDeIcone = keyof typeof ICONE_DA_ACAO;
@@ -201,6 +204,7 @@ export const ROTULO_DA_ACAO: Readonly<Record<AcaoDeIcone, string | null>> = {
   pausar: "Pausar",
   continuar: "Continuar",
   lancar: "Lançar",
+  "abrir-cronograma": "Abrir o cronograma",
 };
 
 /** A dica do botão: o verbo do vocabulário, ou o rótulo quando o verbo é ele (D-16). */

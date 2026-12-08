@@ -1,0 +1,75 @@
+/**
+ * Os tipos e as constantes da tela `/cronograma` (spec 035, Épico 7) — compartilhados pela página, pelas visões e pela
+ * impressão. Sem `supabase`: o que lê o banco é `leitura.ts`.
+ */
+import type { PapelDaCelula } from "@/lib/dominio/cronograma/tipos";
+
+export const VISOES = ["turma", "instrutor", "disciplina", "calendario", "salas", "importar"] as const;
+export type Visao = (typeof VISOES)[number];
+
+export const MODOS = ["previsto", "executado", "comparacao"] as const;
+export type Modo = (typeof MODOS)[number];
+
+export const ROTULO_DA_VISAO: Readonly<Record<Visao, string>> = {
+  turma: "Por turma",
+  instrutor: "Por instrutor",
+  disciplina: "Por disciplina",
+  calendario: "Calendário PROENS",
+  salas: "Salas",
+  importar: "Importar",
+};
+
+export const ROTULO_DO_MODO: Readonly<Record<Modo, string>> = {
+  previsto: "Previsto",
+  executado: "Executado",
+  comparacao: "Comparação",
+};
+
+/** Uma turma do ano como as visões a recebem. */
+export type TurmaDoCronograma = {
+  readonly id: string;
+  readonly codigo: string;
+  readonly turma: string | null;
+  readonly ano: number;
+  readonly cursoId: string;
+  readonly cursoCodigo: string;
+  readonly nomeCurso: string;
+  readonly classificacao: string | null;
+  readonly modalidade: string | null;
+  readonly status: string;
+  readonly dataInicio: string | null;
+  readonly dataTermino: string | null;
+  readonly inicioEtapaPresencial: string | null;
+  readonly terminoEtapaPresencial: string | null;
+  readonly salaAlocada: string | null;
+  readonly regimeDeHorarioId: string | null;
+  readonly arquivada: boolean;
+};
+
+export const AVISO_SEM_PREVISTO = "Esta turma não tem cronograma previsto. O que aparece é só o executado.";
+export const AVISO_SEM_PERIODO = "A turma não tem data de início ou de término: não há semanas para a grade.";
+export const AVISO_EAD = "Turma EAD: o andamento é controlado pela Divisão de Ensino a Distância, em sistema próprio.";
+
+export function visaoValida(v: string | number | readonly string[]): Visao {
+  return (VISOES as readonly string[]).includes(String(v)) ? (String(v) as Visao) : "turma";
+}
+
+export function modoValido(v: string | number | readonly string[]): Modo {
+  return (MODOS as readonly string[]).includes(String(v)) ? (String(v) as Modo) : "previsto";
+}
+
+/** O nome do papel para quem não vê a cor (`data-tom` e o rótulo acessível). */
+export const NOME_DO_PAPEL: Readonly<Record<PapelDaCelula, string>> = {
+  disciplina: "disciplina",
+  linha_mae: "disciplina com subitens",
+  semana_especial: "semana especial",
+  reserva: "reserva",
+  administracao: "administração",
+  extraclasse: "extraclasse",
+  sem_aula: "semana sem aula",
+  encerramento: "encerramento e formatura",
+  texto_a_verificar: "texto a verificar",
+  total_fecha: "fecha com a meta",
+  total_nao_fecha: "não fecha com a meta",
+  vazia: "vazia",
+};
