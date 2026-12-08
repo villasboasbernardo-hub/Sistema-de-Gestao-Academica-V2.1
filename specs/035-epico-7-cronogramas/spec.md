@@ -358,13 +358,12 @@ sala como recurso (`RF-CRONOS-10`); sincronização com planilha de controle; qu
 
 ## 5. Pressupostos
 
-- ⚠️ **Corrigido em 08/12/2026 pelo ensaio da importação** (`ensaio-da-importacao.md` §1): a C-Ap-HN 2027 e a CAHO 2027 ainda
-  seguem o **Currículo 1 (2026)** na cópia `remoto-20261207-190003.sql` — as 18 e 21 linhas de `turma_disciplina` apontam para as
-  disciplinas dele (Matemática e Física 126, não os 114 de 2027), e é por isso que 13 disciplinas da Ap-HN saem com `ch_diferente`.
-  A troca para o Currículo 3 é de Bernardo, pela tela (`PEND-034-2`); o casamento das disciplinas usa o currículo **da turma** no
-  dia da importação, e a reimportação depois da troca o refaz.
-- Não existem C-Ap-FR 2027 nem C-Espc-FR 2027 no sistema (medido): as duas abas entram como pendência até Bernardo criar as turmas
-  pela tela e reimportar.
+- CAHO 2027, C-Ap-HN 2027 e C-Ap-FR 2027 seguem o **Currículo 3** (vigência 2027); C-Espc-HN 2027 e C-Espc-FR 2027 o Currículo 1
+  (conferido por Bernardo Villas Boas em produção em 08/12/2026, e medido na cópia `remoto-20261208-080650.sql`). O casamento das
+  disciplinas usa o currículo **da turma** no dia da importação; se a turma trocar de currículo depois, a reimportação o refaz.
+  ⚠️ A primeira rodada do ensaio (cópia `remoto-20261207-190003.sql`, desatualizada) dizia o contrário — ficou registrado em
+  `ensaio-da-importacao.md`.
+- C-Ap-FR 2027 e C-Espc-FR 2027 **existem** no sistema (mesma cópia): as 21 abas do v13 casam turma.
 - O CRONOS v13 é a versão de referência; versões novas vêm pela mesma importação.
 - `nome_guerra` está preenchido em 37 dos 180 instrutores ativos (medido): o casamento por sobrenome é o caminho comum, e as
   pendências de instrutor da primeira importação serão muitas — é esperado, e a tela de resolução existe por isso.

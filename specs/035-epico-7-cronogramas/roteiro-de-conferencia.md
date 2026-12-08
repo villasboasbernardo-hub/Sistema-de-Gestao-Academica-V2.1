@@ -25,13 +25,10 @@ Por turma, Por instrutor e Por disciplina mostram só o **executado** com o avis
 ## 2. ⚠️ Importar o CRONOS v13 (aba Importar — só o Admin a vê)
 
 1. *Importar* → escolha `CRONOS_2027_v13_todos_os_cursos.xlsx` → **Pré-visualizar**. Nada é gravado ainda.
-   - A prévia lista as 21 abas: **19 casam** turma do sistema; *CRONOS Ap-FR* e *CRONOS Espc-FR* ficam **sem par** (não há turma
-     de 2027 desses cursos no sistema); *Exp-METOC-OF* fica como **aba duplicada** (repete a turma da *Exp-METOC-OF-SP*).
-   - Em cada aba: as linhas que entram, o TA e as pendências (instrutor sem par ou ambíguo, CH diferente do currículo,
-     disciplina sem par). Os números de cada aba estão em `ensaio-da-importacao.md`.
-   - ⚠️ **Antes de confirmar, decida a ordem:** a C-Ap-HN 2027 e a CAHO 2027 ainda seguem o Currículo 1 (2026); se a troca para
-     o Currículo 3 for feita **antes**, as 13 pendências de *CH diferente* da Ap-HN não aparecem. Importar antes e reimportar
-     depois da troca também funciona (a reimportação casa a disciplina de novo).
+   - A prévia lista as 21 abas: **as 21 casam** turma do sistema; *Exp-METOC-OF* fica como **aba duplicada** (repete a turma da
+     *Exp-METOC-OF-SP*) e não é gravada.
+   - Em cada aba: as linhas que entram, o TA e as pendências — instrutor sem par (21) ou ambíguo (16), disciplina sem par (12),
+     CH diferente do currículo (2, na C-Exp-Metoc-Of). Os números de cada aba estão em `ensaio-da-importacao.md` (cópia de 08/12).
 2. **Confirmar e gravar** → *"CRONOS importado: N turmas, M linhas…"*. A lista *Importações* ganha a linha do arquivo; *Pendências
    abertas* traz as que não casaram.
 3. Resolva **uma** pendência de instrutor: escolha a pessoa no seletor (antiguidade, como em todo lugar) → **Resolver**. A linha
@@ -73,10 +70,10 @@ Por turma, Por instrutor e Por disciplina mostram só o **executado** com o avis
 1. *Calendário PROENS*: a grade anual por semana, as turmas agrupadas por classificação com a contagem («CURSOS REGULARES · 5»…),
    a coluna PERÍODO, a barra na cor da categoria, a legenda; a turma sem datas aparece **sem barra**. Abaixo, *Datas dos cursos*
    com o filtro por texto (*Limpar filtros* aparece ao filtrar). ⚠️ As datas são as **das turmas do sistema**.
-2. *Importar* → `Calendario_PROENS_2027_v10.xlsx` → Pré-visualizar: **24 alocações** de sala a gravar e **20 divergências** de
+2. *Importar* → `Calendario_PROENS_2027_v10.xlsx` → Pré-visualizar: **26 alocações** de sala a gravar e **18 divergências** de
    data só listadas (`ensaio-da-importacao.md` §2) → **Confirmar**. Nenhuma turma muda.
-3. De volta ao *Calendário PROENS*: a seção *Divergências com o PROENS importado* lista as 20 — e as 3 turmas do PROENS sem par
-   (C-Espc-FR, C-Ap-FR, IALA) ficam em *Pendências* da aba Importar.
+3. De volta ao *Calendário PROENS*: a seção *Divergências com o PROENS importado* lista as 18 — e a turma do PROENS sem par
+   (CURSO IALA 01/2027) fica em *Pendências* da aba Importar.
 
 ## 7. Salas
 
