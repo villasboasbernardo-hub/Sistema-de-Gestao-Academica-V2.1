@@ -17,51 +17,17 @@ import { cn } from "cn";
 import type { RespostaDoCronograma } from "@/lib/acoes/cronograma";
 import { TOKEN_DO_PAPEL } from "@/lib/dominio/cronograma/cores";
 import { aplicarEdicao, interpretarTa } from "@/lib/dominio/cronograma/edicao";
-import { montarGrade, valorDasCelulas, type GradePorTurma } from "@/lib/dominio/cronograma/grade";
-import type { SemanaDaGrade } from "@/lib/dominio/cronograma/semanas";
+import { montarGrade, valorDasCelulas } from "@/lib/dominio/cronograma/grade";
 import type {
   CelulaDoPrevisto,
   LinhaDoPrevisto,
   PapelDaCelula,
 } from "@/lib/dominio/cronograma/tipos";
-import type { CelulaComparada } from "@/lib/dominio/cronograma/comparacao";
 import { diaMes } from "@/lib/formato/data";
 
 import { NOME_DO_PAPEL, type Modo } from "./consulta";
-
-export type CelulaDaTela = {
-  readonly texto: string;
-  readonly papel: PapelDaCelula;
-  readonly rotuloEspecial: string | null;
-  /** Só na comparação. */
-  readonly comparada?: CelulaComparada;
-};
-
-export type LinhaDaTela = {
-  readonly chave: string;
-  readonly tipo: string;
-  readonly nivel: 0 | 1;
-  readonly sigla: string | null;
-  readonly rotulo: string;
-  readonly instrutor: string | null;
-  readonly aDefinir: boolean;
-  readonly celulas: readonly CelulaDaTela[];
-  readonly chPrevista: number | null;
-  readonly distribuida: number | null;
-  readonly situacao: string | null;
-  readonly restante: number | null;
-  /** A CH executada até hoje e o saldo (só na comparação). */
-  readonly executadaAteHoje?: number;
-  readonly saldo?: number | null;
-  readonly editavel: boolean;
-  readonly ehTotal: boolean;
-};
-
-export type GradeParaTela = {
-  readonly semanas: readonly SemanaDaGrade[];
-  readonly linhas: readonly LinhaDaTela[];
-  readonly legenda: readonly { readonly papel: PapelDaCelula; readonly texto: string }[];
-};
+/* `paraTela` mora em arquivo SEM "use client": o servidor a chama (a visão e a impressão); aqui só o recálculo local a usa. */
+import { paraTela, type GradeParaTela } from "./grade-para-tela";
 
 function classeDoPapel(papel: PapelDaCelula): string {
   const token = TOKEN_DO_PAPEL[papel];
@@ -80,61 +46,6 @@ function classeDoPapel(papel: PapelDaCelula): string {
     conflito: "bg-conflito-fundo text-conflito-tinta",
   };
   return CLASSES[token] ?? "bg-superficie text-texto";
-}
-
-/** O que a grade do servidor vira para a tela — por modo. Exportada para a impressão usar a mesma conversão. */
-export function paraTela(
-  grade: GradePorTurma,
-  instrutorDaLinha: (chave: string) => string | null,
-  comparacao?: ReadonlyMap<
-    string,
-    {
-      readonly celulas: readonly CelulaComparada[];
-      readonly executadaAteHoje: number;
-      readonly saldo: number | null;
-    }
-  >,
-): GradeParaTela {
-  return {
-    semanas: grade.semanas,
-    legenda: grade.legenda,
-    linhas: grade.linhas.map((l) => {
-      const comparada = comparacao?.get(l.chave);
-      return {
-        chave: l.chave,
-        tipo: l.tipo,
-        nivel: l.nivel,
-        sigla: l.sigla,
-        rotulo: l.rotulo,
-        instrutor: instrutorDaLinha(l.chave),
-        aDefinir: l.aDefinir,
-        celulas: l.celulas.map((c, i) => {
-          const comp = comparada?.celulas[i];
-          return {
-            texto: comp ? comp.texto : c.ta === null ? "" : String(c.ta),
-            papel: comp
-              ? comp.tom === "atencao"
-                ? "total_nao_fecha"
-                : c.papel === "vazia" && comp.texto === ""
-                  ? "vazia"
-                  : c.papel
-              : c.papel,
-            rotuloEspecial: c.texto,
-            ...(comp ? { comparada: comp } : {}),
-          };
-        }),
-        chPrevista: l.chPrevista,
-        distribuida: l.tipo === "meta" ? null : l.distribuida,
-        situacao: l.situacao,
-        restante: l.restante,
-        ...(comparada
-          ? { executadaAteHoje: comparada.executadaAteHoje, saldo: comparada.saldo }
-          : {}),
-        editavel: l.editavel,
-        ehTotal: l.tipo === "total" || l.tipo === "meta",
-      };
-    }),
-  };
 }
 
 type Props = {

@@ -18,7 +18,8 @@ import {
   type TurmaDoCronograma,
 } from "./consulta";
 import { EscolhaDaTurma } from "./EscolhaDaTurma";
-import { GradeDoCronograma, paraTela } from "./GradeDoCronograma";
+import { GradeDoCronograma } from "./GradeDoCronograma";
+import { paraTela } from "./grade-para-tela";
 import {
   lerDisciplinasDasTurmas,
   lerFatos,

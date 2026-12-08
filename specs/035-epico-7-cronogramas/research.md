@@ -10,7 +10,7 @@ _Tudo medido em 08/12/2026: as duas planilhas (`docs/fontes/2027/`, dumps em tex
   CARGA HORÁRIA DISTRIBUÍDA · SITUAÇÃO · CARGA HORÁRIA RESTANTE · INSTRUTOR (p/ planilhão)**; L5: a segunda-feira de cada semana
   (data); L6: o número da semana ou «---» (Treinamento CIAA em 31/05; Encerramento em 13/12 no Ap-HN).
 - L7+: disciplinas — A = código (romano no Ap-HN e no CAHO; `AV`/`I` nos estágios), B = nome; **subitens** com B começando por
-  «↳ Matemática – 2ºTen (RM2-T) Marcela Souza» e a linha-mãe com a soma por fórmula (`IF(SUM(D8:D11)=0,"",…)`); célula de texto
+  «↳ Matemática – 2ºTen (RM2-T) <nome>» e a linha-mãe com a soma por fórmula (`IF(SUM(D8:D11)=0,"",…)`); célula de texto
   em colunas mescladas = semana especial («TREINAMENTO CIAA» em F7, «LHFC» em AC7:AF7, «ENCERRAMENTO E FORMATURA» em AH7).
 - Linhas de total por código em A: `RE` TOTAL DAS DISCIPLINAS, `LP`, `FE`, `TR`, (sem código) TOTAL RESERVA, `TA` TEMPO PARA
   ADMINISTRAÇÃO, TOTAL ADMINISTRAÇÃO, `SO`/`PN`/`AZ`/`RC`/`EX`/`MO`/`DO` extraclasse, `TEC` TOTAL EXTRA-CLASSE, `GE` TOTAL GERAL,
@@ -20,7 +20,7 @@ _Tudo medido em 08/12/2026: as duas planilhas (`docs/fontes/2027/`, dumps em tex
   `BEDFE6`, extraclasse `D9D4EE`, sem aula `EEF3F0`, encerramento `E3E8E5`, texto a verificar `FBE3CF`, fecha `BDE3C9`, não fecha
   `F4B9A0`. → **tokens novos do tema**, um por papel (C-18), nos dois temas.
 - Uma célula com texto numa linha de disciplina **numa coluna só**: `CRONOS Ap-HN`!X17 = «q» → pendência «texto na célula».
-- Instrutor da linha-mãe é vazio quando há subitens; o da linha simples é o texto da coluna INSTRUTOR («CC Alves», «Prof Alexandre»,
+- Instrutor da linha-mãe é vazio quando há subitens; o da linha simples é o texto da coluna INSTRUTOR («CC <sobrenome>», «Prof <primeiro nome>»,
   «LHFC (Ap-HN) – todos os instrutores»).
 
 ## R-2 · A aba CARGA POR INSTRUTOR
@@ -50,7 +50,7 @@ vermelho = total ≠ soma dos subitens». **Não é fonte**: é derivada das aba
   05–16/07; EST-QF-NAVFLU-EAD 18–29/10 × 13–24/09; EST-QF-PROC-MF-EAD 04/05–02/06 × 10/05–04/06; os C-ApA são de 3 meses no sistema
   (semipresenciais) e de 1 semana no PROENS (a etapa presencial do sistema coincide: 26/04, 10/05, 04/10, 18/10).
 - **Salas:** 14 em `config_listas` (`salas`), as 8 da planilha incluídas; `turmas.sala_alocada` preenchida na maioria.
-- **Instrutores:** 180 ativos; `nome_guerra` em 37. «CC Alves» casa 2 CC (um com nome de guerra ALVES; outro com ALVES no nome).
+- **Instrutores:** 180 ativos; `nome_guerra` em 37. Um «CC <sobrenome>» da planilha casa 2 CC do cadastro (um com o sobrenome como nome de guerra; outro com ele no nome completo) — nome fora do git, repositório público.
 - **Matriz:** `turmas:ler` nos 9 perfis; não existe recurso `cronograma`. `planejamento_anual` existe (motor), com 0 linhas.
 - **Parâmetros:** `alocacao.limite_ta_dia_padrao` 8, `alocacao.teto_geral_recomendado` 25, tetos TFM inertes. Não há limite semanal
   por instrutor → `cronograma.limite_semanal_instrutor` = 15 (operacional).

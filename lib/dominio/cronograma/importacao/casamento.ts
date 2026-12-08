@@ -2,7 +2,7 @@
  * O CASAMENTO do que a planilha escreve com o que o sistema cadastra — turma, disciplina, instrutor (spec 035, FR-017; C-8, C-9).
  *
  * > *"Casar turma (aba CRONOS ↔ turma 2027 do sistema), disciplina (currículo vigente da turma) e instrutor (texto da coluna
- * > INSTRUTOR, ex.: "CC Alves", "Prof Alexandre", "CMG (RM1) Caldeira" ↔ cadastro de instrutores). Instrutor coletivo (LHFC,
+ * > INSTRUTOR, ex.: "CC <sobrenome>", "Prof <primeiro nome>", "CMG (RM1) <sobrenome>" ↔ cadastro de instrutores). Instrutor coletivo (LHFC,
  * > Orientadores) vira responsável coletivo, sem cadastro. O que não casar […] vai para uma lista de pendências, sem travar a
  * > importação."* — pedido de 08/12/2026
  *
@@ -186,7 +186,7 @@ export function ehColetivo(texto: string): boolean {
   return COLETIVO.test(texto);
 }
 
-/** «2ºTen (RM2-T) Marcela Souza» → posto «2ºTen», qualificador «RM2-T», nome «Marcela Souza». */
+/** «2ºTen (RM2-T) Fulana Sintética» → posto «2ºTen», qualificador «RM2-T», nome «Fulana Sintética». */
 export function separarInstrutor(texto: string): {
   readonly posto: string | null;
   readonly nome: string;

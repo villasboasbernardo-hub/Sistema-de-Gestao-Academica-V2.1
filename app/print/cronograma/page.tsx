@@ -24,7 +24,8 @@ import {
   ROTULO_DO_MODO,
   visaoValida,
 } from "../../(app)/cronograma/consulta";
-import { GradeDoCronograma, paraTela } from "../../(app)/cronograma/GradeDoCronograma";
+import { GradeDoCronograma } from "../../(app)/cronograma/GradeDoCronograma";
+import { paraTela } from "../../(app)/cronograma/grade-para-tela";
 import {
   lerDisciplinasDasTurmas,
   lerFatos,

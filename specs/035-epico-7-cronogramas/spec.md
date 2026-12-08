@@ -151,7 +151,7 @@ mesma semana: **alerta, não bloqueio** («C-ESP-GAN / IALA» no Lab. Informáti
 
 O Admin, em **Cronograma → Importar**, envia o arquivo CRONOS (`.xlsx`). O sistema casa cada aba com uma turma de 2027 do sistema,
 cada linha de disciplina com a disciplina do currículo da turma, cada texto da coluna INSTRUTOR com um instrutor do cadastro
-(«CC Alves», «Prof Alexandre», «CMG (RM1) Caldeira»); coletivo (LHFC, Orientadores) vira **responsável coletivo**, sem cadastro.
+(«CC <sobrenome>», «Prof <primeiro nome>», «CMG (RM1) <sobrenome>»); coletivo (LHFC, Orientadores) vira **responsável coletivo**, sem cadastro.
 Antes de gravar, mostra a **prévia das diferenças** (o que entra, o que muda, o que sai — a mesma lógica da prévia do DSA) e a lista
 de **pendências** (turma, disciplina ou instrutor sem par; CH do CRONOS ≠ CH do currículo), **sem travar a importação**: disciplina
 com instrutor em branco entra como «a definir». As linhas especiais (LP, FE, TR, AD, palestras, visitas, monitoria, DOEP,
@@ -162,7 +162,7 @@ a aba *Alocação por sala* carrega as alocações (US6). **A importação não 
 **Aceite:**
 1. **Dado** o CRONOS v13, **quando** o Admin envia, **então** a prévia lista as 21 abas CRONOS: as casadas (turma, nº de linhas,
    total de TA) e as sem par (ex.: `CRONOS Ap-FR` e `CRONOS Espc-FR` — não há C-Ap-FR 2027 nem C-Espc-FR 2027 no sistema).
-2. **Dado** «CC Alves» na coluna INSTRUTOR e dois CC com «Alves» no nome no cadastro, **quando** a prévia é montada, **então** o
+2. **Dado** «CC <sobrenome>» na coluna INSTRUTOR e dois CC com esse sobrenome no cadastro, **quando** a prévia é montada, **então** o
    texto vai para pendências com os candidatos, e a linha entra «a definir» até o Admin escolher; a escolha é lembrada para a
    próxima importação (de-para guardado no banco, não no repositório).
 3. **Dado** uma disciplina do CRONOS com CH 70 e o currículo da turma com 92, **quando** a prévia é montada, **então** a pendência
