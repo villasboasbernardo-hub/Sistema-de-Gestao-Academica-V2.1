@@ -54,7 +54,7 @@ const FOLHAS_DE_CLIENTE: Readonly<Record<string, string>> = {
   "app/(app)/cronograma/EscolhaDaSala.tsx":
     "a sala do diálogo de alocação (arquivo próprio pelo gotcha 12)",
   "app/(app)/cronograma/EscolhaDoColetivo.tsx":
-    "o responsável coletivo da pendência (arquivo próprio pelo gotcha 12)",
+    "o responsável coletivo de uma linha do previsto (arquivo próprio pelo gotcha 12)",
   "app/(app)/cronograma/GradeDoCronograma.tsx":
     "a grade da aba CRONOS com a célula editável pelo Admin (FR-004)",
   "app/(app)/cronograma/TabelaDoAno.tsx":
@@ -62,9 +62,15 @@ const FOLHAS_DE_CLIENTE: Readonly<Record<string, string>> = {
   "app/(app)/cronograma/BuscaNaLista.tsx": "a busca da lista Datas dos cursos, na URL (?busca=)",
   "app/(app)/cronograma/DialogoDeAlocacao.tsx":
     "a alocação de sala em diálogo, com o alerta de sobreposição",
-  "app/(app)/cronograma/Importar.tsx": "o envio do .xlsx, a prévia e a confirmação da importação",
-  "app/(app)/cronograma/Pendencias.tsx":
-    "resolver as pendências da importação (de-para de instrutor)",
+  "app/(app)/cronograma/EditorDoPrevisto.tsx":
+    "a edição completa do previsto: a barra da grade e a da linha escolhida (US10)",
+  "app/(app)/cronograma/DialogoDaLinha.tsx":
+    "editar a linha e dividir a disciplina em subitens (US10)",
+  "app/(app)/cronograma/DialogoDaNovaLinha.tsx":
+    "incluir linha de extraclasse, AD, TR, LP ou FE (US10)",
+  "app/(app)/cronograma/DialogoDaSemanaEspecial.tsx": "marcar e desmarcar a semana especial (US10)",
+  "app/(app)/cronograma/CriarCronograma.tsx":
+    "criar o cronograma da turma sem previsto: do currículo ou copiando outra turma (US9)",
   "app/print/cronograma/TemaClaroNaImpressao.tsx":
     "o papel sem tema escuro, sem tocar na preferência guardada",
 

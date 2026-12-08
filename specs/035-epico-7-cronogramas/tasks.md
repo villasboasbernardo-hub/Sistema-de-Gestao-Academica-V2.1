@@ -69,7 +69,7 @@ Ordem de dentro para fora (`lib/dominio` → validação → ações → telas �
 - [ ] T021 [P] `VisaoPorDisciplina.tsx` (seletor em arquivo próprio).
 - [ ] T022 [P] `CalendarioProens.tsx` (grade, lista com filtros e *Limpar filtros*, divergências).
 - [ ] T023 [P] `Salas.tsx` + `DialogoDeAlocacao.tsx` (alerta no diálogo, grava mesmo assim) + link em *Administração → Salas*.
-- [ ] T024 `Importar.tsx` + `PreviaDaImportacao.tsx` + `Pendencias.tsx` (resolver; apelido lembrado).
+- [ ] ~~T024 `Importar.tsx` + `PreviaDaImportacao.tsx` + `Pendencias.tsx` (resolver; apelido lembrado).~~ ⛔ retirada (D-E1).
 - [ ] T025 Caminhos por clique: ação *Cronograma* na ficha da turma e na ficha do instrutor; `toda-tela-tem-caminho` verde.
 - [ ] T026 `app/print/cronograma/page.tsx` + `documento.css` (A4/A3 paisagem, cabeçalho, legenda, porteiro).
 
@@ -88,7 +88,23 @@ Ordem de dentro para fora (`lib/dominio` → validação → ações → telas �
 
 - [ ] T032 Rito do remoto (backup citado → dry-run → `db push` → conferência só de leitura); `plano-de-aplicacao-no-remoto.md`.
 - [ ] T033 Commit, push, PR com o template; CI verde nos três blocos.
-- [ ] T034 Importação do CRONOS v13 e do PROENS v10 **pela tela** (Production/preview, Admin, com autorização nominal já dada no
+- [ ] ~~T034~~ ⛔ retirada (D-E1) — no lugar, T041. Importação do CRONOS v13 e do PROENS v10 **pela tela** (Production/preview, Admin, com autorização nominal já dada no
       pedido: «Carga inicial…»); registro das pendências por turma.
 - [ ] T035 `roteiro-de-conferencia.md`; `docs/correcoes/plano-de-correcoes-em-blocos.md` (Épico 7, `PEND-035-1..5`); `CLAUDE.md`
       (linha do Épico 7); documento 25 (parâmetros de `/cronograma`); lote final de decisões.
+
+## Fase 7 — emenda de 08/12/2026 (spec §0.1: sem importação; lançamento único; criar e editar na tela)
+
+- [x] T036 Retirar a importação do aplicativo (D-E1): ações, folhas, `?visao=importar`, painel de divergências; `git mv` do leitor
+      e do casamento para `scripts/manutencao/lancar_cronograma_2027/leitura/`; testes de unidade redirecionados; guardas da
+      fronteira atualizadas.
+- [x] T037 `lib/dominio/cronograma/criacao.ts` + `tests/unidade/cronograma/criacao.test.ts` (do currículo; cópia por posição;
+      linhagem; disciplina extinta; CH nova; feriado; mãe antes do subitem; juntar).
+- [x] T038 Zod (`esquemaDaCriacao`, `esquemaDaDivisao`, `esquemaDaJuncao`, `esquemaDaTurmaDoCronograma`) e as ações
+      `criarCronograma`, `excluirCronograma`, `dividirDisciplina`, `juntarSubitens`.
+- [x] T039 Folhas `CriarCronograma`, `EditorDoPrevisto`, `DialogoDaLinha`, `DialogoDaNovaLinha`, `DialogoDaSemanaEspecial`;
+      ícones *Dividir* e *Semana especial*; e2e: criar do currículo, dividir/juntar e excluir, conferidos no banco.
+- [x] T040 Casamento: aba com sufixo de modalidade não casa o curso presencial; «TFM»; radical comum de 6 letras — com o caso que
+      discrimina.
+- [ ] T041 Lançamento único de 2027: gerador, cópia NOVA do remoto, ensaio no local, resumo para Bernardo; **remoto só com o ok**.
+- [ ] T042 Documentos: roteiro, plano de correções (PEND-035-5/8), `CLAUDE.md`, documento 25, guia de testes.

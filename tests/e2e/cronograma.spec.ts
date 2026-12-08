@@ -1,22 +1,21 @@
 /**
- * Spec 035 (Épico 7) — os cronogramas, por clique (US1 a US8).
+ * Spec 035 (Épico 7) — os cronogramas, por clique (US1 a US10; a importação pela tela SAIU na emenda de 08/12/2026, D-E1).
  *
- *   1. Menu → Cronograma → a turma sem previsto mostra só o executado, com o aviso.
- *   2. Importar um CRONOS SINTÉTICO (escrito no teste pelo escritor do sistema) → prévia → confirmar → o previsto grava.
+ *   1. Menu → Cronograma → a turma sem previsto mostra só o executado, com o aviso e o botão «Criar cronograma».
+ *   2. Criar o cronograma A PARTIR DO CURRÍCULO pelo botão → as linhas vão ao banco, sem carga (US9).
  *   3. A grade Previsto: a célula editada pelo Admin recalcula e vai ao BANCO (não só à tela — PEND-016-2).
- *   4. A visualização chega pela ficha da turma, lê e NÃO edita.
- *   5. Por instrutor: a linha-mãe soma, o «↳ disciplina – curso» expande.
- *   6. Calendário PROENS: a turma no grupo da classificação, com a barra.
- *   7. Salas: a segunda alocação na mesma sala e semana é ALERTA e grava.
- *   8. A impressão A4 abre com o cabeçalho e a grade.
+ *   4. Dividir a disciplina em subitens e juntar de volta, conferido no banco (US10).
+ *   5. A visualização chega pela ficha da turma, lê e NÃO edita.
+ *   6. Por instrutor: a linha-mãe soma, o «↳ disciplina – curso» expande.
+ *   7. Calendário PROENS: a turma no grupo da classificação, com a barra.
+ *   8. Salas: a segunda alocação na mesma sala e semana é ALERTA e grava.
+ *   9. A impressão A4 abre com o cabeçalho e a grade.
+ *  10. Excluir o cronograma: exclusão LÓGICA, as linhas ficam inativas (US9).
  *
  * ⚠️ `goto` só no login. ⚠️ A semente é a do DSA (turma de 2026, semana 15 = 06/04/2026); nenhum nome real.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-
-import { escreverXlsx } from "@/lib/planilha/ooxml";
-import { definir, novaAba, type Pasta } from "@/lib/planilha/pasta";
 
 import { apagarConta, chaveLocal, criarConta, emailDeTeste, entrar } from "./conta-de-teste";
 import { limparDsa, semearDsa, type DsaSemeado } from "./dsa-de-teste";
@@ -32,7 +31,6 @@ let S: DsaSemeado;
 let P = 0;
 let turmaId = "";
 let turmaSemRelogioId = "";
-const NOME_DO_ARQUIVO = () => `CRONOS_E2E_v${P}_cronograma.xlsx`;
 const ROTULO_DA_DISCIPLINA = "DISCIPLINA DO PERCURSO DO DSA";
 
 let servico: SupabaseClient | undefined;
@@ -52,98 +50,48 @@ async function limparCronograma(): Promise<void> {
       "turma_id",
       [turmaId, turmaSemRelogioId].filter((t) => t !== ""),
     );
-  const { data: imps } = await banco()
-    .from("cronograma_importacoes")
-    .select("id")
-    .eq("nome_arquivo", NOME_DO_ARQUIVO());
-  const ids = (imps ?? []).map((i) => i.id as string);
-  if (ids.length > 0) {
-    await banco().from("cronograma_pendencias").delete().in("importacao_id", ids);
-    await banco().from("cronograma_importacoes").delete().in("id", ids);
-  }
+}
+
+/**
+ * O previsto que os casos de leitura esperam (a disciplina 8/8/8 de 40 com o instrutor habilitado, LP 8 na semana 2,
+ * TR 4 na semana 3), gravado sobre as linhas que o «Criar cronograma» acabou de criar. A criação em si é provada pela
+ * tela; a CARGA, que o Admin digitaria célula a célula, entra pelo banco.
+ */
+async function distribuirCargaDaSemente(): Promise<void> {
+  const { data: linhas } = await banco()
+    .from("cronograma_linhas")
+    .select("id, tipo, rotulo, disciplina_id")
+    .eq("turma_id", turmaId)
+    .eq("status", "ativo");
+  const lidas = (linhas ?? []) as {
+    id: string;
+    tipo: string;
+    rotulo: string;
+    disciplina_id: string | null;
+  }[];
+  const disc = lidas.find((l) => l.rotulo === ROTULO_DA_DISCIPLINA);
+  const lp = lidas.find((l) => l.tipo === "lp");
+  const tr = lidas.find((l) => l.tipo === "tr");
+  if (!disc || !lp || !tr) throw new Error("o «Criar cronograma» não criou as linhas esperadas");
+  const { data: hab } = await banco()
+    .from("instrutor_disciplina")
+    .select("instrutor_id")
+    .eq("disciplina_id", disc.disciplina_id as string)
+    .limit(1)
+    .single();
   await banco()
-    .from("cronograma_apelidos_de_instrutor")
-    .delete()
-    .like("texto", `%percurso do dsa e2d${P}`);
+    .from("cronograma_linhas")
+    .update({ instrutor_id: (hab as { instrutor_id: string }).instrutor_id })
+    .eq("id", disc.id);
+  const { error } = await banco()
+    .from("cronograma_celulas")
+    .insert([
+      ...SEMANAS.map((semana) => ({ linha_id: disc.id, turma_id: turmaId, semana, ta: 8 })),
+      { linha_id: lp.id, turma_id: turmaId, semana: SEMANAS[1], ta: 8 },
+      { linha_id: tr.id, turma_id: turmaId, semana: SEMANAS[2], ta: 4 },
+    ]);
+  if (error) throw new Error(`falha ao distribuir a carga: ${error.message}`);
 }
-
-/** Uma aba CRONOS com a geometria da planilha: 3 semanas, a disciplina da semente (8/8/8 = 24 de 40), LP e TR. */
-function cronosSintetico(): Buffer {
-  const a = novaAba(`CRONOS E2E ${P}`);
-  const d = (l: number, c: number, valor: string | number) => definir(a, l, c, { valor });
-  d(1, 1, `${S.turmaComRelogio} — CRONOS (05/01 a 18/12/2026) — 40 TA por semana`);
-  d(4, 1, "CÓD.");
-  d(4, 2, "DISCIPLINAS");
-  d(4, 3, "06–10");
-  d(4, 4, "13–17");
-  d(4, 5, "20–24");
-  d(4, 6, "CARGA HORÁRIA PREVISTA");
-  d(4, 7, "CARGA HORÁRIA DISTRIBUÍDA");
-  d(4, 8, "SITUAÇÃO");
-  d(4, 9, "CARGA HORÁRIA RESTANTE");
-  d(4, 10, "INSTRUTOR (p/ planilhão)");
-  d(5, 2, "segunda");
-  definir(a, 5, 3, { data: SEMANAS[0] });
-  definir(a, 5, 4, { data: SEMANAS[1] });
-  definir(a, 5, 5, { data: SEMANAS[2] });
-  d(6, 2, "semana");
-  d(6, 3, 1);
-  d(6, 4, 2);
-  d(6, 5, 3);
-  d(7, 1, S.codDisciplina);
-  d(7, 2, ROTULO_DA_DISCIPLINA);
-  d(7, 3, 8);
-  d(7, 4, 8);
-  d(7, 5, 8);
-  d(7, 6, 40);
-  d(7, 7, 24);
-  d(7, 8, "ATENÇÃO");
-  d(7, 9, 16);
-  d(7, 10, `1ºTEN ${S.nomeHabilitado}`);
-  d(8, 1, "RE");
-  d(8, 2, "TOTAL DAS DISCIPLINAS");
-  d(8, 3, 8);
-  d(8, 4, 8);
-  d(8, 5, 8);
-  d(8, 6, 40);
-  d(9, 1, "LP");
-  d(9, 2, "LICENÇA DE PAGAMENTO");
-  d(9, 4, 8);
-  d(9, 6, 8);
-  d(10, 1, "FE");
-  d(10, 2, "FERIADOS");
-  d(10, 6, 0);
-  d(11, 1, "TR");
-  d(11, 2, "TEMPO RESERVA");
-  d(11, 5, 4);
-  d(11, 6, 4);
-  d(12, 2, "TOTAL RESERVA (LP + FE + TR)");
-  d(12, 4, 8);
-  d(12, 5, 4);
-  d(12, 6, 12);
-  d(13, 1, "GE");
-  d(13, 2, "TOTAL GERAL");
-  d(13, 3, 8);
-  d(13, 4, 16);
-  d(13, 5, 12);
-  d(13, 6, 52);
-  d(14, 1, "META");
-  d(14, 2, "TA DISPONÍVEIS NA SEMANA (dias do período × TA/dia)");
-  d(14, 3, 40);
-  d(14, 4, 40);
-  d(14, 5, 40);
-  d(16, 2, "LEGENDA");
-  const carga = novaAba("CARGA POR INSTRUTOR");
-  definir(carga, 1, 1, { valor: "Carga horária semanal por instrutor" });
-  const pasta: Pasta = {
-    abas: [a, carga],
-    nomes: [],
-    abaAtiva: 0,
-    propriedades: { titulo: "CRONOS E2E", autor: "suíte", criadaEm: "2026-12-08T00:00:00Z" },
-  };
-  return Buffer.from(escreverXlsx(pasta));
-}
-
 test.beforeAll(async ({}, info) => {
   P = info.workerIndex;
   ADMIN = emailDeTeste("cronograma", P);
@@ -202,6 +150,7 @@ test("US1 · pelo menu; a turma SEM previsto mostra só o executado, com o aviso
   await irAoCronograma(page, ADMIN);
   await escolherTurma(page);
   await expect(page.locator('[data-slot="aviso-sem-previsto"]')).toBeVisible();
+  await expect(page.locator('[data-slot="criar-cronograma"]')).toBeVisible();
   await expect(page.locator('[data-slot="grade-do-cronograma"]')).toHaveAttribute(
     "data-modo",
     "executado",
@@ -210,7 +159,7 @@ test("US1 · pelo menu; a turma SEM previsto mostra só o executado, com o aviso
    * As linhas padrão: uma por disciplina da GRADE da turma (`turma_disciplina`) e as cinco não letivas. ⚠️ A semente do DSA
    * lança aula numa disciplina que NÃO tem linha em `turma_disciplina` — então a grade sem previsto não tem linha de
    * disciplina, e o lançado aparece no aviso «TA lançados em disciplina que não tem linha nesta grade» (medido: 14 TA).
-   * É o caso que discrimina o aviso; a linha de disciplina com previsto é o caso do US7/US1 abaixo.
+   * É o caso que discrimina o aviso; a linha de disciplina com previsto é o caso do US9/US1 abaixo.
    */
   await expect(page.locator('[data-slot="aviso-sem-linha"]')).toContainText(
     "TA lançados em disciplina que não tem linha",
@@ -226,79 +175,50 @@ test("US1 · pelo menu; a turma SEM previsto mostra só o executado, com o aviso
   ).toBeDisabled();
 });
 
-test("US7 · importar o CRONOS sintético: prévia (turma casada, instrutor casado) → confirmar → o previsto está no banco", async ({
+test("US9 · «Criar cronograma» a partir do currículo: as linhas vão ao banco, sem carga", async ({
   page,
 }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(120_000);
   await irAoCronograma(page, ADMIN);
-  await page.getByRole("tab", { name: "Importar" }).click();
-  await expect(page.locator('[data-slot="importar-cronograma"]')).toBeVisible();
-  await page.locator('[data-slot="arquivo-da-importacao"]').setInputFiles({
-    name: NOME_DO_ARQUIVO(),
-    mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    buffer: cronosSintetico(),
-  });
-  await page.locator('[data-slot="pre-visualizar"]').click();
-  const previa = page.locator('[data-slot="previa-da-importacao"]');
-  await expect(previa).toBeVisible({ timeout: 30_000 });
-  await expect(previa).toHaveAttribute("data-tipo", "cronos");
-  const aba = previa.locator(`tr[data-aba="CRONOS E2E ${P}"]`);
-  await expect(aba).toHaveAttribute("data-casada", "sim");
-  await expect(aba).toContainText(S.turmaComRelogio);
-  /* A disciplina, LP, FERIADOS (entra mesmo com CH 0 e sem célula) e TR. */
-  await expect(aba).toContainText("4 linha(s) entra(m)");
-  /* Nenhuma importação gravada pela PRÉVIA. */
-  const { count: antes } = await banco()
-    .from("cronograma_importacoes")
-    .select("id", { count: "exact", head: true })
-    .eq("nome_arquivo", NOME_DO_ARQUIVO());
-  expect(antes).toBe(0);
-
-  await previa.locator('[data-slot="confirmar-importacao"]').click();
-  await expect(page.locator('[data-slot="mensagem-da-importacao"]')).toContainText(
-    "CRONOS importado",
-    { timeout: 30_000 },
+  await escolherTurma(page);
+  await page.locator('[data-slot="criar-cronograma"]').click();
+  const dialogo = page.locator('[data-slot="formulario-criar-cronograma"]');
+  await expect(dialogo).toBeVisible();
+  await expect(dialogo.locator('[data-slot="origem-curriculo"]')).toBeChecked();
+  await dialogo.locator('[data-slot="confirmar-criacao"]').click();
+  await expect(page.locator('[data-slot="grade-do-cronograma"]')).toHaveAttribute(
+    "data-modo",
+    "previsto",
+    { timeout: 20_000 },
   );
 
   const { data: linhas } = await banco()
     .from("cronograma_linhas")
-    .select("tipo, rotulo, instrutor_id, ch_prevista")
+    .select("tipo, rotulo, ch_prevista")
     .eq("turma_id", turmaId)
-    .eq("status", "ativo")
-    .order("ordem");
-  expect((linhas ?? []).map((l) => l.tipo)).toEqual(["disciplina", "lp", "feriados", "tr"]);
-  expect(linhas?.[0]).toMatchObject({ rotulo: ROTULO_DA_DISCIPLINA, ch_prevista: 40 });
-  expect(
-    linhas?.[0]?.instrutor_id,
-    "o instrutor da semente casou pelo posto + nome",
-  ).not.toBeNull();
-  const { data: celulas } = await banco()
+    .eq("status", "ativo");
+  const lidas = (linhas ?? []) as { tipo: string; rotulo: string; ch_prevista: number | null }[];
+  expect(lidas.find((l) => l.rotulo === ROTULO_DA_DISCIPLINA)).toMatchObject({
+    tipo: "disciplina",
+    ch_prevista: 40,
+  });
+  for (const tipo of ["lp", "feriados", "tr", "administracao", "extraclasse"])
+    expect(
+      lidas.filter((l) => l.tipo === tipo),
+      tipo,
+    ).toHaveLength(1);
+  /* RN-DIST-01: nada distribuído — a carga é do Admin. */
+  const { count: celulas } = await banco()
     .from("cronograma_celulas")
-    .select("semana, ta")
+    .select("id", { count: "exact", head: true })
     .eq("turma_id", turmaId)
-    .eq("status", "ativo")
-    .order("semana")
-    .order("ta", { ascending: false });
-  expect((celulas ?? []).map((c) => [c.semana, c.ta])).toEqual([
-    ["2026-04-06", 8],
-    ["2026-04-13", 8],
-    ["2026-04-13", 8],
-    ["2026-04-20", 8],
-    ["2026-04-20", 4],
-  ]);
-  /* A importação ficou registrada, e o de-para do instrutor também. */
-  const { count: depois } = await banco()
-    .from("cronograma_importacoes")
-    .select("id", { count: "exact", head: true })
-    .eq("nome_arquivo", NOME_DO_ARQUIVO());
-  expect(depois).toBe(1);
-  const { count: apelidos } = await banco()
-    .from("cronograma_apelidos_de_instrutor")
-    .select("id", { count: "exact", head: true })
-    .like("texto", `%percurso do dsa e2d${P}`);
-  expect(apelidos).toBe(1);
-});
+    .eq("status", "ativo");
+  expect(celulas).toBe(0);
+  /* Criar de novo é recusado: a turma já tem cronograma (o botão some). */
+  await expect(page.locator('[data-slot="criar-cronograma"]')).toHaveCount(0);
 
+  await distribuirCargaDaSemente();
+});
 test("US1 · a grade Previsto reproduz a aba; o Admin edita a célula, o TOTAL recalcula e o valor vai ao banco", async ({
   page,
 }) => {
@@ -337,6 +257,7 @@ test("US1 · a grade Previsto reproduz a aba; o Admin edita a célula, o TOTAL r
     .select("id")
     .eq("turma_id", turmaId)
     .eq("tipo", "disciplina")
+    .eq("rotulo", ROTULO_DA_DISCIPLINA)
     .eq("status", "ativo")
     .single();
   const { data: celula } = await banco()
@@ -367,6 +288,76 @@ test("US1 · a grade Previsto reproduz a aba; o Admin edita a célula, o TOTAL r
   );
 });
 
+test("US10 · dividir a disciplina em subitens e juntar de volta — a carga da semana não muda", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  await irAoCronograma(page, ADMIN);
+  await escolherTurma(page);
+  const linhaDb = async () =>
+    (
+      (
+        await banco()
+          .from("cronograma_linhas")
+          .select("id")
+          .eq("turma_id", turmaId)
+          .eq("rotulo", ROTULO_DA_DISCIPLINA)
+          .eq("status", "ativo")
+          .single()
+      ).data as { id: string }
+    ).id;
+  const mae = await linhaDb();
+  const soma = async (ids: string[]) => {
+    const { data } = await banco()
+      .from("cronograma_celulas")
+      .select("semana, ta")
+      .in("linha_id", ids)
+      .eq("status", "ativo");
+    const s = new Map<string, number>();
+    for (const c of (data ?? []) as { semana: string; ta: number }[])
+      s.set(c.semana, (s.get(c.semana) ?? 0) + c.ta);
+    return Object.fromEntries([...s].sort());
+  };
+  const antes = await soma([mae]);
+
+  await linhaDaDisciplina(page).locator('[data-slot="escolher-linha"]').click();
+  await expect(page.locator('[data-slot="barra-da-linha"]')).toBeVisible();
+  await page.locator('[data-slot="dividir-linha"]').click();
+  const form = page.locator('[data-slot="formulario-da-divisao"]');
+  await expect(form).toBeVisible();
+  await form.locator('[data-slot="nome-da-parte"]').nth(0).fill("Teoria");
+  await form.locator('[data-slot="nome-da-parte"]').nth(1).fill("Prática");
+  await form.locator('[data-slot="gravar-divisao"]').click();
+  await expect(page.locator('[data-slot="aviso-do-editor"]')).toContainText("dividida em 2", {
+    timeout: 15_000,
+  });
+  const { data: subitens } = await banco()
+    .from("cronograma_linhas")
+    .select("id, parte")
+    .eq("linha_mae_id", mae)
+    .eq("status", "ativo")
+    .order("ordem");
+  expect((subitens ?? []).map((s) => s.parte)).toEqual(["Teoria", "Prática"]);
+  const ids = (subitens ?? []).map((s) => s.id as string);
+  /* A carga foi para o primeiro subitem; a soma da semana (mãe + subitens) é a mesma. */
+  expect(await soma([mae, ...ids])).toEqual(antes);
+  expect(await soma([ids[0] as string])).toEqual(antes);
+
+  /* A linha continua escolhida depois de dividir (clicar no nome de novo a desmarcaria). */
+  await expect(linhaDaDisciplina(page)).toHaveAttribute("data-escolhida", "sim");
+  await page.locator('[data-slot="juntar-subitens"]').click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Juntar" }).click();
+  await expect(page.locator('[data-slot="aviso-do-editor"]')).toContainText("Subitens juntados", {
+    timeout: 15_000,
+  });
+  expect(await soma([mae])).toEqual(antes);
+  const { count: vivos } = await banco()
+    .from("cronograma_linhas")
+    .select("id", { count: "exact", head: true })
+    .eq("linha_mae_id", mae)
+    .eq("status", "ativo");
+  expect(vivos).toBe(0);
+});
 test("US4 (C-10) · a visualização chega pela ficha da turma, lê o previsto e NÃO edita", async ({
   page,
 }) => {
@@ -379,7 +370,7 @@ test("US4 (C-10) · a visualização chega pela ficha da turma, lê o previsto e
   await expect(linha.locator(`td[data-semana="${SEMANAS[0]}"]`)).toHaveText("8");
   await linha.locator(`td[data-semana="${SEMANAS[0]}"]`).click();
   await expect(linha.locator('[data-slot="edicao-da-celula"]')).toHaveCount(0);
-  await expect(page.getByRole("tab", { name: "Importar" })).toHaveCount(0);
+  await expect(page.locator('[data-slot="editor-do-previsto"]')).toHaveCount(0);
 });
 
 test("US3 · por instrutor: a linha-mãe soma as turmas e o «↳ disciplina – curso» expande", async ({
@@ -495,4 +486,25 @@ test("US8 · a impressão A4 abre com o cabeçalho e a grade da turma", async ({
   await expect(papel.locator("h1")).toContainText(S.turmaComRelogio);
   await expect(papel.locator('[data-slot="grade-do-cronograma"]')).toBeVisible();
   await expect(papel.locator('[data-slot="faixa-de-ambiente"]')).toBeHidden();
+});
+
+test("US9 · excluir o cronograma: exclusão LÓGICA — as linhas ficam inativas, e o botão de criar volta", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await irAoCronograma(page, ADMIN);
+  await escolherTurma(page);
+  await page.locator('[data-slot="excluir-cronograma"]').click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Excluir o cronograma" }).click();
+  await expect(page.locator('[data-slot="criar-cronograma"]')).toBeVisible({ timeout: 20_000 });
+  const contar = async (status: string) =>
+    (
+      await banco()
+        .from("cronograma_linhas")
+        .select("id", { count: "exact", head: true })
+        .eq("turma_id", turmaId)
+        .eq("status", status)
+    ).count;
+  expect(await contar("ativo")).toBe(0);
+  expect(await contar("inativo")).toBeGreaterThan(0);
 });

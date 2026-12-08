@@ -17,13 +17,17 @@ import {
   type Modo,
   type TurmaDoCronograma,
 } from "./consulta";
+import { CriarCronograma } from "./CriarCronograma";
+import { EditorDoPrevisto } from "./EditorDoPrevisto";
 import { EscolhaDaTurma } from "./EscolhaDaTurma";
 import { GradeDoCronograma } from "./GradeDoCronograma";
 import { paraTela } from "./grade-para-tela";
 import {
   lerDisciplinasDasTurmas,
+  lerEscala,
   lerFatos,
   lerInstrutores,
+  lerTurmasComPrevistoDoCurso,
   lerMeta,
   lerPrevisto,
   linhasDaGrade,
@@ -104,14 +108,25 @@ export async function VisaoPorTurma({
   const semPrevisto = !previsto?.temPrevisto;
   const modo: Modo = semPrevisto ? "executado" : modoPedido;
   const semanas = semanasDaGrade(turma, previsto);
-  const editavel =
-    modo === "previsto" && pode(permissoes, "cronograma", "editar") && !turma.arquivada;
+  const podeEditar = pode(permissoes, "cronograma", "editar") && !turma.arquivada;
+  const editavel = modo === "previsto" && podeEditar;
+  const [escala, candidatas] = await Promise.all([
+    editavel ? lerEscala(supabase) : Promise.resolve({}),
+    semPrevisto && podeEditar
+      ? lerTurmasComPrevistoDoCurso(supabase, turma.cursoId, turma.id)
+      : Promise.resolve([]),
+  ]);
+  const criar =
+    semPrevisto && podeEditar ? (
+      <CriarCronograma turmaId={turma.id} turmaCodigo={turma.codigo} candidatas={candidatas} />
+    ) : null;
 
   if (semanas.length === 0) {
     return (
       <div className="flex flex-col gap-4">
         {seletor}
         <EstadoVazio motivo="sem-dado" titulo={turma.codigo} detalhe={AVISO_SEM_PERIODO} />
+        {criar}
       </div>
     );
   }
@@ -165,9 +180,12 @@ export async function VisaoPorTurma({
         ) : null}
       </div>
       {semPrevisto ? (
-        <p role="status" className="text-atrasado-tinta text-sm" data-slot="aviso-sem-previsto">
-          {AVISO_SEM_PREVISTO}
-        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p role="status" className="text-atrasado-tinta text-sm" data-slot="aviso-sem-previsto">
+            {AVISO_SEM_PREVISTO}
+          </p>
+          {criar}
+        </div>
       ) : null}
       {fatosDaTurma.erro ? (
         <p role="alert" className="text-conflito-tinta text-sm">
@@ -179,23 +197,37 @@ export async function VisaoPorTurma({
           {montada.semLinha} TA lançados em disciplina que não tem linha nesta grade.
         </p>
       ) : null}
-      <GradeDoCronograma
-        grade={grade}
-        modo={modo}
-        rotulo={`Cronograma da ${turma.codigo} — ${modo}`}
-        {...(editavel
-          ? {
-              edicao: {
-                turmaId: turma.id,
-                linhas,
-                celulas: previsto?.celulas ?? [],
-                meta: metaPorSemana,
-                instrutorDaLinha: instrutorPorLinha,
-                gravar: gravarCelulaDoPrevisto,
-              },
-            }
-          : {})}
-      />
+      {editavel ? (
+        <EditorDoPrevisto
+          turmaId={turma.id}
+          turmaCodigo={turma.codigo}
+          grade={grade}
+          modo={modo}
+          rotulo={`Cronograma da ${turma.codigo} — ${modo}`}
+          linhas={previsto?.linhas ?? linhas}
+          celulas={previsto?.celulas ?? []}
+          meta={metaPorSemana}
+          instrutorDaLinha={instrutorPorLinha}
+          gravarCelula={gravarCelulaDoPrevisto}
+          instrutores={instrutores.dados
+            .filter((i) => i.ativo)
+            .map((i) => ({
+              id: i.id,
+              pg: i.pg,
+              especialidade: i.especialidade ?? null,
+              nomeCompleto: i.nomeCompleto,
+              nomeDeGuerra: i.nomeDeGuerra,
+              antiguidadeDeclarada: i.antiguidadeDeclarada ?? null,
+            }))}
+          escala={escala}
+        />
+      ) : (
+        <GradeDoCronograma
+          grade={grade}
+          modo={modo}
+          rotulo={`Cronograma da ${turma.codigo} — ${modo}`}
+        />
+      )}
       {modo !== "previsto" ? (
         <p className="text-texto-suave text-xs" data-slot="estudo-individual">
           Estudo Individual no período: <strong className="text-texto">{ei} TA</strong> — fora da

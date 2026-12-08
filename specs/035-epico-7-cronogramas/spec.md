@@ -35,6 +35,58 @@ consome: `RN-DIST-01/02` (a função única de distribuição, que já existe �
 paridade deles no formato atual da Divisão. Contenção (regra 2): cronograma e ocupação de salas são da CIAARA-11 (documento 01,
 §1.2 e a matriz `cronograma`); **reserva de sala não é** (`RF-CRONOS-10`).
 
+## 0.1 Emenda de 08/12/2026 — sem importação pela tela; lançamento único de 2027; criar e editar na tela
+
+**Pedido:** Bernardo Villas Boas, 08/12/2026, antes do merge do PR #116 — *"NÃO quero a função de importar. Remova a aba
+Importar, o leitor de .xlsx e a lógica de reimportação/de-para pela tela (código, testes, docs e a permissão, se for só dela). O
+resto do épico fica. Em vez disso, você lança UMA VEZ o cronograma previsto das turmas de 2027 direto no banco, usando o
+CRONOS_2027_v13 (abas CRONOS) como modelo e o Calendario_PROENS_2027_v10 como planejamento (períodos e salas). [...] E me dê, na
+tela, a criação de cronograma para turmas novas e a edição completa."*
+
+**O que muda (decisões adotadas pela recomendação — Bernardo confere no fim):**
+
+- **D-E1** · **A importação pela tela SAI inteira**: a aba *Importar*, as Server Actions de prévia/confirmação/pendência/de-para,
+  as telas de pendências e o leitor de `.xlsx` deixam o aplicativo. **A US7 e os FR-016 a FR-019 e FR-021 ficam retirados**; o
+  SC-002 e o SC-003 deixam de valer (não há prévia nem reimportação). **A permissão não muda**: `cronograma:editar` não era só da
+  importação (é a da edição do previsto e da alocação), e por isso fica — nenhuma migration.
+- **D-E2** · **O lançamento de 2027 é um script versionado** (`scripts/manutencao/lancar_cronograma_2027/`) que lê os dois `.xlsx`
+  locais (fora do git) e a cópia do remoto restaurada no local, e **gera** um SQL transacional com guardas (fora do git). O SQL
+  aplica-se primeiro no local (ensaio) e, aprovado, no remoto pelo rito. **O leitor de `.xlsx` e o casamento** foram para dentro do
+  script (`leitura/`), fora do aplicativo; os testes de unidade deles continuam na suíte.
+- **D-E3** · **Nenhum nome de pessoa no git**: o SQL, o relatório e o resumo do lançamento ficam em `docs/fontes/2027/lancamento/`
+  (ignorado); o mapa texto → instrutor vai para o banco (`cronograma_apelidos_de_instrutor`), não para o código.
+- **D-E4** · **Casamento**: a disciplina casa com o currículo **da turma** (`turmas.curriculo_id`), não com a grade antiga; a aba
+  com sufixo de modalidade («…-SP», «…-EAD») **não** casa o curso presencial de mesma raiz (o ensaio mostrou «Exp-METOC-OF-SP»
+  casando a C-Exp-Metoc-Of 2027); «TFM» lê-se «Treinamento Físico Militar»; e a mesma palavra em flexão diferente casa
+  («HIDRO.» × «Hidrográficos», seis letras de radical comum).
+- **D-E5** · **Instrutor ambíguo ou sem par** fica sem instrutor, com a pendência registrada (`cronograma_pendencias`) e listada no
+  relatório; o Admin escolhe depois na tela (*Editar a linha*).
+- **D-E6** · **Turma 2027 sem aba** recebe o cronograma **em branco do currículo** (o mesmo de *Criar cronograma → a partir do
+  currículo*); **aba sem turma** não cria turma — só é listada.
+- **D-E7** · **Datas**: onde o período da turma diverge do PROENS v10, o lançamento **ajusta ao PROENS** (escrita em `turmas`,
+  autorizada nominalmente no pedido), **exceto** turma semipresencial ou EAD (o PROENS mostra só a fase presencial) e turma com
+  lançamento no DSA — essas só são listadas.
+- **D-E8** · **Criar cronograma** (US9): só para turma sem previsto, só o Admin; *a partir do currículo* (as disciplinas com a CH
+  prevista, as cinco linhas não letivas vazias, **nenhuma célula** — `RN-DIST-01`) ou *copiando outra turma do MESMO curso* (qualquer
+  ano), semana k → semana k, com instrutores e linhas especiais; a disciplina casa pela linhagem → código → nome; a que não existe
+  no currículo novo não vem; a CH é a do currículo novo; avisos para o que cai fora do período e para semana com feriado ou LP.
+- **D-E9** · **Excluir o cronograma** é exclusão **lógica** (regra 4): linhas e células ficam inativas, com a trilha; o botão de
+  criar volta.
+- **D-E10** · **Edição completa** (US10): clicar no nome da linha abre a barra dela — *Editar* (rótulo, sigla, CH, instrutor do
+  seletor canônico **ou** responsável coletivo, ou «a definir»), *Dividir em subitens* (2 a 6 partes; a carga vai para a
+  primeira, a soma da semana não muda), *Juntar os subitens* (a mãe fica com a soma por semana), *Retirar*; na barra da grade,
+  *Incluir linha* (extraclasse, AD, TR, LP, FE) e *Semana especial* (marcar e desmarcar, com rótulo e «conta na numeração»). TR,
+  AD, LP e FE da semana mudam na célula, como as demais. Totais, SITUAÇÃO e META continuam **calculados**.
+
+**Requisitos novos:**
+- **FR-023** O Admin MUST poder criar o cronograma de uma turma sem previsto, a partir do currículo ou copiando outra turma do mesmo
+  curso, com os avisos da cópia antes de fechar o diálogo; a gravação é tudo ou nada (a mesma RPC da gravação do previsto).
+- **FR-024** O Admin MUST poder excluir o cronograma da turma, com confirmação; exclusão lógica.
+- **FR-025** O Admin MUST poder dividir uma disciplina em subitens e juntá-los de volta sem mudar a soma da semana; trocar o
+  instrutor de uma linha; incluir e retirar linhas; marcar e desmarcar semana especial. Tudo passa pela trilha imutável.
+- **FR-026** O lançamento de 2027 MUST ser feito uma vez, por SQL gerado e revisado, com guardas que abortam se a turma já tiver
+  previsto ou se o período ou o currículo dela mudaram desde a cópia; ensaio no local sobre uma cópia NOVA do remoto antes.
+
 ## 1. Cenários de uso
 
 ### US1 — Cronograma por turma, PREVISTO (espelho da aba CRONOS) — P1
@@ -147,7 +199,27 @@ mesma semana: **alerta, não bloqueio** («C-ESP-GAN / IALA» no Lab. Informáti
 3. **Dado** uma turma sem alocação, **quando** a tela abre, **então** ela aparece na lista «Turmas sem sala», com a sala padrão
    da ficha (`sala_alocada`) como sugestão.
 
-### US7 — Importação do CRONOS (e do PROENS) com prévia e pendências — P1
+### US7 — Importação do CRONOS (e do PROENS) com prévia e pendências — ⛔ RETIRADA em 08/12/2026 (D-E1)
+
+> **Retirada pela emenda de 08/12/2026** (§0.1): não há importação pela tela. O 2027 entra por lançamento único (D-E2), e as
+> turmas novas ganham cronograma pela US9. O texto abaixo fica como registro do que foi especificado e não será entregue.
+
+### US9 — Criar e excluir o cronograma da turma — P1 (emenda de 08/12/2026)
+
+Na aba *Por turma*, a turma sem previsto mostra o botão **Criar cronograma** (Admin). O diálogo oferece *a partir do currículo*
+ou *copiar de outra turma do mesmo curso*. Com previsto, a barra da grade traz **Excluir o cronograma**, com confirmação.
+
+**Aceite:** (1) criar do currículo grava uma linha por disciplina do currículo da turma, com a CH prevista, e as cinco linhas não
+letivas, **sem célula**; (2) copiar leva a carga semana k → semana k, avisa o que não coube e o que cai em semana com feriado,
+e não traz disciplina ausente do currículo novo; (3) excluir deixa as linhas inativas e o botão de criar volta.
+
+### US10 — Edição completa do previsto — P1 (emenda de 08/12/2026)
+
+O Admin clica no nome de uma linha e a barra dela oferece *Editar*, *Dividir em subitens* / *Juntar os subitens* e *Retirar*; a
+barra da grade oferece *Incluir linha* e *Semana especial*. **Aceite:** dividir em duas partes e juntar de volta deixa a soma
+de cada semana igual à de antes, conferida no banco; trocar o instrutor grava `instrutor_id` e limpa o coletivo.
+
+### (Registro da US7 retirada)
 
 O Admin, em **Cronograma → Importar**, envia o arquivo CRONOS (`.xlsx`). O sistema casa cada aba com uma turma de 2027 do sistema,
 cada linha de disciplina com a disciplina do currículo da turma, cada texto da coluna INSTRUTOR com um instrutor do cadastro
@@ -238,7 +310,8 @@ célula, nunca só na cor).
 - **FR-015** Toda visão MUST distinguir «não há» de «você não vê» no estado vazio (gotcha 4) e degradar com aviso quando faltar
   insumo (turma sem período, sem regime, sem previsto — `RN-DEG-01`).
 
-**Importação:**
+**Importação** — ⛔ **FR-016 a FR-019 e FR-021 RETIRADOS em 08/12/2026 (D-E1)**; o FR-020 continua valendo para o lançamento
+único, com a exceção nominal das datas de turma (D-E7). Os requisitos que entram no lugar são os FR-023 a FR-026 (§0.1).
 - **FR-016** O Admin MUST poder enviar o arquivo CRONOS (`.xlsx`) e o PROENS (`.xlsx`); o sistema MUST ler as abas CRONOS (cabeçalho
   de 4 linhas, colunas de semana até a coluna «CARGA HORÁRIA PREVISTA», linhas até META/legenda), a aba CARGA POR INSTRUTOR **só
   para conferir** (os totais por instrutor recalculados têm de bater com os dela — pendência quando não batem), a aba PREMISSAS

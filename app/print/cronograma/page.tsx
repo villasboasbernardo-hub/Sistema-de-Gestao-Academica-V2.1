@@ -135,9 +135,7 @@ export default async function ImpressaoDoCronograma({
     );
   } else if (visao === "calendario") {
     recorte = `Calendário PROENS ${ano}`;
-    corpo = (
-      <CalendarioProens supabase={supabase} turmas={turmas.dados} ano={ano} busca="" impressao />
-    );
+    corpo = <CalendarioProens turmas={turmas.dados} ano={ano} busca="" impressao />;
   } else {
     recorte = `Alocação por sala ${ano}`;
     corpo = <Salas supabase={supabase} turmas={turmas.dados} podeEditar={false} impressao />;

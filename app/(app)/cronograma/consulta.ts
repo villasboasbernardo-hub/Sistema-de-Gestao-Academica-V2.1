@@ -4,14 +4,9 @@
  */
 import type { PapelDaCelula } from "@/lib/dominio/cronograma/tipos";
 
-export const VISOES = [
-  "turma",
-  "instrutor",
-  "disciplina",
-  "calendario",
-  "salas",
-  "importar",
-] as const;
+/* Emenda de 08/12/2026 (spec 035, D-E1): a aba Importar saiu — o previsto de 2027 foi lançado uma vez por script, e as
+   turmas novas nascem pelo «Criar cronograma» da aba Por turma. */
+export const VISOES = ["turma", "instrutor", "disciplina", "calendario", "salas"] as const;
 export type Visao = (typeof VISOES)[number];
 
 export const MODOS = ["previsto", "executado", "comparacao"] as const;
@@ -23,7 +18,6 @@ export const ROTULO_DA_VISAO: Readonly<Record<Visao, string>> = {
   disciplina: "Por disciplina",
   calendario: "Calendário PROENS",
   salas: "Salas",
-  importar: "Importar",
 };
 
 export const ROTULO_DO_MODO: Readonly<Record<Modo, string>> = {

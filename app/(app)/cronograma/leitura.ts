@@ -724,71 +724,30 @@ export async function lerAlocacoes(
   };
 }
 
-/* ------------------------------------------------------------------ importações e pendências (Admin) */
-
-export type PendenciaLida = {
-  readonly id: string;
-  readonly codigo: string;
-  readonly importacaoId: string;
-  readonly turmaId: string | null;
-  readonly aba: string | null;
-  readonly tipo: string;
-  readonly descricao: string;
-  readonly dados: Record<string, unknown>;
-  readonly situacao: string;
-  readonly criadoEm: string;
-};
-
-export async function lerPendencias(
+/** As turmas do MESMO curso (qualquer ano) que já têm cronograma previsto — as candidatas à cópia (US9). */
+export async function lerTurmasComPrevistoDoCurso(
   supabase: Cliente,
-): Promise<Resultado<readonly PendenciaLida[]>> {
-  const { data, error } = await supabase
-    .from("cronograma_pendencias")
-    .select("id, codigo, importacao_id, turma_id, aba, tipo, descricao, dados, situacao, criado_em")
+  cursoId: string,
+  exceto: string,
+): Promise<readonly { readonly id: string; readonly rotulo: string }[]> {
+  const { data: turmas } = await supabase
+    .from("turmas")
+    .select("id, codigo, ano_letivo")
+    .eq("curso_id", cursoId)
+    .neq("id", exceto)
+    .order("ano_letivo", { ascending: false });
+  const lista = (turmas ?? []) as { id: string; codigo: string; ano_letivo: number }[];
+  if (lista.length === 0) return [];
+  const { data: linhas } = await supabase
+    .from("cronograma_linhas")
+    .select("turma_id")
+    .in(
+      "turma_id",
+      lista.map((t) => t.id),
+    )
     .eq("status", "ativo")
-    .order("criado_em", { ascending: false })
-    .limit(1000);
-  return {
-    dados: ((data ?? []) as Record<string, unknown>[]).map((p) => ({
-      id: p.id as string,
-      codigo: p.codigo as string,
-      importacaoId: p.importacao_id as string,
-      turmaId: (p.turma_id as string | null) ?? null,
-      aba: (p.aba as string | null) ?? null,
-      tipo: p.tipo as string,
-      descricao: p.descricao as string,
-      dados: (p.dados as Record<string, unknown>) ?? {},
-      situacao: p.situacao as string,
-      criadoEm: p.criado_em as string,
-    })),
-    erro: erroDe(error),
-  };
-}
-
-export type ImportacaoLida = {
-  readonly id: string;
-  readonly codigo: string;
-  readonly tipo: string;
-  readonly nomeArquivo: string;
-  readonly versao: string | null;
-  readonly criadoEm: string;
-  readonly resumo: Record<string, unknown>;
-};
-
-export async function lerImportacoes(supabase: Cliente): Promise<readonly ImportacaoLida[]> {
-  const { data } = await supabase
-    .from("cronograma_importacoes")
-    .select("id, codigo, tipo, nome_arquivo, versao, criado_em, resumo")
-    .eq("status", "ativo")
-    .order("criado_em", { ascending: false })
-    .limit(50);
-  return ((data ?? []) as Record<string, unknown>[]).map((i) => ({
-    id: i.id as string,
-    codigo: i.codigo as string,
-    tipo: i.tipo as string,
-    nomeArquivo: i.nome_arquivo as string,
-    versao: (i.versao as string | null) ?? null,
-    criadoEm: i.criado_em as string,
-    resumo: (i.resumo as Record<string, unknown>) ?? {},
-  }));
+    .neq("tipo", "semana_especial")
+    .limit(5000);
+  const comPrevisto = new Set(((linhas ?? []) as { turma_id: string }[]).map((l) => l.turma_id));
+  return lista.filter((t) => comPrevisto.has(t.id)).map((t) => ({ id: t.id, rotulo: t.codigo }));
 }

@@ -22,7 +22,7 @@ import {
   lerXlsx,
   mesclaDe,
   valorEm,
-} from "@/lib/planilha/leitura";
+} from "@/scripts/manutencao/lancar_cronograma_2027/leitura/planilha";
 import { crc32 } from "@/lib/planilha/zip";
 
 const FONTES = resolve(process.cwd(), "docs/fontes/2027");

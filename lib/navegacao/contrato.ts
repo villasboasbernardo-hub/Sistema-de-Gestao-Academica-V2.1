@@ -913,7 +913,7 @@ export const CONTRATO = {
         nome: "visao",
         tipo: "escolha",
         padrao: "turma",
-        opcoes: ["turma", "instrutor", "disciplina", "calendario", "salas", "importar"],
+        opcoes: ["turma", "instrutor", "disciplina", "calendario", "salas"],
         historico: "empilha",
         avisaServidor: true,
       },

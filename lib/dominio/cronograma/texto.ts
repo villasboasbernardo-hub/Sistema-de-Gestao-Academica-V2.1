@@ -23,6 +23,7 @@ const ABREVIACOES: readonly (readonly [RegExp, string])[] = [
   [/\bnav\b/g, "navegacao"],
   [/\bhidro\b/g, "hidrografia"],
   [/\bhidrog\b/g, "hidrografia"],
+  [/\btfm\b/g, "treinamento fisico militar"],
   [/\baplic\b/g, "aplicada"],
   [/\brem\b/g, "remoto"],
   [/\baer\b/g, "aereo"],
@@ -61,6 +62,17 @@ export function chavesCasam(a: string, b: string): boolean {
   if (pa.length === 0 || pa.length !== pb.length) return false;
   return pa.every((p, i) => {
     const q = pb[i] as string;
-    return p === q || p.startsWith(q) || q.startsWith(p);
+    return p === q || p.startsWith(q) || q.startsWith(p) || mesmoRadical(p, q);
   });
+}
+
+/**
+ * A mesma palavra em flexão diferente: «hidrografia» × «hidrograficos» (o radical comum tem 9 letras). Exige 6 letras em comum
+ * no início — o bastante para não casar palavras distintas. Medido no ensaio de 08/12/2026: «GERENCIAMENTO DE DADOS HIDRO.» e
+ * «LEVAN. HIDROG. FIM DE CURSO» ficavam sem par contra «Gerenciamento de Dados Hidrográficos» e «Levantamento Hidrográfico…».
+ */
+function mesmoRadical(a: string, b: string): boolean {
+  let n = 0;
+  while (n < a.length && n < b.length && a[n] === b[n]) n += 1;
+  return n >= 6;
 }

@@ -16,28 +16,32 @@ import {
   separarNomeDaTurma,
   type InstrutorCandidato,
   type TurmaCandidata,
-} from "@/lib/dominio/cronograma/importacao/casamento";
+} from "@/scripts/manutencao/lancar_cronograma_2027/leitura/casamento";
 import {
   distribuidaDaLinha,
   ehAbaDeTurma,
   lerAbaCronos,
   lerTitulo,
   separarSubitem,
-} from "@/lib/dominio/cronograma/importacao/cronos";
+} from "@/scripts/manutencao/lancar_cronograma_2027/leitura/cronos";
 import {
   chaveNatural,
   previaDaTurma,
   resumoDaPrevia,
   type LinhaParaGravar,
-} from "@/lib/dominio/cronograma/importacao/previa";
-import { montarImportacaoProens } from "@/lib/dominio/cronograma/importacao/pipeline";
+} from "@/scripts/manutencao/lancar_cronograma_2027/leitura/previa";
+import { montarImportacaoProens } from "@/scripts/manutencao/lancar_cronograma_2027/leitura/pipeline";
 import {
   lerAlocacaoPorSala,
   lerDatasDosCursos,
   nomeDaSalaNoCadastro,
-} from "@/lib/dominio/cronograma/importacao/proens";
+} from "@/scripts/manutencao/lancar_cronograma_2027/leitura/proens";
 import type { LinhaDoPrevisto } from "@/lib/dominio/cronograma/tipos";
-import { lerXlsx, abaChamada, type AbaLida } from "@/lib/planilha/leitura";
+import {
+  lerXlsx,
+  abaChamada,
+  type AbaLida,
+} from "@/scripts/manutencao/lancar_cronograma_2027/leitura/planilha";
 import { serieDaData } from "@/lib/planilha/pasta";
 
 const FONTES = resolve(process.cwd(), "docs/fontes/2027");
@@ -337,6 +341,19 @@ describe("spec 035 · o casamento (FR-017; C-8, C-9)", () => {
       sigla: "C-Ap-HN",
       numero: null,
       ano: 2027,
+    });
+  });
+
+  it("a aba com sufixo de modalidade (-SP) NÃO casa o curso presencial de mesma raiz (ensaio de 08/12/2026)", () => {
+    const semSp = turmas.filter((t) => t.id !== "t-metocsp");
+    expect(
+      casarTurma({ nomeDaAba: "Exp-METOC-OF-SP", nomeDaTurma: "", turmasDoAno: semSp }),
+    ).toMatchObject({ tipo: "sem_par" });
+    expect(
+      casarTurma({ nomeDaAba: "Exp-METOC-OF", nomeDaTurma: "", turmasDoAno: semSp }),
+    ).toMatchObject({
+      tipo: "casada",
+      turma: { id: "t-metoc" },
     });
   });
 

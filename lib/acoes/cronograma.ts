@@ -16,21 +16,41 @@ import { revalidatePath } from "next/cache";
 
 import { traduzirRecusa, type ErroDoBanco } from "@/lib/acoes/traducao-de-recusas";
 import { recusaSeTurmaArquivada } from "@/lib/acoes/turma-arquivada";
-import { normalizarTexto } from "@/lib/dominio/cronograma/texto";
+import { COLUNAS_DA_ABRANGENCIA, linhasComAbrangencia } from "@/lib/calendario/abrangencia";
+import { alcancaTurma } from "@/lib/dominio/calendario";
+import {
+  copiarDeOutraTurma,
+  loteDaRpc,
+  PASSO_DA_ORDEM,
+  previstoDoCurriculo,
+  somaDosSubitens,
+  type DisciplinaDoCurriculo,
+} from "@/lib/dominio/cronograma/criacao";
+import { segundasDaJanela } from "@/lib/dominio/cronograma/semanas";
+import type { LinhaDoPrevisto } from "@/lib/dominio/cronograma/tipos";
 import { dataParaLeitura } from "@/lib/formato/data";
 import { criarClienteDeServidor } from "@/lib/supabase/server";
 import {
   esquemaDaAlocacao,
   esquemaDaCelula,
+  esquemaDaCriacao,
+  esquemaDaDivisao,
+  esquemaDaJuncao,
   esquemaDaLinha,
-  esquemaDaResolucaoDePendencia,
   esquemaDaSemanaEspecial,
   esquemaDaSituacaoDaAlocacao,
   esquemaDaSituacaoDaLinha,
+  esquemaDaTurmaDoCronograma,
 } from "@/lib/validacao/cronograma";
 
 export type RespostaDoCronograma =
-  | { readonly ok: true; readonly mensagem: string; readonly id?: string }
+  | {
+      readonly ok: true;
+      readonly mensagem: string;
+      readonly id?: string;
+      /** Os avisos da criação por cópia (feriado, fora do período, disciplina que não existe no currículo novo). */
+      readonly avisos?: readonly string[];
+    }
   | { readonly ok: false; readonly erro: string };
 
 const SEM_PERMISSAO = "O seu perfil não edita o cronograma (só o Admin).";
@@ -117,12 +137,11 @@ export async function gravarLinhaDoPrevisto(entrada: unknown): Promise<RespostaD
     responsavel_coletivo: l.responsavelColetivo,
     ch_prevista: l.chPrevista,
     conta_na_numeracao: l.contaNaNumeracao,
-    ordem: l.ordem,
   };
   if (l.id) {
     const { data, error } = await supabase
       .from("cronograma_linhas")
-      .update(colunas)
+      .update(l.ordem === undefined ? colunas : { ...colunas, ordem: l.ordem })
       .eq("id", l.id)
       .eq("turma_id", l.turmaId)
       .select("id");
@@ -132,12 +151,30 @@ export async function gravarLinhaDoPrevisto(entrada: unknown): Promise<RespostaD
     return { ok: true, mensagem: "Linha gravada.", id: l.id };
   }
   const id = randomUUID();
+  const ordem = l.ordem ?? (await proximaOrdem(supabase, l.turmaId));
   const { error } = await supabase
     .from("cronograma_linhas")
-    .insert({ id, turma_id: l.turmaId, ...colunas });
+    .insert({ id, turma_id: l.turmaId, ...colunas, ordem });
   if (error) return recusa(error as ErroDoBanco);
   revalidar();
   return { ok: true, mensagem: "Linha criada.", id };
+}
+
+/**
+ * A ordem da linha nova: depois da última linha ativa da turma. ⚠️ A ordem só vale DENTRO do bloco da grade (disciplinas,
+ * reserva, administração, extraclasse) e o subitem fica sempre sob a mãe — então «depois de tudo» põe a linha no fim do bloco
+ * dela, sem renumerar ninguém (o índice único da ordem ativa não deixa duas linhas no mesmo número).
+ */
+async function proximaOrdem(supabase: Cliente, turmaId: string): Promise<number> {
+  const { data } = await supabase
+    .from("cronograma_linhas")
+    .select("ordem")
+    .eq("turma_id", turmaId)
+    .eq("status", "ativo")
+    .order("ordem", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return ((data?.ordem as number | undefined) ?? 0) + PASSO_DA_ORDEM;
 }
 
 /** Inativar (ou devolver) uma linha do previsto — nada é apagado; as células dela seguem a linha. */
@@ -180,14 +217,6 @@ export async function gravarSemanaEspecial(entrada: unknown): Promise<RespostaDo
   if (arquivada) return { ok: false, erro: arquivada };
   let id = e.id ?? null;
   if (id === null) {
-    const { data: ultima } = await supabase
-      .from("cronograma_linhas")
-      .select("ordem")
-      .eq("turma_id", e.turmaId)
-      .eq("status", "ativo")
-      .order("ordem", { ascending: false })
-      .limit(1)
-      .maybeSingle();
     id = randomUUID();
     const { error } = await supabase.from("cronograma_linhas").insert({
       id,
@@ -195,7 +224,7 @@ export async function gravarSemanaEspecial(entrada: unknown): Promise<RespostaDo
       tipo: "semana_especial",
       rotulo: e.rotulo,
       conta_na_numeracao: e.contaNaNumeracao,
-      ordem: (ultima?.ordem ?? 0) + 1,
+      ordem: await proximaOrdem(supabase, e.turmaId),
     });
     if (error) return recusa(error as ErroDoBanco);
   } else {
@@ -245,98 +274,6 @@ export async function gravarSemanaEspecial(entrada: unknown): Promise<RespostaDo
   }
   revalidar();
   return { ok: true, mensagem: `Semana especial «${e.rotulo}» gravada.`, id };
-}
-
-async function gravarApelido(
-  supabase: Cliente,
-  texto: string,
-  instrutorId: string | null,
-  coletivo: string | null,
-): Promise<ErroDoBanco | null> {
-  const chave = normalizarTexto(texto);
-  const { data: existente } = await supabase
-    .from("cronograma_apelidos_de_instrutor")
-    .select("id")
-    .eq("texto", chave)
-    .eq("status", "ativo")
-    .maybeSingle();
-  if (existente) {
-    const { error } = await supabase
-      .from("cronograma_apelidos_de_instrutor")
-      .update({ instrutor_id: instrutorId, coletivo })
-      .eq("id", existente.id);
-    return (error as ErroDoBanco | null) ?? null;
-  }
-  const { error } = await supabase
-    .from("cronograma_apelidos_de_instrutor")
-    .insert({ texto: chave, texto_original: texto, instrutor_id: instrutorId, coletivo });
-  return (error as ErroDoBanco | null) ?? null;
-}
-
-/** FR-021: resolver uma pendência; a de instrutor grava o de-para, que vale para as próximas importações. */
-export async function resolverPendencia(entrada: unknown): Promise<RespostaDoCronograma> {
-  const conferido = esquemaDaResolucaoDePendencia.safeParse(entrada);
-  if (!conferido.success)
-    return { ok: false, erro: conferido.error.issues[0]?.message ?? "Dados inválidos." };
-  const r = conferido.data;
-  const supabase = await criarClienteDeServidor();
-  const { data: pendencia, error: eP } = await supabase
-    .from("cronograma_pendencias")
-    .select("id, tipo, dados, turma_id")
-    .eq("id", r.pendenciaId)
-    .maybeSingle();
-  if (eP) return recusa(eP as ErroDoBanco);
-  if (!pendencia) return { ok: false, erro: "Pendência não encontrada." };
-  const dados = (pendencia.dados ?? {}) as { texto?: string };
-  if (
-    r.situacao === "resolvida" &&
-    (pendencia.tipo === "instrutor_ambiguo" || pendencia.tipo === "instrutor_sem_par")
-  ) {
-    if (!dados.texto) return { ok: false, erro: "A pendência não guarda o texto do instrutor." };
-    if (r.instrutorId === null && r.coletivo === null)
-      return { ok: false, erro: "Escolha o instrutor ou o responsável coletivo." };
-    const erro = await gravarApelido(supabase, dados.texto, r.instrutorId, r.coletivo);
-    if (erro) return recusa(erro);
-    // As linhas «a definir» desta turma com o mesmo texto ganham o instrutor — a importação as deixou sem.
-    if (pendencia.turma_id) {
-      const { data: linhas } = await supabase
-        .from("cronograma_linhas")
-        .select("id, rotulo")
-        .eq("turma_id", pendencia.turma_id)
-        .eq("status", "ativo")
-        .is("instrutor_id", null)
-        .is("responsavel_coletivo", null)
-        .in("tipo", ["disciplina", "subitem"]);
-      const alvo = (linhas ?? []).filter((l) =>
-        normalizarTexto(l.rotulo).includes(normalizarTexto(dados.texto ?? "\u0000")),
-      );
-      void alvo; // a ligação linha ↔ texto é feita na reimportação (o texto está na planilha, não na linha gravada)
-    }
-  }
-  const { data, error } = await supabase
-    .from("cronograma_pendencias")
-    .update({
-      situacao: r.situacao,
-      resolvida_em: new Date().toISOString(),
-      resolucao: {
-        instrutorId: r.instrutorId,
-        coletivo: r.coletivo,
-        disciplinaId: r.disciplinaId,
-        turmaId: r.turmaId,
-      },
-    })
-    .eq("id", r.pendenciaId)
-    .select("id");
-  if (error) return recusa(error as ErroDoBanco);
-  if (!data || data.length === 0) return { ok: false, erro: SEM_PERMISSAO };
-  revalidar();
-  return {
-    ok: true,
-    mensagem:
-      r.situacao === "sem_objeto"
-        ? "Pendência marcada sem objeto."
-        : "Pendência resolvida. Reimporte o arquivo para a escolha entrar nas linhas.",
-  };
 }
 
 /** FR-014: a alocação turma × sala × período. Sobreposição é alerta na tela — aqui grava sempre. */
@@ -389,4 +326,412 @@ export async function mudarSituacaoDaAlocacao(entrada: unknown): Promise<Respost
     ok: true,
     mensagem: conferido.data.status === "inativo" ? "Alocação retirada." : "Alocação devolvida.",
   };
+}
+
+/* ------------------------------------------------------------------ emenda de 08/12/2026 (US9 e US10): criar, apagar, dividir, juntar */
+
+type LinhaLidaDoBanco = {
+  id: string;
+  tipo: LinhaDoPrevisto["tipo"];
+  linha_mae_id: string | null;
+  disciplina_id: string | null;
+  rotulo: string;
+  sigla: string | null;
+  parte: string | null;
+  instrutor_id: string | null;
+  responsavel_coletivo: string | null;
+  ch_prevista: number | null;
+  conta_na_numeracao: boolean;
+  ordem: number;
+};
+
+const paraLinha = (l: LinhaLidaDoBanco): LinhaDoPrevisto => ({
+  id: l.id,
+  tipo: l.tipo,
+  linhaMaeId: l.linha_mae_id,
+  disciplinaId: l.disciplina_id,
+  rotulo: l.rotulo,
+  sigla: l.sigla,
+  parte: l.parte,
+  instrutorId: l.instrutor_id,
+  responsavelColetivo: l.responsavel_coletivo,
+  chPrevista: l.ch_prevista,
+  contaNaNumeracao: l.conta_na_numeracao,
+  ordem: l.ordem,
+});
+
+type TurmaParaCriar = {
+  id: string;
+  codigo: string;
+  curso_id: string;
+  curriculo_id: string | null;
+  data_inicio: string | null;
+  data_termino: string | null;
+};
+
+async function lerTurma(supabase: Cliente, id: string): Promise<TurmaParaCriar | null> {
+  const { data } = await supabase
+    .from("turmas")
+    .select("id, codigo, curso_id, curriculo_id, data_inicio, data_termino")
+    .eq("id", id)
+    .maybeSingle();
+  return (data as TurmaParaCriar | null) ?? null;
+}
+
+async function disciplinasDoCurriculo(
+  supabase: Cliente,
+  curriculoId: string | null,
+): Promise<DisciplinaDoCurriculo[]> {
+  if (curriculoId === null) return [];
+  const { data } = await supabase
+    .from("disciplinas")
+    .select("id, cod_disciplina, nome_disciplina, carga_horaria_tempos, linhagem_id")
+    .eq("curriculo_id", curriculoId)
+    .eq("status", "ativo");
+  return (
+    (data ?? []) as {
+      id: string;
+      cod_disciplina: string;
+      nome_disciplina: string;
+      carga_horaria_tempos: number | null;
+      linhagem_id: string | null;
+    }[]
+  ).map((d) => ({
+    id: d.id,
+    codigo: d.cod_disciplina,
+    nome: d.nome_disciplina,
+    chPrevista: d.carga_horaria_tempos,
+    linhagemId: d.linhagem_id,
+  }));
+}
+
+async function temPrevisto(supabase: Cliente, turmaId: string): Promise<boolean> {
+  const { count } = await supabase
+    .from("cronograma_linhas")
+    .select("id", { count: "exact", head: true })
+    .eq("turma_id", turmaId)
+    .eq("status", "ativo")
+    .neq("tipo", "semana_especial");
+  return (count ?? 0) > 0;
+}
+
+/** Os dias de feriado ou LP de dia inteiro que alcançam a turma na janela — para o aviso da cópia. */
+async function diasBloqueados(
+  supabase: Cliente,
+  turmaId: string,
+  de: string,
+  ate: string,
+): Promise<{ data: string; descricao: string }[]> {
+  const [feriados, paradas] = await Promise.all([
+    supabase
+      .from("feriados")
+      .select(`data, descricao, impacto, ${COLUNAS_DA_ABRANGENCIA}`)
+      .eq("status", "ativo")
+      .gte("data", de)
+      .lte("data", ate),
+    supabase
+      .from("dias_parados")
+      .select("data, motivo, ta_inicial, turma_id")
+      .eq("status", "ativo")
+      .gte("data", de)
+      .lte("data", ate),
+  ]);
+  const saida: { data: string; descricao: string }[] = [];
+  for (const f of linhasComAbrangencia<{ data: string; descricao: string; impacto: string }>(
+    feriados.data,
+  )) {
+    if (f.impacto === "dia_inteiro" && alcancaTurma(f.turmas, turmaId))
+      saida.push({ data: f.data.slice(0, 10), descricao: f.descricao });
+  }
+  for (const p of (paradas.data ?? []) as {
+    data: string;
+    motivo: string;
+    ta_inicial: number | null;
+    turma_id: string | null;
+  }[]) {
+    if (p.ta_inicial === null && (p.turma_id === null || p.turma_id === turmaId))
+      saida.push({ data: p.data.slice(0, 10), descricao: p.motivo });
+  }
+  return saida;
+}
+
+/**
+ * US9: criar o cronograma de uma turma SEM previsto — do currículo (células vazias) ou copiando outra turma do mesmo curso
+ * pela posição da semana. Grava pela RPC `gravar_previsto_da_turma` (tudo ou nada; a RLS e o porteiro valem).
+ */
+export async function criarCronograma(entrada: unknown): Promise<RespostaDoCronograma> {
+  const conferido = esquemaDaCriacao.safeParse(entrada);
+  if (!conferido.success)
+    return { ok: false, erro: conferido.error.issues[0]?.message ?? "Dados inválidos." };
+  const c = conferido.data;
+  const supabase = await criarClienteDeServidor();
+  const arquivada = await recusaSeTurmaArquivada(supabase, c.turmaId);
+  if (arquivada) return { ok: false, erro: arquivada };
+  const turma = await lerTurma(supabase, c.turmaId);
+  if (turma === null) return { ok: false, erro: "A turma não existe mais." };
+  if (await temPrevisto(supabase, turma.id))
+    return {
+      ok: false,
+      erro: "Esta turma já tem cronograma. Edite-o na grade, ou exclua-o antes.",
+    };
+  const destino = await disciplinasDoCurriculo(supabase, turma.curriculo_id);
+
+  let linhas;
+  let avisos: readonly string[] = [];
+  if (c.origem === "curriculo") {
+    if (destino.length === 0)
+      return {
+        ok: false,
+        erro: "O currículo da turma não tem disciplina ativa para montar a grade.",
+      };
+    linhas = previstoDoCurriculo(destino);
+  } else {
+    const origemTurma = await lerTurma(supabase, c.turmaDeOrigemId as string);
+    if (origemTurma === null) return { ok: false, erro: "A turma de origem não existe mais." };
+    if (origemTurma.curso_id !== turma.curso_id)
+      return { ok: false, erro: "Só se copia o cronograma de outra turma do MESMO curso." };
+    const segundasDoDestino = segundasDaJanela(turma.data_inicio, turma.data_termino);
+    if (segundasDoDestino.length === 0)
+      return {
+        ok: false,
+        erro: "A turma não tem data de início e de término: sem semanas, não há para onde copiar.",
+      };
+    const [linhasDeOrigem, celulasDeOrigem, disciplinasDeOrigem, bloqueios] = await Promise.all([
+      supabase
+        .from("cronograma_linhas")
+        .select(
+          "id, tipo, linha_mae_id, disciplina_id, rotulo, sigla, parte, instrutor_id, responsavel_coletivo, ch_prevista, conta_na_numeracao, ordem",
+        )
+        .eq("turma_id", origemTurma.id)
+        .eq("status", "ativo"),
+      supabase
+        .from("cronograma_celulas")
+        .select("linha_id, semana, ta")
+        .eq("turma_id", origemTurma.id)
+        .eq("status", "ativo")
+        .limit(5000),
+      disciplinasDoCurriculo(supabase, origemTurma.curriculo_id),
+      diasBloqueados(
+        supabase,
+        turma.id,
+        segundasDoDestino[0] as string,
+        segundasDoDestino.at(-1) as string,
+      ),
+    ]);
+    if (linhasDeOrigem.error) return recusa(linhasDeOrigem.error as ErroDoBanco);
+    const lidas = ((linhasDeOrigem.data ?? []) as LinhaLidaDoBanco[]).map(paraLinha);
+    if (!lidas.some((l) => l.tipo !== "semana_especial"))
+      return { ok: false, erro: `A ${origemTurma.codigo} não tem cronograma para copiar.` };
+    const celulas = (
+      (celulasDeOrigem.data ?? []) as { linha_id: string; semana: string; ta: number }[]
+    ).map((x) => ({ linhaId: x.linha_id, semana: x.semana, ta: x.ta }));
+    // A posição da semana de origem conta da janela da turma de origem — e, se o previsto passa dela, das semanas gravadas.
+    const segundasDeOrigem = [
+      ...new Set([
+        ...segundasDaJanela(origemTurma.data_inicio, origemTurma.data_termino),
+        ...celulas.map((x) => x.semana),
+      ]),
+    ].sort();
+    const copia = copiarDeOutraTurma({
+      origem: {
+        codigo: origemTurma.codigo,
+        linhas: lidas,
+        celulas,
+        segundas: segundasDeOrigem,
+        disciplinas: disciplinasDeOrigem,
+      },
+      destino: { segundas: segundasDoDestino, disciplinas: destino, diasBloqueados: bloqueios },
+    });
+    linhas = copia.linhas;
+    avisos = copia.avisos;
+  }
+
+  const { error } = await supabase.rpc("gravar_previsto_da_turma", {
+    p_turma: turma.id,
+    p_linhas: loteDaRpc(linhas) as never,
+  });
+  if (error) return recusa(error as ErroDoBanco);
+  revalidar();
+  return {
+    ok: true,
+    mensagem:
+      c.origem === "curriculo"
+        ? `Cronograma criado a partir do currículo: ${linhas.length} linhas, sem carga — preencha na grade.`
+        : `Cronograma copiado: ${linhas.length} linhas.`,
+    avisos,
+  };
+}
+
+/** US9: excluir o cronograma da turma — EXCLUSÃO LÓGICA (regra 4): linhas e células inativas, a trilha guarda tudo. */
+export async function excluirCronograma(entrada: unknown): Promise<RespostaDoCronograma> {
+  const conferido = esquemaDaTurmaDoCronograma.safeParse(entrada);
+  if (!conferido.success)
+    return { ok: false, erro: conferido.error.issues[0]?.message ?? "Dados inválidos." };
+  const { turmaId } = conferido.data;
+  const supabase = await criarClienteDeServidor();
+  const arquivada = await recusaSeTurmaArquivada(supabase, turmaId);
+  if (arquivada) return { ok: false, erro: arquivada };
+  const celulas = await supabase
+    .from("cronograma_celulas")
+    .update({ status: "inativo" })
+    .eq("turma_id", turmaId)
+    .eq("status", "ativo");
+  if (celulas.error) return recusa(celulas.error as ErroDoBanco);
+  const { data, error } = await supabase
+    .from("cronograma_linhas")
+    .update({ status: "inativo" })
+    .eq("turma_id", turmaId)
+    .eq("status", "ativo")
+    .select("id");
+  if (error) return recusa(error as ErroDoBanco);
+  if (!data || data.length === 0) return { ok: false, erro: SEM_PERMISSAO };
+  revalidar();
+  return {
+    ok: true,
+    mensagem: `Cronograma excluído (${data.length} linhas). O histórico continua guardado.`,
+  };
+}
+
+/**
+ * US10: dividir uma disciplina em subitens (por instrutor ou parte). A carga que a disciplina já tinha vai para o PRIMEIRO
+ * subitem — a soma da semana não muda —, e o Admin redistribui na grade.
+ */
+export async function dividirDisciplina(entrada: unknown): Promise<RespostaDoCronograma> {
+  const conferido = esquemaDaDivisao.safeParse(entrada);
+  if (!conferido.success)
+    return { ok: false, erro: conferido.error.issues[0]?.message ?? "Dados inválidos." };
+  const { turmaId, linhaId, partes } = conferido.data;
+  const supabase = await criarClienteDeServidor();
+  const arquivada = await recusaSeTurmaArquivada(supabase, turmaId);
+  if (arquivada) return { ok: false, erro: arquivada };
+  const [{ data: mae }, { count: subitens }, { data: celulas }] = await Promise.all([
+    supabase
+      .from("cronograma_linhas")
+      .select("id, tipo, disciplina_id, rotulo")
+      .eq("id", linhaId)
+      .eq("turma_id", turmaId)
+      .eq("status", "ativo")
+      .maybeSingle(),
+    supabase
+      .from("cronograma_linhas")
+      .select("id", { count: "exact", head: true })
+      .eq("linha_mae_id", linhaId)
+      .eq("status", "ativo"),
+    supabase
+      .from("cronograma_celulas")
+      .select("id, semana, ta")
+      .eq("linha_id", linhaId)
+      .eq("status", "ativo"),
+  ]);
+  if (!mae) return { ok: false, erro: "A linha não existe mais." };
+  if (mae.tipo !== "disciplina") return { ok: false, erro: "Só se divide linha de disciplina." };
+  if ((subitens ?? 0) > 0)
+    return {
+      ok: false,
+      erro: "A disciplina já está dividida. Junte os subitens antes de dividir de novo.",
+    };
+
+  let ordem = await proximaOrdem(supabase, turmaId);
+  const novas = partes.map((p) => {
+    const linha = {
+      id: randomUUID(),
+      turma_id: turmaId,
+      tipo: "subitem" as const,
+      linha_mae_id: linhaId,
+      disciplina_id: mae.disciplina_id as string | null,
+      rotulo: `↳ ${p.rotulo}`,
+      parte: p.rotulo,
+      instrutor_id: p.instrutorId,
+      responsavel_coletivo: p.responsavelColetivo,
+      ordem,
+    };
+    ordem += PASSO_DA_ORDEM;
+    return linha;
+  });
+  const { error: eNovas } = await supabase.from("cronograma_linhas").insert(novas);
+  if (eNovas) return recusa(eNovas as ErroDoBanco);
+  const daMae = (celulas ?? []) as { id: string; semana: string; ta: number }[];
+  if (daMae.length > 0) {
+    const primeira = novas[0]?.id as string;
+    const { error: eMove } = await supabase
+      .from("cronograma_celulas")
+      .insert(
+        daMae.map((c) => ({ linha_id: primeira, turma_id: turmaId, semana: c.semana, ta: c.ta })),
+      );
+    if (eMove) return recusa(eMove as ErroDoBanco);
+    const { error: eSai } = await supabase
+      .from("cronograma_celulas")
+      .update({ status: "inativo" })
+      .in(
+        "id",
+        daMae.map((c) => c.id),
+      );
+    if (eSai) return recusa(eSai as ErroDoBanco);
+  }
+  revalidar();
+  return {
+    ok: true,
+    mensagem: `«${mae.rotulo}» dividida em ${partes.length}. A carga ficou no primeiro subitem — redistribua na grade.`,
+  };
+}
+
+/** US10: juntar os subitens de volta na disciplina — a mãe fica com a soma por semana, e os subitens saem (inativos). */
+export async function juntarSubitens(entrada: unknown): Promise<RespostaDoCronograma> {
+  const conferido = esquemaDaJuncao.safeParse(entrada);
+  if (!conferido.success)
+    return { ok: false, erro: conferido.error.issues[0]?.message ?? "Dados inválidos." };
+  const { turmaId, linhaId } = conferido.data;
+  const supabase = await criarClienteDeServidor();
+  const arquivada = await recusaSeTurmaArquivada(supabase, turmaId);
+  if (arquivada) return { ok: false, erro: arquivada };
+  const { data: subitens } = await supabase
+    .from("cronograma_linhas")
+    .select("id")
+    .eq("linha_mae_id", linhaId)
+    .eq("turma_id", turmaId)
+    .eq("status", "ativo");
+  const ids = ((subitens ?? []) as { id: string }[]).map((s) => s.id);
+  if (ids.length === 0) return { ok: false, erro: "A disciplina não tem subitens para juntar." };
+  const [{ data: dosSubitens }, { data: daMae }] = await Promise.all([
+    supabase
+      .from("cronograma_celulas")
+      .select("id, linha_id, semana, ta")
+      .in("linha_id", ids)
+      .eq("status", "ativo"),
+    supabase
+      .from("cronograma_celulas")
+      .select("id, linha_id, semana, ta")
+      .eq("linha_id", linhaId)
+      .eq("status", "ativo"),
+  ]);
+  const celulasDosSubitens = (
+    (dosSubitens ?? []) as { id: string; linha_id: string; semana: string; ta: number }[]
+  ).map((c) => ({ id: c.id, linhaId: c.linha_id, semana: c.semana, ta: c.ta }));
+  const atuais = (
+    (daMae ?? []) as { id: string; linha_id: string; semana: string; ta: number }[]
+  ).map((c) => ({ id: c.id, linhaId: c.linha_id, semana: c.semana, ta: c.ta }));
+  const soma = somaDosSubitens([...celulasDosSubitens, ...atuais]);
+  // A mãe ganha células novas com a soma; as antigas dela e as dos subitens saem (inativas).
+  const sair = [...celulasDosSubitens, ...atuais].map((c) => c.id);
+  if (sair.length > 0) {
+    const { error } = await supabase
+      .from("cronograma_celulas")
+      .update({ status: "inativo" })
+      .in("id", sair);
+    if (error) return recusa(error as ErroDoBanco);
+  }
+  const entrar = Object.entries(soma).filter(([, ta]) => ta > 0);
+  if (entrar.length > 0) {
+    const { error } = await supabase
+      .from("cronograma_celulas")
+      .insert(entrar.map(([semana, ta]) => ({ linha_id: linhaId, turma_id: turmaId, semana, ta })));
+    if (error) return recusa(error as ErroDoBanco);
+  }
+  const { error: eLinhas } = await supabase
+    .from("cronograma_linhas")
+    .update({ status: "inativo" })
+    .in("id", ids);
+  if (eLinhas) return recusa(eLinhas as ErroDoBanco);
+  revalidar();
+  return { ok: true, mensagem: `Subitens juntados de volta (${ids.length}).` };
 }

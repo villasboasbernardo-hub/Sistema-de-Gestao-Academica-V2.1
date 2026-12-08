@@ -183,7 +183,7 @@ describe("spec 035 · por disciplina (US4)", () => {
       rotulo: "METEOROLOGIA",
       turmas: 2,
     });
-    expect(opcoes.find((o) => o.chave === "tfm")?.turmas).toBe(1);
+    expect(opcoes.find((o) => o.chave === chaveDeDisciplina("TFM"))?.turmas).toBe(1);
   });
   it("uma linha por turma, com a mãe somando os subitens e os instrutores dos subitens listados", () => {
     const linhas = visaoPorDisciplina({ chave: "meteorologia", semanas, turmas: [t1, t2] });

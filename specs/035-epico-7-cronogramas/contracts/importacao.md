@@ -1,5 +1,9 @@
 # Contrato da importação — Spec 035
 
+> ⛔ **RETIRADO em 08/12/2026 (D-E1, spec §0.1)**: não há importação pela tela. O leitor e o casamento descritos aqui vivem agora
+> em `scripts/manutencao/lancar_cronograma_2027/leitura/` e servem só ao lançamento único de 2027 (D-E2). O texto abaixo é registro.
+
+
 ## Entrada
 
 Um `.xlsx`. Reconhecimento pelas abas: tem `CRONOS *`/`Exp-*`/`Esp-*`/`EST-*` e `CARGA POR INSTRUTOR` → **CRONOS**; tem `Datas dos

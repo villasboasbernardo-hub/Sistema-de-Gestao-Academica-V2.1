@@ -14,7 +14,7 @@
  */
 import { valorRomano } from "@/lib/dominio/ordem-natural";
 
-import { chaveDeDisciplina, chavesCasam, normalizarTexto } from "../texto";
+import { chaveDeDisciplina, chavesCasam, normalizarTexto } from "@/lib/dominio/cronograma/texto";
 
 /* ------------------------------------------------------------------ turma */
 
@@ -77,7 +77,10 @@ export function casarTurma(entrada: {
         : entrada.turmasDoAno.filter(
             (t) =>
               chaveDeCurso(t.cursoCodigo).includes(chave) ||
-              chave.includes(chaveDeCurso(t.cursoCodigo)),
+              (chave.includes(chaveDeCurso(t.cursoCodigo)) &&
+                // A aba com sufixo de MODALIDADE («EXP-METOC-OF-SP») é outro curso, não o presencial de mesma raiz
+                // (medido no ensaio de 08/12/2026: ela casava a C-Exp-Metoc-Of 2027).
+                !/^(sp|ead)$/.test(chave.replace(chaveDeCurso(t.cursoCodigo), ""))),
           );
     if (candidatos.length === 0) continue;
     candidatosVistos = candidatos;

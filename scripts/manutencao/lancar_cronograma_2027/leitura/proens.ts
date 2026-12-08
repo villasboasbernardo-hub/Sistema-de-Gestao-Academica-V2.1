@@ -10,17 +10,11 @@
  * mês do cabeçalho, no ano do título) mais 7 dias por coluna — e o «dd» de cada coluna é CONFERIDO; divergência é pendência.
  */
 import { diaDoMes } from "@/lib/formato/data";
-import {
-  dataDaSerie,
-  mesclaDe,
-  valorEm,
-  type AbaLida,
-  type ValorLido,
-} from "@/lib/planilha/leitura";
+import { dataDaSerie, mesclaDe, valorEm, type AbaLida, type ValorLido } from "./planilha";
 
-import { MESES } from "../semanas";
-import { normalizarTexto } from "../texto";
-import type { DataLidaDoProens } from "../calendario-proens";
+import { MESES } from "@/lib/dominio/cronograma/semanas";
+import { normalizarTexto } from "@/lib/dominio/cronograma/texto";
+import type { DataLidaDoProens } from "@/lib/dominio/cronograma/calendario-proens";
 
 export type AlocacaoLida = {
   readonly salaTexto: string;

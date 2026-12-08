@@ -476,8 +476,8 @@ endereço.
 ## 10. Fora do teste por enquanto
 
 Desde 08/12/2026 **todas as entradas do menu abrem** — *Cronograma* (Épico 7) e *Atividades* (Bloco 18) deixaram de estar
-«em breve». No Cronograma, enquanto o Admin não importar o CRONOS do ano, as visões por turma, por instrutor e por disciplina
-mostram só o **executado**, com o aviso *"Esta turma não tem cronograma previsto"* — não é defeito.
+«em breve». No Cronograma, as turmas de 2027 já têm o previsto (lançado uma vez a partir do CRONOS); turma sem previsto mostra só o
+**executado**, com o aviso *"Esta turma não tem cronograma previsto"* — não é defeito: o Admin pode **Criar cronograma** ali mesmo.
 
 E ainda **não há lançamento de aula nem de avaliação**: nada do dia a dia do DSA, das notas ou das
 avaliações pode ser lançado nesta rodada. Os números de **CH executada** que você vê nas telas vêm da

@@ -9,6 +9,23 @@ Cinco visões de leitura (por turma, por instrutor, por disciplina, Calendário 
 turma (linhas × semanas) e **um** executado derivado do que está salvo nos DSA; a importação do CRONOS e do PROENS pela tela, com
 prévia e pendências; a alocação de sala por período; impressão A4/A3. **Sem Gantt, sem motor, sem segunda distribuição semanal.**
 
+### Emenda de 08/12/2026 (spec §0.1, D-E1 a D-E10)
+
+- **Sai** do aplicativo: `lib/acoes/cronograma-importacao.ts`, `Importacao.tsx`, `Importar.tsx`, `Pendencias.tsx`, a opção
+  `importar` de `?visao=` e o painel de divergências do Calendário PROENS. O leitor de `.xlsx` (`lib/planilha/leitura.ts`) e
+  `lib/dominio/cronograma/importacao/*` vão (por `git mv`) para `scripts/manutencao/lancar_cronograma_2027/leitura/`, fora do
+  aplicativo. **Sem migration**: as tabelas de importação, pendência e apelido ficam (registram o lançamento único) e a
+  permissão `cronograma:editar` fica (é a da edição).
+- **Entra** em `lib/dominio/cronograma/criacao.ts` (puro): `previstoDoCurriculo`, `copiarDeOutraTurma` (posição da semana,
+  linhagem → código → nome, avisos), `loteDaRpc`, `somaDosSubitens`. Em `lib/acoes/cronograma.ts`: `criarCronograma` (pela RPC
+  `gravar_previsto_da_turma`, tudo ou nada), `excluirCronograma` (lógica), `dividirDisciplina`, `juntarSubitens`; a ordem da linha
+  nova sai de `proximaOrdem` (máximo ativo + 10). Folhas de cliente: `CriarCronograma`, `EditorDoPrevisto`, `DialogoDaLinha`,
+  `DialogoDaNovaLinha`, `DialogoDaSemanaEspecial`; a grade ganha a escolha da linha pelo rótulo.
+- **Lançamento único** (`scripts/manutencao/lancar_cronograma_2027/gerar.test.ts`, executado por `vitest` com configuração
+  própria, fora da suíte): lê a cópia local do remoto e os dois `.xlsx`, gera `lancamento.sql` (transação com guardas) e
+  `relatorio.json` em `docs/fontes/2027/lancamento/` (fora do git). Ensaio: aplicar o SQL no local sobre uma cópia NOVA; remoto
+  só com a aprovação de Bernardo, pelo rito (backup citado, `supabase db query --linked -f`, conferência só de leitura).
+
 ## Contexto técnico
 
 - **Plataforma** (decidida, `CLAUDE.md`): Next.js 16 App Router, React 19, TS `strict`; Supabase (RLS); Tailwind v4 + shadcn em

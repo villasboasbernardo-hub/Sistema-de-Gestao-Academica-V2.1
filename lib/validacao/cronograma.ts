@@ -80,7 +80,8 @@ export const esquemaDaLinha = z
       .union([z.null(), z.coerce.number().int("A CH prevista é um número inteiro.").min(0)])
       .default(null),
     contaNaNumeracao: z.boolean().default(true),
-    ordem: z.coerce.number().int().min(1, "A ordem começa em 1."),
+    /* Sem ordem na linha nova: vai para o fim (a ordem só vale dentro do bloco da grade). */
+    ordem: z.coerce.number().int().min(1, "A ordem começa em 1.").optional(),
   })
   .refine((l) => (l.tipo === "subitem") === (l.linhaMaeId !== null), {
     message: "O subitem precisa da linha-mãe; as outras linhas não a têm.",
@@ -105,30 +106,54 @@ export const esquemaDaSemanaEspecial = z.object({
   contaNaNumeracao: z.boolean().default(true),
 });
 
-/** A confirmação da importação: a prévia é recomputada no servidor; o cliente só diz qual arquivo e quais turmas confirmar. */
-export const esquemaDaConfirmacao = z.object({
-  md5: z.string().regex(/^[0-9a-f]{32}$/, "Arquivo não reconhecido."),
-  turmas: z.array(z.uuid()).default([]),
+/** Criar o cronograma de uma turma sem previsto (emenda de 08/12/2026, US9): do currículo, ou copiando outra turma do curso. */
+export const esquemaDaCriacao = z
+  .object({
+    turmaId: z.uuid({ error: "Turma inválida." }),
+    origem: z.enum(["curriculo", "copia"], { error: "Escolha de onde o cronograma nasce." }),
+    turmaDeOrigemId: z.uuid().nullable().default(null),
+  })
+  .refine((c) => c.origem === "curriculo" || c.turmaDeOrigemId !== null, {
+    message: "Escolha a turma de onde copiar.",
+  })
+  .refine((c) => c.turmaDeOrigemId !== c.turmaId, {
+    message: "Escolha outra turma para copiar.",
+  });
+
+export const esquemaDaTurmaDoCronograma = z.object({
+  turmaId: z.uuid({ error: "Turma inválida." }),
 });
 
-export const esquemaDaResolucaoDePendencia = z
-  .object({
-    pendenciaId: z.uuid(),
-    situacao: z.enum(["resolvida", "sem_objeto"]),
-    instrutorId: z.uuid().nullable().default(null),
-    coletivo: z
-      .string()
-      .trim()
-      .max(120)
-      .nullable()
-      .default(null)
-      .transform((v) => (v ? v : null)),
-    disciplinaId: z.uuid().nullable().default(null),
-    turmaId: z.uuid().nullable().default(null),
-  })
-  .refine((r) => r.instrutorId === null || r.coletivo === null, {
-    message: "Escolha o instrutor OU o coletivo.",
-  });
+/** Dividir uma disciplina em subitens (por instrutor ou parte) — de 2 a 6. */
+export const esquemaDaDivisao = z.object({
+  turmaId: z.uuid({ error: "Turma inválida." }),
+  linhaId: z.uuid({ error: "Linha inválida." }),
+  partes: z
+    .array(
+      z
+        .object({
+          rotulo: z.string().trim().min(1, "Dê um nome a cada parte.").max(60),
+          instrutorId: z.uuid().nullable().default(null),
+          responsavelColetivo: z
+            .string()
+            .trim()
+            .max(120)
+            .nullable()
+            .default(null)
+            .transform((v) => (v ? v : null)),
+        })
+        .refine((p) => p.instrutorId === null || p.responsavelColetivo === null, {
+          message: "Cada parte tem instrutor OU responsável coletivo, não os dois.",
+        }),
+    )
+    .min(2, "Divida em ao menos duas partes.")
+    .max(6, "No máximo seis partes."),
+});
+
+export const esquemaDaJuncao = z.object({
+  turmaId: z.uuid({ error: "Turma inválida." }),
+  linhaId: z.uuid({ error: "Linha inválida." }),
+});
 
 export const esquemaDaAlocacao = z
   .object({
@@ -151,18 +176,3 @@ export const esquemaDaSituacaoDaAlocacao = z.object({
   id: z.uuid(),
   status: z.enum(["ativo", "inativo"]),
 });
-
-/** O arquivo enviado: `.xlsx` até 3 MB (o limite da Server Action é 3 MB — gotcha 14). */
-export const TAMANHO_MAXIMO_DO_ARQUIVO = 3 * 1024 * 1024;
-export function conferirArquivo(
-  arquivo: unknown,
-): { readonly ok: true; readonly arquivo: File } | { readonly ok: false; readonly erro: string } {
-  if (!(arquivo instanceof File))
-    return { ok: false, erro: "Escolha o arquivo .xlsx do CRONOS ou do Calendário PROENS." };
-  if (!/\.xlsx$/i.test(arquivo.name))
-    return { ok: false, erro: "O arquivo precisa ser .xlsx (Excel 2007 ou posterior)." };
-  if (arquivo.size === 0) return { ok: false, erro: "O arquivo está vazio." };
-  if (arquivo.size > TAMANHO_MAXIMO_DO_ARQUIVO)
-    return { ok: false, erro: "O arquivo passa de 3 MB." };
-  return { ok: true, arquivo };
-}

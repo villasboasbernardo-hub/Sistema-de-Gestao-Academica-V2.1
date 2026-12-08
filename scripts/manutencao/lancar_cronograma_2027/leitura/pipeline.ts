@@ -5,15 +5,15 @@
  * ⚠️ **NADA AQUI GRAVA**: a prévia é o resultado desta função, e a confirmação a recomputa no servidor com os mesmos insumos
  * (o cliente não decide o que grava).
  */
-import type { AbaLida, PastaLida } from "@/lib/planilha/leitura";
+import type { AbaLida, PastaLida } from "./planilha";
 
 import {
   divergenciasDeDatas,
   type DivergenciaDeData,
   type TurmaDoCalendario,
-} from "../calendario-proens";
-import { normalizarTexto } from "../texto";
-import type { CelulaDoPrevisto, LinhaDoPrevisto } from "../tipos";
+} from "@/lib/dominio/cronograma/calendario-proens";
+import { normalizarTexto } from "@/lib/dominio/cronograma/texto";
+import type { CelulaDoPrevisto, LinhaDoPrevisto } from "@/lib/dominio/cronograma/tipos";
 import {
   casarDisciplina,
   casarInstrutor,

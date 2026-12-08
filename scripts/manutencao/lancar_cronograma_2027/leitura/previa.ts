@@ -7,8 +7,12 @@
  *
  * ⚠️ **IDEMPOTÊNCIA É INVARIANTE** (SC-003): o mesmo arquivo sobre o previsto que ele gerou dá `entra = muda = sai = []`.
  */
-import { normalizarTexto } from "../texto";
-import type { CelulaDoPrevisto, LinhaDoPrevisto, TipoDeLinha } from "../tipos";
+import { normalizarTexto } from "@/lib/dominio/cronograma/texto";
+import type {
+  CelulaDoPrevisto,
+  LinhaDoPrevisto,
+  TipoDeLinha,
+} from "@/lib/dominio/cronograma/tipos";
 
 /** Uma linha pronta para gravar (sem `id`), com as células dela. */
 export type LinhaParaGravar = {

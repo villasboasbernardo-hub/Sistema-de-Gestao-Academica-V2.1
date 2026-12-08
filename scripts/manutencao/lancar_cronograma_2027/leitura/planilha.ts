@@ -26,8 +26,8 @@
  */
 import { inflateRawSync } from "node:zlib";
 
-import type { Endereco } from "./formula";
-import { crc32 } from "./zip";
+import type { Endereco } from "@/lib/planilha/formula";
+import { crc32 } from "@/lib/planilha/zip";
 
 /** O valor de uma célula lida. Texto vazio e célula sem `<v>` não entram no mapa. */
 export type ValorLido = string | number | boolean;

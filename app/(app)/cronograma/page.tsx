@@ -3,10 +3,10 @@
  *
  * ⚠️ **ESTA PÁGINA SÓ DESPACHA**: cada visão lê o que precisa. A visão, o modo, a turma, o instrutor e a disciplina vivem na
  *    URL (`contracts/telas-e-url.md`); o ano é o do cabeçalho do sistema (RT-6).
- * ⚠️ **TODOS LEEM** (`cronograma:ler`, os nove perfis — C-10); o alcance de curso recorta pelo banco. Só o Admin importa e
- *    edita (`cronograma:editar`): a aba Importar não é desenhada para os demais, e `?visao=importar` cai em Por turma.
+ * ⚠️ **TODOS LEEM** (`cronograma:ler`, os nove perfis — C-10); o alcance de curso recorta pelo banco. Só o Admin cria, edita
+ *    e apaga o previsto (`cronograma:editar`). Não há importação pela tela (D-E1, 08/12/2026).
  * ⚠️ «NÃO HÁ» × «VOCÊ NÃO VÊ» (gotcha 4): sem a permissão de ler, o estado vazio diz isso.
- * ⚠️ SEM MARCADOR DE CLIENTE: só as abas, a alternância, os seletores, a grade editável, a importação e os diálogos são folha.
+ * ⚠️ SEM MARCADOR DE CLIENTE: só as abas, a alternância, os seletores, a grade editável e os diálogos são folha.
  */
 import { BarraDeAcoes } from "@/components/ciaara/barra-de-acoes";
 import { BotaoDeIcone } from "@/components/ciaara/botao-de-icone";
@@ -20,8 +20,7 @@ import { criarClienteDeServidor } from "@/lib/supabase/server";
 
 import { AbasDoCronograma } from "./AbasDoCronograma";
 import { CalendarioProens } from "./CalendarioProens";
-import { modoValido, visaoValida, type Visao } from "./consulta";
-import { Importacao } from "./Importacao";
+import { modoValido, visaoValida } from "./consulta";
 import { lerTurmasDoAno } from "./leitura";
 import { Salas } from "./Salas";
 import { VisaoPorDisciplina } from "./VisaoPorDisciplina";
@@ -40,18 +39,13 @@ export default async function Cronograma({
   const podeEditar = pode(permissoes, "cronograma", "editar");
   const hoje = hojeNaCiaara();
   const { ano } = await anoEscolhido(String(valores.ano ?? ""), hoje);
-  const visaoPedida = visaoValida(valores.visao);
-  const visao: Visao = visaoPedida === "importar" && !podeEditar ? "turma" : visaoPedida;
+  const visao = visaoValida(valores.visao);
   const modo = modoValido(valores.modo);
 
   const supabase = await criarClienteDeServidor();
   const turmas = podeLer ? await lerTurmasDoAno(supabase, ano) : { dados: [], erro: null };
 
-  const impressao = new URLSearchParams({
-    visao: visao === "importar" ? "turma" : visao,
-    modo,
-    ano: String(ano),
-  });
+  const impressao = new URLSearchParams({ visao, modo, ano: String(ano) });
   if (valores.turma) impressao.set("turma", String(valores.turma));
   if (valores.instrutor) impressao.set("instrutor", String(valores.instrutor));
   if (valores.disciplina) impressao.set("disciplina", String(valores.disciplina));
@@ -67,24 +61,22 @@ export default async function Cronograma({
             <strong className="text-texto">{ano}</strong>.
           </p>
         </div>
-        {visao !== "importar" ? (
-          <BarraDeAcoes rotulo="Ações do cronograma">
-            <BotaoDeIcone
-              acao="imprimir"
-              rotulo="Imprimir (A4 paisagem)"
-              href={`/print/cronograma?${impressao.toString()}&papel=A4`}
-              nativo
-              data-slot="imprimir-a4"
-            />
-            <BotaoDeIcone
-              acao="imprimir"
-              rotulo="Imprimir em A3"
-              href={`/print/cronograma?${impressao.toString()}&papel=A3`}
-              nativo
-              data-slot="imprimir-a3"
-            />
-          </BarraDeAcoes>
-        ) : null}
+        <BarraDeAcoes rotulo="Ações do cronograma">
+          <BotaoDeIcone
+            acao="imprimir"
+            rotulo="Imprimir (A4 paisagem)"
+            href={`/print/cronograma?${impressao.toString()}&papel=A4`}
+            nativo
+            data-slot="imprimir-a4"
+          />
+          <BotaoDeIcone
+            acao="imprimir"
+            rotulo="Imprimir em A3"
+            href={`/print/cronograma?${impressao.toString()}&papel=A3`}
+            nativo
+            data-slot="imprimir-a3"
+          />
+        </BarraDeAcoes>
       </header>
 
       {!podeLer ? (
@@ -98,7 +90,7 @@ export default async function Cronograma({
           Não foi possível ler as turmas: {turmas.erro}
         </p>
       ) : (
-        <AbasDoCronograma comImportacao={podeEditar}>
+        <AbasDoCronograma>
           {visao === "turma" ? (
             <VisaoPorTurma
               supabase={supabase}
@@ -129,18 +121,10 @@ export default async function Cronograma({
             />
           ) : null}
           {visao === "calendario" ? (
-            <CalendarioProens
-              supabase={supabase}
-              turmas={turmas.dados}
-              ano={ano}
-              busca={String(valores.busca ?? "")}
-            />
+            <CalendarioProens turmas={turmas.dados} ano={ano} busca={String(valores.busca ?? "")} />
           ) : null}
           {visao === "salas" ? (
             <Salas supabase={supabase} turmas={turmas.dados} podeEditar={podeEditar} />
-          ) : null}
-          {visao === "importar" ? (
-            <Importacao supabase={supabase} ano={ano} turmas={turmas.dados} />
           ) : null}
         </AbasDoCronograma>
       )}

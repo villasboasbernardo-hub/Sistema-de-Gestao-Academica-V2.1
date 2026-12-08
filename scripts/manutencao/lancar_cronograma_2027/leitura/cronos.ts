@@ -15,16 +15,10 @@
  *
  * Função pura: recebe a aba já lida (`lib/planilha/leitura.ts`) e devolve linhas, células, semanas especiais e pendências.
  */
-import {
-  dataDaSerie,
-  mesclaDe,
-  valorEm,
-  type AbaLida,
-  type ValorLido,
-} from "@/lib/planilha/leitura";
+import { dataDaSerie, mesclaDe, valorEm, type AbaLida, type ValorLido } from "./planilha";
 
-import { normalizarTexto } from "../texto";
-import type { TipoDeLinha } from "../tipos";
+import { normalizarTexto } from "@/lib/dominio/cronograma/texto";
+import type { TipoDeLinha } from "@/lib/dominio/cronograma/tipos";
 
 export type PendenciaLida = {
   readonly tipo:

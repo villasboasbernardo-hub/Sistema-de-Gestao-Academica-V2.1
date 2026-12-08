@@ -67,9 +67,20 @@ type Props = {
     }) => Promise<RespostaDoCronograma>;
   };
   readonly className?: string;
+  /** A linha escolhida para a barra de edição (emenda de 08/12/2026, US10) — o rótulo vira botão. */
+  readonly linhaEscolhida?: string | null;
+  readonly aoEscolherLinha?: (chave: string) => void;
 };
 
-export function GradeDoCronograma({ grade: inicial, modo, rotulo, edicao, className }: Props) {
+export function GradeDoCronograma({
+  grade: inicial,
+  modo,
+  rotulo,
+  edicao,
+  className,
+  linhaEscolhida = null,
+  aoEscolherLinha,
+}: Props) {
   const [celulas, definirCelulas] = React.useState<readonly CelulaDoPrevisto[]>(
     edicao?.celulas ?? [],
   );
@@ -226,7 +237,11 @@ export function GradeDoCronograma({ grade: inicial, modo, rotulo, edicao, classN
                 key={l.chave}
                 data-linha={l.chave}
                 data-tipo={l.tipo}
-                className={cn(l.ehTotal && "font-semibold bg-superficie-2")}
+                data-escolhida={linhaEscolhida === l.chave ? "sim" : undefined}
+                className={cn(
+                  l.ehTotal && "font-semibold bg-superficie-2",
+                  linhaEscolhida === l.chave && "bg-marca-suave",
+                )}
               >
                 <th
                   scope="row"
@@ -241,7 +256,19 @@ export function GradeDoCronograma({ grade: inicial, modo, rotulo, edicao, classN
                     l.nivel === 1 && "pl-4 font-normal",
                   )}
                 >
-                  {l.rotulo}
+                  {aoEscolherLinha && !l.ehTotal ? (
+                    <button
+                      type="button"
+                      className="text-left underline-offset-2 hover:underline"
+                      aria-pressed={linhaEscolhida === l.chave}
+                      onClick={() => aoEscolherLinha(l.chave)}
+                      data-slot="escolher-linha"
+                    >
+                      {l.rotulo}
+                    </button>
+                  ) : (
+                    l.rotulo
+                  )}
                   {l.aDefinir ? (
                     <span className="text-atrasado-tinta ml-1 text-[10px]" data-slot="a-definir">
                       a definir

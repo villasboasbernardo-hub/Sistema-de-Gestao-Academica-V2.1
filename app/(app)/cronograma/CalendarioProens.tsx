@@ -1,7 +1,7 @@
 /**
  * O Calendário PROENS (spec 035, US5, FR-013) — Server Component: a grade anual por semana com as turmas agrupadas por
- * classificação (barra na cor da categoria; «A definir» sem barra), a lista «Datas dos cursos» com busca na URL e as
- * divergências com o PROENS importado. ⚠️ As datas são as das TURMAS do sistema, nunca da planilha.
+ * classificação (barra na cor da categoria; «A definir» sem barra) e a lista «Datas dos cursos» com busca na URL.
+ * ⚠️ As datas são as das TURMAS do sistema, nunca da planilha (as de 2027 foram alinhadas ao PROENS v10 no lançamento único).
  */
 import { EstadoVazio } from "@/components/ciaara/EstadoVazio";
 import {
@@ -16,7 +16,6 @@ import { dataParaLeitura, diaMes } from "@/lib/formato/data";
 
 import { BuscaNaLista } from "./BuscaNaLista";
 import type { TurmaDoCronograma } from "./consulta";
-import { lerPendencias, type Cliente } from "./leitura";
 
 export const CLASSE_DA_CATEGORIA: Readonly<Record<string, string>> = {
   planejado: "bg-planejado-fundo text-planejado-tinta",
@@ -52,14 +51,12 @@ export function paraCalendario(t: TurmaDoCronograma): TurmaDoCalendario {
   };
 }
 
-export async function CalendarioProens({
-  supabase,
+export function CalendarioProens({
   turmas,
   ano,
   busca,
   impressao = false,
 }: {
-  readonly supabase: Cliente;
   readonly turmas: readonly TurmaDoCronograma[];
   readonly ano: number;
   readonly busca: string;
@@ -76,10 +73,6 @@ export async function CalendarioProens({
   }
   const semanas = semanasDoAnoLetivo(turmas);
   const grupos = gruposDoCalendario(turmas.map(paraCalendario), semanas);
-  const pendencias = impressao ? { dados: [], erro: null } : await lerPendencias(supabase);
-  const divergencias = pendencias.dados.filter(
-    (p) => p.aba === "Datas dos cursos" && p.situacao === "aberta",
-  );
   const chave = normalizarTexto(busca);
   const linhasDaLista = turmas
     .map((t) => ({
@@ -223,25 +216,6 @@ export async function CalendarioProens({
           </tbody>
         </table>
       </section>
-
-      {divergencias.length > 0 ? (
-        <section className="flex flex-col gap-1" data-slot="divergencias-do-proens">
-          <h2 className="text-texto text-sm font-semibold">
-            Divergências com o PROENS importado ({divergencias.length})
-          </h2>
-          <p className="text-texto-suave text-xs">
-            Só listadas — nada muda nas turmas (FR-020). Resolvem-se na ficha da turma ou marcando a
-            pendência sem objeto na aba Importar.
-          </p>
-          <ul className="text-xs">
-            {divergencias.map((d) => (
-              <li key={d.id} className="border-borda border-b py-1">
-                {d.descricao}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
     </div>
   );
 }
