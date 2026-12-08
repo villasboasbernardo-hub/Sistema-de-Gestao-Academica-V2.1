@@ -63,3 +63,36 @@ aplicação recusada (*"lancamento_recusado: uma das turmas já tem cronograma p
 **Reversão** da migration: `reversao-ligado-a-ficha.sql`, **provada** numa base limpa — com ela 3.170 `dd39b258…`; revertida
 3.200 `e0ac43a7…`. Com o lançamento aplicado, ela **recusa** (há subitem apontando designação): reverter exigiria antes decidir o
 que fazer com o previsto lançado — decisão de Bernardo.
+
+## 5. Terceira emenda (08/12/2026): `20261208185033`, `20261208185035`, o lançamento do previsto de 2026 e as datas de 2027
+
+Pedido de Bernardo Villas Boas de 08/12/2026 (spec §0.3): *"Remoto pelo rito (cópia nova, ensaio, backup, aplicação, conferência);
+pode aplicar sem nova parada se o ensaio sair limpo, EXCETO exclusão de dados (item 7), que só com meu ok."* O item 7 ficou **só
+leitura** (nada a apagar — spec §6); o que foi ao remoto é o que segue.
+
+**Ensaio** na cópia NOVA `remoto-20261208-152236.sql`, restaurada no local com as duas migrations: o previsto de 2026 para **12**
+turmas (CAHO, C-Ap-FR, C-Ap-HN, C-Espc-FR, C-Espc-HN, C-ApA-AuxNav T1/T2, C-ApA-PCN T1/T2, C-ApA-PrevMe T1/T2 e
+C-Exp-Metoc-OF-SP), **213** linhas (**17** semanas especiais), **1.348** células, **9.813** TA; grades sem turma: C-ApA-OcOp T1 e T2
+(**canceladas** no sistema); as diferenças de CH e as linhas sem par em `relatorio-2026.json` (fora do repositório) e na spec §6;
+`registros_aula` com o mesmo md5 antes e depois (**3.959** aulas); as datas das duas EST-QF EAD mudadas (PROC-MF 04/05–02/06 e
+NAVFLU 18/10–29/10) com **todas** as células do previsto dentro do período novo; a segunda aplicação recusada
+(*"lancamento_recusado: uma das turmas já tem cronograma previsto"*). Reversão das migrations **provada** numa base limpa
+(`reversao-terceira-emenda.sql`): com elas **3.293** objetos `84f7c380…`; revertidas, **3.170** `dd39b258…` (a do §4) — ⚠️ a
+impressão digital só voltou quando os corpos das cinco funções restauradas passaram a ser extraídos **literalmente** das migrations
+de origem (a primeira redação, «copiada», dava 3.170 objetos com outro md5). pgTAP inteiro na base limpa: **1.302** asserções em
+**79** arquivos, todas verdes (11 asserções de 127, 145, 146, 148 e 156 que codificavam a RC-6 anterior e a lista nominal do RP-8
+foram atualizadas para a regra emendada — o caso que discrimina da D-E22).
+
+| Passo | Resultado |
+|---|---|
+| CI | [pendente] |
+| Backup (`--somente-copia`) | [pendente] |
+| Dry-run | [pendente] |
+| `supabase db push --linked` | [pendente] |
+| Migrations | [pendente] |
+| Impressão digital do esquema | [pendente] |
+| Estrutura | [pendente] |
+| O catálogo das APOINST | [pendente] |
+| O lançamento de 2026 (`supabase db query --linked -f lancamento-2026.sql`, uma transação com guardas) | [pendente] |
+| As datas de 2027 | [pendente] |
+| Production | [pendente] |

@@ -479,6 +479,12 @@ endereço.
 Desde 08/12/2026 **todas as entradas do menu abrem** — *Cronograma* (Épico 7) e *Atividades* (Bloco 18) deixaram de estar
 «em breve». No Cronograma, as turmas de 2027 já têm o previsto (lançado uma vez a partir do CRONOS); turma sem previsto mostra só o
 **executado**, com o aviso *"Esta turma não tem cronograma previsto"* — não é defeito: o Admin pode **Criar cronograma** ali mesmo.
+As turmas de **2026** também têm o previsto (lançado do PROENS 2026), inclusive as **arquivadas**, que aparecem marcadas
+*«arquivada»* em todas as visões e **não se editam** — é esperado. A aba **APOINST** do Cronograma mostra o catálogo anual de
+eventos do PROENS (comissões, apoios) com a situação *planejada · realizada · não realizada · cancelada*; quem **inclui, altera ou
+cancela** um evento é o Admin ou o Encarregado, em *Atividades → APOINST*; os demais só leem. Na ficha da turma, o Admin tem
+**Excluir** mesmo com lançamentos: o diálogo mostra o que sai (semanas do DSA, aulas, avaliações, atividades…) e pede o **código
+da turma digitado**; o Encarregado e o Operador **não** veem esse botão — também esperado.
 
 E ainda **não há lançamento de aula nem de avaliação**: nada do dia a dia do DSA, das notas ou das
 avaliações pode ser lançado nesta rodada. Os números de **CH executada** que você vê nas telas vêm da

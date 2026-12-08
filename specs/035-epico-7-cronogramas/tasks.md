@@ -123,4 +123,29 @@ Ordem de dentro para fora (`lib/dominio` → validação → ações → telas �
       parte, deixar «a definir» e designar de novo, conferido no banco).
 - [x] T047 Gerador: «Prof»/«Profª» = SC NS; casado único e habilitado → designação; a existente prevalece; nada de pendência de
       instrutor nem apelido; relatório com o «a definir» e as divergências. Ensaio na cópia `remoto-20261208-123707.sql`.
-- [ ] T048 Remoto: backup → dry-run só com a `20261208150444` → `db push` → conferência → o lançamento → conferência.
+- [x] T048 Remoto: backup `remoto-20261208-131021.sql` → dry-run só com a `20261208150444` → `db push` 0 → 108 e 108,
+      `dd39b258…` → o lançamento (401/1.262/26/22/39) → conferência (`plano-de-aplicacao-no-remoto.md` §4).
+
+## Fase 9 — terceira emenda de 08/12/2026 (spec §0.3: 2026, arquivadas, layout, APOINST, excluir turma, currículo, datas 2027)
+
+- [x] T049 Extrator do PROENS 2026 (`extrair_proens.py`: grades semanais 4.1–4.5 e diárias 4.6–4.10 → `grades.json` fora do git),
+      com a conferência CH lida × soma das células e a lista das semanas especiais.
+- [x] T050 Gerador 2026 (`lancar_cronograma_2026/gerar.test.ts`): turma pelo curso/T1/T2 inclusive arquivada, disciplina pelo
+      currículo da turma, CH do PROENS com a diferença listada, SQL + relatório fora do git; o item 8 no mesmo SQL (só as datas
+      da turma: as células já seguiam o Anexo A, medido no ensaio). Ensaio no local sobre a cópia `remoto-20261208-152236.sql`:
+      12 turmas, 213 linhas, 1.348 células, 9.813 TA, 17 semanas especiais; segunda aplicação recusada.
+- [x] T051 Migration `apoinst_eventos` + vínculos + colunas + view + matriz; `contagens_da_turma` e `excluir_turma_com_registros`
+      com os gatilhos imutáveis aceitando a marca; RC-6 sem justificativa obrigatória e `proteger_arbitrado` pela origem; tipos
+      regenerados; pgTAP `159`; reversão escrita e provada.
+- [x] T052 Migration de dado das APOINST do PROENS (2026: 6.4 e 6.5; 2027: Anexo C), gerada dos CSV versionados, idempotente.
+- [x] T053 Domínio: `gruposDeMes`, `faixasContiguas`, `lib/dominio/apoinst/eventos.ts` + testes de unidade.
+- [x] T054 Telas: arquivadas visíveis e marcadas, sem edição; turma sem previsto nas visões do ano; mês mesclado; três linhas por
+      turma; faixa mesclada em Salas e no Calendário; impressão.
+- [x] T055 `?visao=apoinst` (grade, filtros, impressão) e o catálogo editável em Atividades → APOINST (Admin e Encarregado),
+      ações com Zod; RLS e e2e.
+- [x] T056 Excluir turma com registros (Admin): diálogo com contagens e nome digitado, ação, rastro; RLS (Operador e Encarregado
+      recusados) e e2e conferindo o banco.
+- [x] T057 Editar currículo pelos quatro perfis: alerta das turmas com lançamento, histórico; RLS (Operador grava) e e2e.
+- [x] T058 Documentos: spec, contracts, quickstart, roteiro, plano de correções (PEND novas), `CLAUDE.md`, regras do currículo
+      (RC-6 emendada), guia de testes.
+- [ ] T059 Remoto, pelo rito: backup → dry-run → `db push` → conferência → o lançamento de 2026 + datas 2027 → conferência.

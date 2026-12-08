@@ -91,3 +91,28 @@ Perfil: **Admin** (os passos de leitura também valem para a **Visualização**,
 1. DSA, currículos e instrutores: o lançamento e a edição do previsto não tocam em nenhum deles; das turmas, só as datas listadas
    no resumo do lançamento (D-E7).
 2. *Atividades* e *Avisos* seguem iguais. O menu só ganhou *Cronograma* habilitado.
+
+## 9. Terceira emenda de 08/12/2026 (spec §0.3) — 2026, arquivadas, layout, APOINST, excluir turma, currículo
+
+1. **Previsto de 2026**: *Cronograma → Por turma* → ano **2026** no cabeçalho → **CAHO 2026** (arquivada, marcada *«arquivada»*
+   no seletor e acima da grade): a grade do PROENS 2026 (item 4.1), as semanas especiais (RECON, LHFC, ENCERRAMENTO…) como faixas,
+   TOTAL conforme o relatório; **nada editável** — a célula não abre, a barra da linha não aparece. Repita com **C-Ap-FR 2026** (não
+   arquivada): a célula abre para o Admin.
+2. **Executado 2026**: *Executado* na mesma turma → as semanas lançadas no DSA preenchidas; *Por instrutor* e *Por disciplina* em
+   2026 listam as turmas arquivadas (marcadas) e as sem previsto, com o executado.
+3. **Layout**: em toda grade o mês é **uma célula só** por mês; por turma, três linhas (mês · seg–sex · nº); em *Salas* e no
+   *Calendário PROENS* a turma é uma **faixa mesclada**, não uma célula por semana.
+4. **APOINST**: *Cronograma → APOINST* (2027): os 30 eventos do Anexo C com nº, comissão, curso, meios, as turmas (T1/T2) e a
+   situação; os filtros *Curso*, *Meio* e *Situação* na URL; *Imprimir A4/A3*. Em **2026**, os 29 eventos + 3 apoios diversos. Em
+   *Atividades → APOINST* (Admin ou Encarregado): ⚠️ **grava** — *Incluir evento do PROENS*, *Alterar*, *Cancelar* com justificativa
+   (a linha fica *cancelada*), *Vincular lançamentos* (escolha um lançamento de APOINST salvo do DSA: o evento vira *realizada* com
+   as datas do DSA; fora da época, o aviso). Como Operador, só leitura (sem os ícones).
+5. **Excluir turma com registros** (⚠️ **apaga de verdade — use a turma de teste `C-Exp-BATI T2 2027`**, criada no §8): ficha da
+   turma → ícone *Excluir* → o diálogo lista as contagens (semanas do DSA, aulas, avaliações, atividades, APOINST, designações,
+   linhas do cronograma, alocações) → digite o **código da turma** → *Excluir*. A turma some de toda lista; em
+   `exclusoes_registradas` fica a linha `com_registros` com quem, quando e as contagens. Como Encarregado, o botão não existe.
+6. **Editar currículo em uso** (⚠️ grava): como **Operador**, *Cursos → C-Ap-HN → Editar curso → Currículo → Disciplinas → uma
+   disciplina → Editar*: o **alerta** amarelo nomeia as turmas com lançamento que seguem o currículo; mude a CH e grave — grava
+   sem pedir justificativa; a trilha (`correcoes_de_curriculo`) ganha a linha.
+7. **Datas 2027**: *Turmas* (2027) → EST-QF-PROC-MF-EAD 2027 **04/05–02/06** e EST-QF-NAVFLU-EAD 2027 **18/10–29/10**; o
+   previsto de cada uma dentro do período (sem «fora»).

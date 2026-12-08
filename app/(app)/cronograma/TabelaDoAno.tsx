@@ -10,6 +10,7 @@
 import * as React from "react";
 
 import { cn } from "cn";
+import { gruposDeMes } from "@/lib/dominio/cronograma/cabecalho";
 import { TOKEN_DA_FAIXA } from "@/lib/dominio/cronograma/cores";
 import { faixaDoTotal } from "@/lib/dominio/cronograma/por-instrutor";
 import type { SemanaDaGrade } from "@/lib/dominio/cronograma/semanas";
@@ -117,16 +118,28 @@ export function TabelaDoAno({
                     {rotulo}
                   </th>
                 ) : null}
-                {semanas.map((s) => (
-                  <th
-                    key={`${linha}-${s.segunda}`}
-                    scope="col"
-                    className="border-borda sticky z-10 min-w-9 border-l border-b px-1 py-0.5 text-center font-medium"
-                    style={{ top: `${i * 1.5}rem` }}
-                  >
-                    {linha === "mes" ? s.mes : s.faixa}
-                  </th>
-                ))}
+                {linha === "mes"
+                  ? gruposDeMes(semanas).map((g, k) => (
+                      <th
+                        key={`mes-${k}`}
+                        scope="colgroup"
+                        colSpan={g.semanas}
+                        className="border-borda sticky top-0 z-10 border-l border-b px-1 py-0.5 text-center font-medium"
+                        data-slot="mes-mesclado"
+                      >
+                        {g.mes}
+                      </th>
+                    ))
+                  : semanas.map((s) => (
+                      <th
+                        key={`faixa-${s.segunda}`}
+                        scope="col"
+                        className="border-borda sticky z-10 min-w-9 border-l border-b px-1 py-0.5 text-center font-medium"
+                        style={{ top: "1.5rem" }}
+                      >
+                        {s.faixa}
+                      </th>
+                    ))}
                 {i === 0
                   ? ["TOTAL", ...colunasExtras].map((c) => (
                       <th

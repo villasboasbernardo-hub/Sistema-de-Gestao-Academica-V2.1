@@ -166,6 +166,42 @@ tests/e2e/cronograma.spec.ts · tests/e2e/cronograma-importacao.spec.ts · tests
 15. **Carga inicial no remoto**: pela própria tela (Bernardo ou eu, com autorização nominal), **não** por migration de dado —
     a importação é funcionalidade do produto e grava com sessão (trilha com autor). Registro das pendências por turma no lote final.
 
+### Terceira emenda de 08/12/2026 (spec §0.3, D-E17 a D-E24) — 2026, arquivadas, layout, APOINST, excluir turma, currículo
+
+- **Extração do PROENS 2026** (`scripts/manutencao/lancar_cronograma_2026/extrair_proens.py`, Python com PyMuPDF — já
+  instalado nesta máquina; nada novo no projeto Node): lê as palavras com coordenadas; nas grades semanais (4.1–4.5) casa cada
+  número à coluna da semana pelo `x` da linha dos números 1…N e das datas (duas datas por coluna: a segunda-feira é a menor), lê os
+  rótulos verticais (RECON, SEMANA …, LHFC, ENCERRAMENTO, CIAA) como semanas especiais na coluna onde estão, e `---` como semana
+  que não conta; nas diárias (4.6–4.10) casa cada número ao dia pelo `x`, deriva a data pela sequência (o mês avança quando o dia
+  recua; o primeiro mês vem da turma), agrupa as linhas por banda e soma por semana ISO (segunda a sábado). Sai um JSON por grade
+  (`docs/fontes/2026/grades.json`, fora do git), com a CH lida na coluna CARGA HORÁRIA PREVISTA.
+- **Gerador 2026** (`scripts/manutencao/lancar_cronograma_2026/gerar.test.ts`, o mesmo desenho do de 2027): lê o JSON e o banco
+  local (a cópia `remoto-20261208-152236.sql`), casa a turma de 2026 do curso (T1/T2), a disciplina pelo currículo da turma
+  (`casarDisciplina`), monta as linhas (disciplina, lp, feriados, administracao, tr, extraclasse, semana_especial) e escreve
+  `lancamento-2026.sql` + `relatorio-2026.json` fora do git; guardas: turma já com previsto, currículo mudou. O mesmo SQL leva o
+  item 8 (datas e células deslocadas). Ensaio no local, aplicação no remoto com backup, conferência por contagem.
+- **Migration** `20261208…_apoinst_eventos_exclusao_de_turma_e_curriculo.sql`: (a) `apoinst_eventos` + `apoinst_eventos_turmas`
+  (RLS: lê quem lê atividades; escreve `apoinst_eventos:editar` = Admin e Encarregado), `atividades_nao_letivas.apoinst_evento_id`
+  e `apoinst_planejadas.evento_id` (FKs `restrict`, nuláveis), sequência `APE-`, a view `vw_apoinst_eventos_execucao`
+  (`security_invoker`), a matriz; (b) **portão 9.4, autorizado no item 5**: `public.contagens_da_turma(uuid)` e
+  `public.excluir_turma_com_registros(uuid, text)` (Admin, código digitado, rastro antes, cascata explícita, conferência de
+  `app.referencias_por_fk` vazia no fim), e os gatilhos imutáveis de `dsa_eventos_da_semana`, `turma_arquivamentos`,
+  `turma_trocas_de_situacao` e `cronograma_alteracoes` aceitando o `DELETE` só com a marca `app.exclusao_de_turma` da transação;
+  `exclusoes_registradas.tabela` continua aceitando `turmas` (o retrato ganha `contagens`); (c) **portão 9.4, autorizado no item
+  6**: `app.guardar_curriculo_em_uso` sem a exigência de justificativa (`correcoes_de_curriculo.justificativa` nulável) e
+  `app.proteger_arbitrado` olhando a origem; `correcao_de_curriculo:editar` ganha o Operador. Migration de dado
+  `20261208…_apoinst_proens_2026_2027.sql`, gerada de `scripts/etl/dados/apoinst/proens-2026.csv` e `proens-2027.csv`
+  (idempotente; abstém-se sem turmas; serve ao ETL local), com o vínculo turma pelo código do curso + T1/T2 + ano.
+- **Domínio:** `lib/dominio/cronograma/semanas.ts` ganha `gruposDeMes(semanas)` (os `colSpan` do cabeçalho) e
+  `faixasContiguas` (Salas e Calendário); `lib/dominio/apoinst/eventos.ts` (época → faixa planejada; situação derivada; «fora da
+  época»; linhas da grade por filtro) + testes.
+- **Telas:** `VisaoPorTurma`, `Salas`, `CalendarioProens`, `montagem-do-ano.ts` (arquivada visível e marcada; turma sem previsto
+  no executado); `GradeDoCronograma`, `TabelaDoAno`, `Salas`, `CalendarioProens` (mês mesclado; três linhas; faixa mesclada);
+  `?visao=apoinst` (`VisaoDeApoinst.tsx` + filtros na URL + impressão); Atividades → APOINST ganha o catálogo (`CatalogoDeApoinst`
+  com diálogos incluir/alterar/cancelar/vincular, ações em `lib/acoes/apoinst-eventos.ts` com Zod); a ficha da turma ganha o
+  «Excluir com registros» do Admin (`ExclusaoComRegistros.tsx`, ação `excluirTurmaComRegistros`); *Editar curso → Currículo* mostra
+  o alerta das turmas com lançamento (`lerTurmasComLancamentoDoCurriculo`) e as páginas de disciplina/avaliação aceitam o Operador.
+
 ## Testes (DoD)
 
 - **Unidade** (um arquivo por módulo de `lib/dominio/cronograma/` e `lib/planilha/leitura.ts`): grade reproduz uma aba sintética

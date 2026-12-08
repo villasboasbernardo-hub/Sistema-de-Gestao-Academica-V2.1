@@ -11,6 +11,7 @@ import {
   textoDasSemanasLivres,
   turmasSemSala,
 } from "@/lib/dominio/cronograma/alocacao-de-salas";
+import { faixasContiguas, gruposDeMes } from "@/lib/dominio/cronograma/cabecalho";
 import { tokenDaCategoria, TOKEN_DA_SOBREPOSICAO } from "@/lib/dominio/cronograma/cores";
 import { semanasDoAnoLetivo } from "@/lib/dominio/cronograma/semanas";
 import { diaMes } from "@/lib/formato/data";
@@ -53,6 +54,11 @@ export async function Salas({
     alocacoes.dados,
   );
   const classeDaSobreposicao = CLASSE_DA_CATEGORIA[TOKEN_DA_SOBREPOSICAO] ?? "";
+  const arquivadas = new Set(turmas.filter((t) => t.arquivada).map((t) => t.id));
+  const rotuloDasTurmas = (c: (typeof grade.linhas)[number]["celulas"][number]) =>
+    c.turmas
+      .map((t) => (arquivadas.has(t.turmaId) ? `${t.rotulo} (arquivada)` : t.rotulo))
+      .join(" / ");
 
   return (
     <div className="flex flex-col gap-6" data-slot="alocacao-por-sala">
@@ -88,15 +94,27 @@ export async function Salas({
                       SALA
                     </th>
                   ) : null}
-                  {semanas.map((s) => (
-                    <th
-                      key={`${linha}-${s.segunda}`}
-                      scope="col"
-                      className="border-borda min-w-8 border-l border-b px-0.5 py-0.5 text-center font-medium"
-                    >
-                      {linha === "mes" ? s.mes : s.faixa}
-                    </th>
-                  ))}
+                  {linha === "mes"
+                    ? gruposDeMes(semanas).map((g, k) => (
+                        <th
+                          key={`mes-${k}`}
+                          scope="colgroup"
+                          colSpan={g.semanas}
+                          className="border-borda border-l border-b px-0.5 py-0.5 text-center font-medium"
+                          data-slot="mes-mesclado"
+                        >
+                          {g.mes}
+                        </th>
+                      ))
+                    : semanas.map((s) => (
+                        <th
+                          key={`faixa-${s.segunda}`}
+                          scope="col"
+                          className="border-borda min-w-8 border-l border-b px-0.5 py-0.5 text-center font-medium"
+                        >
+                          {s.faixa}
+                        </th>
+                      ))}
                 </tr>
               ))}
             </thead>
@@ -113,26 +131,39 @@ export async function Salas({
                       <span className="text-texto-tenue ml-1 text-[10px]">virtual</span>
                     ) : null}
                   </th>
-                  {l.celulas.map((c) => {
+                  {/* D-E19: a turma ocupa UMA faixa mesclada da primeira à última semana contígua; a sobreposição quebra. */}
+                  {faixasContiguas(
+                    l.celulas.map((c) =>
+                      c.turmas.length === 0
+                        ? null
+                        : c.sobreposta
+                          ? `sobreposta:${c.segunda}`
+                          : (c.turmas[0]?.alocacaoId ?? null),
+                    ),
+                  ).map((f) => {
+                    const c = l.celulas[f.de]!;
                     const classe = c.sobreposta
                       ? classeDaSobreposicao
                       : c.turmas[0]
                         ? (CLASSE_DA_CATEGORIA[tokenDaCategoria(c.turmas[0].classificacao)] ?? "")
                         : "";
+                    const ate = l.celulas[f.de + f.semanas - 1]!;
                     return (
                       <td
                         key={c.segunda}
+                        colSpan={f.semanas}
                         data-ocupada={c.turmas.length > 0 ? "sim" : "nao"}
                         data-sobreposta={c.sobreposta ? "sim" : "nao"}
-                        title={c.turmas.map((t) => t.rotulo).join(" / ")}
+                        data-semanas={f.semanas}
+                        title={rotuloDasTurmas(c)}
                         aria-label={
                           c.turmas.length
-                            ? `${l.sala.nome}, semana de ${diaMes(c.segunda)}: ${c.turmas.map((t) => t.rotulo).join(" / ")}${c.sobreposta ? " — sobreposição" : ""}`
+                            ? `${l.sala.nome}, ${f.semanas === 1 ? `semana de ${diaMes(c.segunda)}` : `de ${diaMes(c.segunda)} a ${diaMes(ate.segunda)}`}: ${rotuloDasTurmas(c)}${c.sobreposta ? " — sobreposição" : ""}`
                             : undefined
                         }
                         className={`border-borda border-l border-b px-0.5 text-center text-[10px] leading-tight ${classe}`}
                       >
-                        {c.turmas.length > 0 ? c.turmas.map((t) => t.rotulo).join(" / ") : ""}
+                        {c.turmas.length > 0 ? rotuloDasTurmas(c) : ""}
                       </td>
                     );
                   })}

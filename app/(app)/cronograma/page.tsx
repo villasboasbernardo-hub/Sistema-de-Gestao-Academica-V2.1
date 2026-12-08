@@ -23,6 +23,7 @@ import { CalendarioProens } from "./CalendarioProens";
 import { modoValido, visaoValida } from "./consulta";
 import { lerTurmasDoAno } from "./leitura";
 import { Salas } from "./Salas";
+import { VisaoDeApoinst } from "./VisaoDeApoinst";
 import { VisaoPorDisciplina } from "./VisaoPorDisciplina";
 import { VisaoPorInstrutor } from "./VisaoPorInstrutor";
 import { VisaoPorTurma } from "./VisaoPorTurma";
@@ -49,6 +50,8 @@ export default async function Cronograma({
   if (valores.turma) impressao.set("turma", String(valores.turma));
   if (valores.instrutor) impressao.set("instrutor", String(valores.instrutor));
   if (valores.disciplina) impressao.set("disciplina", String(valores.disciplina));
+  for (const chave of ["curso", "meio", "situacao"] as const)
+    if (valores[chave]) impressao.set(chave, String(valores[chave]));
 
   return (
     <section className="flex flex-col gap-4" data-slot="cronograma">
@@ -125,6 +128,18 @@ export default async function Cronograma({
           ) : null}
           {visao === "salas" ? (
             <Salas supabase={supabase} turmas={turmas.dados} podeEditar={podeEditar} />
+          ) : null}
+          {visao === "apoinst" ? (
+            <VisaoDeApoinst
+              supabase={supabase}
+              ano={ano}
+              filtro={{
+                curso: String(valores.curso ?? ""),
+                meio: String(valores.meio ?? ""),
+                situacao: String(valores.situacao ?? ""),
+              }}
+              hoje={hoje}
+            />
           ) : null}
         </AbasDoCronograma>
       )}

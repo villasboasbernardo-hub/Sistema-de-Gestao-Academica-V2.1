@@ -650,6 +650,9 @@ SEQUENCIAS_DE_CODIGO: tuple[tuple[str, str, str], ...] = (
      "case when codigo ~ '^CRP-[0-9]+$' then substring(codigo from 5)::bigint end"),
     ("app.alocacoes_de_sala_codigo_seq", "alocacoes_de_sala",
      "case when codigo ~ '^ASL-[0-9]+$' then substring(codigo from 5)::bigint end"),
+    # Spec 035 (Épico 7, terceira emenda, D-E20): o código do evento do catálogo das APOINST.
+    ("app.apoinst_eventos_codigo_seq", "apoinst_eventos",
+     "case when codigo ~ '^APE-[0-9]+$' then substring(codigo from 5)::bigint end"),
 )
 
 

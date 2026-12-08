@@ -67,6 +67,8 @@ const FOLHAS_DE_CLIENTE: Readonly<Record<string, string>> = {
   "app/(app)/cronograma/DialogoDaNovaLinha.tsx":
     "incluir linha de extraclasse, AD, TR, LP ou FE (US10)",
   "app/(app)/cronograma/DialogoDaSemanaEspecial.tsx": "marcar e desmarcar a semana especial (US10)",
+  "app/(app)/cronograma/FiltrosDeApoinstDoCronograma.tsx":
+    "spec 035 (D-E20): os filtros do cronograma de APOINST, na URL (?curso=&meio=&situacao=)",
   "app/(app)/cronograma/CriarCronograma.tsx":
     "criar o cronograma da turma sem previsto: do currículo ou copiando outra turma (US9)",
   "app/print/cronograma/TemaClaroNaImpressao.tsx":
@@ -109,6 +111,8 @@ const FOLHAS_DE_CLIENTE: Readonly<Record<string, string>> = {
 
   // ── Spec 014, PR 2: os cards de AEC, TAD e TR ───────────────────────────────────────────────
   // ── Spec 014, PR 5: a aba «Avaliações» da turma (R-12) ──────────────────────────────────────────
+  "app/(app)/turmas/[turma]/ExclusaoComRegistros.tsx":
+    "spec 035 (D-E21): o diálogo do Admin para excluir a turma COM registros, com as contagens e o código digitado",
   "app/(app)/turmas/[turma]/AbasDaTurma.tsx":
     "a barra de abas Ficha · Avaliações, escrita na URL; o conteúdo das duas chega desenhado do servidor",
   "app/(app)/turmas/[turma]/DefinirTempoArbitrado.tsx":
@@ -118,6 +122,10 @@ const FOLHAS_DE_CLIENTE: Readonly<Record<string, string>> = {
     "«juntar como sessão da mesma prova»: abrir, escolher a prova e gravar é interação; a ação e as candidatas chegam por propriedade",
   "app/(app)/turmas/[turma]/EdicaoDoPrevisto.tsx":
     "editar o previsto do PROENS de um card: abrir, digitar e gravar é interação; a ação chega por propriedade",
+  "app/(app)/atividades/EdicaoDoEvento.tsx":
+    "spec 035 (D-E20): incluir, alterar e vincular lançamento do evento do catálogo das APOINST (diálogo)",
+  "app/(app)/atividades/AcoesDoCatalogo.tsx":
+    "spec 035 (D-E20): as ações da linha do catálogo das APOINST",
   "app/(app)/atividades/FiltrosDeAtividades.tsx": "os filtros de /atividades, na URL",
   /* Bloco 18 (spec 033, RA-5 e RA-6): as Palestras e a APOINST — a ficha da turma, o DSA (só leitura) e o módulo. */
   "app/(app)/atividades/QuadroDePalestras.tsx":

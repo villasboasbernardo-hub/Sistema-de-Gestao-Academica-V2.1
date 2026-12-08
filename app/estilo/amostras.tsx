@@ -28,6 +28,7 @@ import { CampoObrigatorio, propsDoControle } from "@/components/ciaara/campo-obr
 import { BarraDeProgresso } from "@/components/ciaara/barra-de-progresso";
 import { CardKpi } from "@/components/ciaara/card-kpi";
 import { EmBreve } from "@/components/ciaara/em-breve";
+import { AvisoDoCurriculoEmUso } from "@/components/ciaara/aviso-do-curriculo-em-uso";
 import { Carrossel } from "@/components/ciaara/carrossel";
 import { DialogoConfirmacao } from "@/components/ciaara/dialogo-confirmacao";
 import { ExclusaoPermanente } from "@/components/ciaara/exclusao-permanente";
@@ -137,6 +138,13 @@ export function AmostraIndicadores() {
       <CardKpi compacto tom="atrasado" rotulo="Saldo de CH" valor="-24 TA" />
       {/* Blocos 16 e 17: a aba que ainda não tem conteúdo. */}
       <EmBreve slot="amostra-em-breve" />
+      {/* Spec 035 (terceira emenda, D-E22): o alerta de *Editar curso* — currículo seguido por turma com lançamento. */}
+      <AvisoDoCurriculoEmUso
+        turmas={[
+          { id: "amostra-1", codigo: "C-Ap-HN 2027" },
+          { id: "amostra-2", codigo: "CAHO 2027" },
+        ]}
+      />
     </div>
   );
 }

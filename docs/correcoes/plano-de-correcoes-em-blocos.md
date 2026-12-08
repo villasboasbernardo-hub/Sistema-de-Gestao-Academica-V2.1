@@ -903,7 +903,15 @@ com prévia e pendências; a impressão A4/A3. Os documentos 06 e 42 continuam p
 da spec: não emendados). Spec, plano, contratos, ensaio da importação, reversão e roteiro em `specs/035-epico-7-cronogramas/`.
 Uma migration que só acrescenta (`20261208044147_cronograma_previsto_e_salas.sql`), **aplicada no remoto em 08/12/2026** pelo
 rito (backup `remoto-20261208-043304.sql`, 107 e 107, `e0ac43a7…` igual nos dois). PR **#116**, CI verde nos três blocos sobre
-`352ac19`; espera a conferência de Bernardo no preview._
+`352ac19`; espera a conferência de Bernardo no preview. **Três emendas no mesmo dia, antes do merge** (spec §0.1 a §0.3): a
+importação pela tela saiu e o 2027 entrou por lançamento único; o cronograma passou a ler o instrutor da ficha da turma
+(`20261208150444`, portão autorizado); e a terceira — o previsto de **2026** lançado do PROENS 2026 (12 turmas, inclusive as
+arquivadas), as turmas arquivadas visíveis e marcadas em toda visão, o executado de todas as turmas (a causa de só 3 aparecerem era
+o filtro `!t.arquivada` da visão por turma mais as visões do ano pulando turma sem previsto), o mês mesclado e as três linhas de
+cabeçalho, o **catálogo das APOINST** do PROENS (`apoinst_eventos`, 62 eventos de 2026 e 2027, visão `?visao=apoinst` e edição em
+Atividades → APOINST), **excluir turma com registros** (Admin, código digitado, rastro, cascata numa transação — D-E21), a
+**RC-6 emendada** (quatro perfis, sem justificativa obrigatória, alerta — D-E22) e as datas de 2027 das duas EST-QF EAD
+(`20261208185033` e `20261208185035`, aplicadas no remoto pelo rito; `plano-de-aplicacao-no-remoto.md` §5)._
 
 **Pendências novas** (achadas no épico e não corrigidas — decisão, cadastro ou fatia própria):
 
@@ -920,6 +928,11 @@ rito (backup `remoto-20261208-043304.sql`, 107 e 107, `e0ac43a7…` igual nos do
 | **PEND-035-9** | **24 linhas do previsto de 2027 «a definir»** (o instrutor da planilha não virou designação — D-E13; a lista com os nomes está só no relatório do lançamento, fora do git): **16 ambíguas** (o mesmo texto casa mais de um instrutor do cadastro — TFM de cinco turmas, e textos de C-Ap-HN, C-Ap-FR, C-Espc-HN e C-Espc-FR), **2 sem par** (C-Ap-FR), **3 de instrutor não habilitado** na disciplina (C-Ap-FR, C-Espc-FR, C-Esp-OpAP — habilitar no cadastro do instrutor antes de designar) e **3 de coletivo** (o LHFC da C-Ap-HN e da CAHO e os orientadores de Metodologia da Pesquisa da CAHO — a ficha não aceita responsável coletivo, D-E14). Decidir na tela: *Cronograma → Editar a linha* ou a ficha da turma (é a mesma designação) | Nada |
 | **PEND-035-10** | **CAHO 2027 · Nivelamento de Matemática e Física**: a ficha já tinha 2 designados, e o CRONOS não traz instrutor designável na linha — a designação da ficha prevaleceu (D-E16); conferir se está certa | Nada |
 | **PEND-035-11** | **Responsável coletivo na ficha?** LHFC «todos os instrutores» e «Orientadores» não cabem na designação (que exige um instrutor do cadastro). Aceitar coletivo na ficha seria regra nova (e mexe no rateio e na carga do instrutor) — decisão de Bernardo | Nada |
+| **PEND-035-12** | **20 avaliações do currículo sem TA de aplicação** *(terceira emenda, item 7b; medido na cópia `remoto-20261208-152236.sql`)*: C-Ap-FR XIII (OD), C-Ap-HN XVIII (OD), C-ApA AuxNav III (PJ), OcOp X (TI), PCN VII (TI), PrevMe VII (TI), C-Esp-ALH IX (EC), Metoc-Of V (OD), Metoc-OF-SP V (OD), Obs-ME I e II (2 PE cada), CAHO III (TG), X (3 TG), XVIII (OD), XX (MN + PJ) e o XVIII do CRV-000033, EST-QF-PROC-MF I (TI). O que o currículo PDF prevê está no relatório da emenda; **nenhum valor foi gravado** — a decisão e o preenchimento (pela tela da disciplina, *Avaliações previstas*) são de Bernardo | Nada |
+| **PEND-035-13** | **O Anexo A da minuta v5 do PROENS 2027 lista o IALA duas vezes** («CURSO IALA 28/05–28/05» e «C-ESP-GAN 03/05–28/05»); no sistema há **um** curso e **uma** turma, corretos. A linha «CURSO IALA» segue sem turma (pendência `CRP-000006` do lançamento de 2027): nada a apagar; se a minuta for corrigida, a pendência fecha | Nada |
+| **PEND-035-14** | **Diferenças de CH PROENS 2026 × currículo da turma, gravadas como no PROENS** (spec §6): C-Ap-HN II 51×45 e III 40×28; AMBIENTAÇÃO VIRTUAL 5×8 nas quatro C-ApA EAD; C-Exp-Metoc-OF-SP METEOROLOGIA 37×48, TÉCNICA DE PREVISÃO 48×19, OCEANOGRAFIA 23×37 (e 6 semanas fora do período da turma, marcadas «fora»); AuxNav T2 SISTEMAS 34 nas células × 35 na coluna CH do próprio PDF. Decidir se o previsto de 2026 é ajustado ao currículo (editável na tela, turma arquivada não) ou fica como o PROENS | Nada |
+| **PEND-035-15** | **«PROJETO DE  DE CURSO»** — a disciplina do C-ApA-PCN-PR-EAD está com uma palavra faltando no nome (duas vezes espaço), e por isso a linha «TRABALHO DE FIM DE CURSO» do PROENS 2026 ficou **sem par** nas duas turmas de 2026 (lançada sem `disciplina_id`). Corrigir o nome pela tela da disciplina e ligar a linha pelo *Editar* do cronograma | Nada |
+| **PEND-035-16** | **O catálogo das APOINST não tem «ano seguinte» automático**: o de 2026 e o de 2027 entraram por migration de dado gerada dos CSV do PROENS; o de 2028 entra pela tela (*Incluir evento*) ou por novo CSV + `gerar_migration_apoinst.py`. Decidir se vale uma importação do Anexo C pela tela | Nada |
 
 ---
 

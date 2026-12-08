@@ -154,7 +154,11 @@ select set_eq(
            ('cronograma_pendencias'),
            -- `cronograma_apelidos_de_instrutor` saiu em 08/12/2026 (D-E11, `20261208150444`): o cronograma não guarda
            -- instrutor, e o de-para trazia nome de pessoa. O BRIEF §2.1 foi emendado junto.
-           ('alocacoes_de_sala')$$,
+           ('alocacoes_de_sala'),
+           -- Spec 035, terceira emenda de 08/12/2026 (D-E20). REGRA DOS VALORES ESPERADOS: (a). Entraram no BRIEF §2.1
+           -- (emenda de 08/12/2026) antes de entrar aqui: o catalogo anual das APOINST do PROENS e o vinculo com as turmas.
+           ('apoinst_eventos'),
+           ('apoinst_eventos_turmas')$$,
   'FR-001: o conjunto de tabelas de public E o conjunto declarado no BRIEF §2.1 — nem mais, nem menos'
 );
 

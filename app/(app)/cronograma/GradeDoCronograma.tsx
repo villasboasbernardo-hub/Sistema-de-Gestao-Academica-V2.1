@@ -15,6 +15,7 @@ import * as React from "react";
 import { cn } from "cn";
 
 import type { RespostaDoCronograma } from "@/lib/acoes/cronograma";
+import { gruposDeMes } from "@/lib/dominio/cronograma/cabecalho";
 import { TOKEN_DO_PAPEL } from "@/lib/dominio/cronograma/cores";
 import { aplicarEdicao, interpretarTa } from "@/lib/dominio/cronograma/edicao";
 import { montarGrade, valorDasCelulas } from "@/lib/dominio/cronograma/grade";
@@ -176,20 +177,20 @@ export function GradeDoCronograma({
           data-ocupado={ocupado ? "sim" : "nao"}
         >
           <thead>
-            {/* As quatro linhas do cabeçalho da planilha: MÊS · dd–dd · segunda · nº */}
-            {(["mes", "faixa", "segunda", "numero"] as const).map((linha, i) => (
+            {/* As três linhas do cabeçalho (D-E19): MÊS mesclado · dd–dd (seg–sex) · nº da semana */}
+            {(["mes", "faixa", "numero"] as const).map((linha, i) => (
               <tr key={linha} className="bg-superficie-2 text-texto-suave">
                 {i === 0 ? (
                   <>
                     <th
-                      rowSpan={4}
+                      rowSpan={3}
                       scope="col"
                       className="border-borda sticky top-0 left-0 z-20 min-w-12 border-r border-b p-1 text-left align-bottom font-medium bg-superficie-2"
                     >
                       CÓD.
                     </th>
                     <th
-                      rowSpan={4}
+                      rowSpan={3}
                       scope="col"
                       className="border-borda sticky top-0 left-12 z-20 min-w-56 border-r border-b p-1 text-left align-bottom font-medium bg-superficie-2"
                     >
@@ -197,36 +198,43 @@ export function GradeDoCronograma({
                     </th>
                   </>
                 ) : null}
-                {grade.semanas.map((s) => (
-                  <th
-                    key={`${linha}-${s.segunda}`}
-                    scope="col"
-                    className={cn(
-                      "border-borda sticky z-10 min-w-10 border-l border-b px-1 py-0.5 text-center font-medium",
-                      s.fase === "a_distancia" && "italic",
-                      s.foraDoPeriodo && "text-conflito-tinta",
-                    )}
-                    style={{ top: `${i * 1.5}rem` }}
-                    {...(s.foraDoPeriodo
-                      ? { "data-fora-do-periodo": "sim", title: "Fora do período da turma" }
-                      : {})}
-                  >
-                    {linha === "mes"
-                      ? s.mes
-                      : linha === "faixa"
-                        ? s.faixa
-                        : linha === "segunda"
-                          ? diaMes(s.segunda)
-                          : s.foraDoPeriodo
-                            ? "fora"
-                            : (s.numero ?? "---")}
-                  </th>
-                ))}
+                {linha === "mes"
+                  ? gruposDeMes(grade.semanas).map((g, k) => (
+                      <th
+                        key={`mes-${k}`}
+                        scope="colgroup"
+                        colSpan={g.semanas}
+                        className="border-borda sticky top-0 z-10 border-l border-b px-1 py-0.5 text-center font-medium"
+                        data-slot="mes-mesclado"
+                      >
+                        {g.mes}
+                      </th>
+                    ))
+                  : null}
+                {linha !== "mes" &&
+                  grade.semanas.map((s) => (
+                    <th
+                      key={`${linha}-${s.segunda}`}
+                      scope="col"
+                      className={cn(
+                        "border-borda sticky z-10 min-w-10 border-l border-b px-1 py-0.5 text-center font-medium",
+                        s.fase === "a_distancia" && "italic",
+                        s.foraDoPeriodo && "text-conflito-tinta",
+                      )}
+                      style={{ top: `${i * 1.5}rem` }}
+                      {...(s.foraDoPeriodo
+                        ? { "data-fora-do-periodo": "sim", title: "Fora do período da turma" }
+                        : {})}
+                      title={linha === "faixa" ? `Semana de ${diaMes(s.segunda)}` : undefined}
+                    >
+                      {linha === "faixa" ? s.faixa : s.foraDoPeriodo ? "fora" : (s.numero ?? "---")}
+                    </th>
+                  ))}
                 {i === 0
                   ? colunasDaDireita.map((c) => (
                       <th
                         key={c}
-                        rowSpan={4}
+                        rowSpan={3}
                         scope="col"
                         className="border-borda sticky top-0 z-10 min-w-16 border-l border-b p-1 text-center align-bottom font-medium"
                       >

@@ -77,6 +77,8 @@ import { EnvioDoCurriculo } from "./EnvioDoCurriculo";
 import { FormularioDoCurriculo } from "./FormularioDoCurriculo";
 import { LimitesDoCurriculo, type LimiteNaEdicao } from "./LimitesDoCurriculo";
 import { PartesDoCurriculo } from "./PartesDoCurriculo";
+import { AvisoDoCurriculoEmUso } from "@/components/ciaara/aviso-do-curriculo-em-uso";
+import { lerTurmasComLancamentoDoCurriculo } from "@/lib/curriculo/turmas-com-lancamento";
 import { SecaoDeRegime } from "./SecaoDeRegime";
 
 type CurriculoDaEdicao = {
@@ -196,6 +198,10 @@ export default async function EditarCurso({
   const curriculo = escolha.curriculo;
   const vigente = curriculoVigenteEm(curriculos, hoje);
   const curriculoId = curriculo?.id ?? SEM_CURRICULO;
+  const turmasComLancamento = await lerTurmasComLancamentoDoCurriculo(
+    supabase,
+    curriculo?.id ?? null,
+  );
   const curriculoArquivado = curriculo !== null && curriculo.arquivado_em !== null;
   /* O arquivado se edita só depois de desarquivado (RC-10); fora de oferta, nada se edita. */
   const editavel = cursoAtivo && curriculo !== null && !curriculoArquivado;
@@ -527,6 +533,8 @@ export default async function EditarCurso({
               />
             ) : null}
           </div>
+          {/* Spec 035 (D-E22): as turmas com lançamento que seguem este currículo — alerta, não bloqueio. */}
+          <AvisoDoCurriculoEmUso turmas={turmasComLancamento} />
           <PartesDoCurriculo
             disciplinas={
               <div className="flex flex-col gap-6" data-slot="parte-disciplinas">

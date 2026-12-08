@@ -6,7 +6,14 @@ import type { PapelDaCelula } from "@/lib/dominio/cronograma/tipos";
 
 /* Emenda de 08/12/2026 (spec 035, D-E1): a aba Importar saiu — o previsto de 2027 foi lançado uma vez por script, e as
    turmas novas nascem pelo «Criar cronograma» da aba Por turma. */
-export const VISOES = ["turma", "instrutor", "disciplina", "calendario", "salas"] as const;
+export const VISOES = [
+  "turma",
+  "instrutor",
+  "disciplina",
+  "calendario",
+  "salas",
+  "apoinst",
+] as const;
 export type Visao = (typeof VISOES)[number];
 
 export const MODOS = ["previsto", "executado", "comparacao"] as const;
@@ -18,6 +25,7 @@ export const ROTULO_DA_VISAO: Readonly<Record<Visao, string>> = {
   disciplina: "Por disciplina",
   calendario: "Calendário PROENS",
   salas: "Salas",
+  apoinst: "APOINST",
 };
 
 export const ROTULO_DO_MODO: Readonly<Record<Modo, string>> = {
@@ -46,6 +54,11 @@ export type TurmaDoCronograma = {
   readonly regimeDeHorarioId: string | null;
   readonly arquivada: boolean;
 };
+
+/** O código da turma como as visões o escrevem: a arquivada vem marcada (D-E18). */
+export function rotuloDaTurma(t: Pick<TurmaDoCronograma, "codigo" | "arquivada">): string {
+  return t.arquivada ? `${t.codigo} (arquivada)` : t.codigo;
+}
 
 export const AVISO_SEM_PREVISTO =
   "Esta turma não tem cronograma previsto. O que aparece é só o executado.";

@@ -19,7 +19,8 @@ parâmetros e `papel=A4`; `A3` na dica/segundo ícone). Estado vazio distingue �
 «você não vê».
 
 ### Visão por turma
-- `SeletorTurma` canônico (turmas do ano, sem arquivadas); segmento *Previsto | Executado | Comparação*.
+- `SeletorTurma` canônico (turmas do ano; desde a terceira emenda **com** as arquivadas, marcadas — D-E18); segmento
+  *Previsto | Executado | Comparação*.
 - Grade (`GradeDeCronograma`, cliente): cabeçalho de 4 linhas preso no topo; colunas de rótulo (CÓD., DISCIPLINAS) presas à esquerda;
   colunas da direita CH prevista · CH distribuída · SITUAÇÃO · CH restante · INSTRUTOR; linhas na ordem; subitens com «↳»; totais;
   META; legenda abaixo. `data-tom` por papel; o número no texto.
@@ -55,12 +56,34 @@ parâmetros e `papel=A4`; `A3` na dica/segundo ícone). Estado vazio distingue �
 - Admin: *Nova alocação* / *Editar* / *Inativar* em diálogo (turma, sala, início, fim); o aviso de sobreposição aparece **no diálogo
   e grava mesmo assim** (alerta, não bloqueio).
 
+### Visão APOINST — `?visao=apoinst` (terceira emenda de 08/12/2026, D-E20)
+- Grade anual (`VisaoDeApoinst`, servidor): uma linha por evento do catálogo do ano (`apoinst_eventos`, tipo evento ou apoio
+  diverso), com nº, comissão, atividade, curso do PROENS, meios, as turmas vinculadas e a **situação derivada** (`situacaoDoEvento`,
+  `lib/dominio/apoinst/eventos.ts`): *planejada* · *realizada* (há lançamento de APOINST salvo vinculado — `vw_apoinst_eventos_execucao`)
+  · *não realizada* (época passou sem lançamento, ou marcada à mão) · *cancelada* (à mão); «fora da época» quando o lançamento cai
+  fora da faixa planejada. As semanas são faixas mescladas (`faixasContiguas`): `data-faixa="p"` (planejada), `"r"` (realizada),
+  `"pr"` (as duas), `"nao"`; mês mesclado no cabeçalho. Eventos **conjugados** (`conjugada_com`) ficam ligados na mesma linha.
+- Filtros na URL (`FiltrosDeApoinstDoCronograma`, cliente, `FiltroAvancado` + `BotaoLimparFiltros`): `?curso=` (curso do PROENS),
+  `?meio=`, `?situacao=planejada|realizada|nao_realizada|cancelada`.
+- A **edição do catálogo** não é aqui: é em *Atividades → APOINST* (`CatalogoDeApoinst`, `EdicaoDoEvento`: *Incluir evento do PROENS*,
+  *Alterar*, *Cancelar/Não realizada* com justificativa ≥ 5 letras, *Vincular lançamentos*), só para `apoinst_eventos:editar`
+  (Admin e Encarregado); o vínculo de um lançamento já salvo vai pela RPC `vincular_apoinst_ao_evento` (a guarda da publicação
+  recusa o UPDATE direto). O catálogo lista TODOS os perfis que leem atividades.
+- Turma **arquivada** (D-E18): aparece em toda visão, marcada *«arquivada»* (`rotuloDaTurma`, `data-slot="turma-arquivada"`), e
+  nada nela é editável — a célula, a barra da linha e as ações do Admin ficam desabilitadas; o `SeletorTurma` da visão por turma
+  passa a listar as arquivadas do ano com o rótulo. Turma **sem previsto** entra nas visões do ano (instrutor, disciplina) só no
+  Executado e na Comparação, com as linhas padrão (`linhasPadraoDoExecutado`).
+- Layout (D-E19): o cabeçalho do mês é **uma célula mesclada por mês** (`th[data-slot="mes-mesclado"]`, `colSpan` = semanas,
+  `gruposDeMes`) em todas as grades; por turma, **três linhas** — mês, faixa seg–sex (`06–10`) e nº da semana —; Salas e Calendário
+  PROENS pintam a turma como **faixa mesclada** (`faixasContiguas` por alocação/por turma).
+
 ### ⛔ Importar — RETIRADA em 08/12/2026 (D-E1)
 - Não há importação pela tela. O 2027 entrou por lançamento único (`scripts/manutencao/lancar_cronograma_2027/`).
 
 ## `/print/cronograma`
 
-`?visao=turma|instrutor|disciplina|calendario|salas&turma=&instrutor=&disciplina=&modo=&ano=&papel=A4|A3`. Só o documento:
+`?visao=turma|instrutor|disciplina|calendario|salas|apoinst&turma=&instrutor=&disciplina=&modo=&ano=&curso=&meio=&situacao=&papel=A4|A3`.
+Só o documento:
 cabeçalho (sistema, visão, turma/instrutor/disciplina/sala, ano, data de impressão), a grade, a legenda. `@page { size: A4 landscape }`
 ou `A3 landscape`; quebra por bloco de linhas; permissão da tela de destino (`cronograma:ler`), senão `notFound()`.
 

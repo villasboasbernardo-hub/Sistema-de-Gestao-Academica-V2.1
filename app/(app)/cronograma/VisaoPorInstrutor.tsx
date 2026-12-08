@@ -12,7 +12,7 @@ import {
 import { TOKEN_DA_FAIXA } from "@/lib/dominio/cronograma/cores";
 
 import { AlternanciaDeModo } from "./AlternanciaDeModo";
-import type { Modo, TurmaDoCronograma } from "./consulta";
+import { rotuloDaTurma, type Modo, type TurmaDoCronograma } from "./consulta";
 import { EscolhaDoInstrutor } from "./EscolhaDoInstrutor";
 import { lerEscala, lerInstrutores, lerLimiteSemanal, type Cliente } from "./leitura";
 import { montarTurmasDoAno, valorDoModo } from "./montagem-do-ano";
@@ -99,8 +99,8 @@ export async function VisaoPorInstrutor({
       semanas: ano.semanas,
       turmas: ano.montadas.map((t) => ({
         id: t.turma.id,
-        codigo: t.turma.codigo,
-        cursoCodigo: t.turma.cursoCodigo,
+        codigo: rotuloDaTurma(t.turma),
+        cursoCodigo: t.turma.arquivada ? `${t.turma.cursoCodigo} (arquivada)` : t.turma.cursoCodigo,
         linhas: t.linhas,
         valor: valorDoModo(t, m),
         ...(m === "previsto" ? {} : { valorDoInstrutor: t.executadoDoInstrutor }),

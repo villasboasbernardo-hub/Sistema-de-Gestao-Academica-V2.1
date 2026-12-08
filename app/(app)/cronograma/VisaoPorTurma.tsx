@@ -14,6 +14,7 @@ import { AVISO_DE_TURMA_EAD } from "@/lib/dominio/dsa/ead-puro";
 import {
   AVISO_SEM_PERIODO,
   AVISO_SEM_PREVISTO,
+  rotuloDaTurma,
   type Modo,
   type TurmaDoCronograma,
 } from "./consulta";
@@ -52,28 +53,27 @@ export async function VisaoPorTurma({
   readonly permissoes: Permissoes;
   readonly hoje: string;
 }) {
-  const visiveis = [...turmas]
-    .filter((t) => !t.arquivada)
-    .sort((a, b) =>
-      compararTurmas(
-        {
-          codigo: a.codigo,
-          cursoCodigo: a.cursoCodigo,
-          cursoClassificacao: a.classificacao,
-          ano: a.ano,
-        },
-        {
-          codigo: b.codigo,
-          cursoCodigo: b.cursoCodigo,
-          cursoClassificacao: b.classificacao,
-          ano: b.ano,
-        },
-      ),
-    );
+  /* D-E18: a arquivada e a concluída ENTRAM, marcadas — para consulta; a edição segue barrada nela (`podeEditar`). */
+  const visiveis = [...turmas].sort((a, b) =>
+    compararTurmas(
+      {
+        codigo: a.codigo,
+        cursoCodigo: a.cursoCodigo,
+        cursoClassificacao: a.classificacao,
+        ano: a.ano,
+      },
+      {
+        codigo: b.codigo,
+        cursoCodigo: b.cursoCodigo,
+        cursoClassificacao: b.classificacao,
+        ano: b.ano,
+      },
+    ),
+  );
   const turma = visiveis.find((t) => t.codigo === codigoDaTurma) ?? null;
   const seletor = (
     <EscolhaDaTurma
-      turmas={visiveis.map((t) => ({ id: t.codigo, rotulo: t.codigo }))}
+      turmas={visiveis.map((t) => ({ id: t.codigo, rotulo: rotuloDaTurma(t) }))}
       valor={turma?.codigo ?? ""}
     />
   );
@@ -178,6 +178,11 @@ export async function VisaoPorTurma({
         <span>
           <strong className="text-texto">{turma.codigo}</strong> · {turma.nomeCurso}
         </span>
+        {turma.arquivada ? (
+          <span className="text-texto-suave" data-slot="turma-arquivada">
+            Turma arquivada: só consulta, nada é editável.
+          </span>
+        ) : null}
         <span>{semanas.length} semanas</span>
         {montada.grade.semanas.some((s) => s.foraDoPeriodo) ? (
           <span className="text-conflito-tinta" data-slot="aviso-fora-do-periodo">

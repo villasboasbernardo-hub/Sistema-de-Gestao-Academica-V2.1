@@ -139,6 +139,105 @@ instrutores, Orientadores): se a ficha já aceitar responsável coletivo para es
   com a mesma validação dela (habilitação, rateio), e o que muda numa tela MUST aparecer na outra.
 - **FR-029** A grade MUST seguir o período do cadastro e marcar a carga que ficou fora dele, sem escondê-la.
 
+## 0.3 Terceira emenda de 08/12/2026 — o previsto de 2026, as turmas arquivadas, o layout, as APOINST, excluir turma, editar currículo
+
+**Pedido:** Bernardo Villas Boas, 08/12/2026, depois do lançamento de 2027 no remoto, mesmo ramo e mesmo PR — oito itens: (1) o
+PREVISTO de 2026 por lançamento único a partir do PROENS 2026 (item 4); (2) o EXECUTADO de todas as turmas de 2026, inclusive
+arquivadas, com a causa de só três aparecerem; (3) o layout das grades (mês mesclado, uma linha de datas, faixa mesclada por turma
+em Salas e no Calendário); (4) o catálogo anual das APOINST do PROENS (2026: 6.4 e 6.5; 2027: Anexo C), vinculado às turmas,
+com controle de execução pelo DSA e a tela «Cronograma de APOINST»; (5) o Admin exclui turma COM lançamentos, com o diálogo das
+contagens, o nome digitado e o registro no histórico; (6) editar as disciplinas e as avaliações previstas do currículo para
+Operador, Ajudante, Encarregado e Admin, com alerta (não bloqueio) quando há turma com lançamento; (7) investigar, só leitura, a
+duplicata do C-Esp-GAN-IALA e os trabalhos sem TA; (8) alinhar as datas de 2027 de EST-QF-PROC-MF-EAD e EST-QF-NAVFLU-EAD ao
+Anexo A da minuta v5. *"Pode carregar no remoto ao fim, sem nova parada, se o ensaio sair limpo, EXCETO exclusão de dados (item
+7), que só com meu ok."* As fontes ficam em `docs/fontes/2026/` e `docs/fontes/2027/`, fora do git.
+
+**O que a triagem mediu (cópia `remoto-20261208-152236.sql`, tirada para esta emenda):**
+
+- **A causa do executado de 2026 (item 2):** das 29 turmas de 2026, **26 estão arquivadas**, e `VisaoPorTurma` tirava a arquivada
+  do seletor (`filter((t) => !t.arquivada)`) — sobram exatamente as 3 que aparecem (C-Ap-FR 2026, C-Espc-FR 2026, CAHO 2026).
+  Nas visões do ano (por instrutor e por disciplina) a causa é outra, somada: `montarTurmasDoAno` pula a turma **sem previsto**,
+  e nenhuma turma de 2026 tem previsto. Não é filtro de situação, origem dos registros nem semana: a C-Ap-HN 2026, arquivada,
+  tem 345 aulas salvas e 1.267 TA em `vw_chd_por_fato`.
+- **IALA (item 7a):** no banco há **um** curso (`C-Esp-GAN-IALA`, criado pela tela em 07/12/2026) e **uma** turma
+  (`C-Esp-GAN-IALA 2027`, 03/05–28/05, 16 alunos, 6 linhas de previsto, 2 alocações), com dois currículos (CRV-000027 de 2026 e
+  CRV-000030 de 2027). Nada em `exclusoes_registradas` nem em `turma_arquivamentos`. O que existe em dobro é **no PROENS**: o
+  Anexo A da minuta v5 traz «CURSO IALA 28/05 – 28/05» **e** «C-ESP-GAN 03/05 – 28/05», e o lançamento de 2027 deixou a pendência
+  `CRP-000006` («CURSO IALA 01/2027 está no PROENS e não tem turma no sistema»). A resposta vai no resumo; nada a apagar.
+- **Trabalhos sem TA (item 7b):** 20 itens ativos de `avaliacoes_curriculo` com `ta_aplicacao` nulo, em 12 cursos (lista no
+  resumo, com o que cada currículo em PDF prevê).
+- **Datas 2027 (item 8):** EST-QF-PROC-MF-EAD 2027 está em 10/05–04/06 e EST-QF-NAVFLU-EAD 2027 em 13/09–24/09; as duas sem
+  aula, avaliação ou atividade; as duas com o previsto lançado em 08/12 (8 e 3 células) e uma alocação no Moodle.
+
+**As decisões (adotadas pela recomendação — Bernardo confere no fim):**
+
+- **D-E17** · **O previsto de 2026 entra por lançamento único a partir do PROENS 2026** (o PDF, lido com as coordenadas das
+  palavras — `scripts/manutencao/lancar_cronograma_2026/extrair_proens.py`, PyMuPDF já instalado nesta máquina, sem pacote novo
+  no projeto). As grades semanais (4.1 a 4.5) dão a célula por semana; as diárias (4.6 a 4.10) são somadas por semana (segunda a
+  sábado). A turma é a de 2026 do curso (T1/T2 pelo título «Turma 01/02»), **inclusive arquivada e concluída**; a disciplina casa
+  com o **currículo da turma** (`turmas.curriculo_id`, o mesmo `casarDisciplina` do v13); a CH gravada é a do PROENS e a
+  diferença para o currículo vai no relatório; as semanas especiais (RECON, Semana Topogeodésica/Oceanográfica/Hidrográfica, LHFC,
+  Encerramento, CIAA) viram `semana_especial` **contando na numeração**, como o PROENS numera; as linhas não letivas do PROENS (LP,
+  FE, AD, TR, DF/FI/SO/EA/VT = extraclasse) vão às linhas padrão do modelo. Turma sem grade: sem previsto. Grade sem turma: só
+  listada. Nada de instrutor (D-E11). Origem `PROENS-2026`; SQL e relatório fora do git, como em 2027.
+- **D-E18** · **Toda visão lista as turmas arquivadas e concluídas do ano, marcadas «arquivada»**, para consulta; nada é editável
+  nelas (célula, linha, criar, excluir, alocação). As visões do ano (por instrutor, por disciplina) passam a incluir, no
+  executado e na comparação, a turma **sem previsto** com as linhas padrão (uma por disciplina da grade da turma).
+- **D-E19** · **Layout:** o cabeçalho do mês é **uma célula mesclada** por mês em toda grade (por turma, por instrutor, por
+  disciplina, Salas, Calendário, APOINST); por turma ficam **três** linhas de cabeçalho (MÊS · faixa seg–sex · nº da semana); em
+  Salas e no Calendário a turma ocupa **uma faixa mesclada** da primeira à última semana contígua (a sobreposição quebra a faixa).
+  A impressão herda o mesmo cabeçalho.
+- **D-E20** · **O catálogo anual das APOINST é tabela nova**, `apoinst_eventos` (ano, nº, comissão/operação, propósito/atividade,
+  curso do PROENS, época em meses, dias/DM, pernoite, meios, diretiva, prioridade, CLG, R$, observações, conjugada com, tipo
+  `evento`/`apoio_diverso`, dia exato opcional, situação manual `cancelada`/`nao_realizada` com justificativa), com o vínculo
+  `apoinst_eventos_turmas` (0..n turmas do ano) — carregado por **migration de dado** versionada (o PROENS é ostensivo e não traz
+  nome de pessoa), idempotente, que se abstém sem cadastros e serve ao ETL local. A data planejada é a **época** (1º dia do mês
+  inicial ao último do mês final); o dia exato é opcional e do Admin/Encarregado; os dias do TickTick entram **como sugestão** só
+  quando cabem na época e na duração do PROENS (divergências listadas, nunca gravadas). **Execução:** o lançamento de APOINST do
+  DSA («Apoio à Instrução») ganha `atividades_nao_letivas.apoinst_evento_id` (vínculo gravado, sugerido pela carga quando a data
+  cai na época da turma vinculada e é único, e editável na tela), e a APOINST planejada da RA-6 ganha `apoinst_planejadas.evento_id`
+  (os lançamentos dela contam para o evento). Situação derivada: `cancelada` (manual) · `realizada` (há lançamento salvo
+  vinculado; «fora da época» quando a data cai fora da faixa planejada) · `nao_realizada` (manual, ou época passada sem
+  lançamento) · `planejada`. **Tela:** a visão «APOINST» do cronograma (`?visao=apoinst`: grade anual com mês mesclado, uma linha
+  por evento com a faixa planejada e a realizada, cor pela situação, curso/turma e meios; filtros `curso`, `meio`, `situacao` na
+  URL; a mesma impressão A4/A3; eventos conjugados ligados pelo nº) e o catálogo editável (incluir, alterar, cancelar, vincular
+  lançamento) em **Atividades → APOINST**, para Admin e Encarregado (recurso `apoinst_eventos:editar`).
+- **D-E21** · **Excluir turma com lançamentos é exceção nova da regra 4, delimitada:** só o **Admin**, por RPC
+  `public.excluir_turma_com_registros(p_turma_id, p_nome_confirmacao)` (`SECURITY DEFINER`, porteiro de Admin, o **código da
+  turma** digitado), que grava o rastro em `exclusoes_registradas` **antes** (quem, quando, turma, as contagens de tudo o que sai)
+  e apaga em cascata explícita, numa transação: semanas do DSA (eventos e regime), aulas (com sessões, vistas, ajustes), avaliações,
+  atividades, APOINST planejadas e marcações, designações, grade, rateio, cronograma (linhas, células, pendências, trilha),
+  alocações, vigências, dias parados, TA fora do DSA, trocas de situação e arquivamentos. As trilhas imutáveis aceitam o `DELETE`
+  **só** dentro dessa função (marca de transação `app.exclusao_de_turma`, conferida pelos gatilhos); a própria exclusão fica na
+  trilha imutável. O diálogo mostra as contagens (`public.contagens_da_turma`) e exige o nome. **Sem policy e sem privilégio de
+  `DELETE`.** A RPC da D-COR-6 (turma sem registro, quem pode criar turma) fica como está.
+- **D-E22** · **A RC-6 é emendada:** as disciplinas (nome, código, CH) e as avaliações previstas (provas e trabalhos, com a CH/TA
+  de cada uma) do currículo são editáveis por **Operador, Ajudante, Encarregado e Admin**, também no currículo em uso; a
+  justificativa deixa de ser obrigatória (a trilha `correcoes_de_curriculo` registra sempre, com a justificativa quando houver);
+  antes de gravar, a tela mostra as **turmas com lançamento** que seguem o currículo — alerta, não bloqueio. O arbitrado por turma
+  (`avaliacoes_curriculo_turma`) e a origem «arbitrado»/«sugestão da planilha»/«decisão CIAARA» seguem só com o Admin e o
+  Encarregado (`proteger_arbitrado` passa a olhar a **origem** do que muda, não o TA em si). A matriz ganha
+  `correcao_de_curriculo:editar` para o Operador.
+- **D-E23** · **O item 7 é só leitura:** a resposta vai no resumo; nenhuma exclusão nem preenchimento sem o ok de Bernardo. Não há
+  duplicata do IALA no banco (ver a triagem); o que precisa de decisão é a linha «CURSO IALA 28/05» do PROENS.
+- **D-E24** · **As datas de 2027** (EST-QF-PROC-MF-EAD → 04/05–02/06; EST-QF-NAVFLU-EAD → 18/10–29/10) entram no mesmo SQL do
+  lançamento, **com as células do previsto e a alocação do Moodle deslocadas pelo mesmo número de semanas** (o previsto de 08/12
+  foi lançado sobre as datas antigas; deixá-lo onde está marcaria tudo «fora do período») — só porque as duas não têm lançamento.
+
+**Requisitos novos:**
+- **FR-030** O previsto de 2026 MUST reproduzir as grades do item 4 do PROENS 2026, por semana, vinculado à turma de 2026 do curso
+  pelo currículo dela, sem instrutor; a CH gravada é a do PROENS e a diferença para o currículo é listada.
+- **FR-031** Toda visão do cronograma MUST listar as turmas arquivadas e concluídas do ano, marcadas «arquivada», sem edição.
+- **FR-032** O cabeçalho do mês MUST ser uma célula por mês; a grade por turma MUST ter uma linha de datas e a do nº da semana; em
+  Salas e no Calendário a turma MUST ocupar uma faixa mesclada contígua.
+- **FR-033** O catálogo das APOINST do PROENS MUST existir por ano, vinculado às turmas, com a época como data planejada, o dia
+  exato opcional, a situação derivada dos lançamentos do DSA e a marcação «fora da época»; a tela MUST filtrar por curso, meio e
+  situação e imprimir como as demais grades.
+- **FR-034** O Admin MUST poder excluir qualquer turma, vendo antes as contagens do que sai e digitando o código da turma; a
+  exclusão MUST ficar registrada (quem, quando, turma, contagens) numa trilha imutável.
+- **FR-035** Operador, Ajudante, Encarregado e Admin MUST editar disciplina e avaliação prevista do currículo; com turma com
+  lançamento, a tela MUST avisar quais, sem bloquear, e a alteração MUST ficar no histórico.
+
 ## 1. Cenários de uso
 
 ### US1 — Cronograma por turma, PREVISTO (espelho da aba CRONOS) — P1
@@ -501,3 +600,21 @@ sala como recurso (`RF-CRONOS-10`); sincronização com planilha de controle; qu
 - A planilha v13 traz pontos abertos («PONTOS PARA VOCÊ DECIDIR/CONFIRMAR») que são decisão de Bernardo e viram pendências da
   importação quando afetam o casamento; o sistema não os resolve.
 - O PROENS v10 e o sistema divergem em datas de turma (US5): só listado.
+- **Terceira emenda (08/12/2026), o que o PROENS 2026 traz e fica como está:** (a) a grade diária do **C-ApA-AuxNav T2** soma
+  **34** TA em «SISTEMAS» onde a coluna CH diz **35** — inconsistência do próprio PDF; gravado o que as células dizem; (b) a grade do
+  **C-ApA-OcOp T2** (p. 18) traz um bloco de dias duplicado («24…30» fora de sequência) — o extrator pula e avisa; as duas turmas
+  do OcOp estão **canceladas** no sistema, então a grade não é lançada; (c) o item 4.10 rotula os meses «ABRIL MARÇO ABRIL» — erro
+  de digitação do PROENS, lido pela sequência; (d) o C-Ap-FR escreve **XII** em duas disciplinas (a segunda é a XIII): o gerador
+  casa pelo nome; (e) as **diferenças de CH** PROENS 2026 × currículo da turma, gravadas como no PROENS e listadas: C-Ap-HN II
+  51 × 45 e III 40 × 28; AMBIENTAÇÃO VIRTUAL 5 × 8 nas quatro turmas C-ApA EAD (PCN e PrevMe); C-Exp-Metoc-OF-SP METEOROLOGIA
+  37 × 48, TÉCNICA DE PREVISÃO DE TEMPO 48 × 19, OCEANOGRAFIA 23 × 37 — e a grade do Metoc-OF-SP tem 6 semanas fora do período
+  da turma (06–10/04), marcadas «fora»; (f) sem par no currículo: «TRABALHO DE FIM DE CURSO» do C-ApA-PCN (a disciplina do
+  currículo chama-se «PROJETO DE  DE CURSO», com uma palavra faltando — dado a corrigir na tela).
+- **Item 7a (só leitura no remoto, cópia `remoto-20261208-152236.sql`):** não há duplicata de IALA no banco — **um** curso
+  `C-Esp-GAN-IALA` e **uma** turma `C-Esp-GAN-IALA 2027` (03/05–28/05, 16 alunos, 6 linhas de cronograma, 2 alocações). A
+  duplicação está no **Anexo A da minuta v5 do PROENS 2027**, que lista «CURSO IALA 28/05–28/05» e «C-ESP-GAN 03/05–28/05» como
+  duas linhas; a pendência `CRP-000006` do lançamento de 2027 registra a linha sem turma. **Nada a apagar.**
+- **Item 7b (só leitura):** **20** avaliações do currículo ativas com `ta_aplicacao` nulo; o que cada currículo (PDF) prevê está no
+  relatório final — a proposta de preenchimento **não foi gravada** (decisão de Bernardo).
+- **Item 8:** as células do previsto de 2027 da EST-QF-PROC-MF-EAD 2027 e da EST-QF-NAVFLU-EAD 2027 **já estavam** nas semanas do
+  Anexo A (o CRONOS v13 trazia as datas novas); só o período da turma estava com a tabela 2.5 — o lançamento muda só a turma.

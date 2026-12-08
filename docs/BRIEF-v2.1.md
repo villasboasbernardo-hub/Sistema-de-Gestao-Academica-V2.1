@@ -425,6 +425,11 @@ garantia do motor. Cite-a quando precisar do exemplo.
 >   de-para trazia nome de pessoa.
 > - **`alocacoes_de_sala`** — turma × sala × período. **Planejamento e leitura, nunca reserva de recurso**: sem `EXCLUDE`;
 >   sobreposição é alerta (`RN-CONF-01`).
+> - **`apoinst_eventos`** e **`apoinst_eventos_turmas`** *(terceira emenda de 08/12/2026, spec 035, D-E20)* — o catálogo
+>   anual das APOINST do PROENS (nº, comissão, propósito, época, dias/DM, meios, diretiva, prioridade, CLG, R$, conjugada
+>   com; dia exato opcional; situação manual só «cancelada»/«não realizada», com justificativa) e o vínculo com as turmas
+>   do ano. A execução é o lançamento de APOINST do DSA (`atividades_nao_letivas.apoinst_evento_id`) e a APOINST planejada
+>   (`apoinst_planejadas.evento_id`); a situação é derivada. Carregado por migration de dado dos CSV versionados.
 >
 > ⚠️ O `.docx` **não** recebeu esta emenda (regra de precedência do `.md`, 17/09/2026).
 

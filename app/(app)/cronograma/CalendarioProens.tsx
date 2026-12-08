@@ -9,6 +9,7 @@ import {
   tituloComContagem,
   type TurmaDoCalendario,
 } from "@/lib/dominio/cronograma/calendario-proens";
+import { faixasContiguas, gruposDeMes } from "@/lib/dominio/cronograma/cabecalho";
 import { tokenDaCategoria } from "@/lib/dominio/cronograma/cores";
 import { semanasDoAnoLetivo } from "@/lib/dominio/cronograma/semanas";
 import { normalizarTexto } from "@/lib/dominio/cronograma/texto";
@@ -95,6 +96,7 @@ export function CalendarioProens({
     );
   const primeira = semanas[0]?.segunda ?? "";
   const ultima = semanas.at(-1)?.dias[4] ?? "";
+  const arquivadas = new Set(turmas.filter((t) => t.arquivada).map((t) => t.id));
 
   return (
     <div className="flex flex-col gap-6" data-slot="calendario-proens">
@@ -128,15 +130,27 @@ export function CalendarioProens({
                       </th>
                     </>
                   ) : null}
-                  {semanas.map((s) => (
-                    <th
-                      key={`${linha}-${s.segunda}`}
-                      scope="col"
-                      className="border-borda min-w-8 border-l border-b px-0.5 py-0.5 text-center font-medium"
-                    >
-                      {linha === "mes" ? s.mes : s.faixa}
-                    </th>
-                  ))}
+                  {linha === "mes"
+                    ? gruposDeMes(semanas).map((g, k) => (
+                        <th
+                          key={`mes-${k}`}
+                          scope="colgroup"
+                          colSpan={g.semanas}
+                          className="border-borda border-l border-b px-0.5 py-0.5 text-center font-medium"
+                          data-slot="mes-mesclado"
+                        >
+                          {g.mes}
+                        </th>
+                      ))
+                    : semanas.map((s) => (
+                        <th
+                          key={`faixa-${s.segunda}`}
+                          scope="col"
+                          className="border-borda min-w-8 border-l border-b px-0.5 py-0.5 text-center font-medium"
+                        >
+                          {s.faixa}
+                        </th>
+                      ))}
                 </tr>
               ))}
             </thead>
@@ -148,6 +162,7 @@ export function CalendarioProens({
                   classificacao={g.classificacao}
                   linhas={g.linhas}
                   semanas={semanas.map((s) => s.segunda)}
+                  arquivadas={arquivadas}
                 />
               ))}
             </tbody>
@@ -188,7 +203,7 @@ export function CalendarioProens({
           </thead>
           <tbody>
             {linhasDaLista.map((t) => (
-              <tr key={t.id} data-turma={t.codigo}>
+              <tr key={t.id} data-turma={t.codigo} data-arquivada={t.arquivada ? "sim" : "nao"}>
                 <td className="border-borda border-b p-1">
                   <span
                     className={`inline-block rounded-sm px-1 ${CLASSE_DA_CATEGORIA[tokenDaCategoria(t.classificacao)] ?? ""}`}
@@ -196,7 +211,13 @@ export function CalendarioProens({
                     {t.classificacaoRotulo}
                   </span>
                 </td>
-                <td className="border-borda border-b p-1 font-medium">{t.cursoCodigo}</td>
+                <td className="border-borda border-b p-1 font-medium">
+                  {t.cursoCodigo}
+                  {t.arquivada ? (
+                    /* veste: o rótulo fixo «arquivada» (RT-8, D-E18) */
+                    <span className="text-texto-tenue ml-1 text-[10px]">arquivada</span>
+                  ) : null}
+                </td>
                 <td className="border-borda border-b p-1">{t.turma ?? "01"}</td>
                 <td className="border-borda border-b p-1 tabular-nums">
                   {t.dataInicio ? dataParaLeitura(t.dataInicio) : "A definir"}
@@ -225,6 +246,7 @@ function GrupoDoCalendario({
   classificacao,
   linhas,
   semanas,
+  arquivadas,
 }: {
   readonly titulo: string;
   readonly classificacao: string;
@@ -236,6 +258,7 @@ function GrupoDoCalendario({
     readonly semanas: readonly string[];
   }[];
   readonly semanas: readonly string[];
+  readonly arquivadas: ReadonlySet<string>;
 }) {
   const classe = CLASSE_DA_CATEGORIA[tokenDaCategoria(classificacao)] ?? "";
   return (
@@ -254,25 +277,43 @@ function GrupoDoCalendario({
       </tr>
       {linhas.map((l) => {
         const barra = new Set(l.semanas);
+        const arquivada = arquivadas.has(l.turmaId);
         return (
-          <tr key={l.turmaId} data-turma={l.turmaCodigo}>
+          <tr key={l.turmaId} data-turma={l.turmaCodigo} data-arquivada={arquivada ? "sim" : "nao"}>
             <th
               scope="row"
               className="border-borda bg-superficie sticky left-0 z-10 border-r border-b p-1 text-left font-medium whitespace-nowrap"
             >
               {l.rotulo}
+              {arquivada ? (
+                /* veste: o rótulo fixo «arquivada» (RT-8, D-E18) */
+                <span className="text-texto-tenue ml-1 text-[10px]">arquivada</span>
+              ) : null}
             </th>
             <td className="border-borda bg-superficie sticky left-48 z-10 border-r border-b p-1 whitespace-nowrap tabular-nums">
               {l.periodo}
             </td>
-            {semanas.map((s) => (
-              <td
-                key={s}
-                data-barra={barra.has(s) ? "sim" : "nao"}
-                aria-label={barra.has(s) ? `${l.rotulo} na semana de ${diaMes(s)}` : undefined}
-                className={`border-borda border-l border-b ${barra.has(s) ? classe : ""}`}
-              />
-            ))}
+            {/* D-E19: a barra é UMA faixa mesclada da primeira à última semana contígua da turma. */}
+            {faixasContiguas(semanas.map((s) => (barra.has(s) ? "barra" : null))).map((f) => {
+              const s = semanas[f.de]!;
+              const ate = semanas[f.de + f.semanas - 1]!;
+              return (
+                <td
+                  key={s}
+                  colSpan={f.semanas}
+                  data-barra={f.chave ? "sim" : "nao"}
+                  data-semanas={f.semanas}
+                  aria-label={
+                    f.chave
+                      ? `${l.rotulo}: ${f.semanas === 1 ? `semana de ${diaMes(s)}` : `de ${diaMes(s)} a ${diaMes(ate)}`}`
+                      : undefined
+                  }
+                  className={`border-borda border-l border-b text-center text-[10px] ${f.chave ? classe : ""}`}
+                >
+                  {f.chave && f.semanas > 1 ? l.rotulo : ""}
+                </td>
+              );
+            })}
           </tr>
         );
       })}

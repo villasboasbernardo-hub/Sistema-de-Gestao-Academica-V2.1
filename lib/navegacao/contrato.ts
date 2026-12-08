@@ -913,7 +913,7 @@ export const CONTRATO = {
         nome: "visao",
         tipo: "escolha",
         padrao: "turma",
-        opcoes: ["turma", "instrutor", "disciplina", "calendario", "salas"],
+        opcoes: ["turma", "instrutor", "disciplina", "calendario", "salas", "apoinst"],
         historico: "empilha",
         avisaServidor: true,
       },
@@ -963,6 +963,29 @@ export const CONTRATO = {
         limiteDeFrequenciaMs: LIMITE_DE_FREQUENCIA_MS,
       },
       ano: { nome: "ano", tipo: "texto", padrao: "", historico: "substitui", avisaServidor: true },
+      /* Spec 035, D-E20: os filtros do cronograma de APOINST (`?visao=apoinst`) — curso, meio e situação. */
+      curso: {
+        nome: "curso",
+        tipo: "texto",
+        padrao: "",
+        historico: "substitui",
+        avisaServidor: true,
+      },
+      meio: {
+        nome: "meio",
+        tipo: "texto",
+        padrao: "",
+        historico: "substitui",
+        avisaServidor: true,
+      },
+      situacao: {
+        nome: "situacao",
+        tipo: "escolha",
+        padrao: "",
+        opcoes: ["planejada", "realizada", "nao_realizada", "cancelada"],
+        historico: "substitui",
+        avisaServidor: true,
+      },
       /*
        * Spec 035: o papel da impressão (A4 ou A3 paisagem). Lido só por `/print/cronograma`, que HERDA os parâmetros desta
        * rota (`FR-035`: nenhuma rota de impressão entra no contrato; `parametrosDaImpressaoDe("/cronograma")`).

@@ -2,7 +2,7 @@
  * A montagem das visões do ANO — por instrutor e por disciplina —, compartilhada pela tela e pela impressão (spec 035).
  * Lê todas as turmas do ano e devolve, por turma, as linhas e o `valor(linhaId, segunda)` do modo pedido.
  */
-import { executadoDaTurma } from "@/lib/dominio/cronograma/executado";
+import { executadoDaTurma, linhasPadraoDoExecutado } from "@/lib/dominio/cronograma/executado";
 import { valorDasCelulas } from "@/lib/dominio/cronograma/grade";
 import {
   semanasDaTurma,
@@ -12,7 +12,14 @@ import {
 import { instrutorDoSubitem, type LinhaDoPrevisto } from "@/lib/dominio/cronograma/tipos";
 
 import type { Modo, TurmaDoCronograma } from "./consulta";
-import { lerFatos, lerPrevisto, type Cliente } from "./leitura";
+import {
+  lerDisciplinasDasTurmas,
+  lerFatos,
+  lerPrevisto,
+  type Cliente,
+  type DisciplinaDaTurma,
+  type PrevistoDaTurma,
+} from "./leitura";
 
 export type TurmaMontada = {
   readonly turma: TurmaDoCronograma;
@@ -47,16 +54,29 @@ export async function montarTurmasDoAno(entrada: {
   const ids = entrada.turmas.map((t) => t.id);
   const de = semanas[0]!.segunda;
   const ate = semanas.at(-1)!.dias.at(-1)!;
-  const [previstos, fatos] = await Promise.all([
+  const [previstos, fatos, disciplinas] = await Promise.all([
     lerPrevisto(entrada.supabase, ids),
     entrada.modo === "previsto" ? Promise.resolve(null) : lerFatos(entrada.supabase, ids, de, ate),
+    /* D-E18: no executado e na comparação, a turma SEM previsto entra com as linhas padrão (uma por disciplina). */
+    entrada.modo === "previsto"
+      ? Promise.resolve(new Map<string, readonly DisciplinaDaTurma[]>())
+      : lerDisciplinasDasTurmas(entrada.supabase, ids),
   ]);
   const montadas: TurmaMontada[] = [];
   for (const turma of entrada.turmas) {
     const p = previstos.dados.get(turma.id);
-    if (!p || !p.temPrevisto) continue; // a visão do ano é do que tem previsto; sem previsto não há linha a mostrar
-    const linhas = p.linhas;
-    const previsto = valorDasCelulas(p.celulas);
+    const semPrevisto = !p || !p.temPrevisto;
+    if (semPrevisto && entrada.modo === "previsto") continue; // o previsto do ano é do que tem previsto
+    const padrao = semPrevisto
+      ? linhasPadraoDoExecutado(
+          [...(disciplinas.get(turma.id) ?? [])].sort((a, b) =>
+            a.codigo.localeCompare(b.codigo, "pt-BR", { numeric: true }),
+          ),
+        )
+      : [];
+    if (semPrevisto && padrao.length === 0) continue; // sem grade na ficha, nada a mostrar
+    const linhas = semPrevisto ? padrao : (p as PrevistoDaTurma).linhas;
+    const previsto = valorDasCelulas(semPrevisto ? [] : (p as PrevistoDaTurma).celulas);
     let executado: TurmaMontada["executado"] = () => null;
     let executadoDoInstrutor: TurmaMontada["executadoDoInstrutor"] = () => null;
     const f = fatos?.get(turma.id);
@@ -69,7 +89,7 @@ export async function montarTurmasDoAno(entrada: {
           dataInicio: turma.dataInicio,
           dataTermino: turma.dataTermino,
         },
-        especiais: p.especiais,
+        especiais: semPrevisto ? [] : (p as PrevistoDaTurma).especiais,
       });
       const ex = executadoDaTurma({
         semanas: semanasDaTurmaAtual,

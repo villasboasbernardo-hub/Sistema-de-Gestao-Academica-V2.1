@@ -366,6 +366,13 @@ function porChave(
       return "A categoria escolhida não é AEC, TAD, TR, Estudo Individual nem Apoio Individualizado.";
     case "uso_de_tipo_invalido":
       return "O uso do tipo não é reconhecido.";
+    // Spec 035 (Épico 7, terceira emenda, D-E20/D-E21): o catálogo das APOINST e a exclusão com registros.
+    case "sem_permissao":
+      return "O seu perfil não tem permissão para esta ação.";
+    case "lancamento_nao_encontrado":
+      return "O lançamento não é uma APOINST ativa, ou o seu perfil não o alcança.";
+    case "evento_nao_encontrado":
+      return "O evento do catálogo não existe ou está inativo.";
     // Spec 014, PR 1.1 (E-3): a trilha do previsto não se reescreve.
     case "trilha_do_previsto_imutavel":
       return "O histórico do previsto não se altera. Para corrigir, grave o valor novo no previsto.";

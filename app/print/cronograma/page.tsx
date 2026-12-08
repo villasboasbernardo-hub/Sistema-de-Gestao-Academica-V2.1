@@ -38,6 +38,7 @@ import {
 } from "../../(app)/cronograma/leitura";
 import { montarGradeDaTurma } from "../../(app)/cronograma/montagem-da-turma";
 import { Salas } from "../../(app)/cronograma/Salas";
+import { VisaoDeApoinst } from "../../(app)/cronograma/VisaoDeApoinst";
 import { VisaoPorDisciplina } from "../../(app)/cronograma/VisaoPorDisciplina";
 import { VisaoPorInstrutor } from "../../(app)/cronograma/VisaoPorInstrutor";
 import { TemaClaroNaImpressao } from "./TemaClaroNaImpressao";
@@ -136,6 +137,21 @@ export default async function ImpressaoDoCronograma({
   } else if (visao === "calendario") {
     recorte = `Calendário PROENS ${ano}`;
     corpo = <CalendarioProens turmas={turmas.dados} ano={ano} busca="" impressao />;
+  } else if (visao === "apoinst") {
+    recorte = `Cronograma de APOINST ${ano}`;
+    corpo = (
+      <VisaoDeApoinst
+        supabase={supabase}
+        ano={ano}
+        filtro={{
+          curso: String(valores.curso ?? ""),
+          meio: String(valores.meio ?? ""),
+          situacao: String(valores.situacao ?? ""),
+        }}
+        hoje={hoje}
+        impressao
+      />
+    );
   } else {
     recorte = `Alocação por sala ${ano}`;
     corpo = <Salas supabase={supabase} turmas={turmas.dados} podeEditar={false} impressao />;

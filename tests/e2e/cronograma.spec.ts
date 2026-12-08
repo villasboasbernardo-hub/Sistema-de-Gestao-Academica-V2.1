@@ -522,6 +522,65 @@ test("US5 · o Calendário PROENS mostra a turma no grupo da classificação, co
   await expect(grade.locator('[data-slot="datas-dos-cursos"]')).toContainText(S.cursoComRelogio);
 });
 
+test("D-E19 + D-E20 · o mês é uma célula mesclada; a aba APOINST mostra o evento do PROENS semeado e Atividades lista o catálogo", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  /* a amostra: um evento do PROENS no ano da turma semeada, vinculado a ela */
+  const ano = Number(S.turmaComRelogio.slice(-4));
+  const { data: evento, error } = await banco()
+    .from("apoinst_eventos")
+    .insert({
+      ano,
+      numero: 990 + P,
+      tipo: "evento",
+      comissao: `APOINST DA PROVA ${P}`,
+      atividade: "Prática de navegação (amostra)",
+      epoca_texto: "ABR",
+      epoca_inicio: `${ano}-04-01`,
+      epoca_fim: `${ano}-04-30`,
+      meios: "1 AvB",
+    })
+    .select("id")
+    .single();
+  if (error) throw new Error(`evento: ${error.message}`);
+  const eventoId = (evento as { id: string }).id;
+  await banco().from("apoinst_eventos_turmas").insert({ evento_id: eventoId, turma_id: turmaId });
+  try {
+    await irAoCronograma(page, ADMIN);
+    await escolherTurma(page);
+    /* D-E19: o cabeçalho do mês vem mesclado — uma célula por mês, com colSpan */
+    const mes = page
+      .locator('[data-slot="grade-do-cronograma"] th[data-slot="mes-mesclado"]')
+      .first();
+    await expect(mes).toBeVisible();
+    expect(Number(await mes.getAttribute("colspan"))).toBeGreaterThan(1);
+    /* D-E20: a aba APOINST */
+    await page.getByRole("tab", { name: "APOINST" }).click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("visao")).toBe("apoinst");
+    const grade = page.locator('[data-slot="cronograma-de-apoinst"]');
+    await expect(grade).toBeVisible({ timeout: 20_000 });
+    const linha = grade.locator(`tr[data-situacao]`, { hasText: `APOINST DA PROVA ${P}` });
+    await expect(linha).toBeVisible();
+    await expect(linha.locator('td[data-faixa="p"]').first()).toBeVisible();
+    await expect(linha).toContainText(S.turmaComRelogio);
+    /* o catálogo em Atividades → APOINST, por clique no menu */
+    await page
+      .getByRole("navigation", { name: "Navegação principal" })
+      .getByRole("link", { name: "Atividades", exact: true })
+      .click();
+    await expect.poll(() => new URL(page.url()).pathname).toBe("/atividades");
+    await page.getByRole("tab", { name: "APOINST" }).click();
+    const catalogo = page.locator('[data-slot="catalogo-de-apoinst"]');
+    await expect(catalogo).toBeVisible({ timeout: 20_000 });
+    await expect(catalogo).toContainText(`APOINST DA PROVA ${P}`);
+    await expect(catalogo.locator('[data-slot="abrir-incluir-evento"]')).toBeVisible();
+  } finally {
+    await banco().from("apoinst_eventos_turmas").delete().eq("evento_id", eventoId);
+    await banco().from("apoinst_eventos").delete().eq("id", eventoId);
+  }
+});
+
 test("US6 · Salas: a segunda alocação na mesma sala e semana é ALERTA, não bloqueio — e grava", async ({
   page,
 }) => {

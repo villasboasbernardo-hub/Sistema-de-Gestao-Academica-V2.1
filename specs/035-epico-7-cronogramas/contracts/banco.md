@@ -37,3 +37,45 @@ CHECK `crp_sem_pendencia_de_instrutor`; recria a trilha e a RPC sem as colunas q
 pgTAP `158`: `hasnt_column` × 2, `hasnt_table`, o CHECK presente, o gatilho recusando e a pendência de instrutor recusada. Reversão
 em `reversao-ligado-a-ficha.sql`, **provada** numa base limpa: com ela, 3.170 objetos `dd39b258…`; revertida, 3.200 `e0ac43a7…`
 (a de antes).
+
+## Terceira emenda de 08/12/2026 — `20261208185033_apoinst_eventos_exclusao_de_turma_e_curriculo.sql` e `20261208185035_apoinst_proens_2026_2027.sql` (D-E20 a D-E22)
+
+**(a) O catálogo das APOINST (só acrescenta).** Sequência `app.apoinst_eventos_codigo_seq` e `app.proximo_codigo_apoinst_evento()`
+(`APE-NNNNNN`, `security definer` — gotcha 5.1); `apoinst_eventos` (ano, nº, tipo `evento|apoio_diverso`, comissão, atividade, curso
+do PROENS, época em texto e em datas, dias, dias de mar, pernoite, meios, diretiva, prioridade, CLG, custo, conjugação, observações,
+fonte, `inicio_planejado`/`fim_planejado` opcionais — o dia exato do Admin —, `situacao_manual` `cancelada|nao_realizada` com
+justificativa ≥ 5, status, auditoria; `unique (ano, tipo, numero)`); `apoinst_eventos_turmas` (evento × turma, status);
+`atividades_nao_letivas.apoinst_evento_id` e `apoinst_planejadas.evento_id` (nuláveis, FK `restrict`); a view
+`vw_apoinst_eventos_execucao` (`security_invoker`: lançamentos, TA, primeira e última data por evento × turma, pelo vínculo direto
+e pela APOINST planejada); RLS: ler = `app.pode('atividades_nao_letivas','ler')`, escrever = `app.pode('apoinst_eventos','editar')`
+(+ `app.alcanca_turma` no vínculo); a matriz ganha `apoinst_eventos:editar` para Admin e Encarregado; a RPC
+`public.vincular_apoinst_ao_evento(uuid, uuid)` (`security invoker`, porteiro, marca `app.escrita_fora_do_dsa` — muda SÓ a coluna
+do vínculo de um lançamento já salvo, que a guarda da publicação recusaria por UPDATE direto).
+
+**(b) Excluir turma com registros (D-E21).** Matriz `exclusao_de_turma_com_registros:editar` só para o Admin;
+`app.exclusao_de_turma_em_curso(uuid)` lê a marca de transação `app.exclusao_de_turma`; os quatro gatilhos das trilhas imutáveis
+(`dsa_eventos_da_semana`, `turma_arquivamentos`, `turma_trocas_de_situacao`, `arquivo_avaliacoes_v1`) deixam passar o DELETE da
+linha da turma marcada — ⚠️ **e passaram de por instrução a POR LINHA**, porque gatilho por instrução não vê `old` e a marca nunca
+casaria (medido no pgTAP 159); os de TRUNCATE ficam como eram. `app.contagens_da_turma(uuid)` + `public.contagens_da_turma`
+(jsonb com ~30 contagens; `P0002` se a turma não é alcançada); `app.excluir_turma_com_registros(uuid, text)` + `public.` (porteiro,
+`auth.uid()` obrigatório, código digitado `22023/codigo_nao_confere`, rastro em `exclusoes_registradas` com `modo: 'com_registros'`
+e as contagens **antes** de tocar a linha, cascata explícita sobre toda FK filha, conferência `app.referencias_por_fk`, delete da
+turma). **Continua sem policy de DELETE** (o pgTAP que conta `polcmd = 'd'` segue em zero): tudo acontece dentro da função.
+
+**(c) A RC-6 emendada (D-E22).** `correcoes_de_curriculo.justificativa` passa a nulável; a matriz `correcao_de_curriculo:editar`
+ganha o **Operador** (com Admin, Encarregado e Ajudante); `app.guardar_curriculo_em_uso()` deixa de exigir justificativa (a trilha
+continua, com `justificativa` nula quando não dada); `app.proteger_arbitrado()` no UPDATE só barra quem muda a **origem** para
+arbitrado/sugestão/decisão — o Operador corrige o TA de um item de origem `curriculo` sem esbarrar nele.
+
+**A migration de dado** `20261208185035`: gerada de `scripts/etl/dados/apoinst/proens-2026.csv` (29 eventos do item 6.4 + 3 apoios
+diversos do 6.5) e `proens-2027.csv` (30 eventos do Anexo C) por `scripts/etl/gerar_migration_apoinst.py`; idempotente
+(`on conflict (ano, tipo, numero)`), abstém-se em base sem cursos, vínculo pela turma do código (`T1`/`T2` do PROENS); no ETL local
+entra pela **ETAPA 6e**. Medido no local: **62** eventos, **68** vínculos, todos com ao menos uma turma, **28** com dia exato (os
+que o TickTick confirmava dentro da época do PROENS).
+
+pgTAP `159_apoinst_exclusao_curriculo.sql` (**20** asserções): estrutura, matriz, `security_invoker` da view, a recusa sem marca
+(`42501`) e a aceitação com a marca (bloco `DO`), as colunas novas, a justificativa nulável, o Operador na matriz. RLS
+`tests/invariantes/rls/apoinst-e-exclusao.test.ts` (**6** casos): operador não inclui evento (42501) e admin inclui e vincula;
+visualização lê; o UPDATE direto do lançamento salvo é recusado (`lancamento_salvo_so_pelo_salvar`) e a RPC vincula; Operador e
+Encarregado recusados na exclusão com registros e o Admin exclui (rastro conferido); o Operador corrige o currículo em uso (o caso
+que discrimina a RC-6 emendada). Reversão em `reversao-terceira-emenda.sql` (para se houver lançamento apontando evento).

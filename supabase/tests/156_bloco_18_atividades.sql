@@ -314,9 +314,11 @@ select set_config('request.jwt.claim.sub', 'a1560000-0000-0000-0000-000000000001
 select is(
   pg_temp.recusa($$insert into public.aec_previstas_curriculo (curso_id, curriculo_id, nome, tipo_atividade_id)
                    select 'a1562000-0000-0000-0000-000000000001', (select cur from _c), 'Sem justificativa', palestra
-                     from _t$$) ->> 'hint',
-  'justificativa_obrigatoria',
-  'RC-6 · incluir AEC prevista no currículo em uso pede a justificativa'
+-- ⚠️ D-E22 (spec 035 §0.3, Bernardo Villas Boas, 08/12/2026): a RC-6 FOI EMENDADA — a justificativa deixou de ser obrigatória
+--    (a trilha continua, com justificativa nula). A asserção que cobrava a recusa virou o caso que discrimina: a MESMA escrita grava.
+                     from _t$$) ->> 'recusou',
+  'false',
+  'RC-6 emendada (D-E22) · incluir AEC prevista no currículo em uso grava sem justificativa (era 23514)'
 );
 select set_config('request.headers',
                   jsonb_build_object('x-justificativa-de-correcao',

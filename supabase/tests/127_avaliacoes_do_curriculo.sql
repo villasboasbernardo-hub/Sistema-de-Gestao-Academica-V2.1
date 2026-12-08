@@ -138,9 +138,12 @@ select matches((select min(codigo) from public.vistas_de_avaliacao where avaliac
 --    21/10/2026). Com a prova `T127-AVA` viva, o currículo deste curso é seguido por turma com lançamento: MUDAR um
 --    tempo que o currículo já definia é correção — do trio, com justificativa (que a tela manda no cabeçalho
 --    `x-justificativa-de-correcao`). O caso que discrimina: sem justificativa, a mesma escrita é recusada.
-select throws_ok(
+-- ⚠️ D-E22 (spec 035 §0.3, Bernardo Villas Boas, 08/12/2026): a RC-6 FOI EMENDADA — quatro perfis (Operador inclusive) corrigem o
+--    currículo em uso e a justificativa deixou de ser obrigatória (a trilha continua, com justificativa nula). As asserções abaixo
+--    que cobravam a recusa viraram o caso que discrimina da emenda: a MESMA escrita agora grava.
+select lives_ok(
   $$update public.avaliacoes_curriculo set ta_vista = 2, origem_ta_vista = 'arbitrado' where id = '27271111-0000-0000-0000-000000000001'$$,
-  '23514', null, 'RC-6 · no currículo em uso, mudar o tempo definido sem justificativa é recusado');
+  'RC-6 emendada (D-E22) · no currículo em uso, mudar o tempo definido SEM justificativa grava (era 23514)');
 select set_config('request.headers',
   jsonb_build_object('x-justificativa-de-correcao',
                      encode(convert_to('Arbitragem T127: o tempo de vista do currículo estava errado', 'UTF8'), 'base64'))::text,

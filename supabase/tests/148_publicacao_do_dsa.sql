@@ -156,7 +156,11 @@ select is(
         'guardar_ajuste_de_avaliacao',
         -- · spec 033 (Bloco 18): o porteiro do vínculo só lê o VÍNCULO da linha de origem da sombra do rascunho (para não
         --   conferir de novo o vínculo copiado); não soma nem cruza o que conta.
-        'conferir_vinculo_da_atividade')),
+        'conferir_vinculo_da_atividade',
+        -- · spec 035 (Épico 7, terceira emenda, D-E20/D-E21): a exclusão da turma com registros conta e apaga TUDO, rascunho
+        --   inclusive (como os impedimentos); o gatilho da trilha só acha a TURMA da avaliação da linha; e o vínculo da
+        --   APOINST ao evento lê só a turma e o tipo de UM lançamento. Nenhum soma nem cruza o que conta.
+        'contagens_da_turma', 'excluir_turma_com_registros', 'bloquear_reescrita', 'vincular_apoinst_ao_evento')),
   '',
   'RP-8: todo objeto que lê uma tabela de lançamento filtra «salvo» (ou está na lista nominal)');
 

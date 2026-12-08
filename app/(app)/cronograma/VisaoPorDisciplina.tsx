@@ -8,7 +8,7 @@ import { rotuloDoInstrutor } from "@/lib/dominio/cronograma/por-instrutor";
 import type { LinhaDoPrevisto } from "@/lib/dominio/cronograma/tipos";
 
 import { AlternanciaDeModo } from "./AlternanciaDeModo";
-import type { Modo, TurmaDoCronograma } from "./consulta";
+import { rotuloDaTurma, type Modo, type TurmaDoCronograma } from "./consulta";
 import { EscolhaDaDisciplina } from "./EscolhaDaDisciplina";
 import { lerInstrutores, lerLimiteSemanal, type Cliente } from "./leitura";
 import { montarTurmasDoAno, valorDoModo } from "./montagem-do-ano";
@@ -58,7 +58,7 @@ export async function VisaoPorDisciplina({
   const paraTurmas = (m: Modo) =>
     ano.montadas.map((t) => ({
       id: t.turma.id,
-      codigo: t.turma.codigo,
+      codigo: rotuloDaTurma(t.turma),
       cursoCodigo: t.turma.cursoCodigo,
       linhas: t.linhas,
       valor: valorDoModo(t, m),
