@@ -218,7 +218,11 @@ test("o ensaio da importação sobre a cópia do remoto", async () => {
         ...resumo,
         cronos: {
           ...resumo.cronos,
-          abas: resumo.cronos.abas.map(({ pendenciasDeInstrutor: _n, ...resto }) => resto),
+          /* No terminal, o texto da coluna INSTRUTOR vira só a contagem — nome de pessoa fica no JSON, fora do git. */
+          abas: resumo.cronos.abas.map((a) => ({
+            ...a,
+            pendenciasDeInstrutor: a.pendenciasDeInstrutor.length,
+          })),
         },
       },
       null,

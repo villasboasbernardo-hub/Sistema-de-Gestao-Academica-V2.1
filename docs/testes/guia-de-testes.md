@@ -95,8 +95,8 @@ O menu tem sete itens, nesta ordem:
 
 **Início · Cursos · Turmas · Instrutores · Cronograma · Atividades · Administração**
 
-- **Cronograma** e **Atividades** aparecem em cinza, com a marca **"em breve"**, e **não abrem**.
-  São telas de etapas futuras. Não são defeito.
+- Todos os sete abrem. **Cronograma** (Épico 7, 08/12/2026) mostra o previsto × executado por turma, por instrutor e por
+  disciplina, o Calendário PROENS e a alocação por sala — no formato das planilhas da Divisão. Quem não é Admin só lê.
 - No **computador**, o menu começa **recolhido**, mostrando só os ícones. **Passe o mouse** por cima
   e ele se abre com os nomes; afaste o mouse e ele se recolhe.
 - No **topo** do menu há um botão pequeno, sem texto, com o desenho de um painel. Clicando nele o
@@ -475,11 +475,9 @@ endereço.
 
 ## 10. Fora do teste por enquanto
 
-Estas partes ainda não existem no sistema, e aparecem no menu marcadas **"em breve"**, em cinza, sem
-abrir:
-
-- **Cronograma**
-- **Atividades**
+Desde 08/12/2026 **todas as entradas do menu abrem** — *Cronograma* (Épico 7) e *Atividades* (Bloco 18) deixaram de estar
+«em breve». No Cronograma, enquanto o Admin não importar o CRONOS do ano, as visões por turma, por instrutor e por disciplina
+mostram só o **executado**, com o aviso *"Esta turma não tem cronograma previsto"* — não é defeito.
 
 E ainda **não há lançamento de aula nem de avaliação**: nada do dia a dia do DSA, das notas ou das
 avaliações pode ser lançado nesta rodada. Os números de **CH executada** que você vê nas telas vêm da

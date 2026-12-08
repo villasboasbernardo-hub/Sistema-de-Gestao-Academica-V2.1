@@ -5,7 +5,13 @@ Ordem de dentro para fora (`lib/dominio` → validação → ações → telas �
 
 ## Fase 1 — leitura do `.xlsx` e domínio puro
 
-- [ ] T001 `lib/planilha/leitura.ts`: `lerXlsx(bytes)` (ZIP: diretório central, `inflateRawSync`; OOXML: workbook, rels, sharedStrings,
+> **Estado em 08/12/2026:** T001–T013, T015–T026 e T028–T029 feitas (T018 virou `app/(app)/cronograma/GradeDoCronograma.tsx`,
+> folha de cliente da própria tela, e a edição de linha/semana especial ficou em diálogo dentro dela; T028 num arquivo só,
+> `tests/e2e/cronograma.spec.ts`, com o xlsx sintético e a impressão; T029 coberta pela guarda existente
+> `distribuicao-unica.test.ts`, que varre `lib/dominio/cronograma/`). T014 provada na base limpa; T027 e T030 **não feitas**
+> (ver o relatório). T031–T035: ver o relatório da entrega.
+
+- [x] T001 `lib/planilha/leitura.ts`: `lerXlsx(bytes)` (ZIP: diretório central, `inflateRawSync`; OOXML: workbook, rels, sharedStrings,
       worksheets com `<c>`, `<is>`, `<mergeCells>`), `dataDaSerie` (inversa de `serieDaData`), `colunaParaIndice`/`indiceParaColuna`.
       Teste `tests/unidade/planilha-leitura.test.ts`: ida e volta com `escreverXlsx` (texto, número, data, mescla, 3 abas), ZIP com
       entrada guardada sem compressão, texto com `&amp;` e `<r>` ricos; **e** o arquivo real quando `docs/fontes/2027/` existe

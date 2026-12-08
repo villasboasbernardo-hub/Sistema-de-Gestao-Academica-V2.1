@@ -322,9 +322,9 @@ sala como recurso (`RF-CRONOS-10`); sincronização com planilha de controle; qu
   `.xlsx` sem pacote em `lib/planilha/`, e a leitura usa o mesmo ZIP/XML). Alternativa: script Python gerando JSON — rejeitada,
   porque Bernardo reimporta versões novas pela tela.
 - **C-8** · **Casamento de instrutor:** de-para no **banco** (não no git — nome é dado pessoal); primeira tentativa por posto +
-  nome de guerra, depois posto + último sobrenome; **ambíguo é pendência** (medido: «CC Alves» casa dois CC — um com nome de guerra
-  ALVES e outro com «ALVES» no nome). O texto sem posto («Prof Alexandre», «Profª Fabíola») casa por primeiro nome entre os civis;
-  ambíguo é pendência.
+  nome de guerra, depois posto + último sobrenome; **ambíguo é pendência** (medido na cópia do remoto: um «CC <sobrenome>» da
+  planilha casa dois CC do cadastro — um com o sobrenome como nome de guerra e outro com ele no nome completo). O texto sem posto
+  («Prof <primeiro nome>», «Profª <primeiro nome>») casa por primeiro nome entre os civis; ambíguo é pendência.
 - **C-9** · **Casamento de disciplina:** código romano (coluna CÓD.) quando a turma segue currículo com romanos; senão nome
   normalizado (sem acento, caixa, pontuação, «INFO.» ≈ «INFORMÁTICA») contra nome, nome no DSA e código; a CH do CRONOS prevalece
   como CH **prevista do cronograma** e a diferença é pendência (o currículo não muda — item IMPORTAÇÃO do pedido).
@@ -358,8 +358,11 @@ sala como recurso (`RF-CRONOS-10`); sincronização com planilha de controle; qu
 
 ## 5. Pressupostos
 
-- A C-Ap-HN 2027 e a CAHO 2027 seguem o Currículo 3 (2027) no remoto desde 07–08/12/2026 (18 e 21 linhas de `turma_disciplina`,
-  medido na cópia `remoto-20261207-190003.sql`); o casamento das disciplinas usa o currículo **da turma**.
+- ⚠️ **Corrigido em 08/12/2026 pelo ensaio da importação** (`ensaio-da-importacao.md` §1): a C-Ap-HN 2027 e a CAHO 2027 ainda
+  seguem o **Currículo 1 (2026)** na cópia `remoto-20261207-190003.sql` — as 18 e 21 linhas de `turma_disciplina` apontam para as
+  disciplinas dele (Matemática e Física 126, não os 114 de 2027), e é por isso que 13 disciplinas da Ap-HN saem com `ch_diferente`.
+  A troca para o Currículo 3 é de Bernardo, pela tela (`PEND-034-2`); o casamento das disciplinas usa o currículo **da turma** no
+  dia da importação, e a reimportação depois da troca o refaz.
 - Não existem C-Ap-FR 2027 nem C-Espc-FR 2027 no sistema (medido): as duas abas entram como pendência até Bernardo criar as turmas
   pela tela e reimportar.
 - O CRONOS v13 é a versão de referência; versões novas vêm pela mesma importação.

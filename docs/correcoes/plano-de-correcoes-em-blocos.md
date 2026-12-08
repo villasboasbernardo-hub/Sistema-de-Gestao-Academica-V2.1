@@ -884,12 +884,37 @@ pareamento, reversão e roteiro em `specs/034-bloco-19-curriculos-2027/`. PR **#
 | **PEND-034-1** | **Cadastro de Bernardo:** as **32** avaliações do currículo lidas com dúvida (D-7), em `scripts/etl/dados/curriculos_novos/avaliacoes_em_duvida.csv` — curso, disciplina, página e a dúvida | Nada |
 | **PEND-034-2** | **Cadastro de Bernardo (D-11):** o dia parado da **C-Ap-HN 2027** em **01/01/2027** («CONFRATERNIZAÇÃO UNIVERSAL», criado em 07/12/2026, fora do período da turma) faz a turma contar como «com lançamento» e **recusa a troca de currículo** dela | A troca da C-Ap-HN 2027 para o Currículo 2 |
 | **PEND-034-3** | **Os documentos de 2027 têm oito pontos estranhos** (atos de aprovação sem data, `HN-2107-0510` × `HN-2707-0510`, dois «TOTAL DE TA» na Navegação Astronômica, total do Inglês Técnico, CH da avaliação em branco no TFM do C-Ap-FR, «da DEnsM» nos anexos, RCCM-MB 8 TA, códigos dos C-Espc) — `specs/034-…/passo-2-pareamento.md` §7. Listados, não corrigidos (regras 1 e 3) | Nada |
-| **PEND-034-4** | **`.claude/worktrees` (cópias antigas `bloco-2`, `bloco-8`) entram no `eslint .` local**: 649 erros que não são de código do repositório; o git não consegue apagá-las («Permission denied»). O CI não as tem. Não apagadas (não são do bloco) | Nada |
+| ~~**PEND-034-4**~~ | ✅ **Fechada em 08/12/2026 (spec 035):** `.claude/worktrees/**` entrou no `globalIgnores` do `eslint.config.mjs` — o `pnpm lint` local voltou a sair 0 sem apagar as cópias (que o git segue não conseguindo apagar). *(Registro anterior: `.claude/worktrees` (cópias antigas `bloco-2`, `bloco-8`) entram no `eslint .` local: 649 erros que não são de código do repositório. O CI não as tem.)* | — |
 | **PEND-034-5** | **`cursoPorCompetencias` é lido e ninguém consome** (`app/(app)/turmas/[turma]/dsa/leitura.ts`): o DSA trata o currículo por competências igual a qualquer disciplina sem UE (D-DSA-1, alerta «Sem unidade de ensino escolhida»). Decidir se o alerta some no currículo por competências | Nada |
 
 ⚠️ **Conserto de teste no PR:** `tests/invariantes/planilha-igual-ao-papel.test.ts` reprovava **pela data em que rodava** — a
 semente do DSA lança 2 TA «à frente de hoje», que em 07/12/2026 caiu depois da última semana da pasta (medido também na ponta
 do Bloco 18, `e0d3f99`). A CRONOS passou a ser comparada com a base só nas semanas da pasta.
+
+---
+
+## Épico 7 — Cronogramas, sem Gantt e sem motor preditivo (spec 035) — 🟨 EM CONFERÊNCIA
+
+_Pedido de Bernardo Villas Boas, 08/12/2026, pelo `/speckit.specify`: **"O Épico 7 previa gráfico Gantt e motor preditivo.
+Mudança de escopo: SEM Gantt e SEM motor preditivo."** O épico entrega os cronogramas **no formato das planilhas da Divisão** —
+por turma (espelho da aba CRONOS), por instrutor (espelho da CARGA POR INSTRUTOR) e por disciplina —, nas versões PREVISTO,
+EXECUTADO e COMPARAÇÃO, mais o Calendário PROENS e a Alocação por sala; a importação do CRONOS v13 e do PROENS v10 pela tela,
+com prévia e pendências; a impressão A4/A3. Os documentos 06 e 42 continuam prevendo Gantt e motor como texto histórico (regra 3
+da spec: não emendados). Spec, plano, contratos, ensaio da importação, reversão e roteiro em `specs/035-epico-7-cronogramas/`.
+Uma migration que só acrescenta (`20261208044147_cronograma_previsto_e_salas.sql`)._
+
+**Pendências novas** (achadas no épico e não corrigidas — decisão, cadastro ou fatia própria):
+
+| # | Pendência | Bloqueia |
+|---|---|---|
+| **PEND-035-1** | **Duas numerações de semana para a mesma turma** (C-4): o cronograma usa a da planilha quando há previsto importado (as semanas «---» não contam) e a do DSA (`semanaDoCurso`, D-COR-1) sem previsto. Decidir se o DSA passa a pular as semanas especiais | Nada |
+| **PEND-035-2** | **Exportação `.xlsx` das visões** (C-11): a impressão atende o pedido («senão, só impressão»); reproduzir os cinco layouts com cor por célula e fórmulas é custo alto | Nada |
+| **PEND-035-3** | **Granularidade mês/trimestre/semestre/ano do `RF-CRONOS-02`**: o épico entrega só a semanal, que é a das planilhas | Nada |
+| **PEND-035-4** | **Cadastro de Bernardo:** C-Ap-FR 2027 e C-Espc-FR 2027 **não existem no sistema** — as abas *CRONOS Ap-FR* e *CRONOS Espc-FR* e as linhas do PROENS ficam como pendência até as turmas serem criadas pela tela e o arquivo reimportado | A importação dessas duas abas |
+| **PEND-035-5** | **Decisão de Bernardo, turma a turma:** as **20** divergências de data PROENS v10 × sistema (`ensaio-da-importacao.md` §2) — só listadas, nada muda nas turmas (FR-020); nos C-ApA o PROENS marca a semana presencial e o sistema o curso inteiro | Nada |
+| **PEND-035-6** | **Casamento manual de disciplina:** a linha importada cuja disciplina não casou (8 no v13: TFM da Espc-HN, «AMBIENTAÇÃO (AVA)» dos três EAD, as quatro OPAP) entra sem `disciplina_id`, e hoje só a reimportação com o currículo ajustado a liga; o executado por disciplina não chega a ela até lá. Proposta: a pendência `disciplina_sem_par` resolvida na aba Importar com a disciplina escolhida, como a de instrutor | Nada |
+| **PEND-035-7** | **A invariante «executado por semana = CH executada da ficha» (T027) não foi escrita**: o executado da turma lê `vw_chd_por_fato`, a mesma base da ficha (SC-004), mas a prova na base carregada ficou de fora. Proposta: `tests/invariantes/cronograma-executado-fecha.test.ts` | Nada |
+| **PEND-035-8** | **A importação do CRONOS/PROENS no remoto é pela tela e ficou com Bernardo** (T034): o agente não tem conta no remoto (quem cadastra é Bernardo). O ensaio sobre a cópia (`ensaio-da-importacao.md`) diz o que vai entrar e o que vai ficar pendente; recomendado trocar o currículo da C-Ap-HN 2027 e da CAHO 2027 para o de 2027 **antes** de importar (ou reimportar depois) | A carga inicial do previsto |
 
 ---
 
