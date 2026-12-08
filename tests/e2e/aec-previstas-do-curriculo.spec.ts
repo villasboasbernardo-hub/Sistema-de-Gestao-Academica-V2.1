@@ -274,7 +274,7 @@ async function trilhaDe(registroId: string) {
     tabela: string;
     acao: string;
     campos: string[];
-    justificativa: string;
+    justificativa: string | null;
     autor_id: string;
     curriculo_id: string;
   }[];
@@ -324,7 +324,7 @@ test.describe("Bloco 18 · RA-2 · as AEC previstas do currículo em uso, por cl
       expect.objectContaining({
         tabela: "aec_previstas_curriculo",
         acao: "incluir",
-        justificativa: MOTIVO_INCLUIR,
+        justificativa: null, // D-E22: a justificativa deixou de ser pedida
         autor_id: autor,
         curriculo_id: CURRICULO_1,
       }),

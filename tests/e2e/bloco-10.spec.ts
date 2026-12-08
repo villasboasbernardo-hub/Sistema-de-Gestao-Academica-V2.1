@@ -166,7 +166,8 @@ test.describe("item 1 · a ficha da turma", () => {
       "baixar-planilha-de-contingencia",
       "editar-turma",
       "arquivar-turma",
-      "excluir-turma",
+      // Spec 035 (terceira emenda, D-E21): a T2 tem aula, e para o Admin o Excluir é o das contagens e do código digitado.
+      "excluir-turma-com-registros",
     ]);
 
     // RT-1: a dica é só o verbo; o nome acessível diz o resto.
@@ -182,16 +183,26 @@ test.describe("item 1 · a ficha da turma", () => {
     await expect(page.locator('[data-slot="abrir-edicao-da-turma"]')).toHaveCount(0);
   });
 
-  test("D-COR-6 · a turma com aula tem o Excluir desabilitado, com a dica e o que prende", async ({
+  test("D-COR-6 emendada pela D-E21 · a turma com aula: o Admin vê UM Excluir, o das contagens, e cancelar não apaga", async ({
     page,
   }) => {
+    /*
+     * ⚠️ Spec 035 (terceira emenda, 08/12/2026, D-E21): o Excluir desabilitado («tem registros: use Arquivar») continua
+     *    para quem não tem `exclusao_de_turma_com_registros` (provado em `tests/invariantes/rls/apoinst-e-exclusao.test.ts`);
+     *    para o Admin, no lugar dele, entra o Excluir com as contagens e o código digitado — e NUNCA os dois lado a lado.
+     */
     await irAFichaDaTurma(page, EMAIL, turma("T2").codigo);
-    const excluir = page.locator('[data-slot="cabecalho-da-turma"] [data-slot="excluir-turma"]');
-    await expect(excluir).toHaveAttribute("data-indisponivel", "sim");
-    await expect(excluir).toHaveAttribute("aria-label", /tem registros: use Arquivar/);
-    await expect(excluir).toHaveAttribute("aria-label", /aula lançada/);
-    await excluir.hover();
-    await expect(page.getByRole("tooltip")).toHaveText("tem registros: use Arquivar");
+    const cabecalho = page.locator('[data-slot="cabecalho-da-turma"]');
+    await expect(cabecalho.locator('[data-slot="excluir-turma"]')).toHaveCount(0);
+    const excluir = cabecalho.locator('[data-slot="excluir-turma-com-registros"]');
+    await expect(excluir).toBeVisible();
+    await expect(excluir).not.toHaveAttribute("data-bloqueado", "true");
+    await excluir.click();
+    const dialogo = page.locator('[data-slot="dialogo-de-exclusao-com-registros"]');
+    await expect(dialogo).toBeVisible();
+    await expect(dialogo.locator('[data-slot="contagens-da-exclusao"] li').first()).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialogo).toHaveCount(0);
     expect(await turmaNoBanco(turma("T2").id)).toBe(1);
   });
 

@@ -637,8 +637,10 @@ export default async function FichaDaTurma({
               arquivada={arquivada}
             />
           ) : null}
-          {/* A arquivada tem o registro do arquivamento: o caminho dela é desarquivar, não excluir (como nas listas). */}
-          {podeExcluir && !arquivada ? (
+          {/* A arquivada tem o registro do arquivamento: o caminho dela é desarquivar, não excluir (como nas listas).
+              Spec 035 (D-E21): para o Admin, a turma COM registros (ou arquivada) tem UM Excluir só — o das contagens e
+              do código digitado, no lugar do desabilitado; os demais perfis seguem vendo o desabilitado com a dica. */}
+          {podeExcluir && !arquivada && !(podeExcluirComRegistros && !estadoDaExclusao.liberada) ? (
             <ExclusaoPermanente
               id={turmaId}
               codigo={turma.codigo as string}

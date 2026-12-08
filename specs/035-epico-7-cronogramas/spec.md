@@ -210,10 +210,16 @@ Anexo A da minuta v5. *"Pode carregar no remoto ao fim, sem nova parada, se o en
   alocações, vigências, dias parados, TA fora do DSA, trocas de situação e arquivamentos. As trilhas imutáveis aceitam o `DELETE`
   **só** dentro dessa função (marca de transação `app.exclusao_de_turma`, conferida pelos gatilhos); a própria exclusão fica na
   trilha imutável. O diálogo mostra as contagens (`public.contagens_da_turma`) e exige o nome. **Sem policy e sem privilégio de
-  `DELETE`.** A RPC da D-COR-6 (turma sem registro, quem pode criar turma) fica como está.
+  `DELETE`.** A RPC da D-COR-6 (turma sem registro, quem pode criar turma) fica como está. ⚠️ **Na barra da ficha há UM Excluir
+  só** (RT-2): para o Admin, na turma com registros ou arquivada, o das contagens e do código digitado **substitui** o desabilitado
+  da D-COR-6; os demais perfis seguem vendo o desabilitado com a dica *«tem registros: use Arquivar»*. ⚠️ **Os quatro gatilhos das
+  trilhas imutáveis eram POR INSTRUÇÃO e não viam `old`** — a marca nunca casaria (medido no pgTAP 159); passaram a ser por linha
+  no `DELETE`/`UPDATE`, com a mesma recusa; os de `TRUNCATE` ficam como eram.
 - **D-E22** · **A RC-6 é emendada:** as disciplinas (nome, código, CH) e as avaliações previstas (provas e trabalhos, com a CH/TA
   de cada uma) do currículo são editáveis por **Operador, Ajudante, Encarregado e Admin**, também no currículo em uso; a
-  justificativa deixa de ser obrigatória (a trilha `correcoes_de_curriculo` registra sempre, com a justificativa quando houver);
+  justificativa deixa de ser obrigatória (a trilha `correcoes_de_curriculo` registra sempre, com a justificativa quando houver) — ⚠️
+  e como quem decidia pedir era o banco (`usePedidoDeJustificativa` só pergunta quando ele recusa com `justificativa_obrigatoria`),
+  **a tela deixou de perguntar**: a trilha fica com a justificativa nula, e o que avisa é o alerta das turmas com lançamento;
   antes de gravar, a tela mostra as **turmas com lançamento** que seguem o currículo — alerta, não bloqueio. O arbitrado por turma
   (`avaliacoes_curriculo_turma`) e a origem «arbitrado»/«sugestão da planilha»/«decisão CIAARA» seguem só com o Admin e o
   Encarregado (`proteger_arbitrado` passa a olhar a **origem** do que muda, não o TA em si). A matriz ganha

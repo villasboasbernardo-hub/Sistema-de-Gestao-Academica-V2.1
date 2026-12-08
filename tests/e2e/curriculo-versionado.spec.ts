@@ -359,12 +359,13 @@ test.describe("SC-004 · o currículo novo, a turma nova nele, e a turma antiga 
   });
 });
 
-test.describe("SC-005 · a correção do currículo em uso pede a justificativa, e a trilha a guarda", () => {
-  test("mudar a CH no currículo 1 (seguido pela turma com avaliação): diálogo → justificativa → trilha", async ({
+/* ⚠️ D-E22 (spec 035 §0.3, Bernardo Villas Boas, 08/12/2026): a RC-6 FOI EMENDADA — a justificativa deixou de ser
+ *    obrigatória. O caso que discrimina: a mesma correção grava SEM o diálogo, e a trilha fica com a justificativa nula. */
+test.describe("SC-005 emendado (D-E22) · a correção do currículo em uso grava sem pedir justificativa, e a trilha a guarda", () => {
+  test("mudar a CH no currículo 1 (seguido pela turma com avaliação): grava direto → trilha sem justificativa", async ({
     page,
   }) => {
     test.setTimeout(120_000);
-    const motivo = "Correção de digitação: o currículo diz 41.";
     await irAEdicaoDoCurso(page, EMAIL, SIGLA);
     await abrirAbaDoCurriculoNaEdicao(page);
     /* O vigente é o padrão do seletor de *Editar curso* — e é o currículo 1, seguido pela turma com avaliação. */
@@ -373,10 +374,7 @@ test.describe("SC-005 · a correção do currículo em uso pede a justificativa,
     await editarCh(page, "41");
 
     const pedido = page.locator('[data-slot="pedido-de-justificativa"]');
-    await expect(pedido).toBeVisible();
-    await expect(pedido.locator('[data-slot="confirmar-justificativa"]')).toBeDisabled();
-    await pedido.locator('[data-slot="justificativa-da-correcao"]').fill(motivo);
-    await pedido.locator('[data-slot="confirmar-justificativa"]').click();
+    await expect(pedido).toHaveCount(0);
 
     await expect.poll(() => disciplinaNoCurriculo(1)).toBe(41);
     const { data: d } = await banco
@@ -390,6 +388,6 @@ test.describe("SC-005 · a correção do currículo em uso pede a justificativa,
       .select("campos, justificativa, antes, depois")
       .eq("registro_id", (d as { id: string }).id)
       .single();
-    expect(trilha).toMatchObject({ campos: ["carga_horaria_tempos"], justificativa: motivo });
+    expect(trilha).toMatchObject({ campos: ["carga_horaria_tempos"], justificativa: null });
   });
 });
