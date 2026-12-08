@@ -12,20 +12,17 @@ Perfil: **Admin** (os passos de leitura também valem para a **Visualização**,
 3. **Instrutores** → um instrutor → ícone **Abrir o cronograma** → *Por instrutor* já com o instrutor escolhido.
 4. **Administração → Salas** → ícone **Abrir a alocação por sala** → a aba *Salas*.
 
-## 1. Por turma, SEM previsto — ⚠️ Criar cronograma (US9)
+## 1. ⚠️ Criar e excluir o cronograma (US9)
 
-1. Cronograma → *Por turma* → troque o ano do cabeçalho para **2026** → uma turma sem previsto (CAHO 2026, por exemplo).
-   - Aviso *"Esta turma não tem cronograma previsto. O que aparece é só o executado."*; Previsto e Comparação desabilitados; o
-     executado por semana aparece e a *CH distribuída* fecha com a CH executada da ficha.
-   - Ao lado do aviso, o ícone **Criar cronograma** (só o Admin).
-2. ⚠️ **Criar cronograma** → *A partir do currículo* → **Criar**: a grade abre em *Previsto*, com uma linha por disciplina do
-   currículo da turma (a CH prevista ao lado) e LP, Feriados, TR, Administração e Extraclasse, **sem carga** — a META sai do
-   calendário e do regime.
-3. ⚠️ Barra da grade → **Excluir o cronograma** → confirmar: as linhas saem (ficam inativas no histórico) e o botão de criar volta.
-4. ⚠️ **Criar cronograma** → *Copiar de outra turma do mesmo curso* → escolha a turma de 2027 do mesmo curso → **Criar**: a carga vem
-   semana a semana pela posição; o diálogo lista o que não coube no período, o que cai em semana com feriado e as disciplinas que
-   não existem no currículo da turma. **Ver o cronograma**. Depois, exclua de novo (passo 3) — 2026 não precisa de previsto.
-
+1. Cronograma → *Por turma* (ano **2027**) → **C-Exp-BATI T2 2027**: ela não tem aba no CRONOS e recebeu o cronograma **em branco
+   do currículo** — a linha da disciplina com a CH prevista, LP, Feriados, TR, Administração e Extraclasse, **sem carga**.
+2. ⚠️ Barra da grade → **Excluir o cronograma** → confirmar: as linhas saem (ficam inativas no histórico); aparece o aviso
+   *"Esta turma não tem cronograma previsto"* e, ao lado, o ícone **Criar cronograma**.
+3. ⚠️ **Criar cronograma** → *Copiar de outra turma do mesmo curso* → **C-Exp-BATI T1 2027** → **Criar**: a carga da T1 vem semana a
+   semana pela posição, com o instrutor; o diálogo lista o que não coube no período da T2 e o que cai em semana com feriado.
+   **Ver o cronograma**.
+4. Se preferir o branco de volta: exclua de novo e **Criar cronograma** → *A partir do currículo*.
+5. Numa turma de 2026 sem previsto, o executado por semana aparece e a *CH distribuída* fecha com a CH executada da ficha.
 ## 2. O lançamento de 2027 (já feito no remoto, com o resumo aprovado)
 
 1. *Por turma* no ano **2027**: as turmas com aba no CRONOS v13 mostram o previsto da planilha; as sem aba, o cronograma em branco
