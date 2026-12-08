@@ -18,7 +18,7 @@
  */
 import { segundaDe, entreSegundaESabado, type SemanaDaGrade } from "./semanas";
 import { normalizarTexto } from "./texto";
-import type { LinhaDoPrevisto, TipoDeLinha } from "./tipos";
+import { instrutorDoSubitem, type LinhaDoPrevisto, type TipoDeLinha } from "./tipos";
 
 /** A categoria do fato para a grade. `CHD` vai à disciplina; as demais às linhas não letivas; `EI` fica fora. */
 export type CategoriaDoFato = "CHD" | "LP" | "FE" | "TR" | "AD" | "AEC" | "EI";
@@ -82,8 +82,9 @@ export function linhasPadraoDoExecutado(
     rotulo,
     sigla,
     parte: null,
-    instrutorId: null,
-    responsavelColetivo: null,
+    designacaoId: null,
+    instrutores: [],
+    simultaneo: false,
     chPrevista: null,
     contaNaNumeracao: true,
     ordem,
@@ -176,9 +177,10 @@ export function executadoDaTurma(entrada: {
         continue;
       }
       const filhos = subitens.get(mae.id) ?? [];
-      const doInstrutor = filhos.find(
-        (s) => s.instrutorId !== null && f.instrutorIds.includes(s.instrutorId),
-      );
+      const doInstrutor = filhos.find((s) => {
+        const i = instrutorDoSubitem(s);
+        return i !== null && f.instrutorIds.includes(i);
+      });
       // A turma conta a aula UMA vez: no subitem do (primeiro) instrutor dela, ou na mãe.
       somarEm(porLinha, `${(doInstrutor ?? mae).id}|${segunda}`, f.tempos);
       continue;

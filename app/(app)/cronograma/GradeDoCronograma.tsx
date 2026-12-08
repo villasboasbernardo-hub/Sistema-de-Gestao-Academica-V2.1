@@ -204,8 +204,12 @@ export function GradeDoCronograma({
                     className={cn(
                       "border-borda sticky z-10 min-w-10 border-l border-b px-1 py-0.5 text-center font-medium",
                       s.fase === "a_distancia" && "italic",
+                      s.foraDoPeriodo && "text-conflito-tinta",
                     )}
                     style={{ top: `${i * 1.5}rem` }}
+                    {...(s.foraDoPeriodo
+                      ? { "data-fora-do-periodo": "sim", title: "Fora do período da turma" }
+                      : {})}
                   >
                     {linha === "mes"
                       ? s.mes
@@ -213,7 +217,9 @@ export function GradeDoCronograma({
                         ? s.faixa
                         : linha === "segunda"
                           ? diaMes(s.segunda)
-                          : (s.numero ?? "---")}
+                          : s.foraDoPeriodo
+                            ? "fora"
+                            : (s.numero ?? "---")}
                   </th>
                 ))}
                 {i === 0
@@ -373,8 +379,11 @@ export function GradeDoCronograma({
                     </td>
                   </>
                 )}
-                <td className="border-borda text-texto-suave border-l border-b p-1 whitespace-nowrap">
-                  {l.instrutor ?? ""}
+                <td
+                  className="border-borda text-texto-suave border-l border-b p-1 whitespace-nowrap"
+                  data-slot="instrutor-da-linha"
+                >
+                  {l.instrutor ?? (l.aDefinir ? "a definir" : "")}
                 </td>
               </tr>
             ))}

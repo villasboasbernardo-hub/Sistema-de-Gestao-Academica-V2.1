@@ -25,7 +25,13 @@ import {
   type TurmaCandidata,
 } from "./casamento";
 import { ehAbaDeTurma, lerAbaCronos, type AbaCronosLida, type LinhaLida } from "./cronos";
-import { chaveNatural, previaDaTurma, type LinhaParaGravar, type PreviaDaTurma } from "./previa";
+import {
+  chaveNatural,
+  previaDaTurma,
+  type LinhaParaGravar,
+  type PreviaDaTurma,
+  type QuemDaPlanilha,
+} from "./previa";
 import {
   lerAlocacaoPorSala,
   lerDatasDosCursos,
@@ -126,8 +132,13 @@ function linhasParaGravar(
   const instrutor = (
     texto: string | null,
     rotulo: string,
-  ): Pick<LinhaParaGravar, "instrutorId" | "responsavelColetivo"> => {
+  ): Pick<LinhaParaGravar, "instrutorId" | "quem"> => {
     const r = casarInstrutor({ texto, instrutores, apelidos });
+    const quem = (tipo: QuemDaPlanilha["tipo"], candidatos: readonly string[] = []) => ({
+      texto,
+      tipo,
+      candidatos,
+    });
     switch (r.tipo) {
       case "casado":
         if (r.por !== "apelido" && texto)
@@ -136,9 +147,9 @@ function linhasParaGravar(
             textoOriginal: texto,
             instrutorId: r.instrutorId,
           });
-        return { instrutorId: r.instrutorId, responsavelColetivo: null };
+        return { instrutorId: r.instrutorId, quem: quem("casado") };
       case "coletivo":
-        return { instrutorId: null, responsavelColetivo: r.texto };
+        return { instrutorId: null, quem: quem("coletivo") };
       case "ambiguo":
         pendencias.push(
           pendencia(
@@ -152,7 +163,13 @@ function linhasParaGravar(
             },
           ),
         );
-        return { instrutorId: null, responsavelColetivo: null };
+        return {
+          instrutorId: null,
+          quem: quem(
+            "ambiguo",
+            r.candidatos.map((c) => c.codigo),
+          ),
+        };
       case "sem_par":
         pendencias.push(
           pendencia(
@@ -163,9 +180,9 @@ function linhasParaGravar(
             { texto },
           ),
         );
-        return { instrutorId: null, responsavelColetivo: null };
+        return { instrutorId: null, quem: quem("sem_par") };
       default:
-        return { instrutorId: null, responsavelColetivo: null };
+        return { instrutorId: null, quem: quem("a_definir") };
     }
   };
 
@@ -190,7 +207,7 @@ function linhasParaGravar(
     const quem =
       l.tipo === "disciplina" || l.tipo === "subitem"
         ? instrutor(l.instrutorTexto, l.rotulo)
-        : { instrutorId: null, responsavelColetivo: null };
+        : { instrutorId: null, quem: { texto: null, tipo: "a_definir" as const, candidatos: [] } };
     return { ...base, ...quem };
   };
 
@@ -270,7 +287,7 @@ function linhasParaGravar(
       sigla: null,
       parte: null,
       instrutorId: null,
-      responsavelColetivo: null,
+      quem: { texto: null, tipo: "a_definir", candidatos: [] },
       chPrevista: null,
       contaNaNumeracao: e.contaNaNumeracao,
       ordem,
@@ -502,8 +519,6 @@ export function loteParaRpc(previa: PreviaDaTurma, lote: readonly LinhaParaGrava
       rotulo: l.rotulo,
       sigla: l.sigla,
       parte: l.parte,
-      instrutor_id: l.instrutorId,
-      responsavel_coletivo: l.responsavelColetivo,
       ch_prevista: l.chPrevista,
       conta_na_numeracao: l.contaNaNumeracao,
       ordem: l.ordem,

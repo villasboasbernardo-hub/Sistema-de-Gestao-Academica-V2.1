@@ -14,6 +14,14 @@ import type {
   TipoDeLinha,
 } from "@/lib/dominio/cronograma/tipos";
 
+/** O texto da coluna INSTRUTOR e o resultado do casamento. */
+export type QuemDaPlanilha = {
+  readonly texto: string | null;
+  readonly tipo: "casado" | "coletivo" | "a_definir" | "sem_par" | "ambiguo";
+  /** Os códigos dos candidatos, no ambíguo. */
+  readonly candidatos: readonly string[];
+};
+
 /** Uma linha pronta para gravar (sem `id`), com as células dela. */
 export type LinhaParaGravar = {
   readonly tipo: TipoDeLinha;
@@ -22,8 +30,13 @@ export type LinhaParaGravar = {
   readonly rotulo: string;
   readonly sigla: string | null;
   readonly parte: string | null;
+  /**
+   * O instrutor que o casamento achou para o texto da coluna INSTRUTOR. ⚠️ NÃO é gravado no cronograma (D-E11): o gerador
+   * o transforma em DESIGNAÇÃO na ficha da turma quando é único e habilitado; senão a linha fica «a definir».
+   */
   readonly instrutorId: string | null;
-  readonly responsavelColetivo: string | null;
+  /** O que a planilha escreve e o que o casamento deu — só para o relatório (nunca vai ao banco: traz nome de pessoa). */
+  readonly quem: QuemDaPlanilha;
   readonly chPrevista: number | null;
   readonly contaNaNumeracao: boolean;
   readonly ordem: number;
@@ -60,8 +73,7 @@ export type MudancaDeCelula = {
 export type MudancaDeLinha = {
   readonly chave: string;
   readonly rotulo: string;
-  readonly campo:
-    "disciplina" | "instrutor" | "coletivo" | "ch_prevista" | "ordem" | "conta_na_numeracao";
+  readonly campo: "disciplina" | "ch_prevista" | "ordem" | "conta_na_numeracao";
   readonly antes: string | number | boolean | null;
   readonly depois: string | number | boolean | null;
 };
@@ -124,8 +136,6 @@ export function previaDaTurma(entrada: {
       if (antes !== depois) linhas.push({ chave, rotulo: lida.rotulo, campo: nome, antes, depois });
     };
     campo("disciplina", atual.disciplinaId, lida.disciplinaId);
-    campo("instrutor", atual.instrutorId, lida.instrutorId);
-    campo("coletivo", atual.responsavelColetivo, lida.responsavelColetivo);
     campo("ch_prevista", atual.chPrevista, lida.chPrevista);
     campo("ordem", atual.ordem, lida.ordem);
     campo("conta_na_numeracao", atual.contaNaNumeracao, lida.contaNaNumeracao);

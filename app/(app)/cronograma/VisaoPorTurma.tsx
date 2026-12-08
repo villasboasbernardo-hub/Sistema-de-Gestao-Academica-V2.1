@@ -29,6 +29,7 @@ import {
   lerInstrutores,
   lerTurmasComPrevistoDoCurso,
   lerMeta,
+  lerHabilitados,
   lerPrevisto,
   linhasDaGrade,
   semanasDaGrade,
@@ -110,11 +111,17 @@ export async function VisaoPorTurma({
   const semanas = semanasDaGrade(turma, previsto);
   const podeEditar = pode(permissoes, "cronograma", "editar") && !turma.arquivada;
   const editavel = modo === "previsto" && podeEditar;
-  const [escala, candidatas] = await Promise.all([
+  const [escala, candidatas, habilitados] = await Promise.all([
     editavel ? lerEscala(supabase) : Promise.resolve({}),
     semPrevisto && podeEditar
       ? lerTurmasComPrevistoDoCurso(supabase, turma.cursoId, turma.id)
       : Promise.resolve([]),
+    editavel
+      ? lerHabilitados(
+          supabase,
+          (previsto?.linhas ?? []).flatMap((l) => (l.disciplinaId ? [l.disciplinaId] : [])),
+        )
+      : Promise.resolve({}),
   ]);
   const criar =
     semPrevisto && podeEditar ? (
@@ -172,6 +179,11 @@ export async function VisaoPorTurma({
           <strong className="text-texto">{turma.codigo}</strong> · {turma.nomeCurso}
         </span>
         <span>{semanas.length} semanas</span>
+        {montada.grade.semanas.some((s) => s.foraDoPeriodo) ? (
+          <span className="text-conflito-tinta" data-slot="aviso-fora-do-periodo">
+            Há carga fora do período da turma (colunas «fora»): o período mudou no cadastro.
+          </span>
+        ) : null}
         {turma.modalidade === "ead" ? (
           <span className="text-atrasado-tinta">{AVISO_DE_TURMA_EAD}</span>
         ) : null}
@@ -219,6 +231,7 @@ export async function VisaoPorTurma({
               nomeDeGuerra: i.nomeDeGuerra,
               antiguidadeDeclarada: i.antiguidadeDeclarada ?? null,
             }))}
+          habilitados={habilitados}
           escala={escala}
         />
       ) : (

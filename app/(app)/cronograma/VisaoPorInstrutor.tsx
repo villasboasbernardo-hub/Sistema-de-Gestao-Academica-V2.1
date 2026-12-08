@@ -42,7 +42,6 @@ function linhasDaTabela(
       total: l.total,
       totalTexto: String(l.total),
       inativo: l.inativo,
-      coletivo: l.coletivo,
     });
     l.subitens.forEach((s, i) => {
       const chave = `${l.chave}:${i}`;
@@ -91,7 +90,7 @@ export async function VisaoPorInstrutor({
       <EstadoVazio
         motivo="sem-dado"
         titulo="Nenhum cronograma previsto neste ano"
-        detalhe="A visão por instrutor soma o previsto das turmas do ano. Importe o CRONOS na aba Importar."
+        detalhe="A visão por instrutor soma o previsto das turmas do ano. Crie o cronograma de cada turma na visão Por turma."
       />
     );
   }
@@ -104,6 +103,7 @@ export async function VisaoPorInstrutor({
         cursoCodigo: t.turma.cursoCodigo,
         linhas: t.linhas,
         valor: valorDoModo(t, m),
+        ...(m === "previsto" ? {} : { valorDoInstrutor: t.executadoDoInstrutor }),
       })),
       instrutores: instrutores.dados,
       escala,

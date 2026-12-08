@@ -6,8 +6,9 @@
  * porque a cópia é um retrato dele) e os dois `.xlsx` de `docs/fontes/2027/` (fora do git), e ESCREVE, fora do git:
  *   - `lancamento.sql`: uma transação com guardas, que aborta se a turma já tiver previsto, se o período da turma mudou
  *     desde a cópia ou se o curso perdeu o currículo lido. Aplica-se primeiro no local (o ensaio) e, aprovado, no remoto;
- *   - `relatorio.json` e `resumo.md`: o mapa aba → turma, a CH por turma × currículo, os instrutores casados e não casados,
- *     os ajustes de data e as salas. **Trazem nome de pessoa e por isso só existem fora do git.**
+ *   - `relatorio.json`: o mapa aba → turma, a CH por turma × currículo, as designações criadas, o que ficou «a definir» (e
+ *     por quê), as designações que já existiam e divergem do CRONOS, os ajustes de data e as salas. **Traz nome de pessoa e
+ *     por isso só existe fora do git — e nunca vai ao banco.**
  *
  *   SAIDA=docs/fontes/2027/lancamento FONTES=docs/fontes/2027 \
  *   SUPABASE_URL_TESTE=… SUPABASE_SERVICE_ROLE_KEY_TESTE=… (supabase status -o env) \
@@ -15,8 +16,11 @@
  *
  * As regras do pedido de Bernardo Villas Boas (08/12/2026), cada uma num lugar:
  *   - uma aba CRONOS = uma turma 2027; a disciplina casa com o CURRÍCULO DA TURMA (`turmas.curriculo_id`);
- *   - instrutor: casado → `instrutor_id` (e o texto vira apelido no banco); coletivo → responsável coletivo; em branco →
- *     «a definir»; ambíguo ou sem par → sem instrutor, e a linha entra na lista para decidir;
+ *   - instrutor (emenda de 08/12/2026, D-E11 a D-E14): o cronograma NÃO guarda instrutor. «Prof»/«Profª» = SC NS. Casado de
+ *     forma única E habilitado na disciplina → DESIGNAÇÃO na ficha da turma (`turma_disciplina_instrutor`), com a CH da
+ *     linha/subitem; o subitem por instrutor aponta a designação. Ambíguo, sem par, não habilitado, coletivo ou em branco →
+ *     «a definir», sem nada gravado (a lista vai só no relatório). Designação que já existe na ficha PREVALECE: não é
+ *     sobrescrita; se diverge do CRONOS, só é listada;
  *   - turma 2027 sem aba → o cronograma em branco do currículo (`previstoDoCurriculo`);
  *   - aba sem turma → não cria turma, só lista;
  *   - datas: diverge do PROENS → ajusta ao PROENS, EXCETO semipresencial/EAD (o PROENS mostra só a fase presencial) e turma
@@ -34,6 +38,7 @@ import type { TurmaDoCalendario } from "@/lib/dominio/cronograma/calendario-proe
 import { previstoDoCurriculo, type LinhaNova } from "@/lib/dominio/cronograma/criacao";
 
 import type { Apelido, DisciplinaCandidata, InstrutorCandidato } from "./leitura/casamento";
+import type { QuemDaPlanilha } from "./leitura/previa";
 import {
   montarImportacaoCronos,
   montarImportacaoProens,
@@ -57,8 +62,8 @@ type Linha = {
   readonly rotulo: string;
   readonly sigla: string | null;
   readonly parte: string | null;
-  readonly instrutorId: string | null;
-  readonly coletivo: string | null;
+  /** A designação da ficha (só no subitem por instrutor). */
+  designacaoId: string | null;
   readonly ch: number | null;
   readonly conta: boolean;
   readonly ordem: number;
@@ -118,7 +123,7 @@ test("o lançamento do cronograma de 2027: gera o SQL e o relatório, sem gravar
   const [
     disciplinas,
     instrutoresLidos,
-    apelidosLidos,
+    linhasDeTurma,
     salasLidas,
     previstoAtual,
     aulas,
@@ -135,12 +140,13 @@ test("o lançamento do cronograma de 2027: gera o SQL e o relatório, sem gravar
         nome_no_dsa: string | null;
         carga_horaria_tempos: number | null;
         linhagem_id: string | null;
+        modo_atribuicao_padrao: string | null;
       }[]
     >(
       banco
         .from("disciplinas")
         .select(
-          "id, curriculo_id, cod_disciplina, nome_disciplina, nome_no_dsa, carga_horaria_tempos, linhagem_id",
+          "id, curriculo_id, cod_disciplina, nome_disciplina, nome_no_dsa, carga_horaria_tempos, linhagem_id, modo_atribuicao_padrao",
         )
         .in("curriculo_id", curriculos)
         .eq("status", "ativo"),
@@ -160,10 +166,11 @@ test("o lançamento do cronograma de 2027: gera o SQL e o relatório, sem gravar
         .select("id, codigo, posto_graduacao, nome_completo, nome_guerra, categoria")
         .eq("status", "ativo"),
     ),
-    ler<{ texto: string; instrutor_id: string | null; coletivo: string | null }[]>(
+    ler<{ id: string; codigo: string; turma_id: string; disciplina_id: string }[]>(
       banco
-        .from("cronograma_apelidos_de_instrutor")
-        .select("texto, instrutor_id, coletivo")
+        .from("turma_disciplina")
+        .select("id, codigo, turma_id, disciplina_id")
+        .in("turma_id", ids)
         .eq("status", "ativo"),
     ),
     ler<{ id: string; valor: string }[]>(
@@ -198,6 +205,36 @@ test("o lançamento do cronograma de 2027: gera o SQL e o relatório, sem gravar
     ),
     ler<{ turma_id: string }[]>(
       banco.from("vw_turmas_arquivadas").select("turma_id").in("turma_id", ids),
+    ),
+  ]);
+  const [designacoesLidas, habilitacoes] = await Promise.all([
+    ler<
+      {
+        id: string;
+        turma_disciplina_id: string;
+        instrutor_id: string;
+        ch_prevista_tempos: number | null;
+        status: string;
+      }[]
+    >(
+      banco
+        .from("turma_disciplina_instrutor")
+        .select("id, turma_disciplina_id, instrutor_id, ch_prevista_tempos, status")
+        .in(
+          "turma_disciplina_id",
+          linhasDeTurma.map((td) => td.id),
+        ),
+    ),
+    ler<{ instrutor_id: string; disciplina_id: string | null }[]>(
+      banco
+        .from("instrutor_disciplina")
+        .select("instrutor_id, disciplina_id")
+        .in(
+          "disciplina_id",
+          disciplinas.map((d) => d.id),
+        )
+        .eq("status", "ativo")
+        .limit(10000),
     ),
   ]);
   const comPrevisto = new Set(previstoAtual.map((l) => l.turma_id));
@@ -244,8 +281,15 @@ test("o lançamento do cronograma de 2027: gera o SQL e o relatório, sem gravar
     categoria: i.categoria,
   }));
   const codigoDoInstrutor = new Map(instrutores.map((i) => [i.id, i.codigo]));
-  const apelidos = new Map<string, Apelido>(
-    apelidosLidos.map((a) => [a.texto, { instrutorId: a.instrutor_id, coletivo: a.coletivo }]),
+  // D-E11: o de-para de instrutor saiu do banco — o casamento roda só pelo cadastro, a cada execução.
+  const apelidos = new Map<string, Apelido>();
+  const nomeDoInstrutor = new Map(
+    instrutoresLidos.map((i) => [i.id, `${i.posto_graduacao} ${i.nome_completo}`]),
+  );
+  const disciplinaPorId = new Map(disciplinas.map((d) => [d.id, d]));
+  const tdDe = new Map(linhasDeTurma.map((td) => [`${td.turma_id}|${td.disciplina_id}`, td]));
+  const habilitado = new Set(
+    habilitacoes.filter((h) => h.disciplina_id).map((h) => `${h.instrutor_id}|${h.disciplina_id}`),
   );
   const salas = salasLidas.map((s) => ({ id: s.id, nome: s.valor }));
 
@@ -280,8 +324,7 @@ test("o lançamento do cronograma de 2027: gera o SQL e o relatório, sem gravar
         rotulo: l.rotulo,
         sigla: l.sigla,
         parte: l.parte,
-        instrutorId: l.instrutorId,
-        coletivo: l.responsavelColetivo,
+        designacaoId: null,
         ch: l.tipo === "semana_especial" ? null : l.chPrevista,
         conta: l.contaNaNumeracao,
         ordem: l.ordem * 10,
@@ -302,8 +345,7 @@ test("o lançamento do cronograma de 2027: gera o SQL e o relatório, sem gravar
         rotulo: l.rotulo,
         sigla: l.sigla,
         parte: l.parte,
-        instrutorId: null,
-        coletivo: null,
+        designacaoId: null,
         ch: l.chPrevista,
         conta: l.contaNaNumeracao,
         ordem: l.ordem,
@@ -313,6 +355,7 @@ test("o lançamento do cronograma de 2027: gera o SQL e o relatório, sem gravar
 
   const turmaPorId = new Map(turmas.map((t) => [t.id, t]));
   const lancadas = new Set<string>();
+  const lotes = new Map<string, readonly LinhaParaGravar[]>();
   const recusadas: { turma: string; motivo: string }[] = [];
   for (const a of cronos.abas) {
     if (a.turma === null || a.lote.length === 0) continue;
@@ -327,6 +370,7 @@ test("o lançamento do cronograma de 2027: gera o SQL e o relatório, sem gravar
     }
     doLote(t.id, a.lote);
     lancadas.add(t.id);
+    lotes.set(t.id, a.lote);
   }
   const emBranco: string[] = [];
   for (const t of turmas) {
@@ -349,6 +393,155 @@ test("o lançamento do cronograma de 2027: gera o SQL e o relatório, sem gravar
     }
     doCurriculo(t.id, previstoDoCurriculo(ds));
     emBranco.push(t.codigo);
+  }
+
+  /* ------------------------------------------------------------------ as designações na ficha (D-E11 a D-E14) */
+  type Motivo = "ambíguo" | "sem par" | "não habilitado" | "coletivo (a ficha não aceita)";
+  type Novo = {
+    id: string;
+    codigo: string;
+    tdId: string;
+    instrutorId: string;
+    ch: number | null;
+    reativa: boolean;
+  };
+  const novos: Novo[] = [];
+  const aDefinir: {
+    turma: string;
+    disciplina: string;
+    linha: string;
+    texto: string | null;
+    motivo: Motivo;
+    candidatos: readonly string[];
+  }[] = [];
+  const divergentes: {
+    turma: string;
+    disciplina: string;
+    naFicha: string[];
+    noCronos: string[];
+  }[] = [];
+  const rateioIgual: { turma: string; disciplina: string; motivo: string }[] = [];
+  const motivoDe = (
+    quem: QuemDaPlanilha,
+    instrutorId: string | null,
+    disciplinaId: string,
+  ): Motivo | null => {
+    if (quem.tipo === "ambiguo") return "ambíguo";
+    if (quem.tipo === "sem_par") return "sem par";
+    if (quem.tipo === "coletivo") return "coletivo (a ficha não aceita)";
+    if (quem.tipo === "casado" && instrutorId && !habilitado.has(`${instrutorId}|${disciplinaId}`))
+      return "não habilitado";
+    return null;
+  };
+  const turmaCodigo = (id: string) => turmaPorId.get(id)?.codigo ?? id;
+  for (const [turmaId, lote] of lotes) {
+    const ls = linhas.filter((l) => l.turmaId === turmaId);
+    const porChave = new Map(
+      lote.map((l, i) => [chaveNatural(l, l.chaveDaMae), { l, linha: ls[i] as Linha }]),
+    );
+    for (const mae of lote) {
+      if (mae.tipo !== "disciplina" || mae.disciplinaId === null) continue;
+      const chaveDaMae = chaveNatural(mae, null);
+      const subitens = lote.filter((x) => x.chaveDaMae === chaveDaMae);
+      const comTexto = subitens.filter((x) => (x.quem.texto ?? "").trim() !== "");
+      const entradas = comTexto.length > 0 ? subitens : [mae];
+      const disciplinaId = mae.disciplinaId;
+      const disc = disciplinaPorId.get(disciplinaId);
+      const nomeDisc = disc?.nome_disciplina ?? mae.rotulo;
+      const td = tdDe.get(`${turmaId}|${disciplinaId}`);
+      const ok: { entrada: LinhaParaGravar; instrutorId: string }[] = [];
+      let todasOk = true;
+      for (const e of entradas) {
+        const motivo = motivoDe(e.quem, e.instrutorId, disciplinaId);
+        if (motivo !== null) {
+          todasOk = false;
+          aDefinir.push({
+            turma: turmaCodigo(turmaId),
+            disciplina: nomeDisc,
+            linha: e.rotulo,
+            texto: e.quem.texto,
+            motivo,
+            candidatos: e.quem.candidatos,
+          });
+          continue;
+        }
+        if (e.quem.tipo !== "casado" || e.instrutorId === null) {
+          todasOk = false; // em branco: «a definir», sem lista (nada a decidir com nome)
+          continue;
+        }
+        ok.push({ entrada: e, instrutorId: e.instrutorId });
+      }
+      if (!td) continue; // a disciplina não está na grade da turma — nada a designar
+      const existentes = designacoesLidas.filter(
+        (x) => x.turma_disciplina_id === td.id && x.status === "ativo",
+      );
+      const tdiDe = new Map<string, string>();
+      if (existentes.length > 0) {
+        // A designação que já existe PREVALECE (D-E13): nada é sobrescrito; a divergência só é listada.
+        for (const x of existentes) tdiDe.set(x.instrutor_id, x.id);
+        const naFicha = [...new Set(existentes.map((x) => x.instrutor_id))].sort();
+        const noCronos = [...new Set(ok.map((o) => o.instrutorId))].sort();
+        if (naFicha.join() !== noCronos.join() || !todasOk)
+          divergentes.push({
+            turma: turmaCodigo(turmaId),
+            disciplina: nomeDisc,
+            naFicha: naFicha.map((i) => nomeDoInstrutor.get(i) ?? i),
+            noCronos: [
+              ...noCronos.map((i) => nomeDoInstrutor.get(i) ?? i),
+              ...entradas
+                .filter((e) => e.quem.tipo !== "casado" && (e.quem.texto ?? "").trim() !== "")
+                .map((e) => `«${e.quem.texto}» (não designável)`),
+            ],
+          });
+      } else if (ok.length > 0) {
+        const parcela = new Map<string, number>();
+        for (const o of ok)
+          parcela.set(
+            o.instrutorId,
+            (parcela.get(o.instrutorId) ?? 0) + (o.entrada.chPrevista ?? 0),
+          );
+        const simultaneo = disc?.modo_atribuicao_padrao === "simultaneo";
+        const soma = [...parcela.values()].reduce((a, b) => a + b, 0);
+        const fecha =
+          !simultaneo &&
+          todasOk &&
+          disc?.carga_horaria_tempos !== null &&
+          soma === disc?.carga_horaria_tempos;
+        if (!fecha && parcela.size > 1)
+          rateioIgual.push({
+            turma: turmaCodigo(turmaId),
+            disciplina: nomeDisc,
+            motivo: simultaneo
+              ? "modo simultâneo: cada um com a CH inteira"
+              : !todasOk
+                ? "há linha «a definir»: a ficha divide igual entre os designados até completar"
+                : `as linhas somam ${soma} e a disciplina tem ${disc?.carga_horaria_tempos ?? "—"}: a ficha divide igual`,
+          });
+        for (const [instrutorId, ch] of parcela) {
+          const inativa = designacoesLidas.find(
+            (x) => x.turma_disciplina_id === td.id && x.instrutor_id === instrutorId,
+          );
+          const id = inativa?.id ?? randomUUID();
+          novos.push({
+            id,
+            codigo: `${td.codigo}#${codigoDoInstrutor.get(instrutorId) ?? ""}`,
+            tdId: td.id,
+            instrutorId,
+            ch: fecha && parcela.size > 1 ? ch : null,
+            reativa: inativa !== undefined,
+          });
+          tdiDe.set(instrutorId, id);
+        }
+      }
+      // O subitem POR INSTRUTOR (sem parte) aponta a designação do instrutor dele.
+      for (const o of ok) {
+        const e = o.entrada;
+        if (e.tipo !== "subitem" || (e.parte ?? "").trim() !== "") continue;
+        const alvo = porChave.get(chaveNatural(e, e.chaveDaMae))?.linha;
+        const tdi = tdiDe.get(o.instrutorId);
+        if (alvo && tdi) alvo.designacaoId = tdi;
+      }
+    }
   }
 
   /* ------------------------------------------------------------------ as datas e as salas */
@@ -402,6 +595,7 @@ test("o lançamento do cronograma de 2027: gera o SQL e o relatório, sem gravar
   const idCronos = randomUUID();
   const idProens = randomUUID();
   const md5 = (b: Buffer) => createHash("md5").update(b).digest("hex");
+  // D-E13: pendência de instrutor NÃO vai ao banco (traz nome de pessoa) — o «a definir» é derivado da ficha.
   const pendencias: (PendenciaDaImportacao & { importacao: string })[] = [
     ...cronos.pendencias.map((p) => ({ ...p, importacao: idCronos })),
     ...cronos.abas.flatMap((a) => a.pendencias.map((p) => ({ ...p, importacao: idCronos }))),
@@ -420,12 +614,7 @@ test("o lançamento do cronograma de 2027: gera o SQL e o relatório, sem gravar
           : {}),
       };
     }),
-  ];
-  const apelidosNovos = new Map<string, { original: string; instrutorId: string }>();
-  for (const a of cronos.abas)
-    for (const x of a.apelidosNovos)
-      if (!apelidos.has(x.texto))
-        apelidosNovos.set(x.texto, { original: x.textoOriginal, instrutorId: x.instrutorId });
+  ].filter((p) => !p.tipo.startsWith("instrutor"));
   const turmasTocadas = [...new Set(linhas.map((l) => l.turmaId))];
 
   const sql: string[] = [
@@ -444,11 +633,38 @@ test("o lançamento do cronograma de 2027: gera o SQL e o relatório, sem gravar
       const t = turmaPorId.get(id)!;
       return `  if (select curriculo_id from public.turmas where id = ${u(id)}) is distinct from ${u(t.curriculo_id)} then raise exception 'lancamento_recusado: o currículo da ${t.codigo.replace(/'/g, "")} mudou desde a cópia'; end if;`;
     }),
+    ...[...new Set(novos.map((x) => x.tdId))].map(
+      (td) =>
+        `  if exists (select 1 from public.turma_disciplina_instrutor where turma_disciplina_id = ${u(td)} and status = 'ativo') then raise exception 'lancamento_recusado: a ficha ganhou designação desde a cópia'; end if;`,
+    ),
+    ...[...new Set(linhas.map((l) => l.designacaoId).filter((x): x is string => x !== null))]
+      .filter((id) => !novos.some((x) => x.id === id))
+      .map(
+        (id) =>
+          `  if not exists (select 1 from public.turma_disciplina_instrutor where id = ${u(id)} and status = 'ativo') then raise exception 'lancamento_recusado: uma designação da ficha saiu desde a cópia'; end if;`,
+      ),
     "end $$;",
     "insert into public.cronograma_importacoes (id, tipo, nome_arquivo, md5, versao, resumo, origem_migracao_v1) values",
     `  (${u(idCronos)}, 'cronos', ${q(CRONOS)}, ${q(md5(bytesCronos))}, 'v13', ${q(JSON.stringify({ lancamento_unico: true, turmas: lancadas.size, em_branco: emBranco.length }))}::jsonb, ${q(ORIGEM)}),`,
     `  (${u(idProens)}, 'proens', ${q(PROENS)}, ${q(md5(bytesProens))}, 'v10', ${q(JSON.stringify({ lancamento_unico: true, ajustes: ajustes.length, alocacoes: proens.alocacoes.length }))}::jsonb, ${q(ORIGEM_PROENS)});`,
   ];
+  // As designações na ficha ANTES das linhas (o subitem aponta a designação). O rateio é conferido no commit pelo gatilho
+  // adiado da ficha (`trg_tdi_soma_do_rateio`).
+  const inseridas = novos.filter((x) => !x.reativa);
+  if (inseridas.length > 0)
+    sql.push(
+      "insert into public.turma_disciplina_instrutor (id, codigo, turma_disciplina_id, instrutor_id, ch_prevista_tempos, status, origem_migracao_v1) values",
+      inseridas
+        .map(
+          (x) =>
+            `  (${u(x.id)}, ${q(x.codigo)}, ${u(x.tdId)}, ${u(x.instrutorId)}, ${n(x.ch)}, 'ativo', ${q(ORIGEM)})`,
+        )
+        .join(",\n") + ";",
+    );
+  for (const x of novos.filter((y) => y.reativa))
+    sql.push(
+      `update public.turma_disciplina_instrutor set status = 'ativo', ch_prevista_tempos = ${n(x.ch)} where id = ${u(x.id)};`,
+    );
   // As mães antes dos subitens (a FK de `linha_mae_id`).
   const emOrdem = [
     ...linhas.filter((l) => l.maeId === null),
@@ -456,12 +672,12 @@ test("o lançamento do cronograma de 2027: gera o SQL e o relatório, sem gravar
   ];
   for (let i = 0; i < emOrdem.length; i += 200) {
     sql.push(
-      "insert into public.cronograma_linhas (id, turma_id, tipo, linha_mae_id, disciplina_id, rotulo, sigla, parte, instrutor_id, responsavel_coletivo, ch_prevista, conta_na_numeracao, ordem, importacao_id, origem_migracao_v1) values",
+      "insert into public.cronograma_linhas (id, turma_id, tipo, linha_mae_id, disciplina_id, rotulo, sigla, parte, turma_disciplina_instrutor_id, ch_prevista, conta_na_numeracao, ordem, importacao_id, origem_migracao_v1) values",
       emOrdem
         .slice(i, i + 200)
         .map(
           (l) =>
-            `  (${u(l.id)}, ${u(l.turmaId)}, '${l.tipo}', ${u(l.maeId)}, ${u(l.disciplinaId)}, ${q(l.rotulo)}, ${q(l.sigla)}, ${q(l.parte)}, ${u(l.instrutorId)}, ${q(l.coletivo)}, ${n(l.ch)}, ${l.conta}, ${l.ordem}, ${u(lancadas.has(l.turmaId) ? idCronos : null)}, ${q(lancadas.has(l.turmaId) ? ORIGEM : `${ORIGEM}-curriculo`)})`,
+            `  (${u(l.id)}, ${u(l.turmaId)}, '${l.tipo}', ${u(l.maeId)}, ${u(l.disciplinaId)}, ${q(l.rotulo)}, ${q(l.sigla)}, ${q(l.parte)}, ${u(l.designacaoId)}, ${n(l.ch)}, ${l.conta}, ${l.ordem}, ${u(lancadas.has(l.turmaId) ? idCronos : null)}, ${q(lancadas.has(l.turmaId) ? ORIGEM : `${ORIGEM}-curriculo`)})`,
         )
         .join(",\n") + ";",
     );
@@ -479,10 +695,6 @@ test("o lançamento do cronograma de 2027: gera o SQL e o relatório, sem gravar
         .join(",\n") + ";",
     );
   }
-  for (const [texto, a] of apelidosNovos)
-    sql.push(
-      `insert into public.cronograma_apelidos_de_instrutor (texto, texto_original, instrutor_id, origem_migracao_v1) select ${q(texto.slice(0, 160))}, ${q(a.original.slice(0, 160))}, ${u(a.instrutorId)}, ${q(ORIGEM)} where not exists (select 1 from public.cronograma_apelidos_de_instrutor where texto = ${q(texto.slice(0, 160))} and status = 'ativo');`,
-    );
   for (const p of pendencias)
     sql.push(
       `insert into public.cronograma_pendencias (importacao_id, turma_id, aba, tipo, descricao, dados, origem_migracao_v1) values (${u(p.importacao)}, ${u(p.turmaId)}, ${q(p.aba)}, ${q(p.tipo.slice(0, 40))}, ${q(p.descricao.slice(0, 1000))}, ${q(JSON.stringify(p.dados))}::jsonb, ${q(ORIGEM)});`,
@@ -506,6 +718,7 @@ test("o lançamento do cronograma de 2027: gera o SQL e o relatório, sem gravar
     "do $$ begin",
     `  if (select count(*) from public.cronograma_linhas where origem_migracao_v1 like '${ORIGEM}%' and status = 'ativo') <> ${linhas.length} then raise exception 'lancamento_recusado: contagem de linhas'; end if;`,
     `  if (select count(*) from public.cronograma_celulas where origem_migracao_v1 = '${ORIGEM}' and status = 'ativo') <> ${celulas.length} then raise exception 'lancamento_recusado: contagem de células'; end if;`,
+    `  if (select count(*) from public.turma_disciplina_instrutor where origem_migracao_v1 = '${ORIGEM}' and status = 'ativo') <> ${inseridas.length} then raise exception 'lancamento_recusado: contagem de designações'; end if;`,
     "end $$;",
     "commit;",
   );
@@ -522,9 +735,9 @@ test("o lançamento do cronograma de 2027: gera o SQL e o relatório, sem gravar
       const ls = linhas.filter((l) => l.turmaId === id);
       const aba = cronos.abas.find((a) => a.turma?.id === id);
       const disc = ls.filter((l) => l.tipo === "disciplina" || l.tipo === "subitem");
-      const comPessoa = disc.filter((l) => l.instrutorId !== null).length;
-      const coletivo = disc.filter((l) => l.coletivo !== null).length;
-      const pend = aba?.pendencias ?? [];
+      const designacoesCriadas = novos.filter((x) =>
+        linhasDeTurma.some((td) => td.id === x.tdId && td.turma_id === id),
+      ).length;
       return {
         turma: t.codigo,
         aba: aba?.nomeDaAba ?? "(sem aba — em branco do currículo)",
@@ -538,11 +751,9 @@ test("o lançamento do cronograma de 2027: gera o SQL e o relatório, sem gravar
         taDistribuido: ls
           .filter((l) => l.tipo === "disciplina" || l.tipo === "subitem")
           .reduce((s, l) => s + l.celulas.reduce((x, [, ta]) => x + ta, 0), 0),
-        instrutorCasado: comPessoa,
-        coletivo,
-        aDefinir: disc.length - comPessoa - coletivo,
-        instrutorAmbiguo: pend.filter((p) => p.tipo === "instrutor_ambiguo").length,
-        instrutorSemPar: pend.filter((p) => p.tipo === "instrutor_sem_par").length,
+        designacoesCriadas,
+        subitensLigados: disc.filter((l) => l.designacaoId !== null).length,
+        aDefinirListadas: aDefinir.filter((x) => x.turma === t.codigo).length,
         especiais: [
           ...new Set(ls.filter((l) => l.tipo === "semana_especial").map((l) => l.rotulo)),
         ],
@@ -561,16 +772,19 @@ test("o lançamento do cronograma de 2027: gera o SQL e o relatório, sem gravar
     porTurma,
     emBranco,
     recusadas,
-    instrutoresNaoCasados: pendencias
-      .filter((p) => p.tipo === "instrutor_ambiguo" || p.tipo === "instrutor_sem_par")
-      .map((p) => ({
-        turma: turmaPorId.get(p.turmaId ?? "")?.codigo ?? null,
-        tipo: p.tipo,
-        descricao: p.descricao,
-        candidatos: ((p.dados.candidatos as { codigo: string }[] | undefined) ?? []).map(
-          (c) => c.codigo,
-        ),
-      })),
+    designacoes: novos.map((x) => {
+      const td = linhasDeTurma.find((y) => y.id === x.tdId);
+      return {
+        turma: td ? turmaCodigo(td.turma_id) : null,
+        disciplina: td ? (disciplinaPorId.get(td.disciplina_id)?.nome_disciplina ?? null) : null,
+        instrutor: nomeDoInstrutor.get(x.instrutorId) ?? x.instrutorId,
+        ch: x.ch,
+        reativada: x.reativa,
+      };
+    }),
+    aDefinir,
+    designacoesQueDivergem: divergentes,
+    rateioPelaFicha: rateioIgual,
     outrasPendencias: pendencias
       .filter((p) => !p.tipo.startsWith("instrutor"))
       .map((p) => ({
@@ -592,10 +806,7 @@ test("o lançamento do cronograma de 2027: gera o SQL e o relatório, sem gravar
       inicio: a.inicio,
       fim: a.fim,
     })),
-    apelidosNovos: [...apelidosNovos.values()].map((a) => ({
-      texto: a.original,
-      instrutor: codigoDoInstrutor.get(a.instrutorId) ?? null,
-    })),
+
     totais: {
       turmas: turmasTocadas.length,
       daPlanilha: lancadas.size,
@@ -605,6 +816,9 @@ test("o lançamento do cronograma de 2027: gera o SQL e o relatório, sem gravar
       ajustesDeData: ajustes.length,
       alocacoes: alocacoes.length,
       pendencias: pendencias.length,
+      designacoes: novos.length,
+      subitensLigados: linhas.filter((l) => l.designacaoId !== null).length,
+      aDefinir: aDefinir.length,
     },
   };
 

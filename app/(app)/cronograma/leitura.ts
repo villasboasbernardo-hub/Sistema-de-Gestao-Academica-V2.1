@@ -26,6 +26,8 @@ import {
   type SemanaEspecial,
 } from "@/lib/dominio/cronograma/semanas";
 import type { CelulaDoPrevisto, LinhaDoPrevisto } from "@/lib/dominio/cronograma/tipos";
+import { ligarAsDesignacoes, type LinhaGravada } from "@/lib/dominio/cronograma/designacoes";
+import { lerDesignacoesDasTurmas } from "@/lib/cronograma/ler-designacoes";
 import { capacidadeDaSemana, type FeriadoDaSemana } from "@/lib/dominio/dsa/capacidade";
 import { regimeDaSemana } from "@/lib/dominio/dsa/regime-da-semana";
 import type { InstrutorDaVisao } from "@/lib/dominio/cronograma/por-instrutor";
@@ -116,7 +118,7 @@ export async function lerPrevisto(
 ): Promise<Resultado<ReadonlyMap<string, PrevistoDaTurma>>> {
   const vazio = new Map<string, PrevistoDaTurma>();
   if (turmaIds.length === 0) return { dados: vazio, erro: null };
-  const [linhas, celulas] = await Promise.all([
+  const [linhas, celulas, designacoes] = await Promise.all([
     lerTodasAsPaginas((f) =>
       supabase
         .from("cronograma_linhas")
@@ -135,9 +137,11 @@ export async function lerPrevisto(
         .order("id")
         .range(f.de, f.ate),
     ),
+    // D-E11: quem ministra é a FICHA da turma — o cronograma não guarda instrutor.
+    lerDesignacoesDasTurmas(supabase, turmaIds),
   ]);
-  const erro = linhas.error?.message ?? celulas.error?.message ?? null;
-  const porTurma = new Map<string, { linhas: LinhaDoPrevisto[]; celulas: CelulaDoPrevisto[] }>();
+  const erro = linhas.error?.message ?? celulas.error?.message ?? designacoes.erro ?? null;
+  const porTurma = new Map<string, { linhas: LinhaGravada[]; celulas: CelulaDoPrevisto[] }>();
   for (const l of (linhas.data ?? []) as Record<string, unknown>[]) {
     const t = l.turma_id as string;
     const atual = porTurma.get(t) ?? { linhas: [], celulas: [] };
@@ -149,8 +153,7 @@ export async function lerPrevisto(
       rotulo: l.rotulo as string,
       sigla: (l.sigla as string | null) ?? null,
       parte: (l.parte as string | null) ?? null,
-      instrutorId: (l.instrutor_id as string | null) ?? null,
-      responsavelColetivo: (l.responsavel_coletivo as string | null) ?? null,
+      designacaoId: (l.turma_disciplina_instrutor_id as string | null) ?? null,
       chPrevista: (l.ch_prevista as number | null) ?? null,
       contaNaNumeracao: l.conta_na_numeracao as boolean,
       ordem: l.ordem as number,
@@ -168,7 +171,14 @@ export async function lerPrevisto(
     porTurma.set(c.turma_id, atual);
   }
   for (const id of turmaIds) {
-    const p = porTurma.get(id) ?? { linhas: [], celulas: [] };
+    const gravadas = porTurma.get(id) ?? { linhas: [], celulas: [] };
+    const p = {
+      linhas: ligarAsDesignacoes(
+        gravadas.linhas,
+        designacoes.dados.filter((d) => d.turmaId === id),
+      ),
+      celulas: gravadas.celulas,
+    };
     const especiais: SemanaEspecial[] = [];
     for (const l of p.linhas.filter((x) => x.tipo === "semana_especial")) {
       for (const c of p.celulas.filter((x) => x.linhaId === l.id))
@@ -186,6 +196,29 @@ export async function lerPrevisto(
     });
   }
   return { dados: vazio, erro };
+}
+
+/* ------------------------------------------------------------------ os habilitados (a lista que a ficha oferece — D-E11) */
+
+/** `disciplinaId` → os instrutores habilitados nela (`instrutor_disciplina` ativo). */
+export async function lerHabilitados(
+  supabase: Cliente,
+  disciplinaIds: readonly string[],
+): Promise<Readonly<Record<string, readonly string[]>>> {
+  const ids = [...new Set(disciplinaIds)];
+  if (ids.length === 0) return {};
+  const { data } = await supabase
+    .from("instrutor_disciplina")
+    .select("instrutor_id, disciplina_id")
+    .in("disciplina_id", ids)
+    .eq("status", "ativo")
+    .limit(5000);
+  const mapa: Record<string, string[]> = {};
+  for (const h of (data ?? []) as { instrutor_id: string; disciplina_id: string | null }[]) {
+    if (!h.disciplina_id) continue;
+    (mapa[h.disciplina_id] ??= []).push(h.instrutor_id);
+  }
+  return mapa;
 }
 
 /* ------------------------------------------------------------------ as disciplinas da turma (para a turma sem previsto) */

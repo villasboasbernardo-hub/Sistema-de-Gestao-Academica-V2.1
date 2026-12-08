@@ -26,7 +26,7 @@ import {
 import { semanasDoAnoLetivo } from "@/lib/dominio/cronograma/semanas";
 import { chaveDeDisciplina, chavesCasam, normalizarTexto } from "@/lib/dominio/cronograma/texto";
 
-import { CELULAS, LINHAS, semanasSinteticas } from "./sintetico";
+import { CELULAS, LINHAS, designado, semanasSinteticas } from "./sintetico";
 
 const semanas = semanasSinteticas();
 const ESCALA = { CMG: 1, CF: 2, CC: 3, CT: 4, "1ºTen": 5, "2ºTen": 6, SO: 7, "3ºSG": 10, Prof: 99 };
@@ -75,7 +75,7 @@ describe("spec 035 · por instrutor (US3, FR-011, RN-ANT-01)", () => {
     cursoCodigo: "CAHO",
     linhas: [
       { ...LINHAS[3]!, id: "met-caho", chPrevista: 30 },
-      { ...LINHAS[4]!, id: "tfm-caho", instrutorId: "i1" },
+      { ...LINHAS[4]!, id: "tfm-caho", instrutores: [designado("i1", 8)] },
     ],
     valor: valorDasCelulas([
       { linhaId: "met-caho", semana: "2027-05-10", ta: 7 },
@@ -95,16 +95,14 @@ describe("spec 035 · por instrutor (US3, FR-011, RN-ANT-01)", () => {
     limite: 15,
   });
 
-  it("ordem por antiguidade (CMG, CC, 2ºTen), coletivos no fim, inativo marcado, rótulo posto + nome de guerra", () => {
+  it("ordem por antiguidade (CMG, CC, 2ºTen), inativo marcado, rótulo posto + nome — sem coletivo (D-E14)", () => {
     /* O rótulo é o formato do RF-INSTR-15 (`nomeEmTexto`): P/G + nome completo, nunca o nome de guerra sozinho. */
     expect(visao.linhas.map((l) => l.rotulo)).toEqual([
       "CMG CARLOS DANTAS",
       "CC RITA PAIVA",
       "2ºTen ANA BEATRIZ",
-      "LHFC – todos os instrutores",
     ]);
     expect(visao.linhas[0]?.inativo).toBe(true);
-    expect(visao.linhas[3]?.coletivo).toBe(true);
     expect(visao.avisos).toEqual([]);
   });
 
@@ -124,9 +122,10 @@ describe("spec 035 · por instrutor (US3, FR-011, RN-ANT-01)", () => {
     expect(ana.porSemana.get("2027-05-10")).toBe(8);
   });
 
-  it("a disciplina sem instrutor fica à parte e não entra em linha nenhuma", () => {
+  it("a disciplina sem designado na ficha fica à parte e não entra em linha nenhuma", () => {
     expect(visao.semInstrutor).toEqual([
       { turmaCodigo: "C-Ap-HN 2027", rotulo: "TFM", chPrevista: 8 },
+      { turmaCodigo: "C-Ap-HN 2027", rotulo: "LEVAN. HIDROG. FIM DE CURSO", chPrevista: 45 },
     ]);
   });
 
@@ -148,7 +147,7 @@ describe("spec 035 · por instrutor (US3, FR-011, RN-ANT-01)", () => {
       limite: 15,
     });
     expect(v.avisos.length).toBeGreaterThan(0);
-    expect(v.linhas.length).toBe(4);
+    expect(v.linhas.length).toBe(3);
   });
 
   it("o rótulo cai no nome completo quando não há nome de guerra", () => {
@@ -165,8 +164,8 @@ describe("spec 035 · por disciplina (US4)", () => {
     cursoCodigo: "C-Ap-HN",
     linhas: LINHAS,
     valor: valorDasCelulas(CELULAS),
-    instrutorDaLinha: (l: { instrutorId: string | null; responsavelColetivo: string | null }) =>
-      l.instrutorId ?? l.responsavelColetivo,
+    instrutorDaLinha: (l: { instrutores: readonly { instrutorId: string }[] }) =>
+      l.instrutores.map((i) => i.instrutorId).join(" · ") || null,
   };
   const t2 = {
     ...t1,

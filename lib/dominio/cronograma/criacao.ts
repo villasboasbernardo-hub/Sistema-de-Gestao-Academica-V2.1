@@ -14,6 +14,8 @@
  *    (D-E6) — ela vira aviso, para o Admin decidir.
  * ⚠️ **A CH PREVISTA DA DISCIPLINA COPIADA É A DO CURRÍCULO DA TURMA NOVA** (D-E7): a distribuição copiada fica como estava, e a
  *    SITUAÇÃO da grade mostra ATENÇÃO onde as duas não fecham.
+ * ⚠️ **O INSTRUTOR NÃO É COPIADO, É PROCURADO NA FICHA DA TURMA NOVA** (D-E11): o subitem por instrutor só fica ligado se o
+ *    mesmo instrutor estiver designado para a mesma disciplina na turma nova; senão nasce «a definir», com aviso.
  */
 import { diaMes } from "@/lib/formato/data";
 
@@ -21,6 +23,7 @@ import { normalizarTexto } from "./texto";
 import {
   ROTULOS,
   SIGLAS,
+  instrutorDoSubitem,
   type CelulaDoPrevisto,
   type LinhaDoPrevisto,
   type TipoDeLinha,
@@ -38,8 +41,8 @@ export type LinhaNova = {
   readonly rotulo: string;
   readonly sigla: string | null;
   readonly parte: string | null;
-  readonly instrutorId: string | null;
-  readonly responsavelColetivo: string | null;
+  /** A designação da ficha da turma (subitem por instrutor) — o cronograma não guarda instrutor (D-E11). */
+  readonly designacaoId: string | null;
   readonly chPrevista: number | null;
   readonly contaNaNumeracao: boolean;
   readonly ordem: number;
@@ -87,8 +90,7 @@ export function previstoDoCurriculo(disciplinas: readonly DisciplinaDoCurriculo[
       rotulo: d.nome.toLocaleUpperCase("pt-BR"), // como o CRONOS escreve
       sigla: d.codigo,
       parte: null,
-      instrutorId: null,
-      responsavelColetivo: null,
+      designacaoId: null,
       chPrevista: d.chPrevista,
       contaNaNumeracao: true,
       ordem: proxima(),
@@ -104,8 +106,7 @@ export function previstoDoCurriculo(disciplinas: readonly DisciplinaDoCurriculo[
       rotulo: e.rotulo,
       sigla: e.sigla,
       parte: null,
-      instrutorId: null,
-      responsavelColetivo: null,
+      designacaoId: null,
       chPrevista: null,
       contaNaNumeracao: true,
       ordem: proxima(),
@@ -163,6 +164,12 @@ export function copiarDeOutraTurma(entrada: {
     readonly segundas: readonly string[];
     readonly disciplinas: readonly DisciplinaDoCurriculo[];
     readonly diasBloqueados: readonly DiaBloqueado[];
+    /** As designações ativas da ficha da turma nova. */
+    readonly designacoes: readonly {
+      readonly id: string;
+      readonly disciplinaId: string;
+      readonly instrutorId: string;
+    }[];
   };
 }): CopiaDoCronograma {
   const { origem, destino } = entrada;
@@ -182,6 +189,8 @@ export function copiarDeOutraTurma(entrada: {
   const fora = new Map<string, number>();
   const bloqueadas = new Map<string, { descricao: string; ta: number }>();
   const puladas = new Set<string>();
+  /** A disciplina da turma nova de cada linha-mãe já copiada (o subitem sem disciplina própria herda a dela). */
+  const disciplinaDaMae = new Map<string, string>();
   const saida: LinhaNova[] = [];
   let ordem = 0;
 
@@ -240,7 +249,22 @@ export function copiarDeOutraTurma(entrada: {
       }
     }
 
+    let designacaoId: string | null = null;
+    const instrutorDeOrigem = instrutorDoSubitem(l);
+    if (instrutorDeOrigem !== null) {
+      const disciplinaDoSubitem = disciplinaId ?? disciplinaDaMae.get(l.linhaMaeId ?? "") ?? null;
+      const d = destino.designacoes.find(
+        (x) => x.disciplinaId === disciplinaDoSubitem && x.instrutorId === instrutorDeOrigem,
+      );
+      if (d) designacaoId = d.id;
+      else
+        avisos.push(
+          `«${l.rotulo}»: o instrutor do subitem não está designado para a disciplina na ficha da turma nova — o subitem fica «a definir».`,
+        );
+    }
+
     ordem += PASSO_DA_ORDEM;
+    if (l.tipo === "disciplina" && disciplinaId !== null) disciplinaDaMae.set(l.id, disciplinaId);
     saida.push({
       chave: l.id,
       chaveDaMae: l.tipo === "subitem" ? l.linhaMaeId : null,
@@ -249,8 +273,7 @@ export function copiarDeOutraTurma(entrada: {
       rotulo: l.rotulo,
       sigla: l.sigla,
       parte: l.parte,
-      instrutorId: l.instrutorId,
-      responsavelColetivo: l.responsavelColetivo,
+      designacaoId,
       chPrevista,
       contaNaNumeracao: l.contaNaNumeracao,
       ordem,
@@ -284,8 +307,7 @@ export function loteDaRpc(linhas: readonly LinhaNova[]): unknown[] {
     rotulo: l.rotulo,
     sigla: l.sigla,
     parte: l.parte,
-    instrutor_id: l.instrutorId,
-    responsavel_coletivo: l.responsavelColetivo,
+    turma_disciplina_instrutor_id: l.designacaoId,
     ch_prevista: l.chPrevista,
     conta_na_numeracao: l.contaNaNumeracao,
     ordem: l.ordem,

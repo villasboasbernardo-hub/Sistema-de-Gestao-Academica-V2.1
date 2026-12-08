@@ -40,15 +40,20 @@ export async function VisaoPorDisciplina({
       <EstadoVazio
         motivo="sem-dado"
         titulo="Nenhum cronograma previsto neste ano"
-        detalhe="A visão por disciplina lê o previsto das turmas do ano. Importe o CRONOS na aba Importar."
+        detalhe="A visão por disciplina lê o previsto das turmas do ano. Crie o cronograma de cada turma na visão Por turma."
       />
     );
   }
   const porId = new Map(instrutores.dados.map((i) => [i.id, i]));
+  /** D-E11: os designados na ficha da turma; `null` = «a definir». */
   const instrutorDaLinha = (l: LinhaDoPrevisto): string | null => {
-    if (l.responsavelColetivo) return l.responsavelColetivo;
-    const i = l.instrutorId ? porId.get(l.instrutorId) : undefined;
-    return i ? rotuloDoInstrutor(i) : l.instrutorId ? "fora do cadastro" : null;
+    if (l.instrutores.length === 0) return null;
+    return l.instrutores
+      .map((d) => {
+        const i = porId.get(d.instrutorId);
+        return i ? rotuloDoInstrutor(i) : "fora do cadastro";
+      })
+      .join(" · ");
   };
   const paraTurmas = (m: Modo) =>
     ano.montadas.map((t) => ({

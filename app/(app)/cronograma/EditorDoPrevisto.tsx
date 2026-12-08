@@ -1,7 +1,7 @@
 /**
  * A edição completa do previsto (emenda de 08/12/2026, spec 035, US10) — folha de cliente que envolve a grade: a barra da
  * grade (incluir linha, semana especial, excluir o cronograma) e a barra da LINHA escolhida (clique no rótulo): editar
- * (instrutor, rótulo, CH), dividir em subitens / juntar de volta, retirar. A célula da semana continua editável direto na
+ * (instrutor — que é a designação da ficha da turma —, rótulo, CH), dividir em subitens / juntar de volta, retirar. A célula da semana continua editável direto na
  * grade, inclusive TR, AD, LP e FE.
  *
  * ⚠️ TOTAIS, SITUAÇÃO E META SEGUEM CALCULADOS (C-14) — esta folha só grava linhas e células; tudo passa pela trilha imutável.
@@ -49,6 +49,8 @@ type Props = {
     ta: number | null;
   }) => Promise<RespostaDoCronograma>;
   readonly instrutores: readonly InstrutorDoEditor[];
+  /** `disciplinaId` → os habilitados nela — a lista que a ficha da turma oferece (D-E11). */
+  readonly habilitados: Readonly<Record<string, readonly string[]>>;
   readonly escala: EscalaDeAntiguidade;
 };
 
@@ -60,6 +62,12 @@ export function EditorDoPrevisto(props: Props) {
 
   const linha = props.linhas.find((l) => l.id === escolhida) ?? null;
   const temSubitens = linha !== null && props.linhas.some((l) => l.linhaMaeId === linha.id);
+  const disciplinaDaLinha =
+    linha === null
+      ? null
+      : (linha.disciplinaId ??
+        props.linhas.find((l) => l.id === linha.linhaMaeId)?.disciplinaId ??
+        null);
   const marcadas: SemanaEspecialMarcada[] = props.linhas
     .filter((l) => l.tipo === "semana_especial")
     .map((l) => ({
@@ -82,6 +90,7 @@ export function EditorDoPrevisto(props: Props) {
   const comum = {
     turmaId: props.turmaId,
     instrutores: props.instrutores,
+    habilitados: props.habilitados,
     escala: props.escala,
     aoGravar: depois,
   };
@@ -152,7 +161,8 @@ export function EditorDoPrevisto(props: Props) {
         >
           <span className="text-texto font-medium">{linha.rotulo}</span>
           <span className="text-texto-suave">
-            {props.instrutorDaLinha[linha.id] ?? (linha.responsavelColetivo || "a definir")}
+            {props.instrutorDaLinha[linha.id] ??
+              (linha.tipo === "disciplina" || linha.tipo === "subitem" ? "a definir" : "")}
           </span>
           <span className="ml-auto inline-flex gap-1">
             <DialogoDeFormulario
@@ -162,7 +172,15 @@ export function EditorDoPrevisto(props: Props) {
                 <BotaoDeIcone acao="editar" rotulo="Editar a linha" data-slot="editar-linha" />
               }
             >
-              {(fechar) => <FormularioDaLinha linha={linha} fechar={fechar} {...comum} />}
+              {(fechar) => (
+                <FormularioDaLinha
+                  linha={linha}
+                  disciplinaId={disciplinaDaLinha}
+                  temSubitens={temSubitens}
+                  fechar={fechar}
+                  {...comum}
+                />
+              )}
             </DialogoDeFormulario>
             {linha.tipo === "disciplina" && !temSubitens ? (
               <DialogoDeFormulario

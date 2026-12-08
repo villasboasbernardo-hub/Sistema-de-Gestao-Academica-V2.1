@@ -32,9 +32,19 @@ export type LinhaDoPrevisto = {
   readonly sigla: string | null;
   /** «em sala», «Prática», «RECON» — o subitem por parte. */
   readonly parte: string | null;
-  readonly instrutorId: string | null;
-  /** «LHFC (Ap-HN) – todos os instrutores», «Orientadores». Exclusivo com `instrutorId`. */
-  readonly responsavelColetivo: string | null;
+  /**
+   * O subitem POR INSTRUTOR aponta uma designação da ficha da turma (`turma_disciplina_instrutor`) — emenda de 08/12/2026,
+   * D-E11: o cronograma NÃO guarda instrutor. `null` em toda outra linha (e no subitem «a definir»).
+   */
+  readonly designacaoId: string | null;
+  /**
+   * Quem ministra, LIDO da ficha (nunca gravado no cronograma): no subitem por instrutor, a designação dele (vazio se ela
+   * foi desativada); na linha de disciplina e no subitem por parte, todas as designações ativas da disciplina na turma,
+   * com a CH que a ficha calcula (`vw_instrutor_carga_prevista`). Vazio = «a definir».
+   */
+  readonly instrutores: readonly InstrutorDaLinha[];
+  /** A disciplina é de modo simultâneo (`RN-MAT-05`): cada designado recebe a carga inteira. */
+  readonly simultaneo: boolean;
   readonly chPrevista: number | null;
   /** `false` na semana especial cuja coluna é «---» na planilha (Treinamento CIAA, Encerramento). */
   readonly contaNaNumeracao: boolean;
@@ -48,13 +58,29 @@ export type CelulaDoPrevisto = {
   readonly ta: number;
 };
 
-/** «A definir» é derivado — nunca coluna. */
-export function linhaADefinir(l: LinhaDoPrevisto): boolean {
-  return (
-    (l.tipo === "disciplina" || l.tipo === "subitem") &&
-    l.instrutorId === null &&
-    l.responsavelColetivo === null
-  );
+/** Um instrutor designado na ficha, como a linha o mostra. */
+export type InstrutorDaLinha = {
+  readonly designacaoId: string;
+  readonly instrutorId: string;
+  /** A CH dele: a do subitem, no subitem por instrutor; a da ficha (rateio), na linha de disciplina. */
+  readonly tempos: number;
+};
+
+/** «A definir» é derivado — nunca coluna: disciplina ou subitem sem ninguém designado na ficha. */
+export function linhaADefinir(l: Pick<LinhaDoPrevisto, "tipo" | "instrutores">): boolean {
+  return (l.tipo === "disciplina" || l.tipo === "subitem") && l.instrutores.length === 0;
+}
+
+/** O subitem por instrutor é o subitem SEM parte (a parte — «em sala», «Prática», «RECON» — fica só no cronograma). */
+export function ehSubitemPorInstrutor(l: Pick<LinhaDoPrevisto, "tipo" | "parte">): boolean {
+  return l.tipo === "subitem" && (l.parte === null || l.parte.trim() === "");
+}
+
+/** O instrutor do subitem por instrutor, quando a designação está ativa. */
+export function instrutorDoSubitem(l: LinhaDoPrevisto): string | null {
+  return l.designacaoId !== null && l.instrutores.length === 1
+    ? (l.instrutores[0] as InstrutorDaLinha).instrutorId
+    : null;
 }
 
 /** Os papéis de cor da legenda da planilha — nomes do TEMA (`--color-cronos-<papel>-*`), nunca a cor. */
@@ -68,6 +94,7 @@ export type PapelDaCelula =
   | "sem_aula"
   | "encerramento"
   | "texto_a_verificar"
+  | "fora_do_periodo"
   | "total_fecha"
   | "total_nao_fecha"
   | "vazia";
@@ -85,6 +112,10 @@ export const LEGENDA_DA_GRADE: readonly {
   { papel: "sem_aula", texto: "Semana sem aula" },
   { papel: "encerramento", texto: "Encerramento e formatura" },
   { papel: "texto_a_verificar", texto: "Texto na célula de carga — verificar" },
+  {
+    papel: "fora_do_periodo",
+    texto: "Carga fora do período da turma — o período mudou no cadastro",
+  },
   { papel: "total_fecha", texto: "TOTAL GERAL da semana = META · carga distribuída = prevista" },
   {
     papel: "total_nao_fecha",

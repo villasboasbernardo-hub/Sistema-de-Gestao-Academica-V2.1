@@ -6,7 +6,7 @@
 -- conta própria sem sessão (gotcha 15) — e isso é pgTAP.
 -- =====================================================================================
 begin;
-select plan(28);
+select plan(33);
 
 -- ── estrutura ──
 select has_table('public', 'cronograma_linhas', 'Épico 7 · cronograma_linhas existe');
@@ -17,8 +17,8 @@ select ok(
   (select bool_and(relrowsecurity) from pg_class where oid in (
     'public.cronograma_linhas'::regclass, 'public.cronograma_celulas'::regclass, 'public.cronograma_alteracoes'::regclass,
     'public.cronograma_importacoes'::regclass, 'public.cronograma_pendencias'::regclass,
-    'public.cronograma_apelidos_de_instrutor'::regclass, 'public.alocacoes_de_sala'::regclass)),
-  'Épico 7 · as sete tabelas têm RLS');
+    'public.alocacoes_de_sala'::regclass)),
+  'Épico 7 · as seis tabelas têm RLS');
 select is(
   (select count(*)::int from pg_policy where polcmd = 'd'), 0,
   'Regra 4 · ZERO policies FOR DELETE no catálogo inteiro — o cronograma não acrescentou nenhuma');
@@ -63,10 +63,29 @@ select ok((select codigo ~ '^CRL-[0-9]{6}$' from public.cronograma_linhas where 
 select throws_ok(
   $$insert into public.cronograma_linhas (turma_id, tipo, rotulo, ordem) values ('d1585000-0000-0000-0000-000000000001', 'subitem', '↳ x', 2)$$,
   '23514', null, 'crl_subitem_tem_mae · subitem sem mãe recusado');
+-- ── D-E11: o cronograma NÃO guarda instrutor; o subitem aponta a designação da ficha ──
+select hasnt_column('public', 'cronograma_linhas', 'instrutor_id',
+  'D-E11 · cronograma_linhas não tem instrutor_id — quem ministra é a designação da ficha');
+select hasnt_column('public', 'cronograma_linhas', 'responsavel_coletivo',
+  'D-E14 · cronograma_linhas não tem responsável coletivo — a ficha não o aceita');
+select hasnt_table('public', 'cronograma_apelidos_de_instrutor',
+  'D-E11 · o de-para de instrutor (texto com nome de pessoa) saiu do banco');
+select ok(
+  exists (select 1 from pg_constraint where conrelid = 'public.cronograma_linhas'::regclass
+           and conname = 'crl_designacao_so_em_subitem' and contype = 'c'),
+  'D-E11 · só o subitem aponta designação (CHECK)');
 select throws_ok(
-  $$insert into public.cronograma_linhas (turma_id, tipo, rotulo, ordem, instrutor_id, responsavel_coletivo)
-    values ('d1585000-0000-0000-0000-000000000001', 'disciplina', 'x', 2, gen_random_uuid(), 'LHFC')$$,
-  '23514', null, 'crl_instrutor_ou_coletivo · instrutor E coletivo juntos recusados (o FK nem chega a ser conferido)');
+  $$insert into public.cronograma_linhas (turma_id, tipo, linha_mae_id, rotulo, ordem, turma_disciplina_instrutor_id)
+    values ('d1585000-0000-0000-0000-000000000001', 'subitem', 'd1581000-0000-0000-0000-000000000001', '↳ x', 3,
+            gen_random_uuid())$$,
+  '23514', 'A designação não é desta turma e desta disciplina.',
+  'D-E11 · o subitem não aponta designação de outra turma ou disciplina (gatilho, antes do FK)');
+insert into public.cronograma_importacoes (id, tipo, nome_arquivo, md5) values
+  ('d1583000-0000-0000-0000-000000000001', 'cronos', 'amostra-158.xlsx', md5('158'));
+select throws_ok(
+  $$insert into public.cronograma_pendencias (importacao_id, tipo, descricao)
+    values ('d1583000-0000-0000-0000-000000000001', 'instrutor_sem_par', 'texto qualquer')$$,
+  '23514', null, 'D-E13 · pendência de instrutor (traz nome de pessoa) não entra no banco');
 select throws_ok(
   $$insert into public.cronograma_celulas (linha_id, turma_id, semana, ta)
     values ('d1581000-0000-0000-0000-000000000001', 'd1585000-0000-0000-0000-000000000001', '2048-03-03', 4)$$,
@@ -86,7 +105,7 @@ select results_eq(
   $$select campo, antes, depois from public.cronograma_alteracoes
      where linha_id = 'd1581000-0000-0000-0000-000000000001' order by registrado_em, campo$$,
   $$values ('linha', null::jsonb, jsonb_build_object('tipo', 'disciplina', 'rotulo', 'NAVEGAÇÃO', 'sigla', 'I', 'disciplina_id', null,
-                                                     'instrutor_id', null, 'responsavel_coletivo', null, 'ch_prevista', 20, 'ordem', 1)),
+                                                     'turma_disciplina_instrutor_id', null, 'ch_prevista', 20, 'ordem', 1)),
            ('ta', null::jsonb, '4'::jsonb), ('ta', '4'::jsonb, '6'::jsonb), ('ch_prevista', '20'::jsonb, '24'::jsonb)$$,
   'FR-002 · a trilha ganha linha no INSERT e em cada campo que muda; a gravação igual não conta');
 select throws_ok($$update public.cronograma_alteracoes set campo = 'x'$$, '42501', null, 'FR-002 · UPDATE na trilha recusado');

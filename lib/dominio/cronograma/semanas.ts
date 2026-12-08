@@ -49,6 +49,11 @@ export type SemanaDaGrade = {
   readonly rotuloEspecial: string | null;
   /** Só na turma semipresencial ou EAD; `null` na presencial. */
   readonly fase: FaseDaSemana | null;
+  /**
+   * A semana tem carga no previsto e ficou FORA do período da turma (o período mudou no cadastro depois de o cronograma ser
+   * feito — D-E15). A grade a mostra no lugar dela, marcada, em vez de esconder a carga.
+   */
+  readonly foraDoPeriodo?: true;
 };
 
 export type TurmaParaSemanas = TurmaParaEtapa & {
@@ -138,6 +143,27 @@ export function semanasDaTurma(entrada: {
       fase,
     };
   });
+}
+
+/**
+ * As semanas da turma MAIS as semanas fora do período que têm carga no previsto (D-E15): o período é sempre o do cadastro,
+ * e a carga que sobrou fora dele aparece marcada, em ordem, nunca perdida.
+ */
+export function comSemanasForaDoPeriodo(
+  semanas: readonly SemanaDaGrade[],
+  segundasComCarga: Iterable<string>,
+): readonly SemanaDaGrade[] {
+  const dentro = new Set(semanas.map((s) => s.segunda));
+  const fora = [...new Set(segundasComCarga)].filter((s) => FORMATO.test(s) && !dentro.has(s));
+  if (fora.length === 0) return semanas;
+  const extras: SemanaDaGrade[] = fora.map((segunda) => ({
+    ...semanaDaSegunda(segunda),
+    numero: null,
+    rotuloEspecial: null,
+    fase: null,
+    foraDoPeriodo: true,
+  }));
+  return [...semanas, ...extras].sort((a, b) => a.segunda.localeCompare(b.segunda));
 }
 
 /** As semanas de um ANO letivo — do menor início ao maior término das turmas do ano (Calendário PROENS, por instrutor). */

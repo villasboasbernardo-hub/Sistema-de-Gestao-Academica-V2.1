@@ -52,6 +52,70 @@ async function limparCronograma(): Promise<void> {
     );
 }
 
+/** A linha da turma na ficha (`turma_disciplina`) e a designação ativa do instrutor nela — criada ou reativada. */
+async function designarNaFicha(disciplinaId: string, instrutorId: string): Promise<string> {
+  let { data: td } = await banco()
+    .from("turma_disciplina")
+    .select("id, codigo")
+    .eq("turma_id", turmaId)
+    .eq("disciplina_id", disciplinaId)
+    .eq("status", "ativo")
+    .maybeSingle();
+  if (!td) {
+    /* A semente do DSA não põe a disciplina na grade da turma; a ficha precisa da linha para designar. */
+    const r = await banco()
+      .from("turma_disciplina")
+      .insert({ turma_id: turmaId, disciplina_id: disciplinaId })
+      .select("id, codigo")
+      .single();
+    if (r.error) throw new Error(`falha ao pôr a disciplina na grade da turma: ${r.error.message}`);
+    td = r.data;
+  }
+  const linha = td as { id: string; codigo: string };
+  const { data: existente } = await banco()
+    .from("turma_disciplina_instrutor")
+    .select("id")
+    .eq("turma_disciplina_id", linha.id)
+    .eq("instrutor_id", instrutorId)
+    .maybeSingle();
+  if (existente) {
+    await banco()
+      .from("turma_disciplina_instrutor")
+      .update({ status: "ativo", ch_prevista_tempos: null })
+      .eq("id", (existente as { id: string }).id);
+    return (existente as { id: string }).id;
+  }
+  const { data, error } = await banco()
+    .from("turma_disciplina_instrutor")
+    .insert({
+      codigo: `${linha.codigo}#E2E-${P}`,
+      turma_disciplina_id: linha.id,
+      instrutor_id: instrutorId,
+    })
+    .select("id")
+    .single();
+  if (error) throw new Error(`falha ao designar na ficha: ${error.message}`);
+  return (data as { id: string }).id;
+}
+
+/** A designação ativa da disciplina da semente na ficha — o que a ficha da turma mostra. */
+async function designacoesNaFicha(): Promise<
+  { id: string; instrutor_id: string; status: string }[]
+> {
+  const { data } = await banco()
+    .from("turma_disciplina")
+    .select("turma_disciplina_instrutor(id, instrutor_id, status)")
+    .eq("turma_id", turmaId)
+    .eq("status", "ativo");
+  return (
+    (data ?? []) as {
+      turma_disciplina_instrutor: { id: string; instrutor_id: string; status: string }[];
+    }[]
+  )
+    .flatMap((t) => t.turma_disciplina_instrutor)
+    .filter((x) => x.status === "ativo");
+}
+
 /**
  * O previsto que os casos de leitura esperam (a disciplina 8/8/8 de 40 com o instrutor habilitado, LP 8 na semana 2,
  * TR 4 na semana 3), gravado sobre as linhas que o «Criar cronograma» acabou de criar. A criação em si é provada pela
@@ -79,10 +143,11 @@ async function distribuirCargaDaSemente(): Promise<void> {
     .eq("disciplina_id", disc.disciplina_id as string)
     .limit(1)
     .single();
-  await banco()
-    .from("cronograma_linhas")
-    .update({ instrutor_id: (hab as { instrutor_id: string }).instrutor_id })
-    .eq("id", disc.id);
+  /* D-E11: o cronograma não guarda instrutor — quem ministra é a DESIGNAÇÃO na ficha da turma. */
+  await designarNaFicha(
+    disc.disciplina_id as string,
+    (hab as { instrutor_id: string }).instrutor_id,
+  );
   const { error } = await banco()
     .from("cronograma_celulas")
     .insert([
@@ -288,25 +353,23 @@ test("US1 · a grade Previsto reproduz a aba; o Admin edita a célula, o TOTAL r
   );
 });
 
-test("US10 · dividir a disciplina em subitens e juntar de volta — a carga da semana não muda", async ({
+test("US10 + D-E11 · dividir por instrutor e por parte, trocar o instrutor do subitem — tudo é a DESIGNAÇÃO da ficha; juntar de volta", async ({
   page,
 }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(180_000);
   await irAoCronograma(page, ADMIN);
   await escolherTurma(page);
-  const linhaDb = async () =>
+  const mae = (
     (
-      (
-        await banco()
-          .from("cronograma_linhas")
-          .select("id")
-          .eq("turma_id", turmaId)
-          .eq("rotulo", ROTULO_DA_DISCIPLINA)
-          .eq("status", "ativo")
-          .single()
-      ).data as { id: string }
-    ).id;
-  const mae = await linhaDb();
+      await banco()
+        .from("cronograma_linhas")
+        .select("id")
+        .eq("turma_id", turmaId)
+        .eq("rotulo", ROTULO_DA_DISCIPLINA)
+        .eq("status", "ativo")
+        .single()
+    ).data as { id: string }
+  ).id;
   const soma = async (ids: string[]) => {
     const { data } = await banco()
       .from("cronograma_celulas")
@@ -319,6 +382,12 @@ test("US10 · dividir a disciplina em subitens e juntar de volta — a carga da 
     return Object.fromEntries([...s].sort());
   };
   const antes = await soma([mae]);
+  const [designacao] = await designacoesNaFicha();
+  expect(designacao, "a semente designa o habilitado na ficha").toBeDefined();
+  /* A grade mostra quem a FICHA designa — o cronograma não guarda nome nenhum. */
+  await expect(linhaDaDisciplina(page).locator('[data-slot="instrutor-da-linha"]')).toContainText(
+    S.nomeHabilitado,
+  );
 
   await linhaDaDisciplina(page).locator('[data-slot="escolher-linha"]').click();
   await expect(page.locator('[data-slot="barra-da-linha"]')).toBeVisible();
@@ -327,36 +396,76 @@ test("US10 · dividir a disciplina em subitens e juntar de volta — a carga da 
   await expect(form).toBeVisible();
   await form.locator('[data-slot="nome-da-parte"]').nth(0).fill("Teoria");
   await form.locator('[data-slot="nome-da-parte"]').nth(1).fill("Prática");
+  await form.locator('[data-slot="eh-parte"]').nth(1).check();
   await form.locator('[data-slot="gravar-divisao"]').click();
   await expect(page.locator('[data-slot="aviso-do-editor"]')).toContainText("dividida em 2", {
     timeout: 15_000,
   });
-  const { data: subitens } = await banco()
-    .from("cronograma_linhas")
-    .select("id, parte")
-    .eq("linha_mae_id", mae)
-    .eq("status", "ativo")
-    .order("ordem");
-  expect((subitens ?? []).map((s) => s.parte)).toEqual(["Teoria", "Prática"]);
-  const ids = (subitens ?? []).map((s) => s.id as string);
-  /* A carga foi para o primeiro subitem; a soma da semana (mãe + subitens) é a mesma. */
+  const lerSubitens = async () =>
+    ((
+      await banco()
+        .from("cronograma_linhas")
+        .select("id, rotulo, parte, turma_disciplina_instrutor_id")
+        .eq("linha_mae_id", mae)
+        .eq("status", "ativo")
+        .order("ordem")
+    ).data ?? []) as {
+      id: string;
+      rotulo: string;
+      parte: string | null;
+      turma_disciplina_instrutor_id: string | null;
+    }[];
+  const subitens = await lerSubitens();
+  /* «Teoria» é subitem POR INSTRUTOR: aponta a designação da ficha. «Prática» é PARTE: fica só no cronograma. */
+  expect(subitens.map((x) => [x.rotulo, x.parte, x.turma_disciplina_instrutor_id])).toEqual([
+    ["↳ Teoria", null, designacao!.id],
+    ["↳ Prática", "Prática", null],
+  ]);
+  const ids = subitens.map((x) => x.id);
   expect(await soma([mae, ...ids])).toEqual(antes);
   expect(await soma([ids[0] as string])).toEqual(antes);
 
-  /* A linha continua escolhida depois de dividir (clicar no nome de novo a desmarcaria). */
-  await expect(linhaDaDisciplina(page)).toHaveAttribute("data-escolhida", "sim");
+  /* Deixar o subitem «a definir» TIRA a designação da ficha (ninguém mais a usa) — uma fonte só. */
+  const teoria = page.locator(`tr[data-linha="${ids[0]}"]`);
+  await teoria.locator('[data-slot="escolher-linha"]').click();
+  await page.locator('[data-slot="editar-linha"]').click();
+  const formLinha = page.locator('[data-slot="formulario-da-linha"]');
+  await formLinha.locator('[data-slot="a-definir"]').click();
+  await formLinha.locator('[data-slot="gravar-linha"]').click();
+  await expect(page.locator('[data-slot="aviso-do-editor"]')).toContainText("saiu da designação", {
+    timeout: 15_000,
+  });
+  expect(await designacoesNaFicha()).toEqual([]);
+  expect((await lerSubitens())[0]?.turma_disciplina_instrutor_id).toBeNull();
+  await expect(teoria.locator('[data-slot="instrutor-da-linha"]')).toHaveText("a definir");
+
+  /* E escolher de novo designa na ficha (a mesma designação, reativada) e liga o subitem. */
+  await page.locator('[data-slot="editar-linha"]').click();
+  await formLinha.locator('[data-slot="seletor-instrutor"]').click();
+  await page
+    .locator('[data-slot="popover-content"]')
+    .getByRole("option", { name: new RegExp(S.nomeHabilitado, "i") })
+    .first()
+    .click();
+  await formLinha.locator('[data-slot="gravar-linha"]').click();
+  await expect(page.locator('[data-slot="aviso-do-editor"]')).toContainText("Designado na ficha", {
+    timeout: 15_000,
+  });
+  const depois = await designacoesNaFicha();
+  expect(depois.map((x) => x.id)).toEqual([designacao!.id]);
+  expect((await lerSubitens())[0]?.turma_disciplina_instrutor_id).toBe(designacao!.id);
+  await expect(teoria.locator('[data-slot="instrutor-da-linha"]')).toContainText(S.nomeHabilitado);
+
+  await linhaDaDisciplina(page).locator('[data-slot="escolher-linha"]').click();
   await page.locator('[data-slot="juntar-subitens"]').click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Juntar" }).click();
   await expect(page.locator('[data-slot="aviso-do-editor"]')).toContainText("Subitens juntados", {
     timeout: 15_000,
   });
   expect(await soma([mae])).toEqual(antes);
-  const { count: vivos } = await banco()
-    .from("cronograma_linhas")
-    .select("id", { count: "exact", head: true })
-    .eq("linha_mae_id", mae)
-    .eq("status", "ativo");
-  expect(vivos).toBe(0);
+  expect(await lerSubitens()).toEqual([]);
+  /* Juntar não mexe na ficha: a designação continua. */
+  expect((await designacoesNaFicha()).map((x) => x.id)).toEqual([designacao!.id]);
 });
 test("US4 (C-10) · a visualização chega pela ficha da turma, lê o previsto e NÃO edita", async ({
   page,

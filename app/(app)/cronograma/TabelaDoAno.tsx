@@ -26,7 +26,6 @@ export type LinhaDaTabelaDoAno = {
   readonly total: number;
   readonly totalTexto: string;
   readonly inativo?: boolean;
-  readonly coletivo?: boolean;
   /** As colunas à direita além do TOTAL (a visão por disciplina usa instrutor, prevista, distribuída). */
   readonly extras?: readonly string[];
 };
@@ -188,7 +187,7 @@ export function TabelaDoAno({
                   {semanas.map((s) => {
                     const texto = l.porSemana[s.segunda] ?? "";
                     const ta = l.porSemanaTa[s.segunda] ?? 0;
-                    const pinta = comFaixas && l.nivel === 0 && !l.coletivo && ta > 0;
+                    const pinta = comFaixas && l.nivel === 0 && ta > 0;
                     return (
                       <td
                         key={s.segunda}

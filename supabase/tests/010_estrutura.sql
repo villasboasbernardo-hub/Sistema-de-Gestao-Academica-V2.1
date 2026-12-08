@@ -146,13 +146,14 @@ select set_eq(
            ('marcacoes_de_atividade'),
            -- Spec 035 (Epico 7), 08/12/2026. REGRA DOS VALORES ESPERADOS: (a). Entraram no BRIEF §2.1 (emenda de
            -- 08/12/2026) antes de entrar aqui: o previsto do cronograma (linhas, celulas e a trilha so de acrescimo), a
-           -- importacao e as pendencias dela, o de-para de instrutor e a alocacao de sala.
+           -- importacao e as pendencias dela e a alocacao de sala.
            ('cronograma_importacoes'),
            ('cronograma_linhas'),
            ('cronograma_celulas'),
            ('cronograma_alteracoes'),
            ('cronograma_pendencias'),
-           ('cronograma_apelidos_de_instrutor'),
+           -- `cronograma_apelidos_de_instrutor` saiu em 08/12/2026 (D-E11, `20261208150444`): o cronograma não guarda
+           -- instrutor, e o de-para trazia nome de pessoa. O BRIEF §2.1 foi emendado junto.
            ('alocacoes_de_sala')$$,
   'FR-001: o conjunto de tabelas de public E o conjunto declarado no BRIEF §2.1 — nem mais, nem menos'
 );

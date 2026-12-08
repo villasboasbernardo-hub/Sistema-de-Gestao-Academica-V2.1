@@ -3,7 +3,8 @@
  * «TREINAMENTO CIAA» (não conta) e a de 14/06 como «LHFC» (conta), 9 TA/dia (45 por semana), uma disciplina com dois
  * subitens, uma simples, LP, FE, TR, AD e duas de extraclasse.
  *
- * ⚠️ Nenhum nome real: os instrutores são `i1`, `i2`, `i3`.
+ * ⚠️ Nenhum nome real: os instrutores são `i1`, `i2`, `i3`. Quem ministra é a DESIGNAÇÃO da ficha (D-E11): os subitens apontam
+ * `tdi-1` e `tdi-2`; METEOROLOGIA tem `i3` designado; TFM e LHFC estão «a definir».
  */
 import type { CelulaDoPrevisto, LinhaDoPrevisto } from "@/lib/dominio/cronograma/tipos";
 import {
@@ -43,12 +44,24 @@ const linha = (
   rotulo: id.toUpperCase(),
   sigla: null,
   parte: null,
-  instrutorId: null,
-  responsavelColetivo: null,
+  designacaoId: null,
+  instrutores: [],
+  simultaneo: false,
   chPrevista: null,
   contaNaNumeracao: true,
   ordem,
   ...extra,
+});
+
+/** Uma designação da ficha, como a linha a mostra. */
+export const designado = (
+  instrutorId: string,
+  tempos: number,
+  designacaoId = `tdi-${instrutorId}`,
+) => ({
+  designacaoId,
+  instrutorId,
+  tempos,
 });
 
 export const LINHAS: readonly LinhaDoPrevisto[] = [
@@ -56,18 +69,21 @@ export const LINHAS: readonly LinhaDoPrevisto[] = [
     sigla: "I",
     rotulo: "MAT E FÍSICA APLICADAS À HIDROGRAFIA",
     disciplinaId: "d-mat",
+    instrutores: [designado("i1", 12), designado("i2", 6)],
   }),
   linha("mat-a", "subitem", 2, {
     linhaMaeId: "mat",
     rotulo: "↳ Matemática",
-    instrutorId: "i1",
+    designacaoId: "tdi-i1",
+    instrutores: [designado("i1", 12)],
     chPrevista: 12,
     disciplinaId: "d-mat",
   }),
   linha("mat-b", "subitem", 3, {
     linhaMaeId: "mat",
     rotulo: "↳ Física",
-    instrutorId: "i2",
+    designacaoId: "tdi-i2",
+    instrutores: [designado("i2", 6)],
     chPrevista: 6,
     disciplinaId: "d-mat",
   }),
@@ -75,7 +91,7 @@ export const LINHAS: readonly LinhaDoPrevisto[] = [
     sigla: "IV",
     rotulo: "METEOROLOGIA",
     disciplinaId: "d-met",
-    instrutorId: "i3",
+    instrutores: [designado("i3", 20)],
     chPrevista: 20,
   }),
   linha("tfm", "disciplina", 5, {
@@ -88,7 +104,6 @@ export const LINHAS: readonly LinhaDoPrevisto[] = [
     sigla: "XVIII",
     rotulo: "LEVAN. HIDROG. FIM DE CURSO",
     disciplinaId: "d-lhfc",
-    responsavelColetivo: "LHFC – todos os instrutores",
     chPrevista: 45,
   }),
   linha("lp", "lp", 7, { sigla: "LP", rotulo: "LICENÇA DE PAGAMENTO", chPrevista: 9 }),

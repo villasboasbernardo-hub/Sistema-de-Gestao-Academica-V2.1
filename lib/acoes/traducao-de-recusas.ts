@@ -534,17 +534,19 @@ function porChave(
 
     // ── Spec 035 (Épico 7) — o cronograma previsto ─────────────────────────────────────────────────
     case "cronograma_sem_permissao":
-      return "O seu perfil não edita o cronograma previsto: só o Admin importa e edita.";
+      return "O seu perfil não edita o cronograma previsto: só o Admin edita.";
     case "cronograma_lote_invalido":
-      return "O lote da importação chegou vazio ou malformado. Pré-visualize o arquivo de novo antes de confirmar.";
+      return "O cronograma chegou vazio ou malformado para gravar. Recarregue a página e tente de novo.";
     case "cronograma_subitem_sem_mae":
-      return "Um subitem «↳» chegou sem a disciplina que o abriga. Pré-visualize o arquivo de novo.";
+      return "Um subitem «↳» chegou sem a disciplina que o abriga. Recarregue a página e tente de novo.";
     case "cronograma_linha_de_outra_turma":
       return "A linha do previsto não é desta turma. Recarregue a página e tente de novo.";
     case "cronograma_linha_inexistente":
-      return "A linha do previsto não existe mais. Recarregue a página: ela pode ter sido substituída por outra importação.";
+      return "A linha do previsto não existe mais. Recarregue a página: ela pode ter sido retirada.";
     case "cronograma_celula_turma_divergente":
       return "A célula aponta para uma linha de outra turma. Recarregue a página e tente de novo.";
+    case "cronograma_designacao_de_outra_linha":
+      return "A designação escolhida não é desta turma e desta disciplina. Recarregue a página e escolha o instrutor de novo.";
     case "trilha_do_cronograma_imutavel":
       return "A trilha do cronograma é só de acréscimo: quem alterou, quando e o valor anterior ficam como foram gravados.";
 

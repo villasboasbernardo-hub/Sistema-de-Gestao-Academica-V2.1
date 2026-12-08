@@ -19,6 +19,7 @@ export const TOKEN_DO_PAPEL: Readonly<Record<PapelDaCelula, string | null>> = {
   sem_aula: "nao-letivo",
   encerramento: "inativo",
   texto_a_verificar: "atrasado",
+  fora_do_periodo: "conflito",
   total_fecha: "executado",
   total_nao_fecha: "conflito",
   vazia: null,

@@ -553,6 +553,14 @@ describe("spec 035 · o casamento (FR-017; C-8, C-9)", () => {
       nomeDeGuerra: "PRACA",
       categoria: "Militar",
     },
+    {
+      id: "i8",
+      codigo: "17",
+      pg: "SC",
+      nomeCompleto: "OITAVO LUIZ AMOSTRAL",
+      nomeDeGuerra: null,
+      categoria: "SCNS",
+    },
   ];
   const casarI = (
     texto: string | null,
@@ -615,6 +623,10 @@ describe("spec 035 · o casamento (FR-017; C-8, C-9)", () => {
     expect(casarI("Prof Quinto")).toEqual({ tipo: "casado", instrutorId: "i5", por: "nome" });
     expect(casarI("Profª Sexta")).toEqual({ tipo: "casado", instrutorId: "i6", por: "nome" });
     expect(casarI("CT Ninguem")).toEqual({ tipo: "sem_par" });
+    // D-E12: «Prof»/«Profª» é o servidor civil — no cadastro, «SC» com categoria «SCNS».
+    expect(casarI("Prof Oitavo")).toEqual({ tipo: "casado", instrutorId: "i8", por: "nome" });
+    expect(casarI("SC NS Oitavo Luiz")).toEqual({ tipo: "casado", instrutorId: "i8", por: "nome" });
+    expect(casarI("CC Oitavo")).toEqual({ tipo: "sem_par" }); // o civil não casa com posto militar
     expect(casarI("CC Terceiro")).toEqual({ tipo: "sem_par" }); // o posto errado não casa
   });
 
@@ -647,7 +659,7 @@ describe("spec 035 · a prévia (FR-019; SC-003 idempotência)", () => {
     sigla: "IV",
     parte: null,
     instrutorId: "i3",
-    responsavelColetivo: null,
+    quem: { texto: "CMG Terceiro", tipo: "casado", candidatos: [] },
     chPrevista: 20,
     contaNaNumeracao: true,
     ordem: 4,
@@ -662,8 +674,9 @@ describe("spec 035 · a prévia (FR-019; SC-003 idempotência)", () => {
     rotulo: "Meteorologia",
     sigla: "IV",
     parte: null,
-    instrutorId: "i3",
-    responsavelColetivo: null,
+    designacaoId: null,
+    instrutores: [],
+    simultaneo: false,
     chPrevista: 20,
     contaNaNumeracao: true,
     ordem: 4,
@@ -735,7 +748,6 @@ describe("spec 035 · a prévia (FR-019; SC-003 idempotência)", () => {
       rotulo: "MAT E FÍSICA",
       sigla: "I",
       disciplinaId: "d-mat",
-      instrutorId: null,
       chPrevista: null,
       ordem: 1,
     };
@@ -747,7 +759,6 @@ describe("spec 035 · a prévia (FR-019; SC-003 idempotência)", () => {
       rotulo: "↳ Matemática",
       sigla: null,
       disciplinaId: "d-mat",
-      instrutorId: "i1",
       chPrevista: 12,
       ordem: 2,
     };

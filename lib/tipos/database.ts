@@ -1897,80 +1897,6 @@ export type Database = {
         }
         Relationships: []
       }
-      cronograma_apelidos_de_instrutor: {
-        Row: {
-          codigo: string
-          coletivo: string | null
-          criado_em: string
-          criado_por: string | null
-          editado_em: string | null
-          editado_por: string | null
-          id: string
-          instrutor_id: string | null
-          origem_migracao_v1: string | null
-          status: Database["public"]["Enums"]["status_registro"]
-          texto: string
-          texto_original: string
-        }
-        Insert: {
-          codigo?: string
-          coletivo?: string | null
-          criado_em?: string
-          criado_por?: string | null
-          editado_em?: string | null
-          editado_por?: string | null
-          id?: string
-          instrutor_id?: string | null
-          origem_migracao_v1?: string | null
-          status?: Database["public"]["Enums"]["status_registro"]
-          texto: string
-          texto_original: string
-        }
-        Update: {
-          codigo?: string
-          coletivo?: string | null
-          criado_em?: string
-          criado_por?: string | null
-          editado_em?: string | null
-          editado_por?: string | null
-          id?: string
-          instrutor_id?: string | null
-          origem_migracao_v1?: string | null
-          status?: Database["public"]["Enums"]["status_registro"]
-          texto?: string
-          texto_original?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "cronograma_apelidos_de_instrutor_instrutor_id_fkey"
-            columns: ["instrutor_id"]
-            isOneToOne: false
-            referencedRelation: "instrutores"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "cronograma_apelidos_de_instrutor_instrutor_id_fkey"
-            columns: ["instrutor_id"]
-            isOneToOne: false
-            referencedRelation: "vw_instrutor_carga_anual"
-            referencedColumns: ["instrutor_id"]
-          },
-          {
-            foreignKeyName: "cronograma_apelidos_de_instrutor_instrutor_id_fkey"
-            columns: ["instrutor_id"]
-            isOneToOne: false
-            referencedRelation: "vw_instrutor_dados_pessoais"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "cronograma_apelidos_de_instrutor_instrutor_id_fkey"
-            columns: ["instrutor_id"]
-            isOneToOne: false
-            referencedRelation: "vw_instrutores"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       cronograma_celulas: {
         Row: {
           codigo: string
@@ -2136,16 +2062,15 @@ export type Database = {
           editado_por: string | null
           id: string
           importacao_id: string | null
-          instrutor_id: string | null
           linha_mae_id: string | null
           ordem: number
           origem_migracao_v1: string | null
           parte: string | null
-          responsavel_coletivo: string | null
           rotulo: string
           sigla: string | null
           status: Database["public"]["Enums"]["status_registro"]
           tipo: Database["public"]["Enums"]["tipo_linha_cronograma"]
+          turma_disciplina_instrutor_id: string | null
           turma_id: string
         }
         Insert: {
@@ -2159,16 +2084,15 @@ export type Database = {
           editado_por?: string | null
           id?: string
           importacao_id?: string | null
-          instrutor_id?: string | null
           linha_mae_id?: string | null
           ordem: number
           origem_migracao_v1?: string | null
           parte?: string | null
-          responsavel_coletivo?: string | null
           rotulo: string
           sigla?: string | null
           status?: Database["public"]["Enums"]["status_registro"]
           tipo: Database["public"]["Enums"]["tipo_linha_cronograma"]
+          turma_disciplina_instrutor_id?: string | null
           turma_id: string
         }
         Update: {
@@ -2182,16 +2106,15 @@ export type Database = {
           editado_por?: string | null
           id?: string
           importacao_id?: string | null
-          instrutor_id?: string | null
           linha_mae_id?: string | null
           ordem?: number
           origem_migracao_v1?: string | null
           parte?: string | null
-          responsavel_coletivo?: string | null
           rotulo?: string
           sigla?: string | null
           status?: Database["public"]["Enums"]["status_registro"]
           tipo?: Database["public"]["Enums"]["tipo_linha_cronograma"]
+          turma_disciplina_instrutor_id?: string | null
           turma_id?: string
         }
         Relationships: [
@@ -2224,39 +2147,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "cronograma_linhas_instrutor_id_fkey"
-            columns: ["instrutor_id"]
-            isOneToOne: false
-            referencedRelation: "instrutores"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "cronograma_linhas_instrutor_id_fkey"
-            columns: ["instrutor_id"]
-            isOneToOne: false
-            referencedRelation: "vw_instrutor_carga_anual"
-            referencedColumns: ["instrutor_id"]
-          },
-          {
-            foreignKeyName: "cronograma_linhas_instrutor_id_fkey"
-            columns: ["instrutor_id"]
-            isOneToOne: false
-            referencedRelation: "vw_instrutor_dados_pessoais"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "cronograma_linhas_instrutor_id_fkey"
-            columns: ["instrutor_id"]
-            isOneToOne: false
-            referencedRelation: "vw_instrutores"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "cronograma_linhas_linha_mae_id_fkey"
             columns: ["linha_mae_id"]
             isOneToOne: false
             referencedRelation: "cronograma_linhas"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cronograma_linhas_turma_disciplina_instrutor_id_fkey"
+            columns: ["turma_disciplina_instrutor_id"]
+            isOneToOne: false
+            referencedRelation: "turma_disciplina_instrutor"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cronograma_linhas_turma_disciplina_instrutor_id_fkey"
+            columns: ["turma_disciplina_instrutor_id"]
+            isOneToOne: false
+            referencedRelation: "vw_instrutor_carga_prevista"
+            referencedColumns: ["atribuicao_id"]
           },
           {
             foreignKeyName: "cronograma_linhas_turma_id_fkey"

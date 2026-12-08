@@ -8,15 +8,20 @@
  *    da tela segue a mesma permissão, mas não é a proteção.
  * ⚠️ **NADA É APAGADO** (regra 4): apagar a célula é `status = 'inativo'`; a trilha é escrita pelo gatilho, nunca por aqui.
  * ⚠️ **GERA O `id` ANTES E NÃO LÊ COM `RETURNING`** onde a policy de leitura resolve alcance (gotcha 4.1).
+ * ⚠️ **O CRONOGRAMA NÃO GUARDA INSTRUTOR** (emenda de 08/12/2026, D-E11): escolher o instrutor de uma linha é DESIGNAR na ficha
+ *    da turma, pela MESMA ação da ficha (`definirInstrutoresDaTurma`, a RPC com o rateio conferido pelo banco), só com
+ *    instrutor HABILITADO na disciplina — a mesma lista que a ficha oferece. O subitem por instrutor aponta a designação.
  * ⚠️ Zod na primeira linha.
  */
 import { randomUUID } from "node:crypto";
 
 import { revalidatePath } from "next/cache";
 
+import { definirInstrutoresDaTurma } from "@/lib/acoes/atribuicao";
 import { traduzirRecusa, type ErroDoBanco } from "@/lib/acoes/traducao-de-recusas";
 import { recusaSeTurmaArquivada } from "@/lib/acoes/turma-arquivada";
 import { COLUNAS_DA_ABRANGENCIA, linhasComAbrangencia } from "@/lib/calendario/abrangencia";
+import { lerDesignacoesDasTurmas } from "@/lib/cronograma/ler-designacoes";
 import { alcancaTurma } from "@/lib/dominio/calendario";
 import {
   copiarDeOutraTurma,
@@ -26,8 +31,14 @@ import {
   somaDosSubitens,
   type DisciplinaDoCurriculo,
 } from "@/lib/dominio/cronograma/criacao";
+import {
+  ligarAsDesignacoes,
+  listaParaAFicha,
+  type InstrutorParaAFicha,
+  type LinhaGravada,
+} from "@/lib/dominio/cronograma/designacoes";
 import { segundasDaJanela } from "@/lib/dominio/cronograma/semanas";
-import type { LinhaDoPrevisto } from "@/lib/dominio/cronograma/tipos";
+import { ehSubitemPorInstrutor, type LinhaDoPrevisto } from "@/lib/dominio/cronograma/tipos";
 import { dataParaLeitura } from "@/lib/formato/data";
 import { criarClienteDeServidor } from "@/lib/supabase/server";
 import {
@@ -133,31 +144,291 @@ export async function gravarLinhaDoPrevisto(entrada: unknown): Promise<RespostaD
     rotulo: l.rotulo,
     sigla: l.sigla,
     parte: l.parte,
-    instrutor_id: l.instrutorId,
-    responsavel_coletivo: l.responsavelColetivo,
     ch_prevista: l.chPrevista,
     conta_na_numeracao: l.contaNaNumeracao,
   };
-  if (l.id) {
+  let id = l.id ?? null;
+  if (id !== null) {
     const { data, error } = await supabase
       .from("cronograma_linhas")
       .update(l.ordem === undefined ? colunas : { ...colunas, ordem: l.ordem })
-      .eq("id", l.id)
+      .eq("id", id)
       .eq("turma_id", l.turmaId)
       .select("id");
     if (error) return recusa(error as ErroDoBanco);
     if (!data || data.length === 0) return { ok: false, erro: SEM_PERMISSAO };
-    revalidar();
-    return { ok: true, mensagem: "Linha gravada.", id: l.id };
+  } else {
+    id = randomUUID();
+    const ordem = l.ordem ?? (await proximaOrdem(supabase, l.turmaId));
+    const { error } = await supabase
+      .from("cronograma_linhas")
+      .insert({ id, turma_id: l.turmaId, ...colunas, ordem });
+    if (error) return recusa(error as ErroDoBanco);
   }
-  const id = randomUUID();
-  const ordem = l.ordem ?? (await proximaOrdem(supabase, l.turmaId));
-  const { error } = await supabase
-    .from("cronograma_linhas")
-    .insert({ id, turma_id: l.turmaId, ...colunas, ordem });
-  if (error) return recusa(error as ErroDoBanco);
+  let mensagem = l.id ? "Linha gravada." : "Linha criada.";
+  if (l.instrutorId !== undefined) {
+    const r = await designarPelaLinha(supabase, l.turmaId, id, l.instrutorId);
+    if (!r.ok) {
+      revalidar();
+      return { ok: false, erro: `${mensagem.replace(".", "")}, mas o instrutor não: ${r.erro}` };
+    }
+    if (r.mensagem) mensagem = `${mensagem} ${r.mensagem}`;
+  }
   revalidar();
-  return { ok: true, mensagem: "Linha criada.", id };
+  return { ok: true, mensagem, id };
+}
+
+/* ------------------------------------------------------------------ a ficha da turma (D-E11) */
+
+type DesignacaoAtual = {
+  readonly tdiId: string;
+  readonly instrutorId: string;
+  readonly chPrevistaTempos: number | null;
+};
+
+type FichaDaDisciplina = {
+  readonly turmaDisciplinaId: string;
+  readonly chDaDisciplina: number | null;
+  readonly simultaneo: boolean;
+  readonly atuais: readonly DesignacaoAtual[];
+};
+
+/** A linha da turma na ficha (`turma_disciplina`) e quem está designado nela — o estado que a ficha mostra. */
+async function fichaDaDisciplina(
+  supabase: Cliente,
+  turmaId: string,
+  disciplinaId: string,
+): Promise<FichaDaDisciplina | { readonly erro: string }> {
+  const { data: td, error } = await supabase
+    .from("turma_disciplina")
+    .select("id, disciplina:disciplinas(carga_horaria_tempos, modo_atribuicao_padrao)")
+    .eq("turma_id", turmaId)
+    .eq("disciplina_id", disciplinaId)
+    .eq("status", "ativo")
+    .maybeSingle();
+  if (error) return { erro: traduzirRecusa(error as ErroDoBanco) };
+  if (!td)
+    return {
+      erro: "a disciplina não está na grade da turma — inclua-a na ficha da turma antes de designar.",
+    };
+  const d = td as unknown as {
+    id: string;
+    disciplina: {
+      carga_horaria_tempos: number | null;
+      modo_atribuicao_padrao: string | null;
+    } | null;
+  };
+  const { data: tdi, error: e2 } = await supabase
+    .from("turma_disciplina_instrutor")
+    .select("id, instrutor_id, ch_prevista_tempos")
+    .eq("turma_disciplina_id", d.id)
+    .eq("status", "ativo");
+  if (e2) return { erro: traduzirRecusa(e2 as ErroDoBanco) };
+  return {
+    turmaDisciplinaId: d.id,
+    chDaDisciplina: d.disciplina?.carga_horaria_tempos ?? null,
+    simultaneo: d.disciplina?.modo_atribuicao_padrao === "simultaneo",
+    atuais: (
+      (tdi ?? []) as { id: string; instrutor_id: string; ch_prevista_tempos: number | null }[]
+    ).map((x) => ({
+      tdiId: x.id,
+      instrutorId: x.instrutor_id,
+      chPrevistaTempos: x.ch_prevista_tempos === null ? null : Number(x.ch_prevista_tempos),
+    })),
+  };
+}
+
+/** A mesma regra da ficha: só se designa quem é HABILITADO na disciplina (`instrutor_disciplina` ativo). */
+async function habilitados(
+  supabase: Cliente,
+  disciplinaId: string,
+  instrutores: readonly string[],
+): Promise<Set<string>> {
+  if (instrutores.length === 0) return new Set();
+  const { data } = await supabase
+    .from("instrutor_disciplina")
+    .select("instrutor_id")
+    .eq("disciplina_id", disciplinaId)
+    .eq("status", "ativo")
+    .in("instrutor_id", [...instrutores]);
+  return new Set(((data ?? []) as { instrutor_id: string }[]).map((h) => h.instrutor_id));
+}
+
+/**
+ * Grava a lista final na ficha pela ação da ficha (só se mudou) e devolve a designação ativa de cada instrutor.
+ * ⚠️ É `definirInstrutoresDaTurma`, não um insert daqui: o rateio é conferido pelo gatilho adiado do banco, a turma
+ *    arquivada é recusada e a ficha é revalidada — exatamente como quando se designa na ficha.
+ */
+async function gravarNaFicha(
+  supabase: Cliente,
+  ficha: FichaDaDisciplina,
+  lista: readonly InstrutorParaAFicha[],
+): Promise<
+  | { readonly ok: true; readonly tdiDe: ReadonlyMap<string, string> }
+  | { readonly ok: false; readonly erro: string }
+> {
+  const igual =
+    lista.length === ficha.atuais.length &&
+    lista.every((i) =>
+      ficha.atuais.some(
+        (a) => a.instrutorId === i.instrutorId && a.chPrevistaTempos === i.chPrevistaTempos,
+      ),
+    );
+  if (!igual) {
+    const r = await definirInstrutoresDaTurma({
+      turmaDisciplinaId: ficha.turmaDisciplinaId,
+      instrutores: lista.map((i) => ({
+        instrutorId: i.instrutorId,
+        chPrevistaTempos: i.chPrevistaTempos,
+      })),
+      unidades: null,
+    });
+    if (!r.ok) return { ok: false, erro: r.erro };
+  }
+  const { data, error } = await supabase
+    .from("turma_disciplina_instrutor")
+    .select("id, instrutor_id")
+    .eq("turma_disciplina_id", ficha.turmaDisciplinaId)
+    .eq("status", "ativo");
+  if (error) return { ok: false, erro: traduzirRecusa(error as ErroDoBanco) };
+  return {
+    ok: true,
+    tdiDe: new Map(
+      ((data ?? []) as { id: string; instrutor_id: string }[]).map((x) => [x.instrutor_id, x.id]),
+    ),
+  };
+}
+
+/**
+ * Designa (ou tira) o instrutor de uma linha do cronograma NA FICHA DA TURMA. Linha de disciplina sem subitens: troca o
+ * designado (só com um ou nenhum designado — com mais, a escolha é na ficha). Subitem por instrutor: troca o instrutor
+ * daquele subitem e liga o subitem à designação. A parte não tem instrutor próprio.
+ */
+async function designarPelaLinha(
+  supabase: Cliente,
+  turmaId: string,
+  linhaId: string,
+  instrutorId: string | null,
+): Promise<
+  | { readonly ok: true; readonly mensagem: string | null }
+  | { readonly ok: false; readonly erro: string }
+> {
+  const { data: lida } = await supabase
+    .from("cronograma_linhas")
+    .select(
+      "id, tipo, linha_mae_id, disciplina_id, parte, turma_disciplina_instrutor_id, ch_prevista",
+    )
+    .eq("id", linhaId)
+    .eq("turma_id", turmaId)
+    .maybeSingle();
+  if (!lida) return { ok: false, erro: "a linha não existe mais." };
+  const linha = lida as {
+    id: string;
+    tipo: LinhaDoPrevisto["tipo"];
+    linha_mae_id: string | null;
+    disciplina_id: string | null;
+    parte: string | null;
+    turma_disciplina_instrutor_id: string | null;
+    ch_prevista: number | null;
+  };
+  if (linha.tipo !== "disciplina" && linha.tipo !== "subitem")
+    return { ok: false, erro: "só a disciplina e o subitem têm instrutor." };
+  if (linha.tipo === "subitem" && !ehSubitemPorInstrutor(linha))
+    return {
+      ok: false,
+      erro: "a parte (em sala, Prática, RECON) não tem instrutor próprio — ela segue os designados da disciplina.",
+    };
+  let disciplinaId = linha.disciplina_id;
+  if (disciplinaId === null && linha.linha_mae_id !== null) {
+    const { data: mae } = await supabase
+      .from("cronograma_linhas")
+      .select("disciplina_id")
+      .eq("id", linha.linha_mae_id)
+      .maybeSingle();
+    disciplinaId = (mae?.disciplina_id as string | null | undefined) ?? null;
+  }
+  if (disciplinaId === null) return { ok: false, erro: "a linha não tem disciplina do currículo." };
+  const ficha = await fichaDaDisciplina(supabase, turmaId, disciplinaId);
+  if ("erro" in ficha) return { ok: false, erro: ficha.erro };
+  if (
+    instrutorId !== null &&
+    !(await habilitados(supabase, disciplinaId, [instrutorId])).has(instrutorId)
+  )
+    return {
+      ok: false,
+      erro: "o instrutor não está habilitado nesta disciplina. Habilite-o no cadastro do instrutor (a mesma regra da ficha da turma).",
+    };
+
+  const instrutorDoTdi = new Map(ficha.atuais.map((a) => [a.tdiId, a.instrutorId]));
+  const maeId = linha.tipo === "subitem" ? linha.linha_mae_id : linha.id;
+  const { data: irmaos } = await supabase
+    .from("cronograma_linhas")
+    .select("id, parte, turma_disciplina_instrutor_id, ch_prevista")
+    .eq("linha_mae_id", maeId as string)
+    .eq("status", "ativo");
+  const porInstrutor = (
+    (irmaos ?? []) as {
+      id: string;
+      parte: string | null;
+      turma_disciplina_instrutor_id: string | null;
+      ch_prevista: number | null;
+    }[]
+  ).filter((x) => ehSubitemPorInstrutor({ tipo: "subitem", parte: x.parte }));
+
+  let sai: string | null;
+  if (linha.tipo === "subitem") {
+    sai = linha.turma_disciplina_instrutor_id
+      ? (instrutorDoTdi.get(linha.turma_disciplina_instrutor_id) ?? null)
+      : null;
+  } else {
+    if (porInstrutor.length > 0)
+      return {
+        ok: false,
+        erro: "a disciplina está dividida por instrutor: escolha o instrutor em cada subitem.",
+      };
+    if (ficha.atuais.length > 1)
+      return {
+        ok: false,
+        erro: "a disciplina tem mais de um designado — altere a designação na ficha da turma.",
+      };
+    sai = ficha.atuais[0]?.instrutorId ?? null;
+  }
+  if (sai === instrutorId) return { ok: true, mensagem: null };
+
+  const subitens = porInstrutor.map((x) =>
+    x.id === linha.id
+      ? { instrutorId, ch: x.ch_prevista }
+      : {
+          instrutorId: x.turma_disciplina_instrutor_id
+            ? (instrutorDoTdi.get(x.turma_disciplina_instrutor_id) ?? null)
+            : null,
+          ch: x.ch_prevista,
+        },
+  );
+  const lista = listaParaAFicha({
+    atuais: ficha.atuais,
+    trocar: { sai, entra: instrutorId },
+    subitens,
+    chDaDisciplina: ficha.chDaDisciplina,
+    simultaneo: ficha.simultaneo,
+  });
+  const gravado = await gravarNaFicha(supabase, ficha, lista);
+  if (!gravado.ok) return gravado;
+  if (linha.tipo === "subitem") {
+    const tdi = instrutorId === null ? null : (gravado.tdiDe.get(instrutorId) ?? null);
+    const { error } = await supabase
+      .from("cronograma_linhas")
+      .update({ turma_disciplina_instrutor_id: tdi })
+      .eq("id", linha.id);
+    if (error) return { ok: false, erro: traduzirRecusa(error as ErroDoBanco) };
+  }
+  return {
+    ok: true,
+    mensagem:
+      instrutorId === null
+        ? "O instrutor saiu da designação na ficha da turma."
+        : "Designado na ficha da turma.",
+  };
 }
 
 /**
@@ -338,14 +609,13 @@ type LinhaLidaDoBanco = {
   rotulo: string;
   sigla: string | null;
   parte: string | null;
-  instrutor_id: string | null;
-  responsavel_coletivo: string | null;
+  turma_disciplina_instrutor_id: string | null;
   ch_prevista: number | null;
   conta_na_numeracao: boolean;
   ordem: number;
 };
 
-const paraLinha = (l: LinhaLidaDoBanco): LinhaDoPrevisto => ({
+const paraLinha = (l: LinhaLidaDoBanco): LinhaGravada => ({
   id: l.id,
   tipo: l.tipo,
   linhaMaeId: l.linha_mae_id,
@@ -353,8 +623,7 @@ const paraLinha = (l: LinhaLidaDoBanco): LinhaDoPrevisto => ({
   rotulo: l.rotulo,
   sigla: l.sigla,
   parte: l.parte,
-  instrutorId: l.instrutor_id,
-  responsavelColetivo: l.responsavel_coletivo,
+  designacaoId: l.turma_disciplina_instrutor_id,
   chPrevista: l.ch_prevista,
   contaNaNumeracao: l.conta_na_numeracao,
   ordem: l.ordem,
@@ -496,30 +765,35 @@ export async function criarCronograma(entrada: unknown): Promise<RespostaDoCrono
         ok: false,
         erro: "A turma não tem data de início e de término: sem semanas, não há para onde copiar.",
       };
-    const [linhasDeOrigem, celulasDeOrigem, disciplinasDeOrigem, bloqueios] = await Promise.all([
-      supabase
-        .from("cronograma_linhas")
-        .select(
-          "id, tipo, linha_mae_id, disciplina_id, rotulo, sigla, parte, instrutor_id, responsavel_coletivo, ch_prevista, conta_na_numeracao, ordem",
-        )
-        .eq("turma_id", origemTurma.id)
-        .eq("status", "ativo"),
-      supabase
-        .from("cronograma_celulas")
-        .select("linha_id, semana, ta")
-        .eq("turma_id", origemTurma.id)
-        .eq("status", "ativo")
-        .limit(5000),
-      disciplinasDoCurriculo(supabase, origemTurma.curriculo_id),
-      diasBloqueados(
-        supabase,
-        turma.id,
-        segundasDoDestino[0] as string,
-        segundasDoDestino.at(-1) as string,
-      ),
-    ]);
+    const [linhasDeOrigem, celulasDeOrigem, disciplinasDeOrigem, bloqueios, designacoes] =
+      await Promise.all([
+        supabase
+          .from("cronograma_linhas")
+          .select(
+            "id, tipo, linha_mae_id, disciplina_id, rotulo, sigla, parte, turma_disciplina_instrutor_id, ch_prevista, conta_na_numeracao, ordem",
+          )
+          .eq("turma_id", origemTurma.id)
+          .eq("status", "ativo"),
+        supabase
+          .from("cronograma_celulas")
+          .select("linha_id, semana, ta")
+          .eq("turma_id", origemTurma.id)
+          .eq("status", "ativo")
+          .limit(5000),
+        disciplinasDoCurriculo(supabase, origemTurma.curriculo_id),
+        diasBloqueados(
+          supabase,
+          turma.id,
+          segundasDoDestino[0] as string,
+          segundasDoDestino.at(-1) as string,
+        ),
+        lerDesignacoesDasTurmas(supabase, [origemTurma.id, turma.id]),
+      ]);
     if (linhasDeOrigem.error) return recusa(linhasDeOrigem.error as ErroDoBanco);
-    const lidas = ((linhasDeOrigem.data ?? []) as LinhaLidaDoBanco[]).map(paraLinha);
+    const lidas = ligarAsDesignacoes(
+      ((linhasDeOrigem.data ?? []) as LinhaLidaDoBanco[]).map(paraLinha),
+      designacoes.dados.filter((d) => d.turmaId === origemTurma.id),
+    );
     if (!lidas.some((l) => l.tipo !== "semana_especial"))
       return { ok: false, erro: `A ${origemTurma.codigo} não tem cronograma para copiar.` };
     const celulas = (
@@ -540,7 +814,12 @@ export async function criarCronograma(entrada: unknown): Promise<RespostaDoCrono
         segundas: segundasDeOrigem,
         disciplinas: disciplinasDeOrigem,
       },
-      destino: { segundas: segundasDoDestino, disciplinas: destino, diasBloqueados: bloqueios },
+      destino: {
+        segundas: segundasDoDestino,
+        disciplinas: destino,
+        diasBloqueados: bloqueios,
+        designacoes: designacoes.dados.filter((d) => d.turmaId === turma.id),
+      },
     });
     linhas = copia.linhas;
     avisos = copia.avisos;
@@ -631,6 +910,42 @@ export async function dividirDisciplina(entrada: unknown): Promise<RespostaDoCro
       erro: "A disciplina já está dividida. Junte os subitens antes de dividir de novo.",
     };
 
+  // D-E11: o subitem por instrutor é uma designação da ficha — habilitado, e gravado pela ação da ficha.
+  const comInstrutor = [
+    ...new Set(partes.map((p) => p.instrutorId).filter((x): x is string => x !== null)),
+  ];
+  let tdiDe: ReadonlyMap<string, string> = new Map();
+  if (comInstrutor.length > 0) {
+    const disciplinaId = mae.disciplina_id as string | null;
+    if (disciplinaId === null)
+      return {
+        ok: false,
+        erro: "A linha não tem disciplina do currículo: não há a quem designar.",
+      };
+    const ficha = await fichaDaDisciplina(supabase, turmaId, disciplinaId);
+    if ("erro" in ficha) return { ok: false, erro: `Não foi possível designar: ${ficha.erro}` };
+    const aptos = await habilitados(supabase, disciplinaId, comInstrutor);
+    if (comInstrutor.some((i) => !aptos.has(i)))
+      return {
+        ok: false,
+        erro: "Há instrutor não habilitado nesta disciplina. Habilite-o no cadastro do instrutor (a mesma regra da ficha da turma).",
+      };
+    const novos = comInstrutor.filter((i) => !ficha.atuais.some((a) => a.instrutorId === i));
+    const lista: InstrutorParaAFicha[] =
+      novos.length === 0
+        ? ficha.atuais.map((a) => ({
+            instrutorId: a.instrutorId,
+            chPrevistaTempos: a.chPrevistaTempos,
+          }))
+        : [...ficha.atuais.map((a) => a.instrutorId), ...novos].map((i) => ({
+            instrutorId: i,
+            chPrevistaTempos: null,
+          }));
+    const gravado = await gravarNaFicha(supabase, ficha, lista);
+    if (!gravado.ok) return { ok: false, erro: `Não foi possível designar: ${gravado.erro}` };
+    tdiDe = gravado.tdiDe;
+  }
+
   let ordem = await proximaOrdem(supabase, turmaId);
   const novas = partes.map((p) => {
     const linha = {
@@ -640,9 +955,9 @@ export async function dividirDisciplina(entrada: unknown): Promise<RespostaDoCro
       linha_mae_id: linhaId,
       disciplina_id: mae.disciplina_id as string | null,
       rotulo: `↳ ${p.rotulo}`,
-      parte: p.rotulo,
-      instrutor_id: p.instrutorId,
-      responsavel_coletivo: p.responsavelColetivo,
+      parte: p.ehParte ? p.rotulo : null,
+      turma_disciplina_instrutor_id:
+        p.instrutorId === null ? null : (tdiDe.get(p.instrutorId) ?? null),
       ordem,
     };
     ordem += PASSO_DA_ORDEM;

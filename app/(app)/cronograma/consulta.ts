@@ -71,6 +71,7 @@ export const NOME_DO_PAPEL: Readonly<Record<PapelDaCelula, string>> = {
   sem_aula: "semana sem aula",
   encerramento: "encerramento e formatura",
   texto_a_verificar: "texto a verificar",
+  fora_do_periodo: "fora do período da turma",
   total_fecha: "fecha com a meta",
   total_nao_fecha: "não fecha com a meta",
   vazia: "vazia",

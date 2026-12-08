@@ -68,10 +68,11 @@ describe("spec 035 · a grade por turma (US1, FR-010, C-14)", () => {
     expect(linha("tr").restante).toBe(0);
   });
 
-  it("«a definir» é a disciplina sem instrutor e sem coletivo; o coletivo não é «a definir»", () => {
+  it("«a definir» é a disciplina sem designado na ficha (D-E11); coletivo não existe mais (D-E14)", () => {
     expect(linha("tfm").aDefinir).toBe(true);
-    expect(linha("lhfc").aDefinir).toBe(false);
-    expect(linha("lhfc").responsavelColetivo).toBe("LHFC – todos os instrutores");
+    expect(linha("lhfc").aDefinir).toBe(true);
+    expect(linha("met").aDefinir).toBe(false);
+    expect(linha("met").instrutores.map((i) => i.instrutorId)).toEqual(["i3"]);
     expect(linha("lp").aDefinir).toBe(false);
   });
 

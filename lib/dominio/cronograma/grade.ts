@@ -22,6 +22,7 @@ import {
   ROTULOS,
   SIGLAS,
   linhaADefinir,
+  type InstrutorDaLinha,
   type LinhaDoPrevisto,
   type PapelDaCelula,
   type TipoDeLinha,
@@ -47,9 +48,9 @@ export type LinhaDaGrade = {
   readonly sigla: string | null;
   readonly rotulo: string;
   readonly disciplinaId: string | null;
-  readonly instrutorId: string | null;
-  readonly responsavelColetivo: string | null;
-  /** «A definir» (disciplina/subitem sem instrutor nem coletivo). */
+  /** Os designados na ficha da turma (D-E11) — lidos, nunca gravados no cronograma. */
+  readonly instrutores: readonly InstrutorDaLinha[];
+  /** «A definir» (disciplina/subitem sem ninguém designado na ficha). */
   readonly aDefinir: boolean;
   readonly celulas: readonly CelulaDaGrade[];
   readonly chPrevista: number | null;
@@ -99,10 +100,11 @@ function celulasDe(
   return semanas.map((s) => {
     const especial = papelDaSemanaEspecial(s);
     const ta = valor(s.segunda);
+    const fora: PapelDaCelula | null = s.foraDoPeriodo && ta !== null ? "fora_do_periodo" : null;
     return {
       segunda: s.segunda,
       ta,
-      papel: especial ?? (ta === null ? "vazia" : papel),
+      papel: fora ?? especial ?? (ta === null ? "vazia" : papel),
       texto: s.rotuloEspecial,
     };
   });
@@ -130,8 +132,7 @@ function linhaCalculada(
     sigla,
     rotulo,
     disciplinaId: null,
-    instrutorId: null,
-    responsavelColetivo: null,
+    instrutores: [],
     aDefinir: false,
     celulas,
     chPrevista,
@@ -200,8 +201,7 @@ export function montarGrade(entrada: {
       sigla: l.sigla,
       rotulo: l.rotulo,
       disciplinaId: l.disciplinaId,
-      instrutorId: l.instrutorId,
-      responsavelColetivo: l.responsavelColetivo,
+      instrutores: l.instrutores,
       aDefinir: linhaADefinir(l),
       celulas,
       chPrevista,

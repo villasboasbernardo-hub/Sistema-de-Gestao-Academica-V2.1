@@ -191,7 +191,7 @@ export type CasamentoDeInstrutor =
   | { readonly tipo: "ambiguo"; readonly candidatos: readonly InstrutorCandidato[] };
 
 const POSTOS =
-  /^(CMG|CF|CC|CT|1[ºo°]\s?Ten|2[ºo°]\s?Ten|GM|SO|1[ºo°]\s?SG|2[ºo°]\s?SG|3[ºo°]\s?SG|CB|MN|Professora?|Prof[ªa]?\.?)(?=[\s(-]|$)/i;
+  /^(CMG|CF|CC|CT|1[ºo°]\s?Ten|2[ºo°]\s?Ten|GM|SO|1[ºo°]\s?SG|2[ºo°]\s?SG|3[ºo°]\s?SG|CB|MN|SC\s?NS|SC|Professora?|Prof[ªa]?\.?)(?=[\s(-]|$)/i;
 const COLETIVO = /lhfc|todos os instrutores|orientador|monitor|a definir|xxx/i;
 
 export function ehColetivo(texto: string): boolean {
@@ -218,7 +218,16 @@ const chavePosto = (p: string) =>
   normalizarTexto(p)
     .replace(/\s/g, "")
     .replace(/^(\d)o/, "$1");
-const ehProf = (p: string | null) => p !== null && /^prof/i.test(p);
+/**
+ * «Prof»/«Profª» é o servidor civil — no cadastro, posto «SC» e categoria «SCNS» (emenda de 08/12/2026, D-E12: *"Prof/Profª
+ * equivale a SC NS (servidor civil)"*). «SC NS» escrito por extenso também.
+ */
+const ehProf = (p: string | null) => p !== null && /^(prof|sc)/i.test(p);
+const ehServidorCivil = (i: InstrutorCandidato) =>
+  normalizarTexto(i.pg).replace(/\s/g, "") === "sc" ||
+  normalizarTexto(i.categoria ?? "").replace(/\s/g, "") === "scns" ||
+  normalizarTexto(i.categoria ?? "") === "civil" ||
+  /^prof/i.test(i.pg);
 
 export function casarInstrutor(entrada: {
   readonly texto: string | null;
@@ -247,9 +256,7 @@ export function casarInstrutor(entrada: {
     posto === null
       ? entrada.instrutores
       : ehProf(posto)
-        ? entrada.instrutores.filter(
-            (i) => normalizarTexto(i.categoria ?? "") === "civil" || /^prof/i.test(i.pg),
-          )
+        ? entrada.instrutores.filter(ehServidorCivil)
         : entrada.instrutores.filter((i) => chavePosto(i.pg) === chavePosto(posto));
 
   // ⚠️ TODOS os caminhos são olhados, e o resultado só é «casado» quando UM instrutor é o único candidato por qualquer deles.

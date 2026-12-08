@@ -18,7 +18,7 @@ export type TurmaParaDisciplina = {
   readonly cursoCodigo: string;
   readonly linhas: readonly LinhaDoPrevisto[];
   readonly valor: (linhaId: string, segunda: string) => number | null;
-  /** O rótulo do instrutor de cada linha, resolvido por quem chama (nome do cadastro ou o coletivo). */
+  /** O rótulo dos designados de cada linha na ficha da turma, resolvido por quem chama (D-E11); `null` = «a definir». */
   readonly instrutorDaLinha: (linha: LinhaDoPrevisto) => string | null;
 };
 

@@ -9,7 +9,7 @@ import {
   semanasDoAnoLetivo,
   type SemanaDaGrade,
 } from "@/lib/dominio/cronograma/semanas";
-import type { LinhaDoPrevisto } from "@/lib/dominio/cronograma/tipos";
+import { instrutorDoSubitem, type LinhaDoPrevisto } from "@/lib/dominio/cronograma/tipos";
 
 import type { Modo, TurmaDoCronograma } from "./consulta";
 import { lerFatos, lerPrevisto, type Cliente } from "./leitura";
@@ -19,6 +19,16 @@ export type TurmaMontada = {
   readonly linhas: readonly LinhaDoPrevisto[];
   readonly previsto: (linhaId: string, segunda: string) => number | null;
   readonly executado: (linhaId: string, segunda: string) => number | null;
+  /**
+   * O executado de UM instrutor numa linha (visão por instrutor): o que ele ministrou na disciplina da linha. ⚠️ Conta
+   * uma vez por disciplina — só na primeira linha em que ele aparece —, senão a parte «em sala» e a «Prática», que
+   * listam os mesmos designados, somariam a mesma aula duas vezes.
+   */
+  readonly executadoDoInstrutor: (
+    linhaId: string,
+    instrutorId: string,
+    segunda: string,
+  ) => number | null;
 };
 
 export async function montarTurmasDoAno(entrada: {
@@ -48,6 +58,7 @@ export async function montarTurmasDoAno(entrada: {
     const linhas = p.linhas;
     const previsto = valorDasCelulas(p.celulas);
     let executado: TurmaMontada["executado"] = () => null;
+    let executadoDoInstrutor: TurmaMontada["executadoDoInstrutor"] = () => null;
     const f = fatos?.get(turma.id);
     if (f) {
       const semanasDaTurmaAtual = semanasDaTurma({
@@ -71,14 +82,31 @@ export async function montarTurmasDoAno(entrada: {
       executado = (linhaId, segunda) => {
         const l = porId.get(linhaId);
         if (!l || segunda > hojeSegunda) return null;
-        if (l.instrutorId && l.disciplinaId)
-          return (
-            ex.porInstrutorEDisciplina.get(`${l.instrutorId}|${l.disciplinaId}|${segunda}`) ?? 0
-          );
+        const instrutor = instrutorDoSubitem(l);
+        const disciplina = disciplinaDe(l);
+        if (instrutor && disciplina)
+          return ex.porInstrutorEDisciplina.get(`${instrutor}|${disciplina}|${segunda}`) ?? 0;
         return ex.porLinha.get(`${linhaId}|${segunda}`) ?? 0;
       };
+      const disciplinaDe = (l: LinhaDoPrevisto): string | null =>
+        l.disciplinaId ?? (l.linhaMaeId ? (porId.get(l.linhaMaeId)?.disciplinaId ?? null) : null);
+      const primeira = new Map<string, string>();
+      const maes = new Set(linhas.flatMap((l) => (l.linhaMaeId ? [l.linhaMaeId] : [])));
+      for (const l of [...linhas].sort((a, b) => a.ordem - b.ordem)) {
+        const d = disciplinaDe(l);
+        if (d === null || maes.has(l.id)) continue; // a mãe com subitens não entra na visão por instrutor
+        for (const i of l.instrutores)
+          if (!primeira.has(`${i.instrutorId}|${d}`)) primeira.set(`${i.instrutorId}|${d}`, l.id);
+      }
+      executadoDoInstrutor = (linhaId, instrutorId, segunda) => {
+        const l = porId.get(linhaId);
+        if (!l || segunda > hojeSegunda) return null;
+        const d = disciplinaDe(l);
+        if (d === null || primeira.get(`${instrutorId}|${d}`) !== linhaId) return 0;
+        return ex.porInstrutorEDisciplina.get(`${instrutorId}|${d}|${segunda}`) ?? 0;
+      };
     }
-    montadas.push({ turma, linhas, previsto, executado });
+    montadas.push({ turma, linhas, previsto, executado, executadoDoInstrutor });
   }
   const erro = previstos.erro ?? [...(fatos?.values() ?? [])].find((f) => f.erro)?.erro ?? null;
   return { semanas, montadas, erro };

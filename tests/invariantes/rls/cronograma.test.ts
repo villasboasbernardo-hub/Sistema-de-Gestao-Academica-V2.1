@@ -139,6 +139,21 @@ async function limpar(): Promise<void> {
         "alocações",
         (await servico.from("alocacoes_de_sala").delete().eq("turma_id", t.id)).error,
       );
+      const { data: tds } = await servico
+        .from("turma_disciplina")
+        .select("id")
+        .eq("turma_id", t.id);
+      const idsTd = ((tds ?? []) as { id: string }[]).map((x) => x.id);
+      if (idsTd.length > 0)
+        conferir(
+          "designações",
+          (
+            await servico
+              .from("turma_disciplina_instrutor")
+              .delete()
+              .in("turma_disciplina_id", idsTd)
+          ).error,
+        );
       conferir(
         "linhas da turma",
         (await servico.from("turma_disciplina").delete().eq("turma_id", t.id)).error,
@@ -146,11 +161,6 @@ async function limpar(): Promise<void> {
       conferir("turma", (await servico.from("turmas").delete().eq("id", t.id)).error);
     }
   }
-  conferir(
-    "apelidos",
-    (await servico.from("cronograma_apelidos_de_instrutor").delete().like("texto", "cron prova%"))
-      .error,
-  );
   conferir(
     "disciplinas",
     (await servico.from("disciplinas").delete().like("codigo", "CRON-%")).error,
@@ -232,8 +242,6 @@ const LOTE = () => [
     rotulo: "NAVEGAÇÃO CRON",
     sigla: "I",
     parte: null,
-    instrutor_id: null,
-    responsavel_coletivo: null,
     ch_prevista: 40,
     conta_na_numeracao: true,
     ordem: 1,
@@ -248,8 +256,6 @@ const LOTE = () => [
     rotulo: "LICENÇA DE PAGAMENTO",
     sigla: "LP",
     parte: null,
-    instrutor_id: null,
-    responsavel_coletivo: null,
     ch_prevista: 8,
     conta_na_numeracao: true,
     ordem: 2,
@@ -352,30 +358,103 @@ describe("FR-003 / C-10 · o previsto do cronograma", () => {
   });
 });
 
-describe("C-8 · o de-para de instrutor é só do Admin (nome de pessoa)", () => {
-  it("o Admin grava; a visualização recebe lista VAZIA (não erro — gotcha 4); o operador não grava (42501)", async () => {
-    const { error } = await sessao("admin")
-      .from("cronograma_apelidos_de_instrutor")
+describe("D-E11 · o subitem por instrutor aponta a DESIGNAÇÃO da ficha — o cronograma não guarda instrutor", () => {
+  it("o Admin liga o subitem à designação; a visualização lê o instrutor pela ficha; designação de outra disciplina é recusada", async () => {
+    let { data: td } = await servico
+      .from("turma_disciplina")
+      .select("id, codigo")
+      .eq("turma_id", turmaId)
+      .eq("disciplina_id", disciplinaId)
+      .maybeSingle();
+    if (!td) {
+      const r = await servico
+        .from("turma_disciplina")
+        .insert({ turma_id: turmaId, disciplina_id: disciplinaId } as never)
+        .select("id, codigo")
+        .single();
+      conferir("linha da turma", r.error);
+      td = r.data;
+    }
+    const tdId = (td as { id: string }).id;
+    const { data: tdi, error: eTdi } = await servico
+      .from("turma_disciplina_instrutor")
       .insert({
-        texto: "cron prova apelido",
-        texto_original: "CRON Prova Apelido",
+        codigo: `${(td as { codigo: string }).codigo}#CRON-INS-1`,
+        turma_disciplina_id: tdId,
         instrutor_id: instrutorId,
-      } as never);
-    expect(error).toBeNull();
-    const { data, error: eV } = await sessao("visualizacao")
-      .from("cronograma_apelidos_de_instrutor")
+      } as never)
       .select("id")
-      .eq("texto", "cron prova apelido");
-    expect(eV).toBeNull();
-    expect(data).toEqual([]);
+      .single();
+    conferir("designação", eTdi);
+    const designacao = (tdi as { id: string }).id;
+    const { data: mae } = await servico
+      .from("cronograma_linhas")
+      .select("id")
+      .eq("turma_id", turmaId)
+      .eq("tipo", "disciplina")
+      .eq("status", "ativo")
+      .single();
+    const maeId = (mae as { id: string }).id;
+    const subitem = {
+      id: "e1100000-0000-4000-8000-000000000001",
+      turma_id: turmaId,
+      tipo: "subitem",
+      linha_mae_id: maeId,
+      disciplina_id: disciplinaId,
+      rotulo: "↳ parte do instrutor",
+      ordem: 90,
+      turma_disciplina_instrutor_id: designacao,
+    };
+    const { error } = await sessao("admin")
+      .from("cronograma_linhas")
+      .insert(subitem as never);
+    expect(error).toBeNull();
+    const { data: lida, error: eL } = await sessao("visualizacao")
+      .from("cronograma_linhas")
+      .select("turma_disciplina_instrutor_id")
+      .eq("id", subitem.id)
+      .single();
+    expect(eL).toBeNull();
+    expect((lida as { turma_disciplina_instrutor_id: string }).turma_disciplina_instrutor_id).toBe(
+      designacao,
+    );
+    const { data: naFicha } = await sessao("visualizacao")
+      .from("vw_instrutor_carga_prevista")
+      .select("atribuicao_id, instrutor_id")
+      .eq("turma_id", turmaId);
+    expect(naFicha).toEqual([{ atribuicao_id: designacao, instrutor_id: instrutorId }]);
     const { error: eO } = await sessao("operador")
-      .from("cronograma_apelidos_de_instrutor")
+      .from("cronograma_linhas")
+      .update({ turma_disciplina_instrutor_id: null } as never)
+      .eq("id", subitem.id)
+      .select("id");
+    // O operador não alcança a turma regular: o UPDATE não chega à linha (lista vazia, sem erro — gotcha 4) e nada muda.
+    expect(eO).toBeNull();
+    const { data: ainda } = await servico
+      .from("cronograma_linhas")
+      .select("turma_disciplina_instrutor_id")
+      .eq("id", subitem.id)
+      .single();
+    expect((ainda as { turma_disciplina_instrutor_id: string }).turma_disciplina_instrutor_id).toBe(
+      designacao,
+    );
+    const { error: eOutra } = await sessao("admin")
+      .from("cronograma_linhas")
       .insert({
-        texto: "cron prova outro",
-        texto_original: "x",
-        coletivo: "LHFC",
+        ...subitem,
+        id: "e1100000-0000-4000-8000-000000000002",
+        ordem: 91,
+        disciplina_id: null,
+        linha_mae_id: (
+          await servico
+            .from("cronograma_linhas")
+            .select("id")
+            .eq("turma_id", turmaId)
+            .eq("tipo", "lp")
+            .single()
+        ).data?.id,
       } as never);
-    expect(eO?.code).toBe("42501");
+    expect(eOutra?.code).toBe("23514");
   });
 });
 

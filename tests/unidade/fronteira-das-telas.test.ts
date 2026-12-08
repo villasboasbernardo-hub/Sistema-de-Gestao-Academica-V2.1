@@ -53,8 +53,6 @@ const FOLHAS_DE_CLIENTE: Readonly<Record<string, string>> = {
     "a disciplina (pelo nome) escrevendo ?disciplina=",
   "app/(app)/cronograma/EscolhaDaSala.tsx":
     "a sala do diálogo de alocação (arquivo próprio pelo gotcha 12)",
-  "app/(app)/cronograma/EscolhaDoColetivo.tsx":
-    "o responsável coletivo de uma linha do previsto (arquivo próprio pelo gotcha 12)",
   "app/(app)/cronograma/GradeDoCronograma.tsx":
     "a grade da aba CRONOS com a célula editável pelo Admin (FR-004)",
   "app/(app)/cronograma/TabelaDoAno.tsx":

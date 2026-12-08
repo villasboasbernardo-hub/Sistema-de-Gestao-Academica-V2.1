@@ -6,9 +6,9 @@ import { compararLinha, type CelulaComparada } from "@/lib/dominio/cronograma/co
 import { valorDoExecutado } from "@/lib/dominio/cronograma/executado";
 import { montarGrade, valorDasCelulas, type GradePorTurma } from "@/lib/dominio/cronograma/grade";
 import { rotuloDoInstrutor, type InstrutorDaVisao } from "@/lib/dominio/cronograma/por-instrutor";
-import type { SemanaDaGrade } from "@/lib/dominio/cronograma/semanas";
+import { comSemanasForaDoPeriodo, type SemanaDaGrade } from "@/lib/dominio/cronograma/semanas";
 import {
-  linhaADefinir,
+  instrutorDoSubitem,
   type CelulaDoPrevisto,
   type LinhaDoPrevisto,
 } from "@/lib/dominio/cronograma/tipos";
@@ -44,17 +44,23 @@ export function montarGradeDaTurma(entrada: {
   readonly hoje: string;
   readonly editavel: boolean;
 }): GradeMontada {
-  const { modo, semanas, linhas, hoje } = entrada;
+  const { modo, linhas, hoje } = entrada;
+  // D-E15: o período é o do cadastro; a carga que ficou fora dele aparece marcada, nunca some.
+  const semanas = comSemanasForaDoPeriodo(
+    entrada.semanas,
+    entrada.celulas.filter((c) => c.ta !== 0).map((c) => c.semana),
+  );
   const porId = new Map(linhas.map((l) => [l.id, l]));
+  /** D-E11: os designados na ficha da turma, com a CH de cada um; `null` = ninguém («a definir»). */
   const instrutorDaLinha = (chave: string): string | null => {
     const l = porId.get(chave);
-    if (!l) return null;
-    if (l.responsavelColetivo) return l.responsavelColetivo;
-    if (l.instrutorId) {
-      const i = entrada.instrutores.get(l.instrutorId);
-      return i ? rotuloDoInstrutor(i) : "instrutor fora do cadastro";
-    }
-    return linhaADefinir(l) ? null : null;
+    if (!l || l.instrutores.length === 0) return null;
+    const nomes = l.instrutores.map((d) => {
+      const i = entrada.instrutores.get(d.instrutorId);
+      const nome = i ? rotuloDoInstrutor(i) : "instrutor fora do cadastro";
+      return l.instrutores.length > 1 || l.tipo === "disciplina" ? `${nome} (${d.tempos})` : nome;
+    });
+    return nomes.join(" · ");
   };
   const meta = entrada.meta.meta;
   const previsto = valorDasCelulas(entrada.celulas);
@@ -74,11 +80,11 @@ export function montarGradeDaTurma(entrada: {
     const l = porId.get(linhaId);
     if (!l || l.tipo !== "subitem" || !l.disciplinaId) return daTurma(linhaId, segunda);
     if (segunda > hoje.slice(0, 10)) return null;
-    if (l.instrutorId)
+    const instrutor = instrutorDoSubitem(l);
+    if (instrutor)
       return (
-        ex.porInstrutor.porInstrutorEDisciplina.get(
-          `${l.instrutorId}|${l.disciplinaId}|${segunda}`,
-        ) ?? 0
+        ex.porInstrutor.porInstrutorEDisciplina.get(`${instrutor}|${l.disciplinaId}|${segunda}`) ??
+        0
       );
     return 0;
   };

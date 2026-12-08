@@ -68,14 +68,11 @@ export const esquemaDaLinha = z
       .nullable()
       .default(null)
       .transform((v) => (v ? v : null)),
-    instrutorId: z.uuid().nullable().default(null),
-    responsavelColetivo: z
-      .string()
-      .trim()
-      .max(120)
-      .nullable()
-      .default(null)
-      .transform((v) => (v ? v : null)),
+    /**
+     * Quem ministra — NÃO é gravado no cronograma: vira a designação da ficha da turma (D-E11). `undefined` = não mexer;
+     * `null` = «a definir» (sai da designação, se ninguém mais o usa); um id = designar (precisa estar habilitado).
+     */
+    instrutorId: z.uuid({ error: "Instrutor inválido." }).nullable().optional(),
     chPrevista: z
       .union([z.null(), z.coerce.number().int("A CH prevista é um número inteiro.").min(0)])
       .default(null),
@@ -86,8 +83,8 @@ export const esquemaDaLinha = z
   .refine((l) => (l.tipo === "subitem") === (l.linhaMaeId !== null), {
     message: "O subitem precisa da linha-mãe; as outras linhas não a têm.",
   })
-  .refine((l) => l.instrutorId === null || l.responsavelColetivo === null, {
-    message: "A linha tem instrutor OU responsável coletivo, não os dois.",
+  .refine((l) => l.instrutorId === undefined || l.tipo === "disciplina" || l.tipo === "subitem", {
+    message: "Só a disciplina e o subitem têm instrutor.",
   });
 export type LinhaParaGravarNaGrade = z.infer<typeof esquemaDaLinha>;
 
@@ -124,7 +121,10 @@ export const esquemaDaTurmaDoCronograma = z.object({
   turmaId: z.uuid({ error: "Turma inválida." }),
 });
 
-/** Dividir uma disciplina em subitens (por instrutor ou parte) — de 2 a 6. */
+/**
+ * Dividir uma disciplina em subitens — de 2 a 6. O subitem POR INSTRUTOR vira (ou reaproveita) a designação da ficha da
+ * turma (D-E11); o subitem POR PARTE («em sala», «Prática», «RECON») fica só no cronograma e não tem instrutor próprio.
+ */
 export const esquemaDaDivisao = z.object({
   turmaId: z.uuid({ error: "Turma inválida." }),
   linhaId: z.uuid({ error: "Linha inválida." }),
@@ -133,17 +133,12 @@ export const esquemaDaDivisao = z.object({
       z
         .object({
           rotulo: z.string().trim().min(1, "Dê um nome a cada parte.").max(60),
-          instrutorId: z.uuid().nullable().default(null),
-          responsavelColetivo: z
-            .string()
-            .trim()
-            .max(120)
-            .nullable()
-            .default(null)
-            .transform((v) => (v ? v : null)),
+          ehParte: z.boolean().default(false),
+          instrutorId: z.uuid({ error: "Instrutor inválido." }).nullable().default(null),
         })
-        .refine((p) => p.instrutorId === null || p.responsavelColetivo === null, {
-          message: "Cada parte tem instrutor OU responsável coletivo, não os dois.",
+        .refine((p) => !(p.ehParte && p.instrutorId !== null), {
+          message:
+            "A parte (em sala, Prática, RECON) não tem instrutor próprio: ela segue os designados da disciplina.",
         }),
     )
     .min(2, "Divida em ao menos duas partes.")

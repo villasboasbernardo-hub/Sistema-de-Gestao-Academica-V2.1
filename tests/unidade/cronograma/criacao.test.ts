@@ -35,8 +35,9 @@ const linha = (p: Partial<LinhaDoPrevisto> & { id: string; ordem: number }): Lin
   rotulo: p.id.toUpperCase(),
   sigla: null,
   parte: null,
-  instrutorId: null,
-  responsavelColetivo: null,
+  designacaoId: null,
+  instrutores: [],
+  simultaneo: false,
   chPrevista: null,
   contaNaNumeracao: true,
   ...p,
@@ -79,15 +80,20 @@ describe("US9 (b) · copiar de outra turma do mesmo curso", () => {
       linhaMaeId: "a",
       disciplinaId: "o1",
       rotulo: "↳ Álgebra",
-      instrutorId: "i1",
+      designacaoId: "tdi-origem-i1",
+      instrutores: [{ designacaoId: "tdi-origem-i1", instrutorId: "i1", tempos: 12 }],
     }),
     linha({
-      id: "b",
-      ordem: 2,
-      disciplinaId: "o2",
-      chPrevista: 10,
-      responsavelColetivo: "Orientadores",
+      id: "a2",
+      ordem: 10,
+      tipo: "subitem",
+      linhaMaeId: "a",
+      disciplinaId: "o1",
+      rotulo: "↳ Geometria",
+      designacaoId: "tdi-origem-i2",
+      instrutores: [{ designacaoId: "tdi-origem-i2", instrutorId: "i2", tempos: 0 }],
     }),
+    linha({ id: "b", ordem: 2, disciplinaId: "o2", chPrevista: 10 }),
     linha({ id: "c", ordem: 3, disciplinaId: "o3", chPrevista: 4, rotulo: "EXTINTA" }),
     linha({ id: "c1", ordem: 4, tipo: "subitem", linhaMaeId: "c", disciplinaId: "o3" }),
     linha({ id: "tr", ordem: 5, tipo: "tr", rotulo: "TEMPO RESERVA" }),
@@ -113,6 +119,7 @@ describe("US9 (b) · copiar de outra turma do mesmo curso", () => {
       segundas: ["2028-03-06", "2028-03-13"],
       disciplinas: destinoDisc,
       diasBloqueados: [{ data: "2028-03-15", descricao: "FERIADO SINTÉTICO" }],
+      designacoes: [{ id: "tdi-nova-i1", disciplinaId: "n1", instrutorId: "i1" }],
     },
   });
 
@@ -124,10 +131,24 @@ describe("US9 (b) · copiar de outra turma do mesmo curso", () => {
     expect(copia.avisos.some((a) => a.includes("10 TA caíam depois da última semana"))).toBe(true);
   });
 
-  it("a disciplina pela LINHAGEM, mesmo com outro código; instrutor e coletivo vêm junto", () => {
+  it("a disciplina pela LINHAGEM, mesmo com outro código", () => {
     expect(copia.linhas.find((l) => l.chave === "b")?.disciplinaId).toBe("n2");
-    expect(copia.linhas.find((l) => l.chave === "b")?.responsavelColetivo).toBe("Orientadores");
-    expect(copia.linhas.find((l) => l.chave === "a1")?.instrutorId).toBe("i1");
+  });
+
+  it("D-E11: o subitem por instrutor liga à designação da FICHA DA TURMA NOVA; sem ela, «a definir» com aviso", () => {
+    expect(copia.linhas.find((l) => l.chave === "a1")?.designacaoId).toBe("tdi-nova-i1");
+    expect(copia.linhas.find((l) => l.chave === "a2")?.designacaoId).toBeNull();
+    expect(
+      copia.avisos.some((a) =>
+        a.includes("«↳ Geometria»: o instrutor do subitem não está designado"),
+      ),
+    ).toBe(true);
+    const lote = loteDaRpc(copia.linhas) as {
+      chave: string;
+      turma_disciplina_instrutor_id: string | null;
+    }[];
+    expect(lote.find((l) => l.chave === "a1")?.turma_disciplina_instrutor_id).toBe("tdi-nova-i1");
+    expect(Object.keys(lote[0] as object)).not.toContain("instrutor_id");
   });
 
   it("a disciplina que não existe no currículo novo NÃO vem (nem os subitens) e vira aviso", () => {
