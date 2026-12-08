@@ -34,5 +34,32 @@ que é imutável): com dado, reverter é decisão de Bernardo.
 
 ## 3. O que NÃO faz parte deste rito
 
-A importação do CRONOS v13 e do PROENS v10 é **pela tela** (aba *Importar*, Admin), depois do merge — o ensaio sobre a cópia
-do remoto está em `ensaio-da-importacao.md`. Nenhum script escreve dado no remoto.
+~~A importação do CRONOS v13 e do PROENS v10 é **pela tela** (aba *Importar*, Admin), depois do merge.~~ ⚠️ *Superado pela
+emenda de 08/12/2026 (D-E1, D-E2): o previsto de 2027 entrou pelo lançamento único — §4.*
+
+## 4. Segunda emenda (08/12/2026): a migration `20261208150444` e o lançamento único de 2027
+
+Pedido de Bernardo Villas Boas de 08/12/2026 (spec §0.2): *"Pode carregar no remoto ao fim, sem nova parada, se o ensaio sair
+limpo."* Aplicado em **08/12/2026, das 13:10 às 13:35 (hora local)**, depois do CI verde nos três blocos sobre `338e095` (run
+`48095634641`: pgTAP 1.281 em 78 arquivos · RLS 517 + 1 pulado · ponta a ponta 654 + 7 pulados, sem instável).
+
+**Ensaio** na cópia NOVA `remoto-20261208-123707.sql`, restaurada no local com a migration: 30 turmas (20 da planilha, 10 em branco
+do currículo), 401 linhas, 1.262 células, 2 ajustes de data (EST-QF-APHID 2027), 26 alocações, **22** pendências (as 38 de
+instrutor do ensaio anterior não vão mais ao banco — D-E13), **39** designações na ficha em 5 turmas, **6** subitens ligados à
+designação; md5 de `registros_aula`, `disciplinas`, `curriculos` e `instrutor_disciplina` iguais antes e depois; a segunda
+aplicação recusada (*"lancamento_recusado: uma das turmas já tem cronograma previsto"*).
+
+| Passo | Resultado |
+|---|---|
+| Backup (`--somente-copia`) | **`remoto-20261208-131021.sql`** — tirado imediatamente antes do push; as 6 tabelas do cronograma com **0** linhas, e o conteúdo **idêntico** ao da cópia do ensaio (o `diff` dos dois retratos só acusa o token de `estrict`) |
+| Dry-run | listou **só** `20261208150444_cronograma_ligado_a_ficha.sql` |
+| `supabase db push --linked` | saída **0**, com a aprovação de Bernardo no pedido de permissão |
+| Migrations | **108 e 108**; a última, `20261208150444`, dos dois lados |
+| Impressão digital do esquema | **3.170 objetos, `dd39b258…`, igual nos dois bancos** (antes: `e0ac43a7…`, 3.200) |
+| Estrutura | a coluna `turma_disciplina_instrutor_id` presente; `instrutor_id` e `responsavel_coletivo` **ausentes**; `cronograma_apelidos_de_instrutor` **ausente**; o CHECK `crp_sem_pendencia_de_instrutor` e o gatilho `trg_crl_designacao_coerente` presentes; **0** policies de `DELETE` |
+| O lançamento (`supabase db query --linked -f lancamento.sql`, uma transação com guardas) | aplicado; conferido só por leitura: **401** linhas e **1.262** células ativas, **6** subitens ligados, **26** alocações, **22** pendências (**0** de instrutor), **39** designações do lançamento e **200** ativas no total (eram **161** no backup), EST-QF-APHID 2027 em **07/06–18/06/2027**, **3.959** aulas (as mesmas do backup) e **59** turmas |
+| Production | `/login` **200**; `/inicio` **307** para o login (Production serve a `main`, que não lê o cronograma) |
+
+**Reversão** da migration: `reversao-ligado-a-ficha.sql`, **provada** numa base limpa — com ela 3.170 `dd39b258…`; revertida
+3.200 `e0ac43a7…`. Com o lançamento aplicado, ela **recusa** (há subitem apontando designação): reverter exigiria antes decidir o
+que fazer com o previsto lançado — decisão de Bernardo.
