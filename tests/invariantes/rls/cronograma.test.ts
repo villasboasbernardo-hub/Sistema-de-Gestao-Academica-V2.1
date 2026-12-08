@@ -41,6 +41,7 @@ const email = (c: Conta) => `cron-${c}@${DOMINIO}`;
 let turmaId = "";
 let disciplinaId = "";
 let salaId = "";
+let instrutorId = "";
 
 function conferir(o: string, error: { message: string } | null): void {
   if (error) throw new Error(`${o}: ${error.message}`);
@@ -154,6 +155,10 @@ async function limpar(): Promise<void> {
     "disciplinas",
     (await servico.from("disciplinas").delete().like("codigo", "CRON-%")).error,
   );
+  conferir(
+    "instrutores",
+    (await servico.from("instrutores").delete().like("codigo", "CRON-INS-%")).error,
+  );
 }
 
 beforeAll(async () => {
@@ -195,6 +200,21 @@ beforeAll(async () => {
     .eq("valor", "Sala 01")
     .single();
   salaId = (s as { id: string }).id;
+  /* O instrutor do de-para é SINTÉTICO: a base limpa (a do CI) não tem instrutor nenhum, e o teste não pode depender da cópia do remoto. */
+  const { data: i, error: eI } = await servico
+    .from("instrutores")
+    .insert({
+      codigo: "CRON-INS-1",
+      posto_graduacao: "CT",
+      esp_hab_obs: "-EF",
+      nome_completo: "Instrutor sintético CRON",
+      categoria: "Militar",
+      om: "CIAARA",
+    })
+    .select("id")
+    .single();
+  conferir("instrutor", eI);
+  instrutorId = (i as { id: string }).id;
   for (const c of Object.keys(CONTAS) as Conta[]) await criarConta(c);
 }, 120_000);
 
@@ -334,18 +354,12 @@ describe("FR-003 / C-10 · o previsto do cronograma", () => {
 
 describe("C-8 · o de-para de instrutor é só do Admin (nome de pessoa)", () => {
   it("o Admin grava; a visualização recebe lista VAZIA (não erro — gotcha 4); o operador não grava (42501)", async () => {
-    const { data: ins } = await servico
-      .from("instrutores")
-      .select("id")
-      .eq("status", "ativo")
-      .limit(1)
-      .single();
     const { error } = await sessao("admin")
       .from("cronograma_apelidos_de_instrutor")
       .insert({
         texto: "cron prova apelido",
         texto_original: "CRON Prova Apelido",
-        instrutor_id: (ins as { id: string }).id,
+        instrutor_id: instrutorId,
       } as never);
     expect(error).toBeNull();
     const { data, error: eV } = await sessao("visualizacao")

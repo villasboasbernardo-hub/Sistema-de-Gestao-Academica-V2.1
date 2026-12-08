@@ -9,7 +9,9 @@ Ordem de dentro para fora (`lib/dominio` → validação → ações → telas �
 > folha de cliente da própria tela, e a edição de linha/semana especial ficou em diálogo dentro dela; T028 num arquivo só,
 > `tests/e2e/cronograma.spec.ts`, com o xlsx sintético e a impressão; T029 coberta pela guarda existente
 > `distribuicao-unica.test.ts`, que varre `lib/dominio/cronograma/`). T014 provada na base limpa; T027 e T030 **não feitas**
-> (ver o relatório). T031–T035: ver o relatório da entrega.
+> (ver o relatório). T031: `pnpm verificar` (tipos, lint, formatação, unidade 3.422, build), pgTAP `158` (28) e RLS (7) verdes na
+> base limpa; e2e `cronograma.spec.ts` 8 de 8 com 1 processo. T033: PR **#116** aberto em 08/12/2026. T032, T034 e T035: ver o
+> relatório da entrega e `plano-de-aplicacao-no-remoto.md`.
 
 - [x] T001 `lib/planilha/leitura.ts`: `lerXlsx(bytes)` (ZIP: diretório central, `inflateRawSync`; OOXML: workbook, rels, sharedStrings,
       worksheets com `<c>`, `<is>`, `<mergeCells>`), `dataDaSerie` (inversa de `serieDaData`), `colunaParaIndice`/`indiceParaColuna`.

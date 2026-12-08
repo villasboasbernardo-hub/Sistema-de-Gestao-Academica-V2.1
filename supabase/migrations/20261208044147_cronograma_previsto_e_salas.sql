@@ -407,22 +407,23 @@ create policy cronograma_alteracoes_ler on public.cronograma_alteracoes for sele
 create policy alocacoes_de_sala_ler on public.alocacoes_de_sala for select to authenticated
   using (coalesce(app.pode('cronograma', 'ler'), false) and app.alcanca_turma(turma_id));
 
--- Escrita: só `cronograma:editar` (o Admin), na turma alcançada e em oferta.
+-- Escrita: só `cronograma:editar` (o Admin), na turma alcançada e EM OFERTA — criar e editar (FR-017.5 da spec 009: curso
+-- inativo não recebe dado acadêmico novo; o previsto e a alocação de sala são dado da turma, como `ta_fora_do_dsa`).
 create policy cronograma_linhas_criar on public.cronograma_linhas for insert to authenticated
   with check (coalesce(app.pode('cronograma', 'editar'), false) and app.alcanca_turma(turma_id) and app.turma_em_oferta(turma_id));
 create policy cronograma_linhas_editar on public.cronograma_linhas for update to authenticated
   using      (coalesce(app.pode('cronograma', 'editar'), false) and app.alcanca_turma(turma_id))
-  with check (coalesce(app.pode('cronograma', 'editar'), false) and app.alcanca_turma(turma_id));
+  with check (coalesce(app.pode('cronograma', 'editar'), false) and app.alcanca_turma(turma_id) and app.turma_em_oferta(turma_id));
 create policy cronograma_celulas_criar on public.cronograma_celulas for insert to authenticated
   with check (coalesce(app.pode('cronograma', 'editar'), false) and app.alcanca_turma(turma_id) and app.turma_em_oferta(turma_id));
 create policy cronograma_celulas_editar on public.cronograma_celulas for update to authenticated
   using      (coalesce(app.pode('cronograma', 'editar'), false) and app.alcanca_turma(turma_id))
-  with check (coalesce(app.pode('cronograma', 'editar'), false) and app.alcanca_turma(turma_id));
+  with check (coalesce(app.pode('cronograma', 'editar'), false) and app.alcanca_turma(turma_id) and app.turma_em_oferta(turma_id));
 create policy alocacoes_de_sala_criar on public.alocacoes_de_sala for insert to authenticated
-  with check (coalesce(app.pode('cronograma', 'editar'), false) and app.alcanca_turma(turma_id));
+  with check (coalesce(app.pode('cronograma', 'editar'), false) and app.alcanca_turma(turma_id) and app.turma_em_oferta(turma_id));
 create policy alocacoes_de_sala_editar on public.alocacoes_de_sala for update to authenticated
   using      (coalesce(app.pode('cronograma', 'editar'), false) and app.alcanca_turma(turma_id))
-  with check (coalesce(app.pode('cronograma', 'editar'), false) and app.alcanca_turma(turma_id));
+  with check (coalesce(app.pode('cronograma', 'editar'), false) and app.alcanca_turma(turma_id) and app.turma_em_oferta(turma_id));
 
 -- Importações, pendências e apelidos: só quem edita (o apelido traz nome de pessoa).
 create policy cronograma_importacoes_ler on public.cronograma_importacoes for select to authenticated
