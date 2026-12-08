@@ -494,22 +494,33 @@ describe("Spec 018 · a turma escolhe o regime — turmas.editar, e trava no pri
  * ⚠️ SPEC 021 (emenda à RC-1 + RC-6): com a T2 lançada, o currículo do curso está em uso. O caso que discrimina é o
  *    Operador: no bloco de cima ele cria e edita regime (o currículo estava livre); aqui, a mesma ação é recusada.
  */
-describe("Spec 021 · o regime no currículo em uso é correção (RC-6): o trio, com justificativa", () => {
-  it("o operador NÃO cria regime no currículo em uso: 42501 do porteiro da RC-6", async () => {
+/*
+ * ⚠️ D-E22 (spec 035 §0.3, Bernardo Villas Boas, 08/12/2026): a RC-6 FOI EMENDADA — quatro perfis (Operador inclusive) corrigem o
+ *    currículo em uso e a justificativa deixou de ser obrigatória (a trilha continua, com justificativa nula). Os casos que
+ *    cobravam a recusa viraram o caso que discrimina da emenda: a MESMA escrita agora grava, e a trilha mostra quem.
+ */
+describe("Spec 021 · o regime no currículo em uso é correção (RC-6 emendada, D-E22): quatro perfis, justificativa opcional", () => {
+  it("o operador cria regime no currículo em uso (era 42501 do porteiro da RC-6), com a trilha sem justificativa", async () => {
     const { error } = await novoRegime("operador", "regular", "Regime no currículo em uso");
-    expect(error?.code).toBe("42501");
+    expect(error).toBeNull();
+    const id = await idDoRegime("regular", "Regime no currículo em uso");
+    const { data: trilha } = await servico
+      .from("correcoes_de_curriculo")
+      .select("acao, tabela, justificativa")
+      .eq("registro_id", id)
+      .single();
+    expect(trilha).toEqual({ acao: "incluir", tabela: "regimes_de_horario", justificativa: null });
   });
 
-  it("o Admin sem justificativa: 23514 (justificativa_obrigatoria), e nada é gravado", async () => {
+  it("o Admin sem justificativa grava (era 23514 justificativa_obrigatoria)", async () => {
     const { error } = await novoRegime("admin", "regular", "Regime sem motivo");
-    expect(error?.code).toBe("23514");
-    expect((error as { hint?: string } | null)?.hint).toBe("justificativa_obrigatoria");
+    expect(error).toBeNull();
     const { data } = await servico
       .from("regimes_de_horario")
       .select("id")
       .eq("curso_id", cursoDe.get("regular")!)
       .eq("nome", "Regime sem motivo");
-    expect(data ?? []).toHaveLength(0);
+    expect(data ?? []).toHaveLength(1);
   });
 
   it("o Encarregado, COM justificativa, acrescenta — e a trilha guarda o regime e o motivo", async () => {

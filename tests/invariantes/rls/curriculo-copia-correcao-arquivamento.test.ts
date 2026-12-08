@@ -403,38 +403,57 @@ describe("RC-7 · Novo currículo nasce como CÓPIA do vigente — e quem cria �
   });
 });
 
-describe("RC-6 · a correção do currículo em uso: só o trio, com justificativa, na trilha", () => {
-  it("o Operador NÃO corrige (`42501`, `curriculo_em_uso`), e o valor fica", async () => {
-    const { error } = await sessao("operador")
+/*
+ * ⚠️ D-E22 (spec 035 §0.3, Bernardo Villas Boas, 08/12/2026): a RC-6 FOI EMENDADA — quatro perfis (Operador inclusive) corrigem o
+ *    currículo em uso e a justificativa deixou de ser obrigatória (a trilha continua, com justificativa nula). Os casos que
+ *    cobravam a recusa viraram o caso que discrimina da emenda: a MESMA escrita agora grava, e a trilha mostra quem.
+ */
+describe("RC-6 emendada (D-E22) · a correção do currículo em uso: quatro perfis, justificativa opcional, na trilha", () => {
+  it("o Operador corrige (era `42501` `curriculo_em_uso`), e a trilha guarda quem, sem justificativa", async () => {
+    const { data, error } = await sessao("operador")
       .from("disciplinas")
       .update({ carga_horaria_tempos: 41 })
-      .eq("id", DISCIPLINA);
-    expect(error?.code).toBe("42501");
-    expect((error as { hint?: string } | null)?.hint).toBe("curriculo_em_uso");
-    expect(await cargaDaDisciplina()).toBe(40);
+      .eq("id", DISCIPLINA)
+      .select("id");
+    expect(error).toBeNull();
+    expect(data).toHaveLength(1);
+    expect(await cargaDaDisciplina()).toBe(41);
+    const { data: trilha } = await servico
+      .from("correcoes_de_curriculo")
+      .select("acao, justificativa, autor_id")
+      .eq("registro_id", DISCIPLINA)
+      .order("feito_em", { ascending: false })
+      .limit(1)
+      .single();
+    expect(trilha).toMatchObject({
+      acao: "alterar",
+      justificativa: null,
+      autor_id: autor.get("operador"),
+    });
   });
 
-  it("o Ajudante, SEM justificativa, é recusado (`23514`, `justificativa_obrigatoria`), e o valor fica", async () => {
-    const { error } = await sessao("ajudante")
+  it("o Ajudante, SEM justificativa, também grava (era `23514` `justificativa_obrigatoria`)", async () => {
+    const { data, error } = await sessao("ajudante")
       .from("disciplinas")
-      .update({ carga_horaria_tempos: 41 })
-      .eq("id", DISCIPLINA);
-    expect(error?.code).toBe("23514");
-    expect((error as { hint?: string } | null)?.hint).toBe("justificativa_obrigatoria");
-    expect(await cargaDaDisciplina()).toBe(40);
+      .update({ carga_horaria_tempos: 42 })
+      .eq("id", DISCIPLINA)
+      .select("id");
+    expect(error).toBeNull();
+    expect(data).toHaveLength(1);
+    expect(await cargaDaDisciplina()).toBe(42);
   });
 
   it("o Ajudante, COM justificativa, corrige — e a trilha guarda quem, o valor anterior e o motivo (com acento)", async () => {
-    const motivo = "Correção de digitação: a CH é 41 no currículo da DEnsM.";
+    const motivo = "Correção de digitação: a CH é 43 no currículo da DEnsM.";
     const { data, error } = await sessao("ajudante")
       .from("disciplinas")
-      .update({ carga_horaria_tempos: 41 })
+      .update({ carga_horaria_tempos: 43 })
       .eq("id", DISCIPLINA)
       .select("id")
       .setHeader(CABECALHO, base64(motivo));
     expect(error).toBeNull();
     expect(data).toHaveLength(1);
-    expect(await cargaDaDisciplina()).toBe(41);
+    expect(await cargaDaDisciplina()).toBe(43);
 
     const { data: trilha } = await servico
       .from("correcoes_de_curriculo")
@@ -451,11 +470,11 @@ describe("RC-6 · a correção do currículo em uso: só o trio, com justificati
       autor_id: autor.get("ajudante"),
     });
     expect((trilha as { antes: { carga_horaria_tempos: number } }).antes.carga_horaria_tempos).toBe(
-      40,
+      42,
     );
     expect(
       (trilha as { depois: { carga_horaria_tempos: number } }).depois.carga_horaria_tempos,
-    ).toBe(41);
+    ).toBe(43);
   });
 
   it("⚠️ COMPLETAR O VAZIO É LIVRE: o Operador preenche a técnica que estava nula, sem justificativa e sem trilha", async () => {
