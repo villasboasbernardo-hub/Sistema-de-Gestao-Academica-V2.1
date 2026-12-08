@@ -148,4 +148,4 @@ Ordem de dentro para fora (`lib/dominio` → validação → ações → telas �
 - [x] T057 Editar currículo pelos quatro perfis: alerta das turmas com lançamento, histórico; RLS (Operador grava) e e2e.
 - [x] T058 Documentos: spec, contracts, quickstart, roteiro, plano de correções (PEND novas), `CLAUDE.md`, regras do currículo
       (RC-6 emendada), guia de testes.
-- [ ] T059 Remoto, pelo rito: backup → dry-run → `db push` → conferência → o lançamento de 2026 + datas 2027 → conferência.
+- [x] T059 Remoto, pelo rito: backup → dry-run → `db push` → conferência → o lançamento de 2026 + datas 2027 → conferência.

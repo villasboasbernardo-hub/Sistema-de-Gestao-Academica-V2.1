@@ -51,7 +51,8 @@ aplicação recusada (*"lancamento_recusado: uma das turmas já tem cronograma p
 
 | Passo | Resultado |
 |---|---|
-| Backup (`--somente-copia`) | **`remoto-20261208-131021.sql`** — tirado imediatamente antes do push; as 6 tabelas do cronograma com **0** linhas, e o conteúdo **idêntico** ao da cópia do ensaio (o `diff` dos dois retratos só acusa o token de `estrict`) |
+| Backup (`--somente-copia`) | **`remoto-20261208-131021.sql`** — tirado imediatamente antes do push; as 6 tabelas do cronograma com **0** linhas, e o conteúdo **idêntico** ao da cópia do ensaio (o `diff` dos dois retratos só acusa o token de `
+estrict`) |
 | Dry-run | listou **só** `20261208150444_cronograma_ligado_a_ficha.sql` |
 | `supabase db push --linked` | saída **0**, com a aprovação de Bernardo no pedido de permissão |
 | Migrations | **108 e 108**; a última, `20261208150444`, dos dois lados |
@@ -85,14 +86,14 @@ foram atualizadas para a regra emendada — o caso que discrimina da D-E22).
 
 | Passo | Resultado |
 |---|---|
-| CI | [pendente] |
-| Backup (`--somente-copia`) | [pendente] |
-| Dry-run | [pendente] |
-| `supabase db push --linked` | [pendente] |
-| Migrations | [pendente] |
-| Impressão digital do esquema | [pendente] |
-| Estrutura | [pendente] |
-| O catálogo das APOINST | [pendente] |
-| O lançamento de 2026 (`supabase db query --linked -f lancamento-2026.sql`, uma transação com guardas) | [pendente] |
-| As datas de 2027 | [pendente] |
-| Production | [pendente] |
+| CI | verde nos três blocos sobre `3a8bc57` (run `48160208575`, do PR): pgTAP **1.302** em 79 arquivos · RLS **523** + 1 pulado em 36 · ponta a ponta **655** passados, sem instável. ⚠️ O run do *push* do mesmo commit (`48160195568`) reprovou no bloco `banco` **antes de qualquer teste**: o Docker do runner não conseguiu criar a rede do contêiner (`failed to set up container network`) — infraestrutura, não código. Antes dele, dois commits reprovaram **por teste**: 6 casos de RLS e 11 asserções de pgTAP que codificavam a RC-6 anterior, e 6 casos de ponta a ponta (4 que esperavam o diálogo de justificativa, a barra da ficha com dois Excluir, e o `inicio.spec.ts:369` da `PEND-022-1`) — todos ajustados à regra emendada, nenhum por regra |
+| Backup (`--somente-copia`) | **`remoto-20261208-182750.sql`** — tirado imediatamente antes do push |
+| Dry-run | listou **só** `20261208185033_apoinst_eventos_exclusao_de_turma_e_curriculo.sql` e `20261208185035_apoinst_proens_2026_2027.sql` |
+| `supabase db push --linked` | saída **0**, com a aprovação de Bernardo no pedido de permissão (08/12/2026, ~18:30, hora local) |
+| Migrations | **110 e 110**; a última, `20261208185035`, dos dois lados |
+| Impressão digital do esquema | **3.293 objetos, `84f7c380…`, igual nos dois bancos** (antes: `dd39b258…`, 3.170) |
+| Estrutura | `vw_apoinst_eventos_execucao` com `security_invoker=true`; **0** policies de `DELETE` no catálogo inteiro; os **4** gatilhos das trilhas por linha; as **6** funções novas; `correcoes_de_curriculo.justificativa` nulável; matriz: `apoinst_eventos:editar` = admin, encarregado; `exclusao_de_turma_com_registros:editar` = admin; `correcao_de_curriculo:editar` = admin, encarregado, ajudante, **operador** |
+| O catálogo das APOINST | **62** eventos (2026: **32** — 29 do item 6.4 + 3 apoios diversos do 6.5; 2027: **30** do Anexo C), **68** vínculos, **0** eventos sem turma, **28** com dia exato |
+| O lançamento de 2026 (`supabase db query --linked -f lancamento-2026.sql`, uma transação com guardas) | aplicado, saída 0; conferido só por leitura: **213** linhas ativas (**17** semanas especiais), **1.348** células, **9.813** TA, **12** turmas — por turma, os mesmos números do ensaio (CAHO 2026 2.000 TA, C-Espc-FR/HN 1.470, C-Ap-FR/HN 1.400, PrevMe 365, PCN 325, AuxNav 268/269, Metoc-OF-SP 156); no total, **614** linhas e **2.610** células ativas; **3.959** aulas (as mesmas do backup) e **59** turmas |
+| As datas de 2027 | EST-QF-PROC-MF-EAD 2027 em **04/05–02/06/2027** (células 03/05 a 31/05, alocação 03/05–06/06); EST-QF-NAVFLU-EAD 2027 em **18/10–29/10/2027** (células 18/10 e 25/10, alocação 18/10–31/10) — as células já estavam ali |
+| Production | `/login` **200**; `/inicio` e `/cronograma` **307** para o login (Production serve a `main`, que não lê o cronograma) |
