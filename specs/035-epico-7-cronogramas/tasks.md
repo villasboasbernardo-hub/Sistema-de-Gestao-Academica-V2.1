@@ -1,0 +1,86 @@
+# Tarefas — Spec 035 (Épico 7): Cronogramas
+
+Ordem de dentro para fora (`lib/dominio` → validação → ações → telas → impressão), teste antes do código onde há regra. Um PR.
+`[P]` = pode andar em paralelo com a vizinha.
+
+## Fase 1 — leitura do `.xlsx` e domínio puro
+
+- [ ] T001 `lib/planilha/leitura.ts`: `lerXlsx(bytes)` (ZIP: diretório central, `inflateRawSync`; OOXML: workbook, rels, sharedStrings,
+      worksheets com `<c>`, `<is>`, `<mergeCells>`), `dataDaSerie` (inversa de `serieDaData`), `colunaParaIndice`/`indiceParaColuna`.
+      Teste `tests/unidade/planilha-leitura.test.ts`: ida e volta com `escreverXlsx` (texto, número, data, mescla, 3 abas), ZIP com
+      entrada guardada sem compressão, texto com `&amp;` e `<r>` ricos; **e** o arquivo real quando `docs/fontes/2027/` existe
+      (23 abas, A1 da `CRONOS Ap-HN`), `skip` nomeado sem ele.
+- [ ] T002 `lib/dominio/cronograma/semanas.ts`: semanas da turma (ISO, `semanaIsoDe`/`datasDaSemanaIso`), cabeçalho de 4 linhas (MÊS,
+      «dd–dd», segunda, número), numeração com «---» (importada) e a do DSA sem previsto, fases EAD/presencial. Teste.
+- [ ] T003 [P] `grade.ts`: linhas + células + semanas + META → grade com totais, SITUAÇÃO, restante, linhas de total, META, papel de
+      cor por célula; `edicao.ts`: recálculo local de uma célula editada. Teste com uma aba sintética na geometria do CRONOS
+      (TOTAL GERAL ≠ META numa semana; distribuída ≠ prevista numa linha).
+- [ ] T004 [P] `executado.ts`: fatos → células por linha e semana (seg–sáb), futuro em branco, LP/FE por TA/dia × dias, TR/AD/AEC por
+      categoria, adicional inteiro no instrutor e uma vez na turma. Teste.
+- [ ] T005 [P] `comparacao.ts` (`RN-CRONOS-03`: semana que diverge com total fechando marca atenção), teste nomeado.
+- [ ] T006 [P] `por-instrutor.ts`: agregação por instrutor/coletivo, `ordenarPorAntiguidade`, coletivos no fim, faixas com limite
+      por parâmetro, «sem instrutor». Teste (16 TA → faixa 4; limite 20 move a fronteira).
+- [ ] T007 [P] `por-disciplina.ts` e `calendario-proens.ts` (grupos, barras, «A definir», divergências). Testes.
+- [ ] T008 [P] `alocacao-de-salas.ts`: grade por sala, semanas livres e faixas LIVRE, sobreposição = alerta, «sem sala», virtual não
+      ocupa. Teste (Lab. Informática sintético com 42 livres).
+- [ ] T009 `importacao/cronos.ts` (aba → linhas/células/semanas especiais/pendências de célula), `importacao/proens.ts`,
+      `importacao/casamento.ts` (turma, disciplina, instrutor: apelido → posto+guerra → posto+sobrenome → civil; ambíguo é
+      pendência; coletivo), `importacao/previa.ts` (entra/muda/sai; idempotente). Testes com pastas sintéticas escritas por
+      `escreverXlsx` (um C-Ap sintético com subitens e LHFC mesclado; um expedito com META; «q» numa célula) e o real quando existir.
+- [ ] T010 Tokens de cor: 11 papéis da legenda + 5 faixas + 5 categorias em `app/globals.css` (dois temas), `I-4c` verde, auditoria de
+      contraste atualizada; `lib/dominio/cronograma/cores.ts` com os nomes (sem cor literal).
+
+## Fase 2 — banco
+
+- [ ] T011 Migration `<ts>_cronograma_previsto_e_salas.sql` conforme `contracts/banco.md`; `pnpm db:tipos`; `carregar.avancar_sequencias`
+      com as 6 sequências; `sequencias-apos-restaurar.test.ts` verde.
+- [ ] T012 pgTAP `supabase/tests/158_cronograma.sql` (contrato) + defeito deliberado (uma policy `for delete` plantada e retirada;
+      a trilha sem o gatilho de `TRUNCATE`).
+- [ ] T013 RLS `tests/invariantes/rls/cronograma.test.ts`: `visualizacao` lê; `operador` `42501` ao gravar (linha completa); Admin
+      grava; apelidos vazios para não Admin; RPC recusa `operador`.
+- [ ] T014 Reversão provada numa base descartável (impressão digital volta a `da3197bf…`).
+
+## Fase 3 — ações e validação
+
+- [ ] T015 `lib/validacao/cronograma.ts` (Zod: célula, linha, semana especial, importação, pendência, alocação) + teste.
+- [ ] T016 `lib/acoes/cronograma.ts`: `gravarCelulaDoPrevisto`, `gravarLinhaDoPrevisto`, `inativarLinhaDoPrevisto`,
+      `gravarSemanaEspecial`, `preverImportacao`, `confirmarImportacao` (recomputa a prévia no servidor; RPC por turma),
+      `resolverPendencia`, `gravarAlocacaoDeSala`, `inativarAlocacaoDeSala`; traduções de recusa; `revalidatePath`.
+
+## Fase 4 — telas
+
+- [ ] T017 `lib/navegacao/contrato.ts`: `/cronograma` e `/print/cronograma`; `menu.ts` *Cronograma* `disponivel: true`; guarda do
+      shell verde nos dois sentidos.
+- [ ] T018 `components/ciaara/grade-de-cronograma.tsx` (cliente; cabeçalho de 4 linhas e colunas de rótulo presas; `data-tom`; célula
+      editável opcional) — declarada em `fronteira-das-telas`/componentes.
+- [ ] T019 `app/(app)/cronograma/`: `page.tsx` (despacho por `visao`), `consulta.ts`, `leitura.ts` (previsto, fatos por
+      `vw_chd_por_fato` + atividades + feriados + dias parados + view por instrutor, regime por semana, META), `Abas.tsx`,
+      `VisaoPorTurma.tsx` (+ `EdicaoDaGrade.tsx`, `DialogoDaLinha.tsx`, `DialogoDaSemanaEspecial.tsx`), estado vazio «não há» × «você
+      não vê».
+- [ ] T020 [P] `VisaoPorInstrutor.tsx` (+/−, expandir todos, «sem instrutor», o instrutor escolhido).
+- [ ] T021 [P] `VisaoPorDisciplina.tsx` (seletor em arquivo próprio).
+- [ ] T022 [P] `CalendarioProens.tsx` (grade, lista com filtros e *Limpar filtros*, divergências).
+- [ ] T023 [P] `Salas.tsx` + `DialogoDeAlocacao.tsx` (alerta no diálogo, grava mesmo assim) + link em *Administração → Salas*.
+- [ ] T024 `Importar.tsx` + `PreviaDaImportacao.tsx` + `Pendencias.tsx` (resolver; apelido lembrado).
+- [ ] T025 Caminhos por clique: ação *Cronograma* na ficha da turma e na ficha do instrutor; `toda-tela-tem-caminho` verde.
+- [ ] T026 `app/print/cronograma/page.tsx` + `documento.css` (A4/A3 paisagem, cabeçalho, legenda, porteiro).
+
+## Fase 5 — provas
+
+- [ ] T027 `tests/invariantes/cronograma-executado-fecha.test.ts` (base carregada: executado por semana = CH executada da ficha).
+- [ ] T028 e2e `cronograma.spec.ts` (por clique: menu → turma → modos; editar célula e conferir no banco; por instrutor; disciplina;
+      calendário «A definir»; salas com alerta), `cronograma-importacao.spec.ts` (xlsx sintético → prévia → confirmar → grade;
+      pendência resolvida lembra; reimportar = zero), `cronograma-print.spec.ts` (A4 e A3).
+- [ ] T029 Varredura `RN-DIST-01`: nenhum módulo novo distribui CH por semana (`distribuir` só em `distribuicao-semanal.ts`).
+- [ ] T030 Defeitos deliberados: executado contando rascunho; adicional contando duas vezes na turma; comparação pelo total; faixa
+      pelo número fixo 15; sobreposição de sala recusando — cada um reprova pelo teste certo.
+- [ ] T031 `pnpm verificar` (tipos, lint, unidade, build) + pgTAP + RLS na base limpa; e2e dos arquivos tocados com 1 processo.
+
+## Fase 6 — remoto, carga e entrega
+
+- [ ] T032 Rito do remoto (backup citado → dry-run → `db push` → conferência só de leitura); `plano-de-aplicacao-no-remoto.md`.
+- [ ] T033 Commit, push, PR com o template; CI verde nos três blocos.
+- [ ] T034 Importação do CRONOS v13 e do PROENS v10 **pela tela** (Production/preview, Admin, com autorização nominal já dada no
+      pedido: «Carga inicial…»); registro das pendências por turma.
+- [ ] T035 `roteiro-de-conferencia.md`; `docs/correcoes/plano-de-correcoes-em-blocos.md` (Épico 7, `PEND-035-1..5`); `CLAUDE.md`
+      (linha do Épico 7); documento 25 (parâmetros de `/cronograma`); lote final de decisões.
