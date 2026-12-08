@@ -6,17 +6,22 @@ Nenhuma tabela, view ou função existente muda. Datas e horas locais de 08/12/2
 
 ## 1. A aplicação
 
+Aplicada em **08/12/2026, das 04:33 às 04:36 (hora local)**, depois do CI verde nos três blocos sobre `352ac19` (run
+`48007485828`). Tudo abaixo foi medido na hora, só por leitura (`supabase migration list --linked`, `supabase db query
+--linked` com `conferir-remoto.sql` e `scripts/provas/impressao_digital_do_esquema.sql`).
+
 | Passo | Resultado |
 |---|---|
-| Backup (`--somente-copia`) | **[pendente]** |
-| Dry-run | **[pendente]** — tem de listar **só** `20261208044147_cronograma_previsto_e_salas.sql` |
-| `supabase db push --linked` | **[pendente]** |
-| Migrations | **[pendente]** (esperado: 107 e 107, a última `20261208044147` dos dois lados) |
-| Impressão digital do esquema | **[pendente]** (esperado: a do local com a migration, **3.200 objetos, `e0ac43a7…`** — medida em 08/12/2026 na base limpa; antes da migration `da3197bf…`, 2.929. ⚠️ A primeira medida foi `6417aa20…`: a versão em que só o `criar` do previsto tinha a condição de oferta, que o CI pegou pelo FR-017.5 e a migration corrigiu antes de ir ao remoto) |
-| `security_invoker` em `vw_cronograma_fatos_por_instrutor` | **[pendente]** |
-| Policies de `DELETE` no catálogo | **[pendente]** (esperado: 0) |
-| As 7 tabelas novas | **[pendente]** (esperado: 0 linhas em todas; a matriz com `cronograma:ler` nos 9 perfis e `cronograma:editar` só no Admin; o parâmetro `cronograma.limite_semanal_instrutor` = 15) |
-| Production | **[pendente]** (`/login` 200; `/cronograma` 307 para o login) |
+| Backup (`--somente-copia`) | **`remoto-20261208-043304.sql`** (5.686 KB, fora do git) — tirado imediatamente antes do push |
+| Dry-run | listou **só** `20261208044147_cronograma_previsto_e_salas.sql` |
+| `supabase db push --linked` | saída **0**, com a aprovação de Bernardo no pedido de permissão |
+| Migrations | **107 e 107**, nenhuma só de um lado; a última, `20261208044147`, dos dois |
+| Impressão digital do esquema | **3.200 objetos, `e0ac43a7…`, igual nos dois bancos** (antes da migration: `da3197bf…`, 2.929). ⚠️ A primeira medida local foi `6417aa20…`: a versão em que só o `criar` do previsto tinha a condição de oferta — o CI a pegou pelo FR-017.5 (`105_curso_inativo.sql`) e a migration foi corrigida **antes** de ir ao remoto |
+| `security_invoker` em `vw_cronograma_fatos_por_instrutor` | `security_invoker=true` |
+| Policies de `DELETE` no catálogo | **0** |
+| As 7 tabelas novas | **0** linhas em todas (`cronograma_importacoes`, `_linhas`, `_celulas`, `_alteracoes`, `_pendencias`, `_apelidos_de_instrutor`, `alocacoes_de_sala`); a matriz com `cronograma:ler` em **9** perfis e `cronograma:editar` em **1** (`admin`); o parâmetro `cronograma.limite_semanal_instrutor` = **15**; a RPC `gravar_previsto_da_turma` presente, `SECURITY INVOKER` |
+| O que já existia | 59 turmas e 8 usuários — a migration não toca em linha nenhuma |
+| Production | `/login` **200**; `/cronograma` e `/inicio` **307** para o login (Production serve a `main`, que ainda não tem a tela — a rota responde pelo redirecionamento da casca) |
 
 ## 2. Reversão
 

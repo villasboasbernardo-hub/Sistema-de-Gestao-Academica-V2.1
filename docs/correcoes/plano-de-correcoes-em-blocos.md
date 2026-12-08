@@ -901,7 +901,9 @@ por turma (espelho da aba CRONOS), por instrutor (espelho da CARGA POR INSTRUTOR
 EXECUTADO e COMPARAÇÃO, mais o Calendário PROENS e a Alocação por sala; a importação do CRONOS v13 e do PROENS v10 pela tela,
 com prévia e pendências; a impressão A4/A3. Os documentos 06 e 42 continuam prevendo Gantt e motor como texto histórico (regra 3
 da spec: não emendados). Spec, plano, contratos, ensaio da importação, reversão e roteiro em `specs/035-epico-7-cronogramas/`.
-Uma migration que só acrescenta (`20261208044147_cronograma_previsto_e_salas.sql`). PR **#116**._
+Uma migration que só acrescenta (`20261208044147_cronograma_previsto_e_salas.sql`), **aplicada no remoto em 08/12/2026** pelo
+rito (backup `remoto-20261208-043304.sql`, 107 e 107, `e0ac43a7…` igual nos dois). PR **#116**, CI verde nos três blocos sobre
+`352ac19`; espera a conferência de Bernardo no preview._
 
 **Pendências novas** (achadas no épico e não corrigidas — decisão, cadastro ou fatia própria):
 
