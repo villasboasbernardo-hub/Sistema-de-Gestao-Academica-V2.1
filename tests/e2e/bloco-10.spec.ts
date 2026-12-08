@@ -161,6 +161,8 @@ test.describe("item 1 · a ficha da turma", () => {
       .evaluateAll((els) => els.map((e) => e.getAttribute("data-slot")));
     expect(ordem).toEqual([
       "abrir-o-dsa",
+      // Spec 035 (Épico 7, 08/12/2026): o cronograma da turma, logo depois do DSA — a permissão é a da página de destino.
+      "abrir-o-cronograma",
       "baixar-planilha-de-contingencia",
       "editar-turma",
       "arquivar-turma",
