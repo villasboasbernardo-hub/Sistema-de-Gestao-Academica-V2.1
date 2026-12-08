@@ -30,6 +30,7 @@ import {
   resumoDaPrevia,
   type LinhaParaGravar,
 } from "@/lib/dominio/cronograma/importacao/previa";
+import { montarImportacaoProens } from "@/lib/dominio/cronograma/importacao/pipeline";
 import {
   lerAlocacaoPorSala,
   lerDatasDosCursos,
@@ -92,6 +93,7 @@ function abaCronosSintetica(): AbaLida {
     G8: 6,
     K8: "2ºTen (RM2-T) Fulana Souza",
     B9: "↳ Física – CC Beltrano",
+    C9: "RECON",
     D9: 3,
     E9: 3,
     G9: 6,
@@ -232,7 +234,7 @@ describe("spec 035 · a aba CRONOS lida (FR-016, contracts/importacao.md)", () =
     expect(mat.instrutorTexto).toBeNull();
   });
 
-  it("células: inteiro entra; zero não; texto em maiúsculas mesclado é semana especial; «q» e 2.5 são pendências", () => {
+  it("células: inteiro entra; zero não; texto em maiúsculas (mesclado na disciplina, ou numa célula só do subitem — o «RECON» do CAHO) é semana especial; «q» e 2.5 são pendências", () => {
     expect([...lida.linhas[1]!.celulas]).toEqual([
       ["2027-05-10", 12],
       ["2027-05-17", 12],
@@ -240,6 +242,7 @@ describe("spec 035 · a aba CRONOS lida (FR-016, contracts/importacao.md)", () =
     expect([...lida.linhas[4]!.celulas]).toEqual([]);
     expect(lida.especiais).toEqual([
       { segunda: "2027-05-31", rotulo: "TREINAMENTO CIAA", contaNaNumeracao: false },
+      { segunda: "2027-05-10", rotulo: "RECON", contaNaNumeracao: true },
     ]);
     expect(lida.pendencias.map((p) => p.tipo)).toEqual(["celula_com_texto", "celula_nao_inteira"]);
     expect(lida.pendencias[0]?.descricao).toMatch(/«q».*linha 10.*2027-05-24/);
@@ -838,6 +841,69 @@ describe("spec 035 · o PROENS lido (US5, US6)", () => {
     expect(nomeDaSalaNoCadastro("Lab. Informática")).toBe("Laboratório de Informática");
     expect(nomeDaSalaNoCadastro("EAD (Moodle)")).toBe("Moodle");
     expect(nomeDaSalaNoCadastro("Sala 04")).toBe("Sala 04");
+  });
+
+  it("a alocação sem número de turma («C-EXP-OBS-ME-PR») casa T1 ou T2 pelo PERÍODO; fora dos dois períodos fica pendência", () => {
+    const turmaBase = {
+      cursoCodigo: "C-Exp-Obs-ME",
+      nomeCurso: "Observador",
+      classificacao: "expedito",
+      ano: 2027,
+    };
+    const turmasDoAno = [
+      {
+        ...turmaBase,
+        id: "t1",
+        codigo: "C-Exp-Obs-ME T1 2027",
+        turma: "T1",
+        dataInicio: "2027-02-15",
+        dataTermino: "2027-03-12",
+      },
+      {
+        ...turmaBase,
+        id: "t2",
+        codigo: "C-Exp-Obs-ME T2 2027",
+        turma: "T2",
+        dataInicio: "2027-09-13",
+        dataTermino: "2027-10-08",
+      },
+    ];
+    const pasta = {
+      abas: [
+        aba(
+          "Alocação por sala",
+          {
+            B2: "ALOCAÇÃO POR SALA · PROENS 2027",
+            B4: "SALA",
+            E4: "FEV",
+            I4: "MAR",
+            E5: "15–19",
+            F5: "22–26",
+            G5: "01–05",
+            H5: "08–12",
+            I5: "15–19",
+            J5: "22–26",
+            B7: "DETALHE DA OCUPAÇÃO",
+            B9: "Sala 06",
+            E9: "C-EXP-OBS-ME-PR",
+            B11: "Sala 04",
+            I11: "C-EXP-OBS-ME-PR",
+            B13: "LEGENDA",
+          },
+          ["E9:H9", "I11:J11"],
+        ),
+      ],
+    };
+    const salas = [
+      { id: "s6", nome: "Sala 06" },
+      { id: "s4", nome: "Sala 04" },
+    ];
+    const r = montarImportacaoProens({ pasta, turmasDoAno, salas });
+    /* 15/02 a 14/03 toca só a T1; 15/03 a 28/03 não toca nenhuma das duas. */
+    expect(r.alocacoes).toEqual([
+      { turmaId: "t1", salaNome: "Sala 06", inicio: "2027-02-15", fim: "2027-03-14" },
+    ]);
+    expect(r.pendencias.map((p) => p.tipo)).toEqual(["sala_sem_turma"]);
   });
 
   it("cabeçalho de semana que não bate com a conta vira pendência", () => {

@@ -8,9 +8,10 @@
  * ⚠️ **AS LINHAS DE TOTAL NÃO SÃO IMPORTADAS** (C-14): são recalculadas pela grade; o valor lido fica para CONFERIR (pendência
  * informativa quando diverge). A META idem.
  *
- * ⚠️ **TEXTO NUMA CÉLULA DE CARGA** é semana especial quando está em maiúsculas (≥ 4 letras) numa linha de disciplina — a
- * planilha escreve «TREINAMENTO CIAA», «LHFC», «ENCERRAMENTO E FORMATURA» mesclados sobre a primeira linha; qualquer outro
- * texto («q») é pendência `celula_com_texto` e a célula fica vazia.
+ * ⚠️ **TEXTO NUMA CÉLULA DE CARGA** é semana especial quando está em maiúsculas (≥ 4 letras) numa linha de disciplina ou de
+ * subitem — a planilha escreve «TREINAMENTO CIAA», «LHFC», «ENCERRAMENTO E FORMATURA» mesclados sobre a primeira linha, e o
+ * CAHO escreve «RECON» e «LHFC» numa célula só, dentro do subitem da disciplina (medido no v13, 08/12/2026: linha 18 da aba
+ * CAHO). Qualquer outro texto («q») é pendência `celula_com_texto` e a célula fica vazia.
  *
  * Função pura: recebe a aba já lida (`lib/planilha/leitura.ts`) e devolve linhas, células, semanas especiais e pendências.
  */
@@ -193,7 +194,8 @@ export function lerAbaCronos(aba: AbaLida): AbaCronosLida {
   let bloco: "disciplinas" | "reserva" | "administracao" | "extraclasse" | "fim" = "disciplinas";
   let vazias = 0;
 
-  const lerCelulas = (r: number, ehDisciplina: boolean): Map<string, number> => {
+  /** `aceitaEspecial`: a linha de disciplina ou de subitem pode trazer o rótulo de uma semana especial; as de reserva, não. */
+  const lerCelulas = (r: number, aceitaEspecial: boolean): Map<string, number> => {
     const celulas = new Map<string, number>();
     for (const s of semanas) {
       const v = valorEm(aba, r, s.coluna);
@@ -214,7 +216,7 @@ export function lerAbaCronos(aba: AbaLida): AbaCronosLida {
       const t = v.trim();
       if (t === "") continue;
       const maiusculo = t === t.toUpperCase() && t.replace(/[^A-ZÀ-Ü]/g, "").length >= 4;
-      if (ehDisciplina && maiusculo) {
+      if (aceitaEspecial && maiusculo) {
         const mescla = mesclaDe(aba, r, s.coluna);
         const colunas = mescla
           ? semanas.filter((x) => x.coluna >= mescla.de && x.coluna <= mescla.ate)
@@ -288,7 +290,7 @@ export function lerAbaCronos(aba: AbaLida): AbaCronosLida {
         parte: partes.parte,
         instrutorTexto: partes.instrutorTexto ?? instrutorTexto,
         chPrevista,
-        celulas: lerCelulas(r, false),
+        celulas: lerCelulas(r, true),
         subitens: [],
         linhaDaPlanilha: r,
       };

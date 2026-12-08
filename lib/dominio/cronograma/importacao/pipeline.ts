@@ -19,6 +19,7 @@ import {
   casarInstrutor,
   casarTurma,
   type Apelido,
+  type CasamentoDeTurma,
   type DisciplinaCandidata,
   type InstrutorCandidato,
   type TurmaCandidata,
@@ -442,7 +443,13 @@ export function montarImportacaoProens(entrada: {
         continue;
       }
       // «C-ESP-GAN / IALA» já veio dividido; o IALA sem turma vira pendência, o C-ESP-GAN casa a turma do curso.
-      const r = casar(a.turmaTexto.replace(/-PR$/i, ""));
+      const pelaSigla = casar(a.turmaTexto.replace(/-PR$/i, ""));
+      // T1 × T2 sem número na planilha («C-EXP-OBS-ME-PR»): desempata pela turma cujo período toca o da alocação (medido no v10:
+      // 9 das 17 alocações ficavam sem turma por isso). Mais de uma, ou nenhuma, continua pendência.
+      const r =
+        pelaSigla.tipo === "casada"
+          ? pelaSigla
+          : desempatarPeloPeriodo(pelaSigla.candidatos, a, entrada.turmasDoAno);
       if (r.tipo !== "casada") {
         pendencias.push(
           pendencia(
@@ -459,6 +466,27 @@ export function montarImportacaoProens(entrada: {
     }
   }
   return { tipo: "proens", divergencias, alocacoes, alocacoesLidas, pendencias };
+}
+
+/** Entre as turmas candidatas, a ÚNICA cujo período toca o da alocação; senão, segue sem par (com as candidatas). */
+function desempatarPeloPeriodo(
+  candidatos: readonly TurmaCandidata[],
+  alocacao: { readonly inicio: string; readonly fim: string },
+  turmasDoAno: readonly (TurmaCandidata & TurmaDoCalendario)[],
+): CasamentoDeTurma {
+  const noPeriodo = candidatos.filter((c) => {
+    const t = turmasDoAno.find((x) => x.id === c.id);
+    return (
+      t !== undefined &&
+      t.dataInicio !== null &&
+      t.dataTermino !== null &&
+      t.dataInicio <= alocacao.fim &&
+      t.dataTermino >= alocacao.inicio
+    );
+  });
+  return noPeriodo.length === 1
+    ? { tipo: "casada", turma: noPeriodo[0] as TurmaCandidata }
+    : { tipo: "sem_par", candidatos };
 }
 
 /** O lote de uma turma no formato que a RPC `gravar_previsto_da_turma` recebe. */
