@@ -638,6 +638,20 @@ SEQUENCIAS_DE_CODIGO: tuple[tuple[str, str, str], ...] = (
      "case when codigo ~ '^APO-[0-9]+$' then substring(codigo from 5)::bigint end"),
     ("app.marcacoes_de_atividade_codigo_seq", "marcacoes_de_atividade",
      "case when codigo ~ '^MAT-[0-9]+$' then substring(codigo from 5)::bigint end"),
+    # As seis do Épico 7 (spec 035): o previsto do cronograma (CRL- linha, CRC- célula), a importação (CRI-), a pendência
+    # (CRP-), o de-para de instrutor (CRN-) e a alocação de sala (ASL-) — tudo nasce pela tela ou pela importação.
+    ("app.cronograma_linhas_codigo_seq", "cronograma_linhas",
+     "case when codigo ~ '^CRL-[0-9]+$' then substring(codigo from 5)::bigint end"),
+    ("app.cronograma_celulas_codigo_seq", "cronograma_celulas",
+     "case when codigo ~ '^CRC-[0-9]+$' then substring(codigo from 5)::bigint end"),
+    ("app.cronograma_importacoes_codigo_seq", "cronograma_importacoes",
+     "case when codigo ~ '^CRI-[0-9]+$' then substring(codigo from 5)::bigint end"),
+    ("app.cronograma_pendencias_codigo_seq", "cronograma_pendencias",
+     "case when codigo ~ '^CRP-[0-9]+$' then substring(codigo from 5)::bigint end"),
+    ("app.cronograma_apelidos_codigo_seq", "cronograma_apelidos_de_instrutor",
+     "case when codigo ~ '^CRN-[0-9]+$' then substring(codigo from 5)::bigint end"),
+    ("app.alocacoes_de_sala_codigo_seq", "alocacoes_de_sala",
+     "case when codigo ~ '^ASL-[0-9]+$' then substring(codigo from 5)::bigint end"),
 )
 
 

@@ -292,6 +292,117 @@ export type Database = {
           },
         ]
       }
+      alocacoes_de_sala: {
+        Row: {
+          codigo: string
+          criado_em: string
+          criado_por: string | null
+          editado_em: string | null
+          editado_por: string | null
+          fim: string
+          id: string
+          importacao_id: string | null
+          inicio: string
+          observacao: string | null
+          origem: string
+          origem_migracao_v1: string | null
+          sala_id: string
+          status: Database["public"]["Enums"]["status_registro"]
+          turma_id: string
+        }
+        Insert: {
+          codigo?: string
+          criado_em?: string
+          criado_por?: string | null
+          editado_em?: string | null
+          editado_por?: string | null
+          fim: string
+          id?: string
+          importacao_id?: string | null
+          inicio: string
+          observacao?: string | null
+          origem?: string
+          origem_migracao_v1?: string | null
+          sala_id: string
+          status?: Database["public"]["Enums"]["status_registro"]
+          turma_id: string
+        }
+        Update: {
+          codigo?: string
+          criado_em?: string
+          criado_por?: string | null
+          editado_em?: string | null
+          editado_por?: string | null
+          fim?: string
+          id?: string
+          importacao_id?: string | null
+          inicio?: string
+          observacao?: string | null
+          origem?: string
+          origem_migracao_v1?: string | null
+          sala_id?: string
+          status?: Database["public"]["Enums"]["status_registro"]
+          turma_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "alocacoes_de_sala_importacao_id_fkey"
+            columns: ["importacao_id"]
+            isOneToOne: false
+            referencedRelation: "cronograma_importacoes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "alocacoes_de_sala_sala_id_fkey"
+            columns: ["sala_id"]
+            isOneToOne: false
+            referencedRelation: "config_listas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "alocacoes_de_sala_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "turmas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "alocacoes_de_sala_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "vw_carga_horaria_turma"
+            referencedColumns: ["turma_id"]
+          },
+          {
+            foreignKeyName: "alocacoes_de_sala_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "vw_carga_presencial_turma"
+            referencedColumns: ["turma_id"]
+          },
+          {
+            foreignKeyName: "alocacoes_de_sala_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "vw_conformidade_tetos"
+            referencedColumns: ["turma_id"]
+          },
+          {
+            foreignKeyName: "alocacoes_de_sala_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "vw_disciplinas_execucao"
+            referencedColumns: ["turma_id"]
+          },
+          {
+            foreignKeyName: "alocacoes_de_sala_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "vw_turmas_rotulo"
+            referencedColumns: ["turma_id"]
+          },
+        ]
+      }
       apoinst_planejadas: {
         Row: {
           codigo: string
@@ -1743,6 +1854,566 @@ export type Database = {
           tabela?: string
         }
         Relationships: []
+      }
+      cronograma_alteracoes: {
+        Row: {
+          antes: Json | null
+          autor_id: string | null
+          campo: string
+          celula_id: string | null
+          depois: Json | null
+          id: string
+          importacao_id: string | null
+          linha_id: string
+          registrado_em: string
+          semana: string | null
+          turma_id: string
+        }
+        Insert: {
+          antes?: Json | null
+          autor_id?: string | null
+          campo: string
+          celula_id?: string | null
+          depois?: Json | null
+          id?: string
+          importacao_id?: string | null
+          linha_id: string
+          registrado_em?: string
+          semana?: string | null
+          turma_id: string
+        }
+        Update: {
+          antes?: Json | null
+          autor_id?: string | null
+          campo?: string
+          celula_id?: string | null
+          depois?: Json | null
+          id?: string
+          importacao_id?: string | null
+          linha_id?: string
+          registrado_em?: string
+          semana?: string | null
+          turma_id?: string
+        }
+        Relationships: []
+      }
+      cronograma_apelidos_de_instrutor: {
+        Row: {
+          codigo: string
+          coletivo: string | null
+          criado_em: string
+          criado_por: string | null
+          editado_em: string | null
+          editado_por: string | null
+          id: string
+          instrutor_id: string | null
+          origem_migracao_v1: string | null
+          status: Database["public"]["Enums"]["status_registro"]
+          texto: string
+          texto_original: string
+        }
+        Insert: {
+          codigo?: string
+          coletivo?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          editado_em?: string | null
+          editado_por?: string | null
+          id?: string
+          instrutor_id?: string | null
+          origem_migracao_v1?: string | null
+          status?: Database["public"]["Enums"]["status_registro"]
+          texto: string
+          texto_original: string
+        }
+        Update: {
+          codigo?: string
+          coletivo?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          editado_em?: string | null
+          editado_por?: string | null
+          id?: string
+          instrutor_id?: string | null
+          origem_migracao_v1?: string | null
+          status?: Database["public"]["Enums"]["status_registro"]
+          texto?: string
+          texto_original?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cronograma_apelidos_de_instrutor_instrutor_id_fkey"
+            columns: ["instrutor_id"]
+            isOneToOne: false
+            referencedRelation: "instrutores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cronograma_apelidos_de_instrutor_instrutor_id_fkey"
+            columns: ["instrutor_id"]
+            isOneToOne: false
+            referencedRelation: "vw_instrutor_carga_anual"
+            referencedColumns: ["instrutor_id"]
+          },
+          {
+            foreignKeyName: "cronograma_apelidos_de_instrutor_instrutor_id_fkey"
+            columns: ["instrutor_id"]
+            isOneToOne: false
+            referencedRelation: "vw_instrutor_dados_pessoais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cronograma_apelidos_de_instrutor_instrutor_id_fkey"
+            columns: ["instrutor_id"]
+            isOneToOne: false
+            referencedRelation: "vw_instrutores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cronograma_celulas: {
+        Row: {
+          codigo: string
+          criado_em: string
+          criado_por: string | null
+          editado_em: string | null
+          editado_por: string | null
+          id: string
+          importacao_id: string | null
+          linha_id: string
+          origem_migracao_v1: string | null
+          semana: string
+          status: Database["public"]["Enums"]["status_registro"]
+          ta: number
+          turma_id: string
+        }
+        Insert: {
+          codigo?: string
+          criado_em?: string
+          criado_por?: string | null
+          editado_em?: string | null
+          editado_por?: string | null
+          id?: string
+          importacao_id?: string | null
+          linha_id: string
+          origem_migracao_v1?: string | null
+          semana: string
+          status?: Database["public"]["Enums"]["status_registro"]
+          ta: number
+          turma_id: string
+        }
+        Update: {
+          codigo?: string
+          criado_em?: string
+          criado_por?: string | null
+          editado_em?: string | null
+          editado_por?: string | null
+          id?: string
+          importacao_id?: string | null
+          linha_id?: string
+          origem_migracao_v1?: string | null
+          semana?: string
+          status?: Database["public"]["Enums"]["status_registro"]
+          ta?: number
+          turma_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cronograma_celulas_importacao_id_fkey"
+            columns: ["importacao_id"]
+            isOneToOne: false
+            referencedRelation: "cronograma_importacoes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cronograma_celulas_linha_id_fkey"
+            columns: ["linha_id"]
+            isOneToOne: false
+            referencedRelation: "cronograma_linhas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cronograma_celulas_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "turmas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cronograma_celulas_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "vw_carga_horaria_turma"
+            referencedColumns: ["turma_id"]
+          },
+          {
+            foreignKeyName: "cronograma_celulas_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "vw_carga_presencial_turma"
+            referencedColumns: ["turma_id"]
+          },
+          {
+            foreignKeyName: "cronograma_celulas_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "vw_conformidade_tetos"
+            referencedColumns: ["turma_id"]
+          },
+          {
+            foreignKeyName: "cronograma_celulas_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "vw_disciplinas_execucao"
+            referencedColumns: ["turma_id"]
+          },
+          {
+            foreignKeyName: "cronograma_celulas_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "vw_turmas_rotulo"
+            referencedColumns: ["turma_id"]
+          },
+        ]
+      }
+      cronograma_importacoes: {
+        Row: {
+          codigo: string
+          criado_em: string
+          criado_por: string | null
+          editado_em: string | null
+          editado_por: string | null
+          id: string
+          md5: string
+          nome_arquivo: string
+          origem_migracao_v1: string | null
+          resumo: Json
+          status: Database["public"]["Enums"]["status_registro"]
+          tipo: Database["public"]["Enums"]["tipo_importacao_cronograma"]
+          versao: string | null
+        }
+        Insert: {
+          codigo?: string
+          criado_em?: string
+          criado_por?: string | null
+          editado_em?: string | null
+          editado_por?: string | null
+          id?: string
+          md5: string
+          nome_arquivo: string
+          origem_migracao_v1?: string | null
+          resumo?: Json
+          status?: Database["public"]["Enums"]["status_registro"]
+          tipo: Database["public"]["Enums"]["tipo_importacao_cronograma"]
+          versao?: string | null
+        }
+        Update: {
+          codigo?: string
+          criado_em?: string
+          criado_por?: string | null
+          editado_em?: string | null
+          editado_por?: string | null
+          id?: string
+          md5?: string
+          nome_arquivo?: string
+          origem_migracao_v1?: string | null
+          resumo?: Json
+          status?: Database["public"]["Enums"]["status_registro"]
+          tipo?: Database["public"]["Enums"]["tipo_importacao_cronograma"]
+          versao?: string | null
+        }
+        Relationships: []
+      }
+      cronograma_linhas: {
+        Row: {
+          ch_prevista: number | null
+          codigo: string
+          conta_na_numeracao: boolean
+          criado_em: string
+          criado_por: string | null
+          disciplina_id: string | null
+          editado_em: string | null
+          editado_por: string | null
+          id: string
+          importacao_id: string | null
+          instrutor_id: string | null
+          linha_mae_id: string | null
+          ordem: number
+          origem_migracao_v1: string | null
+          parte: string | null
+          responsavel_coletivo: string | null
+          rotulo: string
+          sigla: string | null
+          status: Database["public"]["Enums"]["status_registro"]
+          tipo: Database["public"]["Enums"]["tipo_linha_cronograma"]
+          turma_id: string
+        }
+        Insert: {
+          ch_prevista?: number | null
+          codigo?: string
+          conta_na_numeracao?: boolean
+          criado_em?: string
+          criado_por?: string | null
+          disciplina_id?: string | null
+          editado_em?: string | null
+          editado_por?: string | null
+          id?: string
+          importacao_id?: string | null
+          instrutor_id?: string | null
+          linha_mae_id?: string | null
+          ordem: number
+          origem_migracao_v1?: string | null
+          parte?: string | null
+          responsavel_coletivo?: string | null
+          rotulo: string
+          sigla?: string | null
+          status?: Database["public"]["Enums"]["status_registro"]
+          tipo: Database["public"]["Enums"]["tipo_linha_cronograma"]
+          turma_id: string
+        }
+        Update: {
+          ch_prevista?: number | null
+          codigo?: string
+          conta_na_numeracao?: boolean
+          criado_em?: string
+          criado_por?: string | null
+          disciplina_id?: string | null
+          editado_em?: string | null
+          editado_por?: string | null
+          id?: string
+          importacao_id?: string | null
+          instrutor_id?: string | null
+          linha_mae_id?: string | null
+          ordem?: number
+          origem_migracao_v1?: string | null
+          parte?: string | null
+          responsavel_coletivo?: string | null
+          rotulo?: string
+          sigla?: string | null
+          status?: Database["public"]["Enums"]["status_registro"]
+          tipo?: Database["public"]["Enums"]["tipo_linha_cronograma"]
+          turma_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cronograma_linhas_disciplina_id_fkey"
+            columns: ["disciplina_id"]
+            isOneToOne: false
+            referencedRelation: "disciplinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cronograma_linhas_disciplina_id_fkey"
+            columns: ["disciplina_id"]
+            isOneToOne: false
+            referencedRelation: "vw_disciplinas_execucao"
+            referencedColumns: ["disciplina_id"]
+          },
+          {
+            foreignKeyName: "cronograma_linhas_disciplina_id_fkey"
+            columns: ["disciplina_id"]
+            isOneToOne: false
+            referencedRelation: "vw_instrutor_carga_prevista"
+            referencedColumns: ["disciplina_id"]
+          },
+          {
+            foreignKeyName: "cronograma_linhas_importacao_id_fkey"
+            columns: ["importacao_id"]
+            isOneToOne: false
+            referencedRelation: "cronograma_importacoes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cronograma_linhas_instrutor_id_fkey"
+            columns: ["instrutor_id"]
+            isOneToOne: false
+            referencedRelation: "instrutores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cronograma_linhas_instrutor_id_fkey"
+            columns: ["instrutor_id"]
+            isOneToOne: false
+            referencedRelation: "vw_instrutor_carga_anual"
+            referencedColumns: ["instrutor_id"]
+          },
+          {
+            foreignKeyName: "cronograma_linhas_instrutor_id_fkey"
+            columns: ["instrutor_id"]
+            isOneToOne: false
+            referencedRelation: "vw_instrutor_dados_pessoais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cronograma_linhas_instrutor_id_fkey"
+            columns: ["instrutor_id"]
+            isOneToOne: false
+            referencedRelation: "vw_instrutores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cronograma_linhas_linha_mae_id_fkey"
+            columns: ["linha_mae_id"]
+            isOneToOne: false
+            referencedRelation: "cronograma_linhas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cronograma_linhas_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "turmas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cronograma_linhas_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "vw_carga_horaria_turma"
+            referencedColumns: ["turma_id"]
+          },
+          {
+            foreignKeyName: "cronograma_linhas_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "vw_carga_presencial_turma"
+            referencedColumns: ["turma_id"]
+          },
+          {
+            foreignKeyName: "cronograma_linhas_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "vw_conformidade_tetos"
+            referencedColumns: ["turma_id"]
+          },
+          {
+            foreignKeyName: "cronograma_linhas_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "vw_disciplinas_execucao"
+            referencedColumns: ["turma_id"]
+          },
+          {
+            foreignKeyName: "cronograma_linhas_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "vw_turmas_rotulo"
+            referencedColumns: ["turma_id"]
+          },
+        ]
+      }
+      cronograma_pendencias: {
+        Row: {
+          aba: string | null
+          codigo: string
+          criado_em: string
+          criado_por: string | null
+          dados: Json
+          descricao: string
+          editado_em: string | null
+          editado_por: string | null
+          id: string
+          importacao_id: string
+          origem_migracao_v1: string | null
+          resolucao: Json | null
+          resolvida_em: string | null
+          resolvida_por: string | null
+          situacao: Database["public"]["Enums"]["situacao_pendencia_cronograma"]
+          status: Database["public"]["Enums"]["status_registro"]
+          tipo: string
+          turma_id: string | null
+        }
+        Insert: {
+          aba?: string | null
+          codigo?: string
+          criado_em?: string
+          criado_por?: string | null
+          dados?: Json
+          descricao: string
+          editado_em?: string | null
+          editado_por?: string | null
+          id?: string
+          importacao_id: string
+          origem_migracao_v1?: string | null
+          resolucao?: Json | null
+          resolvida_em?: string | null
+          resolvida_por?: string | null
+          situacao?: Database["public"]["Enums"]["situacao_pendencia_cronograma"]
+          status?: Database["public"]["Enums"]["status_registro"]
+          tipo: string
+          turma_id?: string | null
+        }
+        Update: {
+          aba?: string | null
+          codigo?: string
+          criado_em?: string
+          criado_por?: string | null
+          dados?: Json
+          descricao?: string
+          editado_em?: string | null
+          editado_por?: string | null
+          id?: string
+          importacao_id?: string
+          origem_migracao_v1?: string | null
+          resolucao?: Json | null
+          resolvida_em?: string | null
+          resolvida_por?: string | null
+          situacao?: Database["public"]["Enums"]["situacao_pendencia_cronograma"]
+          status?: Database["public"]["Enums"]["status_registro"]
+          tipo?: string
+          turma_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cronograma_pendencias_importacao_id_fkey"
+            columns: ["importacao_id"]
+            isOneToOne: false
+            referencedRelation: "cronograma_importacoes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cronograma_pendencias_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "turmas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cronograma_pendencias_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "vw_carga_horaria_turma"
+            referencedColumns: ["turma_id"]
+          },
+          {
+            foreignKeyName: "cronograma_pendencias_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "vw_carga_presencial_turma"
+            referencedColumns: ["turma_id"]
+          },
+          {
+            foreignKeyName: "cronograma_pendencias_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "vw_conformidade_tetos"
+            referencedColumns: ["turma_id"]
+          },
+          {
+            foreignKeyName: "cronograma_pendencias_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "vw_disciplinas_execucao"
+            referencedColumns: ["turma_id"]
+          },
+          {
+            foreignKeyName: "cronograma_pendencias_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "vw_turmas_rotulo"
+            referencedColumns: ["turma_id"]
+          },
+        ]
       }
       curriculos: {
         Row: {
@@ -5741,6 +6412,18 @@ export type Database = {
           },
         ]
       }
+      vw_cronograma_fatos_por_instrutor: {
+        Row: {
+          categoria: string | null
+          data: string | null
+          disciplina_id: string | null
+          instrutor_id: string | null
+          origem: string | null
+          tempos: number | null
+          turma_id: string | null
+        }
+        Relationships: []
+      }
       vw_cursos_regime_vigente: {
         Row: {
           classificacao: Database["public"]["Enums"]["escopo_curso"] | null
@@ -6619,6 +7302,10 @@ export type Database = {
         Args: { p_operacoes: Json }
         Returns: number
       }
+      gravar_previsto_da_turma: {
+        Args: { p_importacao?: string; p_linhas: Json; p_turma: string }
+        Returns: Json
+      }
       gravar_rascunho_do_dsa: { Args: { p_operacoes: Json }; Returns: number }
       gravar_regime_da_semana_do_dsa: {
         Args: { p_ano: number; p_semana: number; p_turma: string }
@@ -6945,6 +7632,7 @@ export type Database = {
         | "visualizacao"
       periodo_dia: "manha" | "tarde"
       regime_trabalho_docente: "20h" | "40h" | "dedicacao_exclusiva"
+      situacao_pendencia_cronograma: "aberta" | "resolvida" | "sem_objeto"
       status_avaliacao:
         | "pendente"
         | "em_andamento"
@@ -6959,6 +7647,16 @@ export type Database = {
       status_vigencia: "ativo" | "cancelado"
       status_vista: "pendente" | "realizada" | "atrasada"
       tipo_capacitacao_didatica: "C-Esp-DID" | "C-Exp-TE" | "Licenciatura"
+      tipo_importacao_cronograma: "cronos" | "proens"
+      tipo_linha_cronograma:
+        | "disciplina"
+        | "subitem"
+        | "lp"
+        | "feriados"
+        | "tr"
+        | "administracao"
+        | "extraclasse"
+        | "semana_especial"
       tipo_linha_planejamento:
         | "disciplina"
         | "evento_manual"
@@ -7161,6 +7859,7 @@ export const Constants = {
       ],
       periodo_dia: ["manha", "tarde"],
       regime_trabalho_docente: ["20h", "40h", "dedicacao_exclusiva"],
+      situacao_pendencia_cronograma: ["aberta", "resolvida", "sem_objeto"],
       status_avaliacao: [
         "pendente",
         "em_andamento",
@@ -7176,6 +7875,17 @@ export const Constants = {
       status_vigencia: ["ativo", "cancelado"],
       status_vista: ["pendente", "realizada", "atrasada"],
       tipo_capacitacao_didatica: ["C-Esp-DID", "C-Exp-TE", "Licenciatura"],
+      tipo_importacao_cronograma: ["cronos", "proens"],
+      tipo_linha_cronograma: [
+        "disciplina",
+        "subitem",
+        "lp",
+        "feriados",
+        "tr",
+        "administracao",
+        "extraclasse",
+        "semana_especial",
+      ],
       tipo_linha_planejamento: [
         "disciplina",
         "evento_manual",
