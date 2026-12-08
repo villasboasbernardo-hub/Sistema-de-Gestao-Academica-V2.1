@@ -31,6 +31,7 @@ let VISU = "";
 let S: DsaSemeado;
 let P = 0;
 let turmaId = "";
+let turmaSemRelogioId = "";
 const NOME_DO_ARQUIVO = () => `CRONOS_E2E_v${P}_cronograma.xlsx`;
 const ROTULO_DA_DISCIPLINA = "DISCIPLINA DO PERCURSO DO DSA";
 
@@ -44,7 +45,13 @@ async function limparCronograma(): Promise<void> {
   if (!turmaId) return;
   await banco().from("cronograma_celulas").delete().eq("turma_id", turmaId);
   await banco().from("cronograma_linhas").delete().eq("turma_id", turmaId);
-  await banco().from("alocacoes_de_sala").delete().eq("turma_id", turmaId);
+  await banco()
+    .from("alocacoes_de_sala")
+    .delete()
+    .in(
+      "turma_id",
+      [turmaId, turmaSemRelogioId].filter((t) => t !== ""),
+    );
   const { data: imps } = await banco()
     .from("cronograma_importacoes")
     .select("id")
@@ -150,6 +157,12 @@ test.beforeAll(async ({}, info) => {
     .eq("codigo", S.turmaComRelogio)
     .single();
   turmaId = (data as { id: string }).id;
+  const { data: semRelogio } = await banco()
+    .from("turmas")
+    .select("id")
+    .eq("codigo", S.turmaSemRelogio)
+    .single();
+  turmaSemRelogioId = (semRelogio as { id: string }).id;
   await limparCronograma();
 });
 
@@ -193,12 +206,18 @@ test("US1 · pelo menu; a turma SEM previsto mostra só o executado, com o aviso
     "data-modo",
     "executado",
   );
-  /* As linhas padrão: uma por disciplina da turma e as cinco não letivas. */
+  /*
+   * As linhas padrão: uma por disciplina da GRADE da turma (`turma_disciplina`) e as cinco não letivas. ⚠️ A semente do DSA
+   * lança aula numa disciplina que NÃO tem linha em `turma_disciplina` — então a grade sem previsto não tem linha de
+   * disciplina, e o lançado aparece no aviso «TA lançados em disciplina que não tem linha nesta grade» (medido: 14 TA).
+   * É o caso que discrimina o aviso; a linha de disciplina com previsto é o caso do US7/US1 abaixo.
+   */
+  await expect(page.locator('[data-slot="aviso-sem-linha"]')).toContainText(
+    "TA lançados em disciplina que não tem linha",
+  );
   await expect(
-    page.locator('[data-slot="grade-do-cronograma"] tr[data-tipo="disciplina"]', {
-      hasText: "Disciplina do percurso do DSA",
-    }),
-  ).toBeVisible();
+    page.locator('[data-slot="grade-do-cronograma"] tr[data-tipo="disciplina"]'),
+  ).toHaveCount(0);
   await expect(page.locator('[data-slot="grade-do-cronograma"] tr[data-tipo="lp"]')).toHaveCount(1);
   await expect(page.locator('[data-slot="estudo-individual"]')).toBeVisible();
   /* Previsto e Comparação indisponíveis sem previsto. */
@@ -226,7 +245,8 @@ test("US7 · importar o CRONOS sintético: prévia (turma casada, instrutor casa
   const aba = previa.locator(`tr[data-aba="CRONOS E2E ${P}"]`);
   await expect(aba).toHaveAttribute("data-casada", "sim");
   await expect(aba).toContainText(S.turmaComRelogio);
-  await expect(aba).toContainText("3 linha(s) entra(m)");
+  /* A disciplina, LP, FERIADOS (entra mesmo com CH 0 e sem célula) e TR. */
+  await expect(aba).toContainText("4 linha(s) entra(m)");
   /* Nenhuma importação gravada pela PRÉVIA. */
   const { count: antes } = await banco()
     .from("cronograma_importacoes")
@@ -257,7 +277,8 @@ test("US7 · importar o CRONOS sintético: prévia (turma casada, instrutor casa
     .select("semana, ta")
     .eq("turma_id", turmaId)
     .eq("status", "ativo")
-    .order("semana");
+    .order("semana")
+    .order("ta", { ascending: false });
   expect((celulas ?? []).map((c) => [c.semana, c.ta])).toEqual([
     ["2026-04-06", 8],
     ["2026-04-13", 8],
@@ -410,24 +431,25 @@ test("US6 · Salas: a segunda alocação na mesma sala e semana é ALERTA, não 
   await expect.poll(() => new URL(page.url()).searchParams.get("visao")).toBe("salas");
   await expect(page.locator('[data-slot="alocacao-por-sala"]')).toBeVisible({ timeout: 20_000 });
 
-  const alocar = async () => {
+  /* Duas TURMAS DIFERENTES na mesma sala e semana: a mesma turma duas vezes não é sobreposição (RN-CONF-01). */
+  const alocar = async (turma: string) => {
     await page.locator('[data-slot="nova-alocacao"]').click();
     const form = page.locator('[data-slot="formulario-de-alocacao"]');
     await form.locator('[data-slot="seletor-turma"]').click();
-    await page.getByRole("option", { name: S.turmaComRelogio, exact: false }).click();
+    await page.getByRole("option", { name: turma, exact: false }).click();
     await form.locator("#alocacao-sala").selectOption({ label: "Sala 03" });
     await form.locator("#alocacao-inicio").fill(SEMANAS[0]);
     await form.locator("#alocacao-fim").fill("2026-04-10");
     return form;
   };
-  const primeira = await alocar();
+  const primeira = await alocar(S.turmaComRelogio);
   await expect(primeira.locator('[data-slot="alerta-no-dialogo"]')).toHaveCount(0);
   await primeira.locator('[data-slot="gravar-alocacao"]').click();
   await expect(page.locator('[data-slot="alocacoes-do-admin"]')).toContainText(S.turmaComRelogio, {
     timeout: 15_000,
   });
 
-  const segunda = await alocar();
+  const segunda = await alocar(S.turmaSemRelogio);
   await expect(segunda.locator('[data-slot="alerta-no-dialogo"]')).toContainText(
     "gravada mesmo assim",
   );
@@ -438,7 +460,7 @@ test("US6 · Salas: a segunda alocação na mesma sala e semana é ALERTA, não 
   const { count } = await banco()
     .from("alocacoes_de_sala")
     .select("id", { count: "exact", head: true })
-    .eq("turma_id", turmaId)
+    .in("turma_id", [turmaId, turmaSemRelogioId])
     .eq("status", "ativo");
   expect(count, "as duas alocações foram gravadas (alerta, não bloqueio)").toBe(2);
   await expect(
