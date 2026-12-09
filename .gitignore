@@ -99,3 +99,12 @@ venv/
 # alguem apontar CIAARA_COPIAS_DIR para dentro da arvore por engano.
 copias-do-remoto/
 remoto-*.sql
+
+# Testador critico (spec 036, Bloco 20): as fotos das rodadas pesam e nao sao fonte — o relatorio
+# em texto e o que fica. O estado da rodada (.critico/) guarda pid de servidor e caminho de copia.
+docs/critica/**/capturas/
+/.critico/
+
+# Fontes do Epico 7 (CRONOS 2027 e Calendario PROENS 2027): trazem nome de instrutor por disciplina.
+# Ficam em docs/fontes/ por decisao de 08/12/2026, so para leitura, e NUNCA entram no git (repositorio publico).
+/docs/fontes/

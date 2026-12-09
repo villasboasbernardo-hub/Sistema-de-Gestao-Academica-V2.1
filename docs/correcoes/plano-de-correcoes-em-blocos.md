@@ -893,6 +893,43 @@ do Bloco 18, `e0d3f99`). A CRONOS passou a ser comparada com a base só nas sema
 
 ---
 
+## Bloco 20 — A infraestrutura do subagente `testador-critico`, só ambiente local (spec 036) — 🟨 EM CONFERÊNCIA
+
+*Pedido de Bernardo Villas Boas, 09/12/2026, pelo `/corrigir`. Ramo `feat/BLOCO-20-testador-critico`, da `main`. Sem
+migration, nada no remoto. Spec em `specs/036-bloco-20-testador-critico/`; a documentação de uso em
+`docs/agentes/testador-critico/infraestrutura.md`.*
+
+| # | Item | Situação |
+|---|---|---|
+| 1 | Perfis reais em `personas.md` | **Levantamento feito** (spec §5); **edição bloqueada** — o arquivo não existe (ver abaixo) |
+| 2 | Semente de 9 contas locais, uma por perfil, idempotente, recusa fora do local | ✅ `scripts/critico/semear_usuarios_locais.mjs` |
+| 3 | Preparar rodada / encerrar rodada | ✅ `preparar_rodada.mjs`, `encerrar_rodada.mjs`; `dado_do_remoto.py` ganhou `--copia-mais-recente`/`--da-copia`/`--qual-copia` (restauram sem ler o remoto) |
+| 4 | Playwright: caminho e helpers; `@axe-core/playwright` | ✅ script (`navegador.mjs` + `percorrer.mjs`, roteiro JSON) como caminho principal; MCP `playwright-critico` auxiliar; axe 4.14.1 |
+| 5 | Bloqueio de rede fora do local, com registro | ✅ `abrirNavegador` (route → abort + `bloqueadas`); MCP com `--allowed-origins` |
+| 6 | `.gitignore` `docs/critica/**/capturas/` | ✅ (+ `/.critico/`) |
+| 7 | Frontmatter do agente | ⛔ **bloqueado** — o arquivo não existe; o conteúdo proposto está na spec §6 |
+| 8 | Rodada piloto `/testar-critico dsa` | ⛔ **bloqueado** — o comando não existe; a infraestrutura foi exercitada com um roteiro de amostra no DSA (spec §7) |
+
+⚠️ **Os arquivos do agente (`.claude/agents/testador-critico.md`, `.claude/commands/testar-critico.md`,
+`docs/agentes/testador-critico/{README,personas,criterios,roteiros,modelo-relatorio}.md`) e o `testador-critico.zip` NÃO
+estavam no repositório nem em lugar alcançável desta máquina em 09/12/2026** (busca registrada na spec §0). Quando
+chegarem: colar a §5 da spec em `personas.md`, pôr o frontmatter da §6, e rodar `/testar-critico dsa`.
+
+**Pendências novas:**
+
+- **PEND-036-1** — **O relatório do agente pode carregar nome de instrutor.** As listas que `percorrer.mjs` tira da tela
+  (textos < 14 px, botões, parágrafos) copiam o texto como está, e o DSA e a ficha da turma mostram nome de instrutor; o
+  relatório vai para `docs/critica/`, que é versionado num repositório **público**. O `modelo-relatorio.md` do agente deve
+  exigir **código** de instrutor e proibir nome; até lá, a medição de amostra desta spec ficou **fora do git**
+  (`.critico/amostra/`). Proposta técnica: `percorrer.mjs` ganhar `--anonimizar`, trocando pelo código os nomes lidos de
+  `vw_instrutores` do banco local.
+- **PEND-036-2** — **A cópia do remoto mais nova que a `main` entra pela metade.** A restauração pula as seções de tabela que
+  o esquema local não tem (em 09/12/2026, as seis do Épico 7: `cronograma_*`, `alocacoes_de_sala`); as linhas de
+  `perfil_permissao` e `config_parametros` dessas features **entram** (são texto) e ficam inertes. Some quando o Épico 7
+  for mesclado; fica registrado para quem ler o terminal da restauração.
+- **PEND-036-3** — **O MCP `playwright-critico` precisa da aprovação do `.mcp.json` no início da sessão** (Claude Code
+  pergunta uma vez por projeto). Sem aprovar, o agente fica só com o caminho por script — que é o principal.
+
 ## Fora do plano
 
 - **"Revisar o fluxo e tornar o sistema mais amigável"** e **"padronizar os botões"**: vago demais para virar requisito; entra item a item nos blocos (a barra de ações do 1.6 é o primeiro) e no Claude Design.

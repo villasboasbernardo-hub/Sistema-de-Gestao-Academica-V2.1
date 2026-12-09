@@ -1,0 +1,117 @@
+# Testador crítico — a infraestrutura local (spec 036, Bloco 20)
+
+*Escrito em 09/12/2026. Este arquivo descreve o que o código dá ao agente `testador-critico`: contas, banco, sistema,
+navegador e medições — tudo **só no stack local**. O comportamento do agente (personas, critérios, roteiros, modelo de
+relatório) é dos arquivos do próprio agente nesta pasta, que o referenciam.*
+
+## 1. O que existe, em uma olhada
+
+| Peça | Arquivo | Para quê |
+|---|---|---|
+| Porteiro e ambiente | `scripts/critico/ambiente.mjs` | Lê o `supabase status`; **recusa** endereço que não seja `127.0.0.1`/`localhost` (saída 3); lê `CRITICO_SENHA_LOCAL` do `.env.local` |
+| Contas de teste | `scripts/critico/semear_usuarios_locais.mjs` | 9 contas, uma por perfil, `critico.<perfil>@teste.local`, idempotente |
+| Preparar rodada | `scripts/critico/preparar_rodada.mjs` | Local conferido → cópia do remoto no banco local → contas → build → sistema na **3200** |
+| Encerrar rodada | `scripts/critico/encerrar_rodada.mjs` | Derruba o servidor e devolve o banco local ao estado da cópia |
+| Navegador | `scripts/critico/navegador.mjs` | Chromium com a rede **bloqueada fora do local**, tema, larguras, cliques, tempo, listas, axe, fotos |
+| Percorrer | `scripts/critico/percorrer.mjs` | Executa um roteiro **JSON** e escreve a medição em `medicoes/*.{json,md}` |
+| Restauração | `scripts/manutencao/dado_do_remoto.py` `--copia-mais-recente` · `--da-copia <arq>` · `--qual-copia` | Restaurar uma cópia **já guardada**, sem ler o remoto |
+| MCP | `.mcp.json` → servidor `playwright-critico` | O Playwright pelo MCP, com `--allowed-origins` só nas portas locais, para o agente olhar e clicar |
+| Guarda | `tests/unidade/critico-so-local.test.ts` | Prova a recusa fora do local e que nada aqui fala com o remoto |
+
+## 2. Preparar e encerrar uma rodada
+
+```powershell
+node scripts/critico/preparar_rodada.mjs [--sem-build] [--copia <arquivo.sql>]
+node scripts/critico/encerrar_rodada.mjs [--so-servidor]
+```
+
+**Preparar**, nesta ordem: **(a)** confere que o `supabase status` aponta para o Docker desta máquina e que há um só
+contêiner `supabase_db_*`; **(b)** restaura no banco local a cópia **mais recente** de
+`%LOCALAPPDATA%\ciaara-11\copias-do-remoto` (ou a de `--copia`) — pelo `dado_do_remoto`, **sem** `--linked`: a cópia já
+está no disco; **(c)** semeia as nove contas; **(d)** apaga a `.next`, constrói o sistema **contra o Supabase local** e o
+sobe com `next start` na porta `PORTA_CRITICO` (3200) em segundo plano, esperando `/login` responder. O estado (pid, porta,
+cópia usada, log) fica em `.critico/rodada.json`, fora do git.
+
+**Encerrar**: derruba o servidor da rodada e restaura **a mesma cópia** — o que o agente lançou, editou ou excluiu sai do
+banco local. O que ele escreveu em `docs/critica/` fica (é o produto da rodada).
+
+⚠️ **Nada aqui lê ou escreve o remoto.** A única operação que lê o remoto é guardar uma cópia nova
+(`python -m scripts.manutencao.dado_do_remoto --somente-copia`), que **não** faz parte da rodada — roda-se quando se quer
+dado mais fresco, e é só leitura.
+
+⚠️ **A cópia pode ser de um esquema mais novo que o da `main`** (a de 08/12/2026 é do Épico 7). A restauração **pula e
+lista** as seções de tabela que o esquema local não tem — a rodada segue com tudo o que o esquema conhece.
+
+⚠️ **Porta 3200, build de produção.** A 3000 é de quem confere (`pnpm dev:local`), a 3100 é da ponta a ponta. O agente mede
+tempo até a tela usável; `next dev` mediria o compilador. `--sem-build` reaproveita a `.next` quando o código não mudou.
+
+## 3. As contas de teste
+
+`critico.<perfil>@teste.local`, uma para cada valor do enum `perfil_usuario`; a senha é `CRITICO_SENHA_LOCAL` do
+`.env.local` (gerada na primeira semente; **nunca** no git nem impressa). Elas nascem **sem** a troca obrigatória de senha
+(`app_metadata.trocar_senha = false`) — o primeiro acesso de uma pessoa continua testado pela ponta a ponta. O
+**Encarregado de Curso** é ligado a **um** curso (o de `CRITICO_CURSO_DO_ENCARREGADO` ou o primeiro regular ativo em
+ordem de código; na cópia de 08/12/2026, `C-Ap-FR`); o **Operador** fica com escopo `geral`. Os nove perfis, com o que cada
+um alcança, estão em `specs/036-bloco-20-testador-critico/spec.md` §5.
+
+## 4. Como o agente percorre e mede
+
+**Caminho principal — por script.** O agente escreve o roteiro em JSON dentro da pasta da rodada
+(`docs/critica/<rodada>/roteiros/<nome>.json`) e manda executar:
+
+```powershell
+node scripts/critico/percorrer.mjs --roteiro docs/critica/<rodada>/roteiros/dsa.json --saida docs/critica/<rodada> [--perfil operador] [--largura 1366 | --larguras] [--tema claro|escuro] [--visivel]
+node scripts/critico/percorrer.mjs --url /turmas --perfil visualizacao --saida docs/critica/<rodada>      # uma tela só
+```
+
+O roteiro:
+
+```json
+{
+  "nome": "abrir-o-dsa",
+  "perfil": "operador",
+  "passos": [
+    { "acao": "tarefa", "nome": "Chegar ao DSA da CAHO 2026" },
+    { "acao": "ir", "url": "/turmas" },
+    { "acao": "medir", "nome": "turmas" },
+    { "acao": "clicar", "papel": "link", "nome": "CAHO 2026" },
+    { "acao": "clicar", "papel": "link", "nome": "Abrir o DSA" },
+    { "acao": "esperar", "url": "/dsa" },
+    { "acao": "medir", "nome": "dsa" },
+    { "acao": "capturar", "nome": "dsa-semana" }
+  ]
+}
+```
+
+Ações: `tarefa` (abre uma tarefa — cliques e segundos contam por tarefa) · `ir` · `medir` · `clicar` (por `papel`+`nome`,
+`texto`, `rotulo` ou `seletor`; `exato: true` para casar inteiro) · `preencher` · `selecionar` · `tecla` · `esperar`
+(`texto`, `seletor` ou `url`) · `capturar` · `anotar`. **Falha de passo é registrada com foto e o roteiro continua.**
+
+Cada `medir` grava, para a tela: tempo até **usável** (documento completo, `main` visível, sem `aria-busy`, rede parada) e
+TTFB/DCL/load/LCP; **textos < 14 px**; **parágrafos explicativos** (≥ 20 palavras); **botões com texto**; transbordo
+horizontal; tema efetivo; violações do **axe-core**; a foto. A sessão registra cliques reais (por tarefa), erros de console,
+exceções, respostas 4xx/5xx, pedidos falhos e **toda requisição fora do local, bloqueada**. `--larguras` repete em
+**1920, 1366 e 390**; `--tema escuro` liga o noturno antes do primeiro quadro (`localStorage["ciaara-tema"]`).
+
+Saída: `docs/critica/<rodada>/medicoes/<roteiro>--<perfil>--<largura>--<tema>.md` (resumo legível) e `.json` (tudo);
+fotos em `docs/critica/<rodada>/capturas/` — **fora do git** (`.gitignore`).
+
+**Caminho auxiliar — pelo MCP.** `.mcp.json` declara `playwright-critico` (`@playwright/mcp`, `--isolated`, `--headless`,
+`--allowed-origins` só `localhost:3200`, `127.0.0.1:3200`, `localhost:3000` e `127.0.0.1:3000`). É para o agente **olhar**
+(snapshot), clicar e decidir o que vale medir; os números saem do script. Os nomes das ferramentas, para o frontmatter do
+agente, são `mcp__playwright-critico__browser_*`. ⚠️ O servidor `playwright` do perfil do usuário **não tem** bloqueio de
+rede e não entra na lista do agente.
+
+## 5. O que o agente pode e não pode
+
+- **Escreve só em `docs/critica/`** — relatórios, roteiros JSON, medições; as fotos ficam fora do git.
+- **Não corrige nada**: achado é relatório, nunca edição em `app/`, `lib/`, `components/` ou `supabase/`.
+- **Não toca o remoto**: os scripts recusam; o navegador bloqueia; não há `--linked` em lugar nenhum desta pasta
+  (guardado por `critico-so-local.test.ts`).
+- **Dado real na tela**: a cópia do remoto traz os cadastros de verdade (instrutores inclusive). O relatório cita
+  **código** de instrutor, nunca nome — o repositório é público.
+
+## 6. Pré-requisitos
+
+Docker Desktop aberto; `pnpm db:start`; ao menos uma cópia em `copias-do-remoto` (ver §2); `pnpm install` (traz
+`@axe-core/playwright` e o Chromium do Playwright). Para repetir uma medição sem rodada nova: `--sem-build` no preparar.
