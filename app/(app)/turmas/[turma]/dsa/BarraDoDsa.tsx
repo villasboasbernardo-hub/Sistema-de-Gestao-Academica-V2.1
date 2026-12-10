@@ -45,7 +45,7 @@ import type { SituacaoDaSemana } from "@/lib/dominio/dsa/publicacao";
 import type { FonteDoRegime } from "@/lib/dominio/dsa/regime-da-semana";
 
 import { PararDia, type TipoDeParada } from "./ControleDeParadas";
-import { AlternarSabado, NavegacaoDaSemana } from "./NavegacaoDaSemana";
+import { NavegacaoDaSemana } from "./NavegacaoDaSemana";
 import type { ResultadoDoEstudoIndividual } from "./PainelDeLancamento";
 
 type Resposta =
@@ -95,6 +95,7 @@ export function BarraDoDsa({
   paradas,
   planilha,
   previa,
+  leituraIncompleta = null,
   salvar,
   salvarAlteracao,
   descartar,
@@ -136,6 +137,11 @@ export function BarraDoDsa({
   readonly planilha: React.ReactNode;
   /** O botão da prévia/impressão, já desenhado. */
   readonly previa: React.ReactNode;
+  /**
+   * Bloco 21 (spec 037, TC-004/005): a semana foi lida pela metade — Salvar, Publicar e as alterações ficam
+   * indisponíveis com este motivo na dica, porque gravariam (ou retratariam no papel oficial) o que não foi lido.
+   */
+  readonly leituraIncompleta?: string | null;
   readonly salvar: Acao;
   /** RP-9 (spec 029): o *Salvar alteração* — a mesma RPC do Salvar, com a resposta da alteração. */
   readonly salvarAlteracao: Acao;
@@ -179,12 +185,24 @@ export function BarraDoDsa({
   const executar = (acao: Acao, entrada: unknown = semanaDoDsa) =>
     iniciar(async () => {
       const r = await acao(entrada);
-      setResposta({
+      const resposta = {
         texto: r.ok ? r.mensagem : r.erro,
         falha: !r.ok,
-        slot: "resposta-da-publicacao",
+        slot: "resposta-da-publicacao" as const,
+      };
+      if (!r.ok) {
+        setResposta(resposta);
+        return;
+      }
+      /*
+       * Bloco 21 (TC-023, volta 1 do portão): a resposta e a página relida entram JUNTAS, na mesma transição. Antes, a
+       * resposta («ALT publicada») aparecia na hora e o selo velho («Em alteração · 1 não salvo») ficava 1,5–2 s até o
+       * `refresh` chegar — dois estados que se contradiziam na tela.
+       */
+      React.startTransition(() => {
+        setResposta(resposta);
+        router.refresh();
       });
-      if (r.ok) router.refresh();
     });
 
   const trocarRegime = (alcance: "so_esta_semana" | "desde") =>
@@ -199,9 +217,11 @@ export function BarraDoDsa({
         setRecusa(r.erro);
         return;
       }
-      setRegimeAberto(false);
-      setResposta({ texto: r.mensagem, falha: false, slot: "resposta-da-publicacao" });
-      router.refresh();
+      React.startTransition(() => {
+        setRegimeAberto(false);
+        setResposta({ texto: r.mensagem, falha: false, slot: "resposta-da-publicacao" });
+        router.refresh();
+      });
     });
 
   const lancarEi = () =>
@@ -216,18 +236,17 @@ export function BarraDoDsa({
        * isso a tela pareceria não ter feito nada. É a lição do `AvisoDaLista` da spec 011: a resposta
        * de toda ação é publicada, porque "não aconteceu nada" é o que uma falha invisível parece.
        */
-      setResposta({
-        texto:
-          r.criados === 0
-            ? `Nenhum dia novo: os ${r.pulados.length} dias úteis desta semana já têm Estudo Individual, ou são feriado de dia inteiro.`
-            : `Estudo Individual lançado em ${r.criados} dia(s).` +
-              (r.pulados.length > 0
-                ? ` ${r.pulados.length} pulado(s) — já tinham, ou são feriado.`
-                : ""),
-        falha: false,
-        slot: "resposta-do-estudo-individual",
+      const texto =
+        r.criados === 0
+          ? `Nenhum dia novo: os ${r.pulados.length} dias úteis desta semana já têm Estudo Individual, ou são feriado de dia inteiro.`
+          : `Estudo Individual lançado em ${r.criados} dia(s).` +
+            (r.pulados.length > 0
+              ? ` ${r.pulados.length} pulado(s) — já tinham, ou são feriado.`
+              : "");
+      React.startTransition(() => {
+        setResposta({ texto, falha: false, slot: "resposta-do-estudo-individual" });
+        router.refresh();
       });
-      router.refresh();
     });
 
   return (
@@ -243,7 +262,8 @@ export function BarraDoDsa({
               <BotaoDeIcone
                 acao="regime"
                 rotulo={`Regime de tempos: ${comTempos(regime)}`}
-                indisponivel="semana salva: o regime de tempos não muda"
+                /* Bloco 21 (TC-035): sem «semana salva», que conflitava com o selo «Vazia» da semana limpa e salva. */
+                indisponivel="o regime de tempos desta semana já foi gravado e não muda"
                 data-slot="regime-da-semana"
               />
             ) : (
@@ -330,8 +350,7 @@ export function BarraDoDsa({
             )
           ) : null}
 
-          {/* O sábado (`Q-4`): a coluna se abre para quem lê também — é ver, não lançar. */}
-          <AlternarSabado codigo={codigo} ano={ano} semana={semana} sabadoAberto={sabadoAberto} />
+          {/* O sábado (`Q-4`) foi para a navegação (Bloco 21, TC-016): `NavegacaoDaSemana`. */}
 
           {/* Parar dia (spec 014; Bloco 15, D-19): o ícone e o diálogo; as paradas da semana ficam abaixo. */}
           {podeLancar && paradas !== null ? (
@@ -365,19 +384,25 @@ export function BarraDoDsa({
                 aoConfirmar={() =>
                   iniciar(async () => {
                     const r = await removerEstudoIndividual(semanaDoDsa);
-                    setResposta(
-                      r.ok
-                        ? {
-                            texto:
-                              r.excluidos === 0
-                                ? "Não havia Estudo Individual da turma nesta semana."
-                                : `Estudo Individual removido de ${r.excluidos} dia${r.excluidos === 1 ? "" : "s"}, ${ateOSalvar}.`,
-                            falha: false,
-                            slot: "resposta-do-estudo-individual",
-                          }
-                        : { texto: r.mensagem, falha: true, slot: "resposta-do-estudo-individual" },
-                    );
-                    if (r.ok) router.refresh();
+                    React.startTransition(() => {
+                      setResposta(
+                        r.ok
+                          ? {
+                              texto:
+                                r.excluidos === 0
+                                  ? "Não havia Estudo Individual da turma nesta semana."
+                                  : `Estudo Individual removido de ${r.excluidos} dia${r.excluidos === 1 ? "" : "s"}, ${ateOSalvar}.`,
+                              falha: false,
+                              slot: "resposta-do-estudo-individual",
+                            }
+                          : {
+                              texto: r.mensagem,
+                              falha: true,
+                              slot: "resposta-do-estudo-individual",
+                            },
+                      );
+                      if (r.ok) router.refresh();
+                    });
                   })
                 }
               >
@@ -392,7 +417,14 @@ export function BarraDoDsa({
           ) : null}
 
           {/* Limpar semana (RD-4) — o destrutivo fecha o grupo. */}
-          {podeLancar ? (
+          {podeLancar && leituraIncompleta !== null ? (
+            <BotaoDeIcone
+              acao="limpar"
+              rotulo="Limpar semana"
+              indisponivel={leituraIncompleta}
+              data-slot="limpar-semana"
+            />
+          ) : podeLancar ? (
             <DialogoConfirmacao
               titulo="Limpar a semana?"
               consequencia={`Todos os lançamentos desta turma na semana saem da grade, pela mesma exclusão do cartão. O que estava salvo só sai de vez ${noSalvar}, e «Descartar rascunho» desfaz. A atividade de todas as turmas e as paradas do Calendário ficam.`}
@@ -400,19 +432,21 @@ export function BarraDoDsa({
               aoConfirmar={() =>
                 iniciar(async () => {
                   const r = await limpar(semanaDoDsa);
-                  setResposta(
-                    r.ok
-                      ? {
-                          texto:
-                            r.excluidos === 0
-                              ? "Não havia lançamento da turma nesta semana."
-                              : `Semana limpa: ${r.excluidos} lançamento${r.excluidos === 1 ? "" : "s"} fora da grade, ${ateOSalvar}.`,
-                          falha: false,
-                          slot: "resposta-da-publicacao",
-                        }
-                      : { texto: r.mensagem, falha: true, slot: "resposta-da-publicacao" },
-                  );
-                  if (r.ok) router.refresh();
+                  React.startTransition(() => {
+                    setResposta(
+                      r.ok
+                        ? {
+                            texto:
+                              r.excluidos === 0
+                                ? "Não havia lançamento da turma nesta semana."
+                                : `Semana limpa: ${r.excluidos} lançamento${r.excluidos === 1 ? "" : "s"} fora da grade, ${ateOSalvar}.`,
+                            falha: false,
+                            slot: "resposta-da-publicacao",
+                          }
+                        : { texto: r.mensagem, falha: true, slot: "resposta-da-publicacao" },
+                    );
+                    if (r.ok) router.refresh();
+                  });
                 })
               }
             >
@@ -439,13 +473,22 @@ export function BarraDoDsa({
                   acao="salvar"
                   rotulo="Salvar minuta"
                   variante="padrao"
+                  indisponivel={leituraIncompleta}
                   ocupado={ocupado}
                   onClick={() => executar(salvar)}
                   data-slot="salvar-semana"
                 />
               ) : null}
               {/* Publicar. */}
-              {situacao.podePublicar ? (
+              {situacao.podePublicar && leituraIncompleta !== null ? (
+                <BotaoDeIcone
+                  acao="publicar"
+                  rotulo="Publicar"
+                  variante="padrao"
+                  indisponivel={leituraIncompleta}
+                  data-slot="publicar-semana"
+                />
+              ) : situacao.podePublicar ? (
                 <DialogoConfirmacao
                   titulo="Publicar a semana?"
                   consequencia="A versão original fica registrada com o retrato do papel, e a semana fica travada. Depois, toda mudança é uma alteração numerada, com justificativa."
@@ -466,6 +509,7 @@ export function BarraDoDsa({
                 <BotaoDeIcone
                   acao="editar"
                   rotulo="Fazer alteração"
+                  indisponivel={leituraIncompleta}
                   ocupado={ocupado}
                   onClick={() => executar(fazerAlteracao)}
                   data-slot="fazer-alteracao"
@@ -476,12 +520,21 @@ export function BarraDoDsa({
                   acao="salvar"
                   rotulo="Salvar alteração"
                   variante="padrao"
+                  indisponivel={leituraIncompleta}
                   ocupado={ocupado}
                   onClick={() => executar(salvarAlteracao)}
                   data-slot="salvar-alteracao"
                 />
               ) : null}
-              {situacao.podePublicarAlteracao ? (
+              {situacao.podePublicarAlteracao && leituraIncompleta !== null ? (
+                <BotaoDeIcone
+                  acao="publicar"
+                  rotulo="Publicar alteração"
+                  variante="padrao"
+                  indisponivel={leituraIncompleta}
+                  data-slot="publicar-alteracao"
+                />
+              ) : situacao.podePublicarAlteracao ? (
                 <DialogoDeFormulario
                   titulo="Publicar alteração"
                   slot="formulario-da-alteracao"
@@ -511,14 +564,16 @@ export function BarraDoDsa({
                             setRecusa(r.erro);
                             return;
                           }
-                          setAlteracaoAberta(false);
-                          setJustificativa("");
-                          setResposta({
-                            texto: r.mensagem,
-                            falha: false,
-                            slot: "resposta-da-publicacao",
+                          React.startTransition(() => {
+                            setAlteracaoAberta(false);
+                            setJustificativa("");
+                            setResposta({
+                              texto: r.mensagem,
+                              falha: false,
+                              slot: "resposta-da-publicacao",
+                            });
+                            router.refresh();
                           });
-                          router.refresh();
                         });
                       }}
                     >

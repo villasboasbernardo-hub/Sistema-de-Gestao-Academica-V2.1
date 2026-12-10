@@ -19,10 +19,17 @@
  * o degradê do protótipo com os tokens do sistema — `superficie` → `fundo` no claro, `ciaara-azul-800` → `900` no escuro.
  */
 import { conferirAmbiente, mensagemDeConfiguracaoIncompleta } from "@/lib/ambiente";
+import { PARAMETRO_PASSA_SOZINHA } from "@/lib/design/abertura-da-moeda";
 
 import { AberturaComMoeda } from "./AberturaComMoeda";
 
-export default function Raiz() {
+export default async function Raiz({
+  searchParams,
+}: {
+  readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  /* Bloco 21 (TC-020): vinda do login no primeiro acesso do dia, a moeda passa sozinha ao Início. */
+  const passaSozinha = (await searchParams)[PARAMETRO_PASSA_SOZINHA] === "dia";
   const faltas = conferirAmbiente();
   const aviso = mensagemDeConfiguracaoIncompleta(faltas);
 
@@ -40,7 +47,7 @@ export default function Raiz() {
         </div>
       ) : null}
 
-      <AberturaComMoeda />
+      <AberturaComMoeda passaSozinha={passaSozinha} />
     </main>
   );
 }

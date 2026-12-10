@@ -131,3 +131,33 @@ export function transicao(fase: Fase, evento: Evento): { fase: Fase; efeito: Efe
       return { fase, efeito: null };
   }
 }
+
+/*
+ * ⚠️ **A MOEDA SÓ NO PRIMEIRO ACESSO DO DIA** — Bloco 21 (spec 037, achado TC-020; decisão de Bernardo Villas Boas,
+ *    10/12/2026, que emenda a spec 028): *"a moeda só no primeiro acesso do dia, passando sozinha ao Início, sem clique;
+ *    nos outros acessos, o login vai direto ao Início."* O "dia" é o de São Paulo e a memória é POR NAVEGADOR (um cookie
+ *    com a data, como a lateral fixada da D-NAV-2). A raiz `/` aberta de propósito continua com a moeda e o botão.
+ */
+
+/** O cookie com o dia (`aaaa-mm-dd`, São Paulo) em que este navegador viu a moeda pela última vez. */
+export const COOKIE_DA_ABERTURA = "ciaara-abertura";
+
+/** O parâmetro da raiz que manda a moeda passar sozinha ao Início no fim. */
+export const PARAMETRO_PASSA_SOZINHA = "abertura";
+
+/**
+ * Para onde o login leva: com o destino padrão (`/`), a moeda que passa sozinha no primeiro acesso do dia e o Início
+ * nos demais; um destino de retorno (`?destino=`) é respeitado como sempre.
+ */
+export function destinoDepoisDoLogin(entrada: {
+  readonly destino: string;
+  /** O valor do cookie, ou `null`. */
+  readonly diaDaUltimaAbertura: string | null;
+  /** `aaaa-mm-dd`, São Paulo. */
+  readonly hoje: string;
+}): { readonly caminho: string; readonly marcarAbertura: boolean } {
+  if (entrada.destino !== "/") return { caminho: entrada.destino, marcarAbertura: false };
+  if (entrada.diaDaUltimaAbertura === entrada.hoje)
+    return { caminho: "/inicio", marcarAbertura: false };
+  return { caminho: `/?${PARAMETRO_PASSA_SOZINHA}=dia`, marcarAbertura: true };
+}

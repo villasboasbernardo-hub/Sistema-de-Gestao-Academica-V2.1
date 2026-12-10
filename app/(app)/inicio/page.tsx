@@ -231,10 +231,14 @@ export default async function Inicio({
    *    silêncio à soma que inclui o futuro (D-COR-2) — e o número errado seria o que a tela mostra.
    */
   if (cursosRes.error || cargasRes.error || executadaRes.error) {
+    /* Bloco 21 (TC-002): só a recusa da RLS (`42501`) é «você não vê»; o resto é leitura que falhou. */
+    const recusada = [cursosRes.error, cargasRes.error, executadaRes.error].some(
+      (e) => e?.code === "42501",
+    );
     return (
       <section className="flex flex-col gap-4">
         <h1 className="text-texto text-lg font-semibold">Início</h1>
-        <EstadoVazio motivo="sem-permissao" />
+        <EstadoVazio motivo={recusada ? "sem-permissao" : "falha-de-leitura"} />
       </section>
     );
   }
@@ -405,6 +409,18 @@ export default async function Inicio({
             >
               Não foi possível ler os DSA publicados desta semana. Recarregue a página; se
               continuar, avise o suporte.
+            </p>
+          ) : publicados.length === 0 && cartoes.length === 0 ? (
+            /*
+             * Bloco 21 (TC-022, volta 1 do portão): sem turma em andamento no recorte, não há DSA a cobrar — «Não há DSA
+             * publicado» ali lia-se como pendência (o Encarregado de Curso com as turmas concluídas).
+             */
+            <p
+              className="text-texto-suave text-sm"
+              data-slot="sem-dsa-publicado"
+              data-motivo="sem-turma-ativa"
+            >
+              Nenhuma turma em andamento — não há DSA a publicar
             </p>
           ) : publicados.length === 0 ? (
             /* RD-7: sem DSA publicado na semana, a frase — sem carrossel. */

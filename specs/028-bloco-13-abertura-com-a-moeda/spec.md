@@ -154,3 +154,8 @@ Nenhuma nova.
   duas execuções, com **zero** falha em `abertura.spec.ts` (588 passados + 1 instável e 586 + 3 instáveis, todos fora
   desta spec, e 7 pulados). Os dois defeitos deliberados novos **não foram executados**.
 - **Fechamento (28/10/2026):** aprovado por Bernardo Villas Boas e mesclado por squash em `3f8e499` (PR #103).
+
+> **Emenda de 10/12/2026 (Bloco 21, spec 037, TC-020)** — autorização nominal de Bernardo Villas Boas: *"a moeda só no
+> primeiro acesso do dia, passando sozinha ao Início, sem clique; nos outros acessos, o login vai direto ao Início."* O
+> dia é o de São Paulo, por navegador (cookie `ciaara-abertura` com a data). A raiz `/` aberta de propósito continua com
+> a moeda e o botão *Início*; só a vinda do login no primeiro acesso do dia (`/?abertura=dia`) passa sozinha.

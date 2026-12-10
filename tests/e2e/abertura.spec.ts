@@ -8,7 +8,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
-import { apagarConta, criarConta, emailDeTeste, entrar } from "./conta-de-teste";
+import { apagarConta, criarConta, emailDeTeste, entrar, SENHA_DE_TESTE } from "./conta-de-teste";
 
 let EMAIL = "";
 
@@ -206,5 +206,43 @@ test.describe("SC-005 · ouro no tema claro, prata no escuro", () => {
     await expect(page.locator("html")).toHaveClass(/dark/);
     await expect(face(page, "prata")).toBeVisible();
     await expect(face(page, "ouro")).toBeHidden();
+  });
+});
+
+/*
+ * Bloco 21 (spec 037, TC-020 — decisão de Bernardo Villas Boas, 10/12/2026): a moeda só no PRIMEIRO acesso do dia, e
+ * passando sozinha ao Início; nos outros acessos do mesmo dia, o login vai direto ao Início.
+ */
+test.describe("TC-020 · a moeda só no primeiro acesso do dia", () => {
+  async function entrarSemDestino(page: Page): Promise<string[]> {
+    const caminhos: string[] = [];
+    page.on("framenavigated", (f) => {
+      if (f === page.mainFrame())
+        caminhos.push(new URL(f.url()).pathname + new URL(f.url()).search);
+    });
+    await page.goto("/login");
+    await page.locator('input[name="email"]').fill(EMAIL);
+    await page.locator('input[name="senha"]').fill(SENHA_DE_TESTE);
+    await page.getByRole("button", { name: /entrar/i }).click();
+    await expect.poll(() => new URL(page.url()).pathname, { timeout: 20_000 }).toBe("/inicio");
+    return caminhos;
+  }
+
+  test("primeiro acesso: a moeda, e depois o Início sem clique", async ({ page }) => {
+    const caminhos = await entrarSemDestino(page);
+    expect(caminhos, "a moeda não abriu no primeiro acesso do dia").toContain("/?abertura=dia");
+  });
+
+  test("outro acesso no mesmo dia: direto ao Início, sem a moeda", async ({ page, context }) => {
+    const hoje = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Sao_Paulo",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+    const origem = new URL(test.info().project.use.baseURL ?? "http://localhost:3100").origin;
+    await context.addCookies([{ name: "ciaara-abertura", value: hoje, url: origem }]);
+    const caminhos = await entrarSemDestino(page);
+    expect(caminhos.filter((c) => c.startsWith("/?") || c === "/")).toEqual([]);
   });
 });

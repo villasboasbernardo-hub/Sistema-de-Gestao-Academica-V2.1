@@ -71,3 +71,10 @@ O DSA é por **turma e semana**. É impresso e distribuído a instrutores e alun
   - **não há "cancelar alteração salva"**: *Descartar* volta ao último salvo, como pede a regra; para voltar ao
     conteúdo publicado, edita-se e salva-se de novo, ou publica-se a ALT. Um *Cancelar alteração* que restaurasse o
     publicado mexeria em salvos já aplicados (D-29).
+
+## Emenda de 10/12/2026 — o selo «Vazia» (Bloco 21, spec 037, TC-021)
+
+*"Selo neutro «Vazia» quando a semana não tem lançamento salvo; o estado interno continua Registrado."* — Bernardo Villas
+Boas, 10/12/2026. Só o selo da tela muda (RD-5): a semana sem lançamento salvo continua **registrada** para a RP-0 a
+RP-9 (D-18 da spec 024). E, com qualquer leitura da semana falhando, **publicar é recusado** (o retrato da RP-2 seria
+gravado pela metade) — TC-004.

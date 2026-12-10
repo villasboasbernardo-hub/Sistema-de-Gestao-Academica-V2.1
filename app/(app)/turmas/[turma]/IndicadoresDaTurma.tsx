@@ -167,8 +167,14 @@ export function IndicadoresDaTurma({
   avaliacoes,
   turmaCodigo,
   situacaoDaTurma,
+  cargaNaoLida = false,
 }: {
   readonly andamento: Andamento;
+  /**
+   * Bloco 21 (spec 037, TC-003): a carga (prevista ou executada até hoje) não foi lida — os cartões de CH, progresso e
+   * saldo NÃO saem: eles diriam «0 TA» e «Dentro do previsto» sobre uma leitura que falhou. Fica a situação e a frase.
+   */
+  readonly cargaNaoLida?: boolean;
   /** Bloco 17 (item 1): a situação da turma — o cartão tingido na cor dela. */
   readonly situacaoDaTurma: {
     readonly valor: string;
@@ -202,6 +208,27 @@ export function IndicadoresDaTurma({
       />
     </div>
   );
+
+  if (cargaNaoLida && andamento.situacaoDaCapacidade !== "controle_da_dead") {
+    return (
+      <section
+        aria-labelledby="titulo-dos-indicadores"
+        className="flex flex-col gap-2"
+        data-slot="andamento-nao-lido"
+      >
+        <h2 id="titulo-dos-indicadores" className="text-texto text-base font-semibold">
+          Andamento
+        </h2>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+          {cartaoDaSituacao}
+        </div>
+        <p role="alert" className="text-conflito-tinta text-sm">
+          Não consegui ler a carga horária desta turma agora: CH, progresso e saldo ficam sem número
+          e sem veredito até a página ser recarregada.
+        </p>
+      </section>
+    );
+  }
 
   if (andamento.situacaoDaCapacidade === "controle_da_dead") {
     return (

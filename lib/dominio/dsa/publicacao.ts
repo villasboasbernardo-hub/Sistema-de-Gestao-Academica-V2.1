@@ -253,7 +253,7 @@ export function documentosIguais(a: unknown, b: unknown): boolean {
 }
 
 /** O ícone do selo — a tela traduz para o desenho; o domínio só diz qual (RD-5). */
-export type IconeDoSelo = "salvo" | "preenchimento" | "carimbo" | "alteracao";
+export type IconeDoSelo = "salvo" | "preenchimento" | "carimbo" | "alteracao" | "vazia";
 
 /**
  * O selo da situação da semana: ícone e palavra, sem o texto "Situação da semana" (RD-5, Bloco 11).
@@ -272,12 +272,21 @@ export function seloDaSituacao(
   situacao: Situacao,
   versaoVigente: number | null,
   alteracaoSalva = false,
+  /**
+   * ⚠️ **«VAZIA»** (Bloco 21, spec 037, TC-021 — decisão de Bernardo Villas Boas, 10/12/2026, que emenda a D-18 da spec
+   *    024 e a RD-5): *"selo neutro «Vazia» quando a semana não tem lançamento salvo; o estado interno continua
+   *    Registrado."* Só o SELO muda: a semana sem nada salvo continua `registrado` para salvar, publicar e a trilha.
+   *    Sem o argumento, nada muda para quem não o passa.
+   */
+  temLancamentoSalvo = true,
 ): { readonly icone: IconeDoSelo; readonly palavra: string } {
   switch (situacao) {
     case "em_preenchimento":
       return { icone: "preenchimento", palavra: "Em preenchimento" };
     case "registrado":
-      return { icone: "salvo", palavra: "Registrado" };
+      return temLancamentoSalvo
+        ? { icone: "salvo", palavra: "Registrado" }
+        : { icone: "vazia", palavra: "Vazia" };
     case "publicado":
       return {
         icone: "carimbo",
@@ -335,4 +344,32 @@ export function versaoVigentePorTurma<R>(
     }
   }
   return ordem.map((t) => vigente.get(t)).filter((v) => v !== undefined);
+}
+
+/**
+ * O selo da semana CORRENTE de cada turma na lista de Turmas — Bloco 21 (spec 037, achado TC-007 do teste crítico de
+ * 09/12/2026): *"o Encarregado vê, na lista de Turmas, quais turmas não publicaram a semana, em 0 cliques"*.
+ *
+ * ⚠️ **SÓ A TRILHA, SEM CONTAR RASCUNHO**: contar rascunho é uma chamada por turma (`quantos_rascunhos_na_semana`), e a
+ *    lista não faz consulta por linha. Por isso o selo diz o que a trilha prova — *Publicado*, *ALT N*, *Em alteração* —
+ *    e, sem publicação, *Não publicada* (nunca *Registrado*, que exigiria saber que não há rascunho).
+ */
+export function seloNaLista(
+  eventos: readonly EventoDaSemana[],
+  turma: { readonly status: string; readonly arquivada: boolean },
+): {
+  readonly palavra: string;
+  readonly publicada: boolean;
+} | null {
+  /*
+   * Bloco 21 (TC-022, volta 1 do portão): só a turma EM ANDAMENTO (`ativa`, não arquivada) tem DSA da semana a cobrar.
+   * Concluída, cancelada, planejada ou arquivada não ganham selo — «Não publicada» ali seria pendência falsa.
+   */
+  if (turma.status !== "ativa" || turma.arquivada) return null;
+  const s = situacaoDaSemana(eventos, 0, false);
+  if (s.situacao === "publicado") {
+    return { palavra: seloDaSituacao("publicado", s.versaoVigente).palavra, publicada: true };
+  }
+  if (s.situacao === "alteracao_em_andamento") return { palavra: "Em alteração", publicada: true };
+  return { palavra: "Não publicada", publicada: false };
 }

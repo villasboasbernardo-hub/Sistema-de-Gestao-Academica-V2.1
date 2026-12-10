@@ -263,14 +263,17 @@ test("controle · a AEC com «O que é» vazio continua barrada — no navegador
   );
 
   /*
-   * 2ª camada: só de espaços passa pelo `required` do navegador, e quem recusa é o servidor — com a frase, e não com o
-   * código cru do banco. É a defesa que sobra num `curl`.
+   * 2ª camada: só de espaços passa pelo `required` do navegador. Desde o Bloco 21 (spec 037, TC-010) o formulário conta
+   * espaço como vazio e diz, abaixo do campo, o que falta — o envio nem sai. A defesa que sobra num `curl` (a frase
+   * *"Escreva o que é a atividade."* da Server Action, e não o código cru do banco) é provada em
+   * `tests/unidade/categoria-pelo-tipo.test.ts` (`recusaPelaCategoria`).
    */
   await oQueE.fill("   ");
   await page.locator('[data-slot="gravar-lancamento"]').click();
-  await expect(page.locator('[data-slot="recusa-do-lancamento"]')).toContainText(
-    "Escreva o que é a atividade.",
+  await expect(page.locator('[data-slot="campo-faltando"]')).toContainText(
+    "Preencha «O que é» para lançar.",
   );
+  await expect(page.locator(FORMULARIO)).toBeVisible();
 
   /* E nada foi gravado. */
   expect(await atividadesNoTa("AEC", 7)).toEqual([]);

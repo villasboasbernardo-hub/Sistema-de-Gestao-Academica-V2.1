@@ -192,6 +192,11 @@ export function NavegacaoDaSemana({ codigo, ano, semana, sabadoAberto }: Navegac
         onClick={() => ir(proxima(ano, semana))}
         data-acao="semana-proxima"
       />
+      {/*
+        Bloco 21 (spec 037, TC-016; RD-6 emendada em 10/12/2026): o sábado é VER a coluna, para todo perfil que lê —
+        mora na navegação, não no lançamento (lá ele sumia para quem só lê, por estar entre ações de escrita).
+      */}
+      <AlternarSabado codigo={codigo} ano={ano} semana={semana} sabadoAberto={sabadoAberto} />
     </GrupoDaBarra>
   );
 }

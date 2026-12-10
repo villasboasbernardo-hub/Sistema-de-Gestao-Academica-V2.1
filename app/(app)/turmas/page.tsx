@@ -55,6 +55,8 @@ import {
 } from "@/lib/dominio/arquivamento-da-turma";
 import { painelDeTurmas } from "@/lib/dominio/painel-de-turmas";
 import { emOrdemDeCurso } from "@/lib/dominio/ordem-de-cursos";
+import { semanaIsoDe } from "@/lib/dominio/carga-semanal";
+import { seloNaLista, type TipoDeEvento } from "@/lib/dominio/dsa/publicacao";
 import { hojeNaCiaara } from "@/lib/formato/ano-corrente";
 import { lerParametros } from "@/lib/navegacao/esquema";
 import { criarClienteDeServidor } from "@/lib/supabase/server";
@@ -85,6 +87,7 @@ export default async function Turmas({
 
   /* O dia de São Paulo, passado às funções do banco — elas não têm valor padrão (FR-014.3). */
   const hoje = hojeNaCiaara();
+  const semanaCorrente = semanaIsoDe(hoje);
   const escolha = await anoEscolhido(String(valores.ano), hoje);
   const filtro = {
     curso: String(valores.curso),
@@ -115,6 +118,7 @@ export default async function Turmas({
     presenciais,
     semanasDasTurmas,
     diasBloqueados,
+    eventosDaSemanaRes,
   ] = await Promise.all([
     usuarioDaSessao(),
     montarConsultaDeTurmas(supabase.from("turmas").select(COLUNAS_DA_LISTA_DE_TURMAS), parametros),
@@ -156,6 +160,12 @@ export default async function Turmas({
     lerRegimesDasSemanas(supabase, { hoje }),
     /* Bloco 17 (`RN-SALDO-01`): os dias bloqueados no DSA não contam como dia útil do saldo. */
     lerDiasBloqueadosAFrente(supabase, hoje),
+    /* Bloco 21 (TC-007): a trilha da semana corrente do DSA, de todas as turmas, numa leitura só — o selo da coluna DSA. */
+    supabase
+      .from("dsa_eventos_da_semana")
+      .select("turma_id, tipo, numero, ocorrido_em")
+      .eq("ano", semanaCorrente?.ano ?? 0)
+      .eq("semana", semanaCorrente?.numero ?? 0),
   ]);
 
   const permissoes = await permissoesDoPerfil(usuario?.perfil ?? null);
@@ -177,6 +187,7 @@ export default async function Turmas({
   const doRecorte = paraLinhasDeTurma(
     (recorte.data ?? []) as unknown as readonly LinhaBrutaDeTurma[],
   ).map((l) => ({ ...l, arquivada: arquivadas.has(l.id) }));
+  const selos = selosDaSemanaPorTurma(eventosDaSemanaRes.error ? null : eventosDaSemanaRes.data);
   const linhas = comAndamento(
     mostrarArquivadas ? doRecorte : semAsArquivadas(doRecorte, arquivadas, (l) => l.id),
     {
@@ -320,13 +331,20 @@ export default async function Turmas({
            *    não se mediu.
            */
           <EstadoVazio
-            motivo="sem-permissao"
+            motivo="falha-de-leitura"
             titulo="Não foi possível ler as turmas agora"
             detalhe="A leitura falhou. Tente de novo; se persistir, procure o suporte."
           />
         ) : linhas.length > 0 ? (
           <TabelaDeTurmas
-            linhas={linhas}
+            linhas={
+              selos === null
+                ? linhas
+                : linhas.map((l) => {
+                    const selo = selos(l);
+                    return selo === null ? l : { ...l, seloDaSemana: selo };
+                  })
+            }
             acoes={{
               podeEditar: pode(permissoes, "turmas", "editar"),
               podeArquivar: pode(permissoes, RECURSO_DO_ARQUIVAMENTO, "editar"),
@@ -385,4 +403,33 @@ export default async function Turmas({
       </div>
     </ProvedorDePaineis>
   );
+}
+
+/** Bloco 21 (TC-007): o selo por turma, da trilha da semana corrente; `null` se a leitura falhou. */
+function selosDaSemanaPorTurma(
+  linhas:
+    | readonly { turma_id: string; tipo: string; numero: number | null; ocorrido_em: string }[]
+    | null,
+):
+  | ((turma: {
+      readonly id: string;
+      readonly status: string;
+      readonly arquivada?: boolean;
+    }) => { readonly palavra: string; readonly publicada: boolean } | null)
+  | null {
+  if (linhas === null) return null;
+  const porTurma = new Map<string, (typeof linhas)[number][]>();
+  for (const l of linhas) porTurma.set(l.turma_id, [...(porTurma.get(l.turma_id) ?? []), l]);
+  return (turma) =>
+    seloNaLista(
+      (porTurma.get(turma.id) ?? []).map((l) => ({
+        tipo: l.tipo as TipoDeEvento,
+        numero: l.numero,
+        ocorridoEm: l.ocorrido_em,
+        justificativa: null,
+        autor: null,
+        hoje: null,
+      })),
+      { status: turma.status, arquivada: turma.arquivada === true },
+    );
 }

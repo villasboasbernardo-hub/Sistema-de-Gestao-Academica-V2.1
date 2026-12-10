@@ -105,7 +105,7 @@ import type { InstrutorParaExibir } from "@/lib/dominio/nome-instrutor";
 import { regraDoResponsavel } from "@/lib/dominio/responsavel";
 import { dataComDiaDaSemana, dataParaLeitura } from "@/lib/formato/data";
 
-import { EscolhaSimples } from "./EscolhaSimples";
+import { EscolhaSimples, MensagemDeFalta } from "./EscolhaSimples";
 import { InstrutoresAdicionais } from "./InstrutoresAdicionais";
 import { ResponsavelOuNomeLivre } from "./ResponsavelOuNomeLivre";
 
@@ -546,10 +546,13 @@ export function FormularioDeLancamento({
     const p = sugerir(u.disciplinaId, id);
     if (p.tecnica) definirTecnica(p.tecnica);
     if (p.conteudo) definirConteudo(p.conteudo);
-    /* O restante da unidade é um bom palpite para os tempos — nunca mais que isso. */
-    if (u.restante > 0) definirTempos(Math.min(u.restante, 4));
+    /*
+     * ⚠️ Bloco 21 (spec 037, TC-008): a unidade NÃO troca «Quantos tempos». Trocava para min(restante, 4), e quem não
+     *    olhava o campo gravava 4 TA querendo 1 — o bloco atravessava o almoço. O «restam N» fica como dica ao lado.
+     */
   }
 
+  const unidadeEscolhida = unidades.find((x) => x.id === unidadeId) ?? null;
   const texto = (v: string) => (v.trim() === "" ? null : v.trim());
   const nulo = (v: string) => (v === "" ? null : v);
 
@@ -646,8 +649,32 @@ export function FormularioDeLancamento({
     };
   }
 
-  async function gravar(evento: React.FormEvent): Promise<void> {
+  /*
+   * ⚠️ Bloco 21 (spec 037, TC-010): o formulário é `noValidate` — o balão do navegador sumia sozinho (e saía em inglês
+   *    no Chromium). O campo obrigatório vazio é achado aqui, e a frase fica ABAIXO dele até ser corrigido.
+   */
+  const [faltando, definirFaltando] = React.useState<readonly string[]>([]);
+  function camposVazios(form: HTMLFormElement): string[] {
+    return Array.from(form.querySelectorAll<HTMLInputElement | HTMLSelectElement>("[required]"))
+      .filter((c) => !c.disabled && c.value.trim() === "")
+      .map((c) => c.id)
+      .filter((id) => id !== "");
+  }
+  /* O campo preenchido perde a frase na hora (o `change` dos campos sobe até o formulário). */
+  function conferirFaltando(evento: React.FormEvent<HTMLFormElement>): void {
+    if (faltando.length === 0) return;
+    const agora = camposVazios(evento.currentTarget);
+    definirFaltando(faltando.filter((id) => agora.includes(id)));
+  }
+
+  async function gravar(evento: React.FormEvent<HTMLFormElement>): Promise<void> {
     evento.preventDefault();
+    const vazios = camposVazios(evento.currentTarget);
+    definirFaltando(vazios);
+    if (vazios.length > 0) {
+      evento.currentTarget.querySelector<HTMLElement>(`#${vazios[0]}`)?.focus();
+      return;
+    }
     definirRecusa(null);
     definirAvisos([]);
     definirGravando(true);
@@ -669,6 +696,8 @@ export function FormularioDeLancamento({
   return (
     <form
       onSubmit={gravar}
+      onChange={conferirFaltando}
+      noValidate
       data-slot="formulario-de-lancamento"
       className="flex flex-col gap-3"
       aria-label={`Lançar em ${dataParaLeitura(dia)}`}
@@ -704,6 +733,7 @@ export function FormularioDeLancamento({
           {/* Bloco 16 (ajuste A): com uma opção só, o campo não aparece — ela já está escolhida. */}
           {subtiposDoTipo.length === 1 ? null : (
             <EscolhaSimples
+              faltando={faltando}
               id="dsa-subtipo"
               rotulo="Tipo de atividade"
               obrigatorio
@@ -721,6 +751,7 @@ export function FormularioDeLancamento({
           */}
           {tipoEscolhido && opcoesDaClassificacao.length > 0 ? (
             <EscolhaSimples
+              faltando={faltando}
               id="dsa-conta-como"
               rotulo="Conta como"
               obrigatorio
@@ -778,6 +809,7 @@ export function FormularioDeLancamento({
       */}
       {!naoLetivo || disciplinaDaAtividade !== "nenhuma" ? (
         <EscolhaSimples
+          faltando={faltando}
           id="dsa-disciplina"
           rotulo={disciplinaDaAtividade === "opcional" ? "Disciplina (opcional)" : "Disciplina"}
           obrigatorio={disciplinaDaAtividade === "obrigatoria"}
@@ -796,6 +828,7 @@ export function FormularioDeLancamento({
       */}
       {naoLetivo && temVinculo ? (
         <EscolhaSimples
+          faltando={faltando}
           id="dsa-vinculo"
           rotulo="Cumpre (opcional)"
           textoVazio="Não cumpre atividade prevista (avulsa)"
@@ -815,16 +848,16 @@ export function FormularioDeLancamento({
       {tipo === "aula" && disciplinaId !== "" ? (
         <>
           <EscolhaSimples
+            faltando={faltando}
             id="dsa-unidade"
             rotulo="Unidade de ensino (opcional)"
             textoVazio="Sem unidade de ensino"
             valor={unidadeId}
             aoMudar={escolherUnidade}
-            ajuda={
-              unidadesDaDisciplina.length === 0
-                ? "Esta disciplina não tem unidades de ensino cadastradas."
-                : "Cada opção traz a carga lançada, a prevista e o quanto resta."
-            }
+            /* Bloco 21 (TC-014): sem a frase de instrução — cada opção já traz «lançada/prevista, restam». */
+            {...(unidadesDaDisciplina.length === 0
+              ? { ajuda: "Esta disciplina não tem unidades de ensino cadastradas." }
+              : {})}
             opcoes={unidadesDaDisciplina.map((u) => ({
               valor: u.id,
               rotulo: `UE ${u.numero} — ${u.topico} (${u.lancada}/${u.prevista} TA, restam ${u.restante})`,
@@ -844,6 +877,7 @@ export function FormularioDeLancamento({
 
       {tipo === "vista_prova" && disciplinaId !== "" ? (
         <EscolhaSimples
+          faltando={faltando}
           id="dsa-avaliacao-da-vista"
           rotulo="De qual avaliação é a vista"
           obrigatorio
@@ -871,6 +905,7 @@ export function FormularioDeLancamento({
       */}
       {tipo === "sessao_aplicacao" && disciplinaId !== "" ? (
         <EscolhaSimples
+          faltando={faltando}
           id="dsa-prova-da-sessao"
           rotulo="De qual prova é a sessão"
           obrigatorio
@@ -895,6 +930,7 @@ export function FormularioDeLancamento({
       {/* Spec 014, FR-032 e FR-039: a avaliação do currículo que esta prova cumpre — obrigatória se a disciplina tem item. */}
       {tipo === "avaliacao" && disciplinaId !== "" && itensDaDisciplina.length > 0 ? (
         <EscolhaSimples
+          faltando={faltando}
           id="dsa-item-do-curriculo"
           rotulo="Avaliação do currículo"
           obrigatorio
@@ -917,6 +953,7 @@ export function FormularioDeLancamento({
       */}
       {tipo === "avaliacao" && disciplinaId !== "" && itemId === "" && instrumentos.length > 0 ? (
         <EscolhaSimples
+          faltando={faltando}
           id="dsa-instrumento"
           rotulo="Instrumento (opcional)"
           textoVazio="Sem instrumento"
@@ -929,6 +966,7 @@ export function FormularioDeLancamento({
 
       {tipo === "avaliacao" ? (
         <EscolhaSimples
+          faltando={faltando}
           id="dsa-tipo-avaliacao"
           rotulo="Tipo da avaliação"
           obrigatorio
@@ -941,6 +979,7 @@ export function FormularioDeLancamento({
 
       {/* d) INÍCIO (Bloco 16, FR-002; era «Em qual tempo começa») — pré-selecionado pela célula clicada, e editável. */}
       <EscolhaSimples
+        faltando={faltando}
         id="dsa-ta-inicial"
         rotulo="Início"
         obrigatorio
@@ -961,7 +1000,18 @@ export function FormularioDeLancamento({
           value={tempos}
           onChange={(e) => definirTempos(Number(e.target.value))}
           className="w-24 tabular-nums"
+          aria-describedby={unidadeEscolhida ? "dsa-tempos-restam" : undefined}
         />
+        {/* Bloco 21 (TC-008): o que resta da unidade é DICA, ao lado — nunca troca o número escolhido. */}
+        {unidadeEscolhida && unidadeEscolhida.restante > 0 ? (
+          <p
+            id="dsa-tempos-restam"
+            className="text-texto-suave text-xs"
+            data-slot="restam-da-unidade"
+          >
+            Restam {unidadeEscolhida.restante} TA nesta unidade.
+          </p>
+        ) : null}
       </div>
 
       {naoLetivo ? (
@@ -983,6 +1033,7 @@ export function FormularioDeLancamento({
             value={descricao}
             onChange={(e) => definirDescricao(e.target.value)}
           />
+          <MensagemDeFalta id="dsa-descricao" rotulo="O que é" faltando={faltando} />
         </div>
       ) : null}
 
@@ -996,10 +1047,12 @@ export function FormularioDeLancamento({
               value={conteudo}
               onChange={(e) => definirConteudo(e.target.value)}
             />
+            <MensagemDeFalta id="dsa-conteudo" rotulo="Tópico" faltando={faltando} />
           </div>
           {/* Bloco 16 (FR-003): a técnica de ensino é só da AULA. */}
           {tipo === "aula" ? (
             <EscolhaSimples
+              faltando={faltando}
               id="dsa-tecnica"
               rotulo="Técnica de ensino"
               textoVazio="—"
@@ -1181,6 +1234,7 @@ export function FormularioDeLancamento({
       {naoLetivo && salasDaLista.length > 0 ? (
         <>
           <EscolhaSimples
+            faltando={faltando}
             id="dsa-sala"
             rotulo="Local"
             textoVazio="Outro local (texto livre)"
