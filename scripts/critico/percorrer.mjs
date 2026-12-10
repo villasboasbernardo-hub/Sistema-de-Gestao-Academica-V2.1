@@ -3,7 +3,7 @@
  *
  *     node scripts/critico/percorrer.mjs --roteiro <arquivo.json> --saida <pasta> [--perfil <perfil>]
  *                                        [--largura 1366|1920|390 | --larguras] [--tema claro|escuro]
- *                                        [--visivel]
+ *                                        [--visivel] [--sem-anonimizar]
  *     node scripts/critico/percorrer.mjs --url /turmas --perfil operador --saida <pasta>   (roteiro implícito)
  *
  * O roteiro é DADO, não código — o agente `testador-critico` só escreve em `docs/critica/`, então os
@@ -36,6 +36,10 @@
  * `--larguras` repete o roteiro nas três larguras (1920, 1366, 390). Cada passo que falha é registrado
  * e o roteiro CONTINUA — falha de passo é achado, não é fim da medição.
  *
+ * ⚠️ **Anonimizado por padrão** (PEND-036-1): nome de instrutor e de conta lidos do banco LOCAL viram
+ *    `«instrutor <codigo>»`/`«conta <codigo>»` em tudo o que sai em `medicoes/`; `--sem-anonimizar` desliga,
+ *    só para leitura na máquina — o que entra em `docs/critica/` sai sempre anonimizado.
+ *
  * ⚠️ **Só local**: a base é a porta da rodada (`PORTA_CRITICO`), e `abrirNavegador` bloqueia e registra
  *    toda requisição que não seja para localhost/127.0.0.1 (`bloqueadas` no relatório).
  */
@@ -43,6 +47,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { PERFIS, Recusa, tratarRecusa } from "./ambiente.mjs";
+import { anonimizarValor, dicionarioDoBancoLocal } from "./anonimizar.mjs";
 import {
   LARGURAS,
   abrirNavegador,
@@ -222,7 +227,10 @@ async function executar(roteiro, { perfil, largura, tema, pasta, visivel }) {
 function resumoEmMarkdown(r) {
   const l = [];
   l.push(`# Medição · ${r.roteiro} · ${r.perfil} · ${r.largura}px · tema ${r.tema}`, "");
-  l.push(`Base: ${r.base} · início ${r.iniciadoEm} · fim ${r.terminadoEm}`, "");
+  l.push(
+    `Base: ${r.base} · início ${r.iniciadoEm} · fim ${r.terminadoEm} · nomes de pessoa: ${r.anonimizado ? "anonimizados (código)" : "⚠️ NÃO anonimizados — não entra no git"}`,
+    "",
+  );
   if (r.loginFalhou)
     l.push(
       `⚠️ **O LOGIN FALHOU — nada abaixo rodou.** ${r.loginFalhou} (foto: ${r.capturaDoLogin})`,
@@ -337,15 +345,21 @@ async function main() {
     ? Object.keys(LARGURAS).map(Number)
     : [Number(argumento("largura", roteiro.largura ?? 1366))];
 
+  const anonimizar = !bandeira("sem-anonimizar");
+  const dicionario = anonimizar ? await dicionarioDoBancoLocal() : [];
+
   mkdirSync(resolve(pasta, "medicoes"), { recursive: true });
   for (const largura of larguras) {
-    const relatorio = await executar(roteiro, {
+    const medido = await executar(roteiro, {
       perfil,
       largura,
       tema,
       pasta,
       visivel: bandeira("visivel"),
     });
+    const relatorio = anonimizar
+      ? { ...anonimizarValor(medido, dicionario), anonimizado: true }
+      : { ...medido, anonimizado: false };
     const nome = `${roteiro.nome}--${perfil}--${largura}--${tema}`;
     writeFileSync(resolve(pasta, "medicoes", `${nome}.json`), JSON.stringify(relatorio, null, 2));
     writeFileSync(resolve(pasta, "medicoes", `${nome}.md`), resumoEmMarkdown(relatorio));

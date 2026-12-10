@@ -907,22 +907,23 @@ migration, nada no remoto. Spec em `specs/036-bloco-20-testador-critico/`; a doc
 | 4 | Playwright: caminho e helpers; `@axe-core/playwright` | ✅ script (`navegador.mjs` + `percorrer.mjs`, roteiro JSON) como caminho principal; MCP `playwright-critico` auxiliar; axe 4.14.1 |
 | 5 | Bloqueio de rede fora do local, com registro | ✅ `abrirNavegador` (route → abort + `bloqueadas`); MCP com `--allowed-origins` |
 | 6 | `.gitignore` `docs/critica/**/capturas/` | ✅ (+ `/.critico/`) |
-| 7 | Frontmatter do agente | ⛔ **bloqueado** — o arquivo não existe; o conteúdo proposto está na spec §6 |
-| 8 | Rodada piloto `/testar-critico dsa` | ⛔ **bloqueado** — o comando não existe; a infraestrutura foi exercitada com um roteiro de amostra no DSA (spec §7) |
+| 7 | Frontmatter do agente | ✅ **feito em 09/12/2026 (noite)**, quando o arquivo chegou — a lista da spec §6, em YAML; escrita só em `docs/critica/` (spec §0.1) |
+| 8 | Rodada piloto `/testar-critico dsa` | ✅ **rodada em 09/12/2026 (noite)** — pasta e resumo na spec §7.1 |
 
-⚠️ **Os arquivos do agente (`.claude/agents/testador-critico.md`, `.claude/commands/testar-critico.md`,
-`docs/agentes/testador-critico/{README,personas,criterios,roteiros,modelo-relatorio}.md`) e o `testador-critico.zip` NÃO
-estavam no repositório nem em lugar alcançável desta máquina em 09/12/2026** (busca registrada na spec §0). Quando
-chegarem: colar a §5 da spec em `personas.md`, pôr o frontmatter da §6, e rodar `/testar-critico dsa`.
+✅ **Os arquivos do agente chegaram em 09/12/2026 (noite)** (pasta indicada por Bernardo Villas Boas; a busca anterior
+está na spec §0) e os itens 1, 7 e 8 saíram do bloqueio no mesmo PR — spec §0.1: personas com os nove perfis reais e duas
+personas novas (Chefe do Departamento de Ensino; Orientação Pedagógica), frontmatter, anonimização por padrão (PEND-036-1
+fechada) e a rodada piloto. O item 1 original também pedia "Perfil sem persona: crie" — feito.
 
 **Pendências novas:**
 
-- **PEND-036-1** — **O relatório do agente pode carregar nome de instrutor.** As listas que `percorrer.mjs` tira da tela
-  (textos < 14 px, botões, parágrafos) copiam o texto como está, e o DSA e a ficha da turma mostram nome de instrutor; o
-  relatório vai para `docs/critica/`, que é versionado num repositório **público**. O `modelo-relatorio.md` do agente deve
-  exigir **código** de instrutor e proibir nome; até lá, a medição de amostra desta spec ficou **fora do git**
-  (`.critico/amostra/`). Proposta técnica: `percorrer.mjs` ganhar `--anonimizar`, trocando pelo código os nomes lidos de
-  `vw_instrutores` do banco local.
+- ~~**PEND-036-1**~~ — ✅ **FECHADA em 09/12/2026 (noite)**: `scripts/critico/anonimizar.mjs` troca nome de instrutor e de
+  conta (lidos do banco local) por `«instrutor <codigo>»`/`«conta <codigo>»` em tudo o que o `percorrer.mjs` grava, **por
+  padrão** (`--sem-anonimizar` só para leitura na máquina), e reescreve `relatorio.md`/`achados.json`; provado com 0 de 136
+  nomes do banco sobrevivendo na amostra; 7 asserções novas (spec 036 §0.1, D-11). *(Registro anterior:)* **O relatório do
+  agente pode carregar nome de instrutor.** As listas que `percorrer.mjs` tira da tela (textos < 14 px, botões, parágrafos)
+  copiam o texto como está, e o DSA e a ficha da turma mostram nome de instrutor; o relatório vai para `docs/critica/`, que
+  é versionado num repositório **público**.
 - **PEND-036-2** — **A cópia do remoto mais nova que a `main` entra pela metade.** A restauração pula as seções de tabela que
   o esquema local não tem (em 09/12/2026, as seis do Épico 7: `cronograma_*`, `alocacoes_de_sala`); as linhas de
   `perfil_permissao` e `config_parametros` dessas features **entram** (são texto) e ficam inertes. Some quando o Épico 7

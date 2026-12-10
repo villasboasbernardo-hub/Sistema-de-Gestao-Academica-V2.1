@@ -1,0 +1,207 @@
+{
+  "roteiro": "o8-erros",
+  "perfil": "operador",
+  "largura": 1366,
+  "tema": "claro",
+  "base": "http://localhost:3200",
+  "iniciadoEm": "2026-12-10T01:57:53.868Z",
+  "passos": [
+    {
+      "n": 1,
+      "acao": "ir",
+      "url": "/turmas/CAHO%202026/dsa",
+      "ok": true,
+      "tempo": {
+        "url": "/turmas/CAHO%202026/dsa",
+        "usavel": 19261,
+        "ttfb": 370,
+        "domContentLoaded": 17819,
+        "load": 17822,
+        "lcp": 492
+      },
+      "ms": 19264
+    },
+    {
+      "n": 2,
+      "acao": "capturar",
+      "nome": "o8-grade-antes",
+      "ok": true,
+      "captura": "capturas/o8-grade-antes--1366--claro.png",
+      "ms": 169,
+      "url": "/turmas/CAHO%202026/dsa"
+    },
+    {
+      "n": 3,
+      "acao": "tarefa",
+      "nome": "O8a lançar sem preencher nada",
+      "ok": true,
+      "ms": 0,
+      "url": "/turmas/CAHO%202026/dsa"
+    },
+    {
+      "n": 4,
+      "acao": "clicar",
+      "papel": "gridcell",
+      "nome": "livre · 1 · SEX 11/12/2026",
+      "prazoMs": 30000,
+      "ok": true,
+      "ms": 142,
+      "url": "/turmas/CAHO%202026/dsa"
+    },
+    {
+      "n": 5,
+      "acao": "clicar",
+      "papel": "button",
+      "nome": "Lançar",
+      "exato": true,
+      "ok": true,
+      "ms": 89,
+      "url": "/turmas/CAHO%202026/dsa"
+    },
+    {
+      "n": 6,
+      "acao": "capturar",
+      "nome": "o8-vazio",
+      "ok": true,
+      "captura": "capturas/o8-vazio--1366--claro.png",
+      "ms": 244,
+      "url": "/turmas/CAHO%202026/dsa"
+    },
+    {
+      "n": 7,
+      "acao": "tarefa",
+      "nome": "O8b aula sem UE e sem tópico",
+      "ok": true,
+      "ms": 0,
+      "url": "/turmas/CAHO%202026/dsa"
+    },
+    {
+      "n": 8,
+      "acao": "selecionar",
+      "papel": "combobox",
+      "nome": "Disciplina",
+      "exato": true,
+      "valor": "XVI — HIDROGRAFIA.",
+      "ok": true,
+      "ms": 26,
+      "url": "/turmas/CAHO%202026/dsa"
+    },
+    {
+      "n": 9,
+      "acao": "clicar",
+      "papel": "button",
+      "nome": "Lançar",
+      "exato": true,
+      "ok": true,
+      "ms": 91,
+      "url": "/turmas/CAHO%202026/dsa"
+    },
+    {
+      "n": 10,
+      "acao": "capturar",
+      "nome": "o8-sem-topico",
+      "ok": true,
+      "captura": "capturas/o8-sem-topico--1366--claro.png",
+      "ms": 245,
+      "url": "/turmas/CAHO%202026/dsa"
+    },
+    {
+      "n": 11,
+      "acao": "tarefa",
+      "nome": "O8c UE escolhida muda Quantos tempos?",
+      "ok": true,
+      "ms": 0,
+      "url": "/turmas/CAHO%202026/dsa"
+    },
+    {
+      "n": 12,
+      "acao": "selecionar",
+      "papel": "combobox",
+      "nome": "Unidade de ensino (opcional)",
+      "valor": "UE 14 — HIDROGRAFIA MILITAR (2/6 TA, restam 4)",
+      "ok": true,
+      "ms": 17,
+      "url": "/turmas/CAHO%202026/dsa"
+    },
+    {
+      "n": 13,
+      "acao": "capturar",
+      "nome": "o8-ue-escolhida",
+      "ok": true,
+      "captura": "capturas/o8-ue-escolhida--1366--claro.png",
+      "ms": 210,
+      "url": "/turmas/CAHO%202026/dsa"
+    },
+    {
+      "n": 14,
+      "acao": "tarefa",
+      "nome": "O8d doze tempos a partir do 1º (mais que o dia)",
+      "ok": true,
+      "ms": 0,
+      "url": "/turmas/CAHO%202026/dsa"
+    },
+    {
+      "n": 15,
+      "acao": "preencher",
+      "papel": "spinbutton",
+      "nome": "Quantos tempos",
+      "valor": "12",
+      "ok": true,
+      "ms": 17,
+      "url": "/turmas/CAHO%202026/dsa"
+    },
+    {
+      "n": 16,
+      "acao": "clicar",
+      "papel": "button",
+      "nome": "Lançar",
+      "exato": true,
+      "ok": true,
+      "ms": 103,
+      "url": "/turmas/CAHO%202026/dsa"
+    },
+    {
+      "n": 17,
+      "acao": "esperar",
+      "texto": "tempo",
+      "prazoMs": 5000,
+      "ok": true,
+      "ms": 10,
+      "url": "/turmas/CAHO%202026/dsa"
+    },
+    {
+      "n": 18,
+      "acao": "capturar",
+      "nome": "o8-doze-tempos",
+      "ok": true,
+      "captura": "capturas/o8-doze-tempos--1366--claro.png",
+      "ms": 287,
+      "url": "/turmas/CAHO%202026/dsa"
+    }
+  ],
+  "medicoes": [],
+  "tarefas": [
+    {
+      "nome": "entrar no sistema",
+      "cliques": 1,
+      "segundos": 0.9
+    },
+    {
+      "nome": "O8d doze tempos a partir do 1º (mais que o dia)",
+      "cliques": 1,
+      "segundos": 0.4
+    }
+  ],
+  "anotacoes": [],
+  "sessao": {
+    "cliquesTotais": 5,
+    "bloqueadas": [],
+    "console": [],
+    "excecoes": [],
+    "respostasRuins": [],
+    "pedidosFalhos": [],
+    "abortadosPeloNavegador": 11
+  },
+  "terminadoEm": "2026-12-10T01:58:15.694Z",
+  "anonimizado": true
+}

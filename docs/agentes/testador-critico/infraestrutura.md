@@ -13,7 +13,8 @@ relatório) é dos arquivos do próprio agente nesta pasta, que o referenciam.*
 | Preparar rodada | `scripts/critico/preparar_rodada.mjs` | Local conferido → cópia do remoto no banco local → contas → build → sistema na **3200** |
 | Encerrar rodada | `scripts/critico/encerrar_rodada.mjs` | Derruba o servidor e devolve o banco local ao estado da cópia |
 | Navegador | `scripts/critico/navegador.mjs` | Chromium com a rede **bloqueada fora do local**, tema, larguras, cliques, tempo, listas, axe, fotos |
-| Percorrer | `scripts/critico/percorrer.mjs` | Executa um roteiro **JSON** e escreve a medição em `medicoes/*.{json,md}` |
+| Percorrer | `scripts/critico/percorrer.mjs` | Executa um roteiro **JSON** e escreve a medição em `medicoes/*.{json,md}`, **anonimizada** |
+| Anonimizar | `scripts/critico/anonimizar.mjs` | Troca nome de instrutor e de conta (lidos do banco LOCAL) por `«instrutor <codigo>»`/`«conta <codigo>»`, e e-mail por `«e-mail»`; é o padrão do `percorrer.mjs` e reescreve qualquer `.md`/`.json` no lugar (PEND-036-1) |
 | Restauração | `scripts/manutencao/dado_do_remoto.py` `--copia-mais-recente` · `--da-copia <arq>` · `--qual-copia` | Restaurar uma cópia **já guardada**, sem ler o remoto |
 | MCP | `.mcp.json` → servidor `playwright-critico` | O Playwright pelo MCP, com `--allowed-origins` só nas portas locais, para o agente olhar e clicar |
 | Guarda | `tests/unidade/critico-so-local.test.ts` | Prova a recusa fora do local e que nada aqui fala com o remoto |
@@ -62,7 +63,14 @@ um alcança, estão em `specs/036-bloco-20-testador-critico/spec.md` §5.
 ```powershell
 node scripts/critico/percorrer.mjs --roteiro docs/critica/<rodada>/roteiros/dsa.json --saida docs/critica/<rodada> [--perfil operador] [--largura 1366 | --larguras] [--tema claro|escuro] [--visivel]
 node scripts/critico/percorrer.mjs --url /turmas --perfil visualizacao --saida docs/critica/<rodada>      # uma tela só
+node scripts/critico/anonimizar.mjs docs/critica/<rodada>/relatorio.md docs/critica/<rodada>/achados.json  # antes de encerrar
 ```
+
+**Nomes de pessoa saem anonimizados por padrão** (PEND-036-1): o `percorrer.mjs` lê `instrutores` e `usuarios` do
+banco local e troca nome inteiro, nome de guerra e cada sobrenome por `«instrutor <codigo>»`/`«conta <codigo>»`
+em tudo o que grava em `medicoes/`; a linha "Base" do `.md` diz se saiu anonimizado. `--sem-anonimizar` desliga,
+**só para leitura na máquina** — nada do que vai para `docs/critica/` pode ser gerado assim. O que o agente
+escreve à mão (`relatorio.md`, `achados.json`) passa por `anonimizar.mjs` antes de a rodada encerrar.
 
 O roteiro:
 
@@ -109,7 +117,8 @@ rede e não entra na lista do agente.
 - **Não toca o remoto**: os scripts recusam; o navegador bloqueia; não há `--linked` em lugar nenhum desta pasta
   (guardado por `critico-so-local.test.ts`).
 - **Dado real na tela**: a cópia do remoto traz os cadastros de verdade (instrutores inclusive). O relatório cita
-  **código** de instrutor, nunca nome — o repositório é público.
+  **código** de instrutor, nunca nome — o repositório é público. A mecânica é `anonimizar.mjs` (§4); a regra é a 2
+  do agente.
 
 ## 6. Pré-requisitos
 

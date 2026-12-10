@@ -1,0 +1,223 @@
+{
+  "roteiro": "o1-inicio",
+  "perfil": "operador",
+  "largura": 1920,
+  "tema": "claro",
+  "base": "http://localhost:3200",
+  "iniciadoEm": "2026-12-10T01:49:17.990Z",
+  "passos": [
+    {
+      "n": 1,
+      "acao": "tarefa",
+      "nome": "O1 ver DSA pendente da semana no Início",
+      "ok": true,
+      "ms": 0,
+      "url": "/inicio"
+    },
+    {
+      "n": 2,
+      "acao": "ir",
+      "url": "/inicio",
+      "ok": true,
+      "tempo": {
+        "url": "/inicio",
+        "usavel": 16648,
+        "ttfb": 448,
+        "domContentLoaded": 10122,
+        "load": 10126,
+        "lcp": 584
+      },
+      "ms": 16651
+    },
+    {
+      "n": 3,
+      "acao": "medir",
+      "nome": "inicio",
+      "ok": true,
+      "ms": 15277,
+      "url": "/inicio"
+    },
+    {
+      "n": 4,
+      "acao": "anotar",
+      "texto": "O1: o login do script cai direto em /inicio; a pessoa real cai na raiz (moeda) e precisa de 1 clique em Início.",
+      "ok": true,
+      "ms": 0,
+      "url": "/inicio"
+    }
+  ],
+  "medicoes": [
+    {
+      "nome": "inicio",
+      "url": "/inicio",
+      "tempo": {
+        "url": "http://localhost:3200/inicio",
+        "usavel": 14006,
+        "ttfb": 173,
+        "domContentLoaded": 8245,
+        "load": 8248,
+        "lcp": 288
+      },
+      "textosMenoresQue14": [
+        {
+          "texto": "Administração Acadêmica",
+          "tamanho": 11,
+          "tag": "span",
+          "slot": "cabecalho-do-app"
+        },
+        {
+          "texto": "em breve",
+          "tamanho": 11,
+          "tag": "span",
+          "slot": "navegacao-lateral"
+        },
+        {
+          "texto": "Sistema privado – Versão Beta – Esta é uma versão de testes do Sistema de Gestão",
+          "tamanho": 12,
+          "tag": "div",
+          "slot": "faixa-de-ambiente"
+        },
+        {
+          "texto": "TO",
+          "tamanho": 12,
+          "tag": "span",
+          "slot": "avatar-recuo"
+        },
+        {
+          "texto": "Pular para o conteúdo",
+          "tamanho": 13,
+          "tag": "a",
+          "slot": "casca-do-app"
+        },
+        {
+          "texto": "CIAARA-11",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "cabecalho-do-app"
+        },
+        {
+          "texto": "Testador crítico — Operador",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "cabecalho-do-app"
+        },
+        {
+          "texto": "·",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "cabecalho-do-app"
+        },
+        {
+          "texto": "Operador",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "cabecalho-do-app"
+        },
+        {
+          "texto": "Ano",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "ano-do-painel"
+        },
+        {
+          "texto": "Início",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "navegacao-lateral"
+        },
+        {
+          "texto": "Cursos",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "navegacao-lateral"
+        },
+        {
+          "texto": "Turmas",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "navegacao-lateral"
+        },
+        {
+          "texto": "Instrutores",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "navegacao-lateral"
+        },
+        {
+          "texto": "Cronograma",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "navegacao-lateral"
+        },
+        {
+          "texto": "Atividades",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "navegacao-lateral"
+        },
+        {
+          "texto": "Administração",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "navegacao-lateral"
+        },
+        {
+          "texto": "Existe dado aqui — o seu perfil não alcança. Fale com o Admin se precisar deste ",
+          "tamanho": 13,
+          "tag": "p",
+          "slot": "estado-vazio"
+        }
+      ],
+      "paragrafosExplicativos": [],
+      "botoesComTexto": [],
+      "transbordoHorizontalPx": 0,
+      "tema": {
+        "classe": "claro",
+        "guardado": "light",
+        "colorScheme": "light"
+      },
+      "acessibilidade": [
+        {
+          "regra": "label-content-name-mismatch",
+          "impacto": "serious",
+          "ajuda": "Elements must have their visible text as part of their accessible name",
+          "ocorrencias": 2,
+          "alvos": [
+            "a[aria-label=\"Avisos: 340, com aviso novo\"]",
+            "#radix-_R_b75ulb_"
+          ]
+        }
+      ],
+      "captura": "capturas/inicio--1920--claro.png"
+    }
+  ],
+  "tarefas": [
+    {
+      "nome": "entrar no sistema",
+      "cliques": 1,
+      "segundos": 2
+    },
+    {
+      "nome": "O1 ver DSA pendente da semana no Início",
+      "cliques": 0,
+      "segundos": 31.9
+    }
+  ],
+  "anotacoes": [
+    {
+      "passo": 4,
+      "texto": "O1: o login do script cai direto em /inicio; a pessoa real cai na raiz (moeda) e precisa de 1 clique em Início."
+    }
+  ],
+  "sessao": {
+    "cliquesTotais": 1,
+    "bloqueadas": [],
+    "console": [],
+    "excecoes": [],
+    "respostasRuins": [],
+    "pedidosFalhos": [],
+    "abortadosPeloNavegador": 15
+  },
+  "terminadoEm": "2026-12-10T01:49:51.915Z",
+  "anonimizado": true
+}

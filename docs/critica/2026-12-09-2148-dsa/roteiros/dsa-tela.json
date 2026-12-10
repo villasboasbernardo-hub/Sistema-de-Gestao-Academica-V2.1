@@ -1,0 +1,5 @@
+{"nome":"dsa-tela","perfil":"operador","passos":[
+ {"acao":"tarefa","nome":"DSA da semana (varredura)"},
+ {"acao":"ir","url":"/turmas/CAHO%202026/dsa"},
+ {"acao":"medir","nome":"dsa-semana"}
+]}

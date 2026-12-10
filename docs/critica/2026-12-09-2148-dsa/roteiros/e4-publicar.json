@@ -1,0 +1,18 @@
+{"nome":"e4-publicar","perfil":"encarregado_administracao_academica","passos":[
+ {"acao":"tarefa","nome":"E1 ver turmas atrasadas no Início"},
+ {"acao":"ir","url":"/inicio"},
+ {"acao":"medir","nome":"inicio"},
+ {"acao":"tarefa","nome":"E4 abrir o DSA da semana da CAHO 2026"},
+ {"acao":"clicar","papel":"link","nome":"Turmas","exato":true},
+ {"acao":"clicar","papel":"link","nome":"Abrir o DSA da turma CAHO 2026","prazoMs":30000},
+ {"acao":"esperar","url":"/dsa","prazoMs":30000},
+ {"acao":"medir","nome":"dsa-semana"},
+ {"acao":"tarefa","nome":"E4 conferir na prévia"},
+ {"acao":"clicar","papel":"link","nome":"Gerar prévia","exato":true},
+ {"acao":"esperar","url":"/print/dsa","prazoMs":30000},
+ {"acao":"medir","nome":"previa-do-papel"},
+ {"acao":"tarefa","nome":"E4 publicar"},
+ {"acao":"ir","url":"/turmas/CAHO%202026/dsa"},
+ {"acao":"clicar","papel":"button","nome":"Publicar","exato":true,"prazoMs":30000},
+ {"acao":"capturar","nome":"e4-dialogo-publicar"}
+]}

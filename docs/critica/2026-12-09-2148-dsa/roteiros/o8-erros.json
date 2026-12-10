@@ -1,0 +1,20 @@
+{"nome":"o8-erros","perfil":"operador","passos":[
+ {"acao":"ir","url":"/turmas/CAHO%202026/dsa"},
+ {"acao":"capturar","nome":"o8-grade-antes"},
+ {"acao":"tarefa","nome":"O8a lançar sem preencher nada"},
+ {"acao":"clicar","papel":"gridcell","nome":"livre · 1 · SEX 11/12/2026","prazoMs":30000},
+ {"acao":"clicar","papel":"button","nome":"Lançar","exato":true},
+ {"acao":"capturar","nome":"o8-vazio"},
+ {"acao":"tarefa","nome":"O8b aula sem UE e sem tópico"},
+ {"acao":"selecionar","papel":"combobox","nome":"Disciplina","exato":true,"valor":"XVI — HIDROGRAFIA."},
+ {"acao":"clicar","papel":"button","nome":"Lançar","exato":true},
+ {"acao":"capturar","nome":"o8-sem-topico"},
+ {"acao":"tarefa","nome":"O8c UE escolhida muda Quantos tempos?"},
+ {"acao":"selecionar","papel":"combobox","nome":"Unidade de ensino (opcional)","valor":"UE 14 — HIDROGRAFIA MILITAR (2/6 TA, restam 4)"},
+ {"acao":"capturar","nome":"o8-ue-escolhida"},
+ {"acao":"tarefa","nome":"O8d doze tempos a partir do 1º (mais que o dia)"},
+ {"acao":"preencher","papel":"spinbutton","nome":"Quantos tempos","valor":"12"},
+ {"acao":"clicar","papel":"button","nome":"Lançar","exato":true},
+ {"acao":"esperar","texto":"tempo","prazoMs":5000},
+ {"acao":"capturar","nome":"o8-doze-tempos"}
+]}

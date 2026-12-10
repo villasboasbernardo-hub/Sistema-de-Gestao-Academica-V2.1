@@ -1,0 +1,1121 @@
+{
+  "roteiro": "dsa-tela",
+  "perfil": "operador",
+  "largura": 390,
+  "tema": "claro",
+  "base": "http://localhost:3200",
+  "iniciadoEm": "2026-12-10T01:50:27.375Z",
+  "passos": [
+    {
+      "n": 1,
+      "acao": "tarefa",
+      "nome": "DSA da semana (varredura)",
+      "ok": true,
+      "ms": 0,
+      "url": "/inicio"
+    },
+    {
+      "n": 2,
+      "acao": "ir",
+      "url": "/turmas/CAHO%202026/dsa",
+      "ok": true,
+      "tempo": {
+        "url": "/turmas/CAHO%202026/dsa",
+        "usavel": 14734,
+        "ttfb": 709,
+        "domContentLoaded": 7204,
+        "load": 7205,
+        "lcp": 7296
+      },
+      "ms": 14740
+    },
+    {
+      "n": 3,
+      "acao": "medir",
+      "nome": "dsa-semana",
+      "ok": true,
+      "ms": 16388,
+      "url": "/turmas/CAHO%202026/dsa"
+    }
+  ],
+  "medicoes": [
+    {
+      "nome": "dsa-semana",
+      "url": "/turmas/CAHO%202026/dsa",
+      "tempo": {
+        "url": "http://localhost:3200/turmas/CAHO%202026/dsa",
+        "usavel": 11808,
+        "ttfb": 183,
+        "domContentLoaded": 4803,
+        "load": 4805,
+        "lcp": 4912
+      },
+      "textosMenoresQue14": [
+        {
+          "texto": "intervalo",
+          "tamanho": 9,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "5",
+          "tamanho": 9,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "min",
+          "tamanho": 9,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "10",
+          "tamanho": 9,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "Sala CAHO",
+          "tamanho": 10,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "07:50",
+          "tamanho": 10,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "–",
+          "tamanho": 10,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "08:35",
+          "tamanho": 10,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "08:40",
+          "tamanho": 10,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "09:25",
+          "tamanho": 10,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "09:30",
+          "tamanho": 10,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "10:15",
+          "tamanho": 10,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "10:20",
+          "tamanho": 10,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "11:05",
+          "tamanho": 10,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "11:10",
+          "tamanho": 10,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "11:55",
+          "tamanho": 10,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "almoço 11:55–13:05",
+          "tamanho": 10,
+          "tag": "th",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "13:05",
+          "tamanho": 10,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "13:50",
+          "tamanho": 10,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "13:55",
+          "tamanho": 10,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "14:40",
+          "tamanho": 10,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "14:50",
+          "tamanho": 10,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "15:35",
+          "tamanho": 10,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "15:40",
+          "tamanho": 10,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "16:25",
+          "tamanho": 10,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "Administração Acadêmica",
+          "tamanho": 11,
+          "tag": "span",
+          "slot": "cabecalho-do-app"
+        },
+        {
+          "texto": "Sistema privado – Versão Beta – Esta é uma versão de testes do Sistema de Gestão",
+          "tamanho": 12,
+          "tag": "div",
+          "slot": "faixa-de-ambiente"
+        },
+        {
+          "texto": "TO",
+          "tamanho": 12,
+          "tag": "span",
+          "slot": "avatar-recuo"
+        },
+        {
+          "texto": "Registrado",
+          "tamanho": 12,
+          "tag": "span",
+          "slot": "badge-status"
+        },
+        {
+          "texto": "Clique num tempo vazio para lançar, ou num cartão para mover, editar e excluir.",
+          "tamanho": 12,
+          "tag": "p",
+          "slot": "abas-de-versao"
+        },
+        {
+          "texto": "Horário",
+          "tamanho": 12,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "SEG 07/12/2026",
+          "tamanho": 12,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "TER 08/12/2026",
+          "tamanho": 12,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "QUA 09/12/2026",
+          "tamanho": 12,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "QUI 10/12/2026",
+          "tamanho": 12,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "SEX 11/12/2026",
+          "tamanho": 12,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "1",
+          "tamanho": 12,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "º",
+          "tamanho": 12,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "2",
+          "tamanho": 12,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "3",
+          "tamanho": 12,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "4",
+          "tamanho": 12,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "5",
+          "tamanho": 12,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "6",
+          "tamanho": 12,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "7",
+          "tamanho": 12,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "8",
+          "tamanho": 12,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "9",
+          "tamanho": 12,
+          "tag": "span",
+          "slot": "grade-alocacao"
+        },
+        {
+          "texto": "Carga horária acumulada até a semana de",
+          "tamanho": 12,
+          "tag": "p",
+          "slot": "painel-de-situacao"
+        },
+        {
+          "texto": "07/12/2026 a 11/12/2026",
+          "tamanho": 12,
+          "tag": "p",
+          "slot": "painel-de-situacao"
+        },
+        {
+          "texto": ". Clique numa disciplina — ou tecle Enter sobre ela — para abrir as unidades de ",
+          "tamanho": 12,
+          "tag": "p",
+          "slot": "painel-de-situacao"
+        },
+        {
+          "texto": "Concluída",
+          "tamanho": 12,
+          "tag": "span",
+          "slot": "badge-status"
+        },
+        {
+          "texto": "Atrasada",
+          "tamanho": 12,
+          "tag": "span",
+          "slot": "badge-status"
+        },
+        {
+          "texto": "*É FACULTADO AO ALUNO PERMANECER A BORDO PARA ESTUDO INDIVIDUAL.",
+          "tamanho": 12,
+          "tag": "p",
+          "slot": "rodape-da-semana"
+        },
+        {
+          "texto": "Aux. da Div. de Adm. Acadêmica",
+          "tamanho": 12,
+          "tag": "span",
+          "slot": "tela-assinatura-esquerda"
+        },
+        {
+          "texto": "Encarregado da Divisao de Administracao Academica",
+          "tamanho": 12,
+          "tag": "span",
+          "slot": "tela-assinatura-direita"
+        },
+        {
+          "texto": "Pular para o conteúdo",
+          "tamanho": 13,
+          "tag": "a",
+          "slot": "casca-do-app"
+        },
+        {
+          "texto": "CIAARA-11",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "cabecalho-do-app"
+        },
+        {
+          "texto": "Ano",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "ano-do-painel"
+        },
+        {
+          "texto": "Menu",
+          "tamanho": 13,
+          "tag": "button",
+          "slot": "button"
+        },
+        {
+          "texto": "CAHO 2026",
+          "tamanho": 13,
+          "tag": "a",
+          "slot": "turma-do-dsa"
+        },
+        {
+          "texto": "·",
+          "tamanho": 13,
+          "tag": "p",
+          "slot": "semana-atual"
+        },
+        {
+          "texto": "Semana 49 de 50",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "semana-atual"
+        },
+        {
+          "texto": "· 07/12 a 11/12/2026",
+          "tamanho": 13,
+          "tag": "p",
+          "slot": "semana-atual"
+        },
+        {
+          "texto": "Minuta",
+          "tamanho": 13,
+          "tag": "button",
+          "slot": "abas-de-versao"
+        },
+        {
+          "texto": "O papel sai assim (",
+          "tamanho": 13,
+          "tag": "p",
+          "slot": "avisos-da-impressao"
+        },
+        {
+          "texto": "1",
+          "tamanho": 13,
+          "tag": "p",
+          "slot": "avisos-da-impressao"
+        },
+        {
+          "texto": "aviso",
+          "tamanho": 13,
+          "tag": "p",
+          "slot": "avisos-da-impressao"
+        },
+        {
+          "texto": "):",
+          "tamanho": 13,
+          "tag": "p",
+          "slot": "avisos-da-impressao"
+        },
+        {
+          "texto": "Nenhum Tempo de Aula está lançado nesta semana: o documento sai só com os dias.",
+          "tamanho": 13,
+          "tag": "li",
+          "slot": "avisos-da-impressao"
+        },
+        {
+          "texto": "Disciplinas",
+          "tamanho": 13,
+          "tag": "button",
+          "slot": "abas-de-acompanhamento"
+        },
+        {
+          "texto": "Avaliações",
+          "tamanho": 13,
+          "tag": "button",
+          "slot": "abas-de-acompanhamento"
+        },
+        {
+          "texto": "APOINST",
+          "tamanho": 13,
+          "tag": "button",
+          "slot": "abas-de-acompanhamento"
+        },
+        {
+          "texto": "Palestras",
+          "tamanho": 13,
+          "tag": "button",
+          "slot": "abas-de-acompanhamento"
+        },
+        {
+          "texto": "Situação por disciplina",
+          "tamanho": 13,
+          "tag": "h2",
+          "slot": "painel-de-situacao"
+        },
+        {
+          "texto": "Disciplina",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "Prevista (TA)",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "Acumulada (TA)",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "Progresso",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "Resta (TA)",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "Situação",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "I",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "INFORMÁTICA APLICADA À HIDROGRAFIA.",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "45",
+          "tamanho": 13,
+          "tag": "td",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "100",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "progresso-da-disciplina"
+        },
+        {
+          "texto": "%",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "progresso-da-disciplina"
+        },
+        {
+          "texto": "0",
+          "tamanho": 13,
+          "tag": "td",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "II",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "OCEANOGRAFIA.",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "87",
+          "tamanho": 13,
+          "tag": "td",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "III",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "ESTATÍSTICA.",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "39",
+          "tamanho": 13,
+          "tag": "td",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "41",
+          "tamanho": 13,
+          "tag": "td",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "105",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "progresso-da-disciplina"
+        },
+        {
+          "texto": "IV",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "TOPOGRAFIA.",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "148",
+          "tamanho": 13,
+          "tag": "td",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "MATFIS",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "NIVELAMENTO DE MATEMÁTICA E FÍSICA.",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "56",
+          "tamanho": 13,
+          "tag": "td",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "V",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "METEOROLOGIA.",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "78",
+          "tamanho": 13,
+          "tag": "td",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "VI",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "GEODÉSIA.",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "107",
+          "tamanho": 13,
+          "tag": "td",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "VII",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "GEOLOGIA E GEOFÍSICA MARINHA.",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "40",
+          "tamanho": 13,
+          "tag": "td",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "VIII",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "AUXÍLIOS À NAVEGAÇÃO.",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "30",
+          "tamanho": 13,
+          "tag": "td",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "IX",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "CARTOGRAFIA.",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "X",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "MARÉS.",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "86",
+          "tamanho": 13,
+          "tag": "td",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "XI",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "NAVEGAÇÃO: SISTEMAS E NORMAS.",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "49",
+          "tamanho": 13,
+          "tag": "td",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "50",
+          "tamanho": 13,
+          "tag": "td",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "102",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "progresso-da-disciplina"
+        },
+        {
+          "texto": "XII",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "AGULHAS NÁUTICAS.",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "32",
+          "tamanho": 13,
+          "tag": "td",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "XIII",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "ACÚSTICA SUBMARINA.",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "47",
+          "tamanho": 13,
+          "tag": "td",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "XIV",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "SENSORIAMENTO REMOTO, AEROFOTOGRAMETRIA e LiDAR.",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "60",
+          "tamanho": 13,
+          "tag": "td",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "XV",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "GERENCIAMENTO DE DADOS HIDROGRÁFICOS.",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "35",
+          "tamanho": 13,
+          "tag": "td",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "XVI",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "HIDROGRAFIA.",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "239",
+          "tamanho": 13,
+          "tag": "td",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "234",
+          "tamanho": 13,
+          "tag": "td",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "98",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "progresso-da-disciplina"
+        },
+        {
+          "texto": "5",
+          "tamanho": 13,
+          "tag": "td",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "XVII",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "TEORIA DOS ERROS.",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "XVIII",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "LEVANTAMENTO HIDROGRÁFICO DE DE CURSO.",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "200",
+          "tamanho": 13,
+          "tag": "td",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "168",
+          "tamanho": 13,
+          "tag": "td",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "84",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "progresso-da-disciplina"
+        },
+        {
+          "texto": "XIX",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "TFM.",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "70",
+          "tamanho": 13,
+          "tag": "td",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "XX",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "METODOLOGIA DA PESQUISA CIENTÍFICA.",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "119",
+          "tamanho": 13,
+          "tag": "td",
+          "slot": "lista-navegavel"
+        },
+        {
+          "texto": "Carga horária",
+          "tamanho": 13,
+          "tag": "h2",
+          "slot": "rodape-da-semana"
+        },
+        {
+          "texto": "Nenhuma disciplina lançada nesta semana.",
+          "tamanho": 13,
+          "tag": "p",
+          "slot": "rodape-da-semana"
+        },
+        {
+          "texto": "Assinaturas",
+          "tamanho": 13,
+          "tag": "h2",
+          "slot": "tela-assinaturas"
+        },
+        {
+          "texto": "Segundo-Sargento «instrutor 103»",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "tela-assinatura-nome"
+        },
+        {
+          "texto": "Primeiro-Tenente «conta USR-ADMIN-001» DOS «instrutor 176»",
+          "tamanho": 13,
+          "tag": "span",
+          "slot": "tela-assinatura-nome"
+        }
+      ],
+      "paragrafosExplicativos": [
+        {
+          "palavras": 26,
+          "texto": "Carga horária acumulada até a semana de 07/12/2026 a 11/12/2026. Clique numa disciplina — ou tecle Enter sobre ela — para abrir as unidades de ensino."
+        },
+        {
+          "palavras": 21,
+          "texto": "O papel sai assim (1 aviso): Nenhum Tempo de Aula está lançado nesta semana: o documento sai só com os dias."
+        }
+      ],
+      "botoesComTexto": [
+        {
+          "texto": "Minuta Registrado",
+          "nome": "Minuta Registrado",
+          "slot": "abas-de-versao"
+        },
+        {
+          "texto": "Disciplinas",
+          "nome": "Disciplinas",
+          "slot": "abas-de-acompanhamento"
+        },
+        {
+          "texto": "Avaliações",
+          "nome": "Avaliações",
+          "slot": "abas-de-acompanhamento"
+        },
+        {
+          "texto": "APOINST",
+          "nome": "APOINST",
+          "slot": "abas-de-acompanhamento"
+        },
+        {
+          "texto": "Palestras",
+          "nome": "Palestras",
+          "slot": "abas-de-acompanhamento"
+        }
+      ],
+      "transbordoHorizontalPx": 0,
+      "tema": {
+        "classe": "claro",
+        "guardado": "light",
+        "colorScheme": "light"
+      },
+      "acessibilidade": [
+        {
+          "regra": "aria-conditional-attr",
+          "impacto": "serious",
+          "ajuda": "ARIA attributes must be used as specified for the element's role",
+          "ocorrencias": 21,
+          "alvos": [
+            ".hover\\:bg-muted\\/50.h-\\[var\\(--altura-linha-compacta\\)\\].border-b:nth-child(1)",
+            ".hover\\:bg-muted\\/50.h-\\[var\\(--altura-linha-compacta\\)\\].border-b:nth-child(2)",
+            ".hover\\:bg-muted\\/50.h-\\[var\\(--altura-linha-compacta\\)\\].border-b:nth-child(3)",
+            ".hover\\:bg-muted\\/50.h-\\[var\\(--altura-linha-compacta\\)\\].border-b:nth-child(4)",
+            ".hover\\:bg-muted\\/50.h-\\[var\\(--altura-linha-compacta\\)\\].border-b:nth-child(5)"
+          ]
+        },
+        {
+          "regra": "color-contrast",
+          "impacto": "serious",
+          "ajuda": "Elements must meet minimum color contrast ratio thresholds",
+          "ocorrencias": 8,
+          "alvos": [
+            "tr:nth-child(2) > .left-0.border-r[scope=\"row\"] > .leading-tight.flex-col[data-tempo=\"sim\"] > .text-\\[9px\\].text-texto-tenue",
+            "tr:nth-child(3) > .left-0.border-r[scope=\"row\"] > .leading-tight.flex-col[data-tempo=\"sim\"] > .text-\\[9px\\].text-texto-tenue",
+            "tr:nth-child(4) > .left-0.border-r[scope=\"row\"] > .leading-tight.flex-col[data-tempo=\"sim\"] > .text-\\[9px\\].text-texto-tenue",
+            "tr:nth-child(5) > .left-0.border-r[scope=\"row\"] > .leading-tight.flex-col[data-tempo=\"sim\"] > .text-\\[9px\\].text-texto-tenue",
+            ".py-0.text-texto-tenue[scope=\"row\"]"
+          ]
+        },
+        {
+          "regra": "label-content-name-mismatch",
+          "impacto": "serious",
+          "ajuda": "Elements must have their visible text as part of their accessible name",
+          "ocorrencias": 2,
+          "alvos": [
+            "a[aria-label=\"Avisos: 373, com aviso novo\"]",
+            "#radix-_R_b75ulb_"
+          ]
+        }
+      ],
+      "captura": "capturas/dsa-semana--390--claro.png"
+    }
+  ],
+  "tarefas": [
+    {
+      "nome": "entrar no sistema",
+      "cliques": 1,
+      "segundos": 1.4
+    },
+    {
+      "nome": "DSA da semana (varredura)",
+      "cliques": 0,
+      "segundos": 31.1
+    }
+  ],
+  "anotacoes": [],
+  "sessao": {
+    "cliquesTotais": 1,
+    "bloqueadas": [],
+    "console": [
+      {
+        "tipo": "warning",
+        "texto": "The resource http://localhost:3200/_next/static/chunks/17n09rbpxlxbd.css was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it has an appropriate `as` value and it is preloaded intentionally.",
+        "url": "http://localhost:3200/turmas/CAHO%202026/dsa"
+      },
+      {
+        "tipo": "warning",
+        "texto": "The resource http://localhost:3200/_next/static/chunks/17n09rbpxlxbd.css was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it has an appropriate `as` value and it is preloaded intentionally.",
+        "url": "http://localhost:3200/turmas/CAHO%202026/dsa"
+      },
+      {
+        "tipo": "warning",
+        "texto": "The resource http://localhost:3200/_next/static/chunks/17n09rbpxlxbd.css was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it has an appropriate `as` value and it is preloaded intentionally.",
+        "url": "http://localhost:3200/turmas/CAHO%202026/dsa"
+      }
+    ],
+    "excecoes": [],
+    "respostasRuins": [],
+    "pedidosFalhos": [],
+    "abortadosPeloNavegador": 7
+  },
+  "terminadoEm": "2026-12-10T01:50:59.945Z",
+  "anonimizado": true
+}

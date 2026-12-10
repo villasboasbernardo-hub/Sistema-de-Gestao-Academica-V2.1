@@ -16,6 +16,11 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { ehEnderecoLocal } from "../../scripts/critico/ambiente.mjs";
+import {
+  anonimizarTexto,
+  anonimizarValor,
+  montarDicionario,
+} from "../../scripts/critico/anonimizar.mjs";
 
 const RAIZ = resolve(__dirname, "..", "..");
 const PASTA = resolve(RAIZ, "scripts", "critico");
@@ -98,5 +103,127 @@ describe("scripts/critico/ não fala com o remoto", () => {
       const codigo = semComentario(readFileSync(resolve(PASTA, arquivo), "utf-8"));
       expect(codigo, arquivo).toMatch(/lerStackLocal\(|abrirNavegador\(/);
     }
+  });
+});
+
+/**
+ * PEND-036-1 — o que sai em `docs/critica/` não carrega nome de pessoa. Nomes SINTÉTICOS: a prova é da
+ * mecânica (palavra inteira, sem acento, sem caixa, o nome inteiro antes do sobrenome, e-mail por padrão).
+ */
+describe("anonimizar — nome de pessoa vira código (PEND-036-1)", () => {
+  const dicionario = montarDicionario({
+    instrutores: [
+      { codigo: "15", nomes: ["FULANA DE TAL SOBRENOMENTO", "TAL"] },
+      { codigo: "27", nomes: ["BELTRANO DA CÓRREGO", "CÓRREGO"] },
+    ],
+    contas: [{ codigo: "USR-TESTE-01", nomes: ["Sicrana Exemplar", "Sicrana"] }],
+  });
+
+  it("troca o nome inteiro, o de guerra e cada sobrenome com 4+ letras, sem distinguir caixa", () => {
+    expect(anonimizarTexto("Aula com Fulana de Tal Sobrenomento (CC)", dicionario)).toBe(
+      "Aula com «instrutor 15» (CC)",
+    );
+    expect(anonimizarTexto("1T SOBRENOMENTO · 2 TA", dicionario)).toBe("1T «instrutor 15» · 2 TA");
+    expect(anonimizarTexto("Instrutor: TAL", dicionario)).toBe("Instrutor: «instrutor 15»");
+  });
+
+  it("casa sem acento (a tela pode trazer com ou sem) e só palavra inteira", () => {
+    expect(anonimizarTexto("CC CORREGO — Hidrografia", dicionario)).toBe(
+      "CC «instrutor 27» — Hidrografia",
+    );
+    expect(anonimizarTexto("CC CÓRREGO", dicionario)).toBe("CC «instrutor 27»");
+    expect(anonimizarTexto("Beltrano da Córrego", dicionario)).toBe("«instrutor 27»");
+    // "TAL" dentro de "TOTAL" não é nome de ninguém.
+    expect(anonimizarTexto("TOTAL: 12 TA", dicionario)).toBe("TOTAL: 12 TA");
+  });
+
+  it("palavra de ligação não vira código: 'de' e 'da' ficam", () => {
+    expect(anonimizarTexto("Turma de Hidrografia da Marinha", dicionario)).toBe(
+      "Turma de Hidrografia da Marinha",
+    );
+  });
+
+  it("conta e e-mail também saem", () => {
+    expect(
+      anonimizarTexto("Cadastrado por Sicrana Exemplar <alguem@exemplo.org>", dicionario),
+    ).toBe("Cadastrado por «conta USR-TESTE-01» <«e-mail»>");
+  });
+
+  it("percorre objeto e lista inteiros, sem tocar em número nem booleano", () => {
+    const antes = {
+      ok: true,
+      n: 3,
+      exemplos: [{ texto: "CC TAL", px: 11 }],
+      aninhado: { x: "Sicrana" },
+    };
+    expect(anonimizarValor(antes, dicionario)).toEqual({
+      ok: true,
+      n: 3,
+      exemplos: [{ texto: "CC «instrutor 15»", px: 11 }],
+      aninhado: { x: "«conta USR-TESTE-01»" },
+    });
+  });
+
+  it("sobrenome de instrutor isolado só vira código em CAIXA ALTA, como a tela o escreve (TC-019)", () => {
+    const dic = montarDicionario({
+      instrutores: [{ codigo: "9", nomes: ["JOANA CAMPOS", "CAMPOS"] }],
+    });
+    expect(anonimizarTexto("Campos obrigatórios · CC CAMPOS · Fontes < 14 px", dic)).toBe(
+      "Campos obrigatórios · CC «instrutor 9» · Fontes < 14 px",
+    );
+    expect(anonimizarTexto("12 campos de texto · Joana Campos", dic)).toBe(
+      "12 campos de texto · «instrutor 9»",
+    );
+  });
+
+  it("conta de teste e de sistema não entram no dicionário; palavra de dentro do nome de conta não vira código (TC-019)", () => {
+    const dic = montarDicionario({
+      contas: [
+        { codigo: "USR-DEV-LOCAL", nomes: ["Conta local de desenvolvimento"] },
+        { codigo: "USR-CRITICO-01", nomes: ["Testador crítico — Operador"] },
+        { codigo: "USR-REAL", nomes: ["Fulana Exemplar Souza", "Fulana"] },
+      ],
+    });
+    expect(anonimizarTexto("Operador · conta local · Sistema · Souza", dic)).toBe(
+      "Operador · conta local · Sistema · Souza",
+    );
+    expect(anonimizarTexto("Fulana Exemplar Souza · Fulana · fulana", dic)).toBe(
+      "«conta USR-REAL» · «conta USR-REAL» · fulana",
+    );
+  });
+
+  it("a troca não é relida: o código posto no lugar do nome não casa de novo (TC-019, a cascata)", () => {
+    const dic = montarDicionario({
+      instrutores: [{ codigo: "LOCAL", nomes: ["PESSOA LOCAL", "LOCAL"] }],
+      contas: [{ codigo: "USR-1", nomes: ["Instrutor Chefe"] }],
+    });
+    expect(anonimizarTexto("PESSOA LOCAL e Instrutor Chefe", dic)).toBe(
+      "«instrutor LOCAL» e «conta USR-1»",
+    );
+  });
+
+  it("a troca preserva o acento do resto do texto, e conta com nome que não parece de pessoa fica fora", () => {
+    const dic = montarDicionario({
+      instrutores: [{ codigo: "9", nomes: ["JOANA CAMPOS", "CAMPOS"] }],
+      contas: [{ codigo: "USR-SIGLA", nomes: ["CIAARA-11", "CIAARA-11"] }],
+    });
+    expect(anonimizarTexto("Avaliação da CIAARA-11 · CC CAMPOS · Visualização", dic)).toBe(
+      "Avaliação da CIAARA-11 · CC «instrutor 9» · Visualização",
+    );
+  });
+
+  it("nome de guerra de uma palavra também só casa em CAIXA ALTA (o 'Fontes' do cabeçalho da tabela, TC-019)", () => {
+    const dic = montarDicionario({
+      instrutores: [{ codigo: "145", nomes: ["PESSOA FONTES", "FONTES"] }],
+    });
+    expect(anonimizarTexto("Fontes < 14 px · CC FONTES · Pessoa Fontes", dic)).toBe(
+      "Fontes < 14 px · CC «instrutor 145» · «instrutor 145»",
+    );
+  });
+
+  it("texto sem nome volta intacto, com acento", () => {
+    expect(anonimizarTexto("Avaliação · Disciplina IV · Hidrografia", dicionario)).toBe(
+      "Avaliação · Disciplina IV · Hidrografia",
+    );
   });
 });

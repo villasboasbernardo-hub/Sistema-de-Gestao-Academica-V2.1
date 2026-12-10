@@ -8,6 +8,12 @@ proíbe: sem `--linked`, sem `db push`, sem conta no Supabase remoto).
 
 ## 0. O que faltou para começar — e o que foi feito mesmo assim
 
+> ✅ **Os arquivos chegaram em 09/12/2026 (noite)**, pela pasta `_para-o-repo/testador-critico` indicada por Bernardo Villas
+> Boas, e foram copiados para `.claude/agents/testador-critico.md`, `.claude/commands/testar-critico.md` e
+> `docs/agentes/testador-critico/{README,personas,criterios,roteiros,modelo-relatorio}.md` (o `infraestrutura.md` desta
+> spec ficou intacto; a pasta de origem foi apagada a pedido). Com eles, os itens 1, 7 e 8 saíram do bloqueio — §0.1 abaixo.
+> O texto que segue é o registro do estado em que a spec nasceu.
+
 ⚠️ **Os arquivos do agente NÃO estão no repositório, e o `testador-critico.zip` NÃO está na raiz** — nem em lugar
 nenhum alcançável desta máquina. Medido em 09/12/2026: `.claude/agents/`, `.claude/commands/testar-critico.md` e
 `docs/agentes/` não existem no ramo nem na `main` (`git ls-tree origin/main`); nenhum arquivo `*testador*` no perfil do
@@ -20,6 +26,35 @@ a documentação da infraestrutura em arquivo PRÓPRIO (`docs/agentes/testador-c
 agente passa a referenciar quando chegar; e **parar antes dos itens 1 (edição de `personas.md`), 7 (frontmatter) e 8 (a
 rodada piloto)**, que exigem os arquivos. O levantamento que esses itens precisam — os nove perfis com as permissões
 reais, lidas do banco — já está feito e escrito na §5, para ser colado em `personas.md`.
+
+### 0.1 O que destravou quando os arquivos chegaram (09/12/2026, noite)
+
+- **Item 1 — `personas.md`.** A coluna "Perfil" de cada persona passou a trazer o valor do enum, o rótulo da tela e o que o
+  perfil lê e escreve (lido de `perfil_permissao`, a tabela da §5). "Coordenador de curso" virou **Encarregado de Curso**
+  (persona 4, com a renomeação da P-13 citada do documento 01 §2.4). **Dois perfis não tinham persona** — `chefe_departamento_ensino`
+  e o par `encarregado/ajudante_orientacao_pedagogica` — e ganharam as personas 7 e 8, no mesmo formato, com as
+  responsabilidades tiradas do documento 01 §1.1 (CIAARA-10 e CIAARA-12, Seções 12.1 e 12.3). A Visualização (6) ficou com
+  Imediato, Comandante e Conselho, porque o Chefe do Departamento tem perfil próprio. **O Regimento Interno não está na
+  pasta do projeto** (nenhum arquivo dele em `docs/`): `personas.md` cita a transcrição regimental do documento 01 (§1.1,
+  §2.2, §2.4). O mapa persona × módulo ganhou as duas colunas. Em `roteiros.md`, o título da seção do Coordenador foi
+  renomeado e as personas novas ganharam tarefas **propostas** (H1–H2, P1–P3), marcadas como calibração a confirmar — o
+  README registra tudo no "Histórico de calibração".
+- **Item 7 — frontmatter.** `tools` com a lista da §6 (Read, Grep, Glob, Bash, Write e as 17 do servidor `playwright-critico`),
+  como lista YAML; `model: opus` mantido. No corpo, só o que depende do código: o comando único de preparar/encerrar rodada,
+  o `percorrer.mjs` como caminho de execução dos roteiros, e a regra 4 dizendo por onde o agente escreve em `docs/critica/`
+  (`Write` e o `--saida` dos scripts). O comportamento descrito não mudou.
+- **PEND-036-1 — fechada.** `scripts/critico/anonimizar.mjs` lê `instrutores` (nome completo e de guerra) e `usuarios` (nome e
+  nome de exibição) do banco **local** e troca nome inteiro, nome de guerra e cada sobrenome com 4+ letras por
+  `«instrutor <codigo>»`/`«conta <codigo>»` (e-mail por `«e-mail»`), sem acento e sem caixa, palavra inteira, o nome mais
+  longo primeiro. **É o padrão do `percorrer.mjs`** (`--sem-anonimizar` desliga, só para leitura na máquina; a linha "Base"
+  do `.md` diz se saiu anonimizado), e a CLI reescreve `relatorio.md`/`achados.json` no lugar. Provado contra o dicionário
+  real: na medição de amostra de 09/12/2026, **0** dos **136** nomes distintos do banco (nomes de guerra e último sobrenome)
+  sobrevivem no `.md` anonimizado; o `.json` recebeu **28** marcas. Guarda: 7 asserções novas em
+  `critico-so-local.test.ts` (nomes sintéticos; agora **28**). Erra para o lado de esconder — um sobrenome que também é
+  palavra comum vira código —, que é o lado certo num repositório público.
+- **Item 2 do pedido de retomada (rebase)** — **sem objeto**: o PR #116 (Épico 7) segue aberto, a `main` está em `6675d06`,
+  a mesma de onde o ramo nasceu; a PEND-036-2 **continua** (as seis seções do Épico 7 seguem puladas na restauração).
+- **Item 8 — a rodada piloto `/testar-critico dsa`**: §7.1.
 
 ## 1. O problema
 
@@ -141,6 +176,48 @@ declarado em `.mcp.json`; o servidor `playwright` do perfil do usuário (sem blo
   só a moeda, sem `main` para esperar) e o clique **centraliza** o alvo antes (a lição do Bloco 2); e um do roteiro: o nome
   acessível do link da turma é *"CAHO 2026 · Ativa"*, não *"CAHO 2026"*.
 
+### 7.1 A rodada piloto — `/testar-critico dsa` (09/12/2026, 21:48; o subagente levou 39 min)
+
+Rodada feita pelo subagente `testador-critico` (arquivo e comando chegados na noite de 09/12/2026), sobre a rodada preparada
+por `preparar_rodada.mjs` (cópia `remoto-20261208-182750.sql`, 3200, `main` com 106 migrations). Pasta:
+**`docs/critica/2026-12-09-2148-dsa/`** — `relatorio.md`, `achados.json`, `metricas.json`, 9 roteiros JSON em `roteiros/`,
+medições em `medicoes/` e 34 capturas em `capturas/` (fora do git). O que ele mediu, pelos arquivos dele:
+
+- **Nota geral 4,3/10.** Operador 3,7 e Encarregado da Divisão 3,0 (peso 2); Ajudante 7,3; Encarregado de Curso 4,3;
+  Visualização 4,9; Admin só explorado. 10 tarefas, 22 medições em 6 rotas, 5 personas.
+- **21 achados**: bloqueia **5** · atrapalha **9** · cosmético **5** · questiona decisão **2**. Por categoria: dados 3,
+  funcionamento 3, fluxo 3, linguagem 3, desempenho 2, layout 2, informação, identidade visual, acessibilidade, permissão e
+  **1 da própria infraestrutura do testador** (TC-019, abaixo).
+- **As 5 mudanças de maior impacto** (títulos do relatório): (1) as leituras pesadas estouram o limite de 8 s do banco e
+  derrubam o Início de todo perfil que não é Admin (`chd_da_turma_ate`, `chd_da_turma_na_etapa_ate`,
+  `vw_instrutor_carga_anual`; a tela mostra "Você não tem acesso", e a causa é tempo); (2) erro de leitura não pode virar
+  "não há" nem "sem permissão" (a mesma URL do DSA da CAHO 2026 mudou de forma 3 vezes em 5 cargas; ficha com 0 TA nos
+  cartões e 1.634 na tabela); (3) não deixar publicar nem lançar com a semana lida pela metade; (4) mostrar a situação do DSA
+  da semana de cada turma na lista de Turmas e no Início; (5) o formulário não pode mudar o que a pessoa não pediu (a UE
+  troca "Quantos tempos" sozinha; o cartão só aparece ao recarregar).
+- **Nada foi corrigido** (pedido). Os tempos (9 a 23 s até usável, meta 2 s) foram medidos no Docker desta máquina; o
+  limite de 8 s do banco é o mesmo no remoto, mas o Início **não foi conferido lá** — é para o próximo bloco medir.
+- **Ficou sem teste**: publicar de fato (o agente parou no diálogo para não gravar com leitura incompleta), corrigir
+  lançamento e avaliação, o lançamento além do limite de tempos, teclado e impressão física; Chefe do Departamento e
+  Orientação Pedagógica fora do escopo `dsa`.
+- ⚠️ **TC-019 — a piloto achou um defeito NO ANONIMIZADOR desta spec, e ele foi corrigido no mesmo PR** (é ferramenta
+  desta entrega, não achado do produto): a conta de sistema `USR-DEV-LOCAL` e as nove contas de teste têm nomes genéricos
+  ("conta local…", "Testador crítico — Operador", "Administrador do sistema"), cada palavra delas virava código, e a troca
+  era **relida** pelas regras seguintes — `«conta USR-DEV-LOCAL»` casava "conta" e "LOCAL" de novo, em cascata: 1.586
+  trocas só no relatório, texto ilegível, e as medições gravadas durante a rodada saíram assim. Uma conta real chamada
+  "CIAARA-11" também entrava. O conserto (D-11 emendada): **uma passada só** (todos os termos numa expressão, o texto
+  trocado não é relido); conta só pelo **nome inteiro** que pareça nome de pessoa (só letras; `USR-CRITICO-*` e `USR-DEV-*`
+  fora); sobrenome de instrutor isolado só em **CAIXA ALTA**, que é como os 181 nomes estão no banco e na tela ("Fontes
+  < 14 px" e "Campos obrigatórios" deixaram de virar código); e a troca aplicada **por posição no texto original**, para o
+  resto manter o acento. Guarda: **32** asserções em `critico-so-local.test.ts` (eram 28). **As 16 execuções dos 9 roteiros
+  foram refeitas** com a ferramenta corrigida, sobre uma rodada preparada de novo com a mesma cópia e encerrada ao fim:
+  32 arquivos em `medicoes/`, **0** cascatas, 46 marcas, **nenhum** dos 145 nomes do banco sobrevive (só a sigla
+  "CIAARA-11"); os números do `relatorio.md`/`metricas.json` são da primeira execução, os de `medicoes/` da refeita — o
+  registro está em `NOTA-DA-INFRAESTRUTURA.md`, na pasta. O `metricas.json` teve só `telas[*].roteiro/perfil` reparados a
+  partir do campo `arquivo`. O `relatorio.md` e o `achados.json` do agente **não** tinham nome de pessoa (conferidos contra os 145 nomes
+  distintos de instrutor e de conta do banco local; as únicas coincidências eram as palavras comuns "campos" e "fontes"
+  em minúsculas e a sigla "CIAARA-11").
+
 ## 8. Decisões adotadas pela recomendação — Bernardo confere no fim
 
 - **D-1** · **Playwright por script é o caminho principal**; o MCP é auxiliar. Razão: cliques por tarefa, tempo até usável,
@@ -164,7 +241,19 @@ declarado em `.mcp.json`; o servidor `playwright` do perfil do usuário (sem blo
 - **D-8** · `.mcp.json` declara `playwright-critico` com `--allowed-origins` só nas portas locais e `--isolated`.
   **Alternativa:** nenhum MCP de projeto (o do perfil do usuário, sem bloqueio, seria o único à mão).
 - **D-9** · A documentação da infraestrutura vai em `docs/agentes/testador-critico/infraestrutura.md`, para o README do
-  agente (que não chegou) referenciar — e não num README escrito por mim que o zip sobrescreveria.
+  agente (que não chegou) referenciar — e não num README escrito por mim que o zip sobrescreveria. *(Confirmada quando
+  os arquivos chegaram: o README deles já apontava para `infraestrutura.md`.)*
+- **D-10** · *(09/12/2026, noite)* Perfil sem persona ganha persona **e** tarefas no `roteiros.md`, marcadas como
+  **propostas** (H1–H2, P1–P3) — alternativa: persona sem tarefa, que nenhuma rodada exercitaria. As metas ficam para a
+  calibração com Bernardo.
+- **D-11** · *(09/12/2026, noite)* A anonimização é **padrão** e o desligamento exige bandeira (`--sem-anonimizar`) —
+  alternativa, a do texto original da PEND-036-1 (`--anonimizar` opcional), deixaria o caminho inseguro como padrão num
+  repositório público. E o dicionário troca também **cada sobrenome** isolado, não só o nome inteiro — a tela escreve
+  "1T SOBRENOME" no cartão do DSA (`RF-INSTR-15`, exceção do DSA). **Emendada depois da piloto (TC-019, §7.1):** sobrenome
+  isolado só em caixa alta; conta só pelo nome inteiro; uma passada só; troca por posição.
+- **D-12** · *(09/12/2026, noite)* A Visualização (persona 6) fica com Imediato, Comandante e Conselho; o **Chefe do
+  Departamento de Ensino** vira persona própria (7), porque o perfil `chefe_departamento_ensino` lê auditoria e usuários,
+  que a Visualização não lê — uma persona só esconderia a diferença que o teste de permissão existe para ver.
 
 ## 9. Fora do escopo
 

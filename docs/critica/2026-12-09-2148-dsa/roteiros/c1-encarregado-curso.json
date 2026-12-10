@@ -1,0 +1,14 @@
+{"nome":"c1-encarregado-curso","perfil":"encarregado_curso","passos":[
+ {"acao":"tarefa","nome":"C1 ver a semana da turma dele"},
+ {"acao":"ir","url":"/inicio"},
+ {"acao":"medir","nome":"inicio"},
+ {"acao":"clicar","papel":"link","nome":"Turmas","exato":true},
+ {"acao":"esperar","url":"/turmas"},
+ {"acao":"medir","nome":"turmas"},
+ {"acao":"clicar","papel":"link","nome":"Abrir o DSA da turma C-Ap-FR 2026","prazoMs":30000},
+ {"acao":"esperar","url":"/dsa","prazoMs":30000},
+ {"acao":"medir","nome":"dsa-c-ap-fr"},
+ {"acao":"tarefa","nome":"Alcance: DSA de turma de outro curso pelo endereço"},
+ {"acao":"ir","url":"/turmas/CAHO%202026/dsa"},
+ {"acao":"capturar","nome":"c1-dsa-de-outro-curso"}
+]}

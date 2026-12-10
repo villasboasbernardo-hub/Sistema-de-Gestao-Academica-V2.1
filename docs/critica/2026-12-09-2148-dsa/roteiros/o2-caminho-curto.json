@@ -1,0 +1,10 @@
+{"nome":"o2-caminho-curto","perfil":"operador","passos":[
+ {"acao":"tarefa","nome":"O2 chegar ao formulário pelo caminho mais curto (Turmas → DSA → tempo)"},
+ {"acao":"ir","url":"/inicio"},
+ {"acao":"clicar","papel":"link","nome":"Turmas","exato":true},
+ {"acao":"clicar","papel":"link","nome":"Abrir o DSA da turma CAHO 2026","prazoMs":30000},
+ {"acao":"esperar","url":"/dsa","prazoMs":30000},
+ {"acao":"clicar","papel":"gridcell","nome":"livre · 1 · QUI 10/12/2026","prazoMs":30000},
+ {"acao":"esperar","papel":"dialog","nome":"Lançar"},
+ {"acao":"capturar","nome":"o2c-formulario"}
+]}
