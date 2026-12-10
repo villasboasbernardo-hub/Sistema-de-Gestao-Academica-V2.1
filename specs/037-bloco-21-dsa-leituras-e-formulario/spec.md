@@ -96,3 +96,5 @@ Ver `antes-depois.md`.
   texto visível; não medido nesta rodada.
 - **`PEND-037-3`** — a cópia do remoto restaurada no local **não** traz a correção do TC-018 (o retrato é anterior);
   ela entra no remoto pela migration, depois do *"aprovado"*.
+- **`PEND-037-4`** — `ajustes-de-avaliacao.test.ts` (RLS) depende da ordem dos arquivos; não é deste bloco.
+- **`PEND-037-5`** — o resumo do sininho custa ~1,8 s de banco a cada carga completa (`antes-depois.md` §4).

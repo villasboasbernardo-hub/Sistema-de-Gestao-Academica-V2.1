@@ -14,6 +14,6 @@
 - [x] T012 TC-017 — `?semana=` com data
 - [x] T013 TC-020 — moeda só no primeiro acesso do dia (spec 028 emendada)
 - [x] T014 TC-021 — selo *Vazia* (RD-5, D-18 da spec 024)
-- [ ] T015 e2e por clique do TC-012 e e2e dos arquivos tocados
-- [ ] T016 medição das telas na cópia do remoto (9 perfis)
-- [ ] T017 plano de correções (Bloco 21, linha do Bloco 20 só local, `PEND-037-*`)
+- [x] T015 e2e por clique do TC-012 e e2e dos arquivos tocados
+- [x] T016 medição das telas na cópia do remoto (9 perfis)
+- [x] T017 plano de correções (Bloco 21, linha do Bloco 20 só local, `PEND-037-*`)

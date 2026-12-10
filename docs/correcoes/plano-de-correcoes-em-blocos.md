@@ -957,6 +957,7 @@ PORTÃO 9.4** (uma mexe em policy de leitura — `20261210044529`, o alcance cal
 | **PEND-037-2** | **`label-content-name-mismatch` (×4, axe) no DSA** (do TC-013): o nome acessível de quatro ícones difere do texto visível; não medido de novo neste bloco | Nada |
 | **PEND-037-3** | **A cópia do remoto restaurada no local não traz a correção do TC-018** (o retrato é anterior à migration de dado); ela entra no remoto pela migration, depois do «aprovado» | Nada |
 | **PEND-037-4** | **`tests/invariantes/rls/ajustes-de-avaliacao.test.ts` depende da ordem dos arquivos** (medido em 10/12/2026 na base limpa): ele grava `tipo_avaliacao = 'Prova Escrita'` sem semear a lista, e só passa se `curriculo-copia-correcao-arquivamento.test.ts` rodou antes **na primeira vez** (que só semeia quando a amostra dele ainda não existe). Na rodada local inteira ele reprovou com *"O valor «Prova Escrita» não pertence à lista"*; não é do Bloco 21 | Nada |
+| **PEND-037-5** | **O resumo do sininho custa ~1,8 s de banco a cada carga completa da página** (medido em 10/12/2026 na cópia `remoto-20261208-182750.sql`, `pg_stat_statements`): `vw_instrutor_carga_prevista` 911 ms e `vw_instrutor_carga_anual` 857 ms, lidas por `app/(app)/avisos/leitura.ts`. Por clique o caminho até o DSA fica ≤ 1,7 s (o sininho repete no máximo a cada 2 min); aberta por endereço logo depois de outra tela, a ficha chegou a 2,6 s. Proposta: tornar as duas views mais baratas para o recorte do resumo, ou um resumo próprio | Nada |
 
 ---
 
