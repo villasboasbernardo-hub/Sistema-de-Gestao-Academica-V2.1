@@ -130,3 +130,18 @@ cada um pela sua causa** — TC-004 *"Não foi possível montar o papel…"* nã
 (esperado 0, recebido 1); TC-027 tabela de 2.146 px na caixa de 1.110 (com a lateral aberta); TC-011 em 390 px
 *"Aula, com disciplina"* passando 17 px. Em 1366 o TC-011 passou com o defeito: as opções da semente são curtas — o caso
 que discrimina em 1366 é o da cópia do remoto, acima. Os arquivos voltaram ao original.
+
+## 6. Depois do reteste 2 — TC-011, TC-023, TC-035 e TC-013 (medidos por mim, sem terceiro reteste)
+
+Base: o banco local com a cópia `remoto-20261210-024530.sql`, build de produção na porta 3100, 10/12/2026, por scripts
+fora do git (`medir-dialogo-antes.mjs`, `medir-023-035.mjs`, `medir-013.mjs`). O "antes" de cada linha é o do reteste 2
+(`docs/critica/2026-12-10-0549-reteste2-dsa/`) **e** um build com o defeito de volta, quando indicado.
+
+| Achado | Medida | Com o defeito de volta | Depois |
+|---|---|---|---|
+| **TC-011** | `scrollWidth − clientWidth` do diálogo, Operador, CAHO 2026, semana 50, 1366 e 390, os 9 tipos, com a disciplina (primeira, mais longa e última) escolhida na Aula **antes** de trocar o tipo — 54 medições | **8 px** em 390 em AEC, TAD, TR e Apoio Individualizado com a última disciplina, o `fieldset` *responsavel-do-lancamento* além da borda (o mesmo do reteste) | **0** nas 54 |
+| **TC-023** | amostras a cada ~60 ms por 8 s depois de «Publicar alteração» (Admin, CAHO 2026), contando as que têm «Alteração publicada» junto de `alteracao_em_andamento` ou «não salvo» | **22 de 127** (de 2,0 s a 2,1 s; semana 47) | **0 de 127** (semana 48) e **0 de 129** (semana 46); a tela coerente com ALT aos 2,6 s e 1,65 s |
+| **TC-035** | Admin, CAHO 2026, semana 49 (salva, com lançamentos): Limpar semana → Salvar minuta | — (reteste 2: «Semana salva: 1 lançamento registrado.» com «Vazia») | selo **«Vazia»**, **0** cartões, resposta *"Semana salva: o que estava na minuta passou a contar."*; nenhum «lançamento registrado» na página |
+| **TC-013** | textos com menos de 12 px na grade do DSA e axe `color-contrast` (axe-core do crítico, só leitura), Operador, CAHO 2026, semana 50, temas claro e noturno | — (reteste 2: 22 textos < 12 px; axe ×1 em cada tema) | **0** textos < 12 px e axe **0** no DSA, nos dois temas. Na ficha da turma: **12** no claro e 0 no noturno — os `<dt>` em `--texto-tenue`, 4,17:1 (`PEND-037-16`) |
+
+Ponta a ponta dos arquivos tocados (`bloco-21-dsa`, com o TC-011 da disciplina escolhida antes; `bloco-11-dsa`, com o TC-035 — Limpar, salvar, selo «Vazia» e nenhum «lançamento registrado»; `publicacao-do-dsa`; `dsa-ver`; `dsa-sete-tempos`; `dsa-imprimir`), base limpa, build de produção na 3100, 1 processo: **68 de 68**. ⚠️ Na semente os nomes de instrutor são curtos, e o TC-011 da disciplina escolhida antes não reprova com o defeito ali; quem discrimina é a medição na cópia, acima.

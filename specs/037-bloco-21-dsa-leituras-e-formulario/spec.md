@@ -90,6 +90,21 @@ consumidores); **D-4** merge em qualquer dia, com efeito zero no papel remedido.
 Fora deste PR, só registrados (plano de correções): TC-025, TC-026, TC-028/029, TC-030 a TC-034, TC-036 e TC-037
 (`PEND-037-6` a `PEND-037-15`; o TC-031 **espera decisão**).
 
+## 4.2 Últimos ajustes, depois do reteste 2 (`docs/critica/2026-12-10-0549-reteste2-dsa/`)
+
+O coordenador liberou o portão com quatro ajustes; **não houve terceiro reteste do crítico: os quatro foram medidos por
+mim**, sobre a cópia `remoto-20261210-024530.sql` (números em `antes-depois.md` §6).
+
+| Achado | O que o reteste 2 viu | O que mudou |
+|---|---|---|
+| **TC-011** (parcial) | 8 px de excesso em 390 em AEC, TAD, TR e Apoio, com a disciplina escolhida antes preenchendo «Responsável / Palestrante» | O `fieldset` de `ResponsavelOuNomeLivre` com `min-w-0` (o padrão do `fieldset` é `min-width: min-content`) |
+| **TC-023** (persistente) | 1,3–1,6 s com «Alteração publicada» e «Em alteração» juntos | O envio de «Publicar alteração» fecha o diálogo, publica a resposta e pede o `refresh` numa transição só; o mesmo no regime, no Lançar EI, no Remover EI e no Limpar semana |
+| **TC-035** (parcial) | «Semana salva: 1 lançamento registrado.» com o selo «Vazia» e 0 cartões | O número da RPC conta MUDANÇAS (a exclusão inclusive): a frase do Salvar saiu sem contagem — *"Semana salva: o que estava na minuta passou a contar."* (e a do Salvar alteração, igual à nota da tela) |
+| **TC-013** (parcial) | 21 «intervalo N min» em 11 px e o «almoço» em 10 px com `--texto-tenue`; axe color-contrast ×1 no DSA | Os dois em 12 px e `--texto-suave` |
+
+E «Limpar semana» deixou de abrir a confirmação com a leitura da semana incompleta: fica indisponível, com o motivo,
+como Salvar e Publicar. Os 12 color-contrast dos `<dt>` da ficha da turma (tema claro) ficam na `PEND-037-16`.
+
 ## 5. Medições
 
 Ver `antes-depois.md`.

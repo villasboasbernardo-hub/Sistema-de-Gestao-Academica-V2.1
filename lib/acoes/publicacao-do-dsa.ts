@@ -99,8 +99,11 @@ async function salvarOsRascunhosDaSemana(
   return { ok: true, registrados: Number(data ?? 0), doRegime };
 }
 
-const lancamentosRegistrados = (n: number) =>
-  `${n} lançamento${n === 1 ? "" : "s"} registrado${n === 1 ? "" : "s"}`;
+/*
+ * ⚠️ **SEM CONTAGEM NA FRASE** (Bloco 21, TC-035): o número que a RPC devolve conta MUDANÇAS aplicadas — a exclusão de
+ * um cartão inclusive —, não lançamentos. «Limpar semana» + salvar dizia «1 lançamento registrado» ao lado do selo
+ * «Vazia», com zero cartões. Contar só os que ficam exigiria ler as cinco tabelas de novo; a frase diz o que aconteceu.
+ */
 
 /** Salvar minuta (RP-0): aplica os rascunhos da semana de uma vez e registra o salvamento. */
 export async function salvarSemanaDoDsa(entrada: unknown): Promise<RespostaDaPublicacao> {
@@ -115,7 +118,7 @@ export async function salvarSemanaDoDsa(entrada: unknown): Promise<RespostaDaPub
     mensagem:
       (n === 0
         ? "Semana salva (não havia rascunho)."
-        : `Semana salva: ${lancamentosRegistrados(n)}.`) + r.doRegime,
+        : "Semana salva: o que estava na minuta passou a contar.") + r.doRegime,
   };
 }
 
@@ -146,7 +149,7 @@ export async function salvarAlteracaoDoDsa(entrada: unknown): Promise<RespostaDa
     mensagem:
       (n === 0
         ? "Alteração salva (não havia rascunho)."
-        : `Alteração salva: ${lancamentosRegistrados(n)}. O papel publicado continua o mesmo até «Publicar alteração».`) +
+        : "Alteração salva: já conta na CH e no andamento. O papel publicado continua o mesmo até «Publicar alteração».") +
       r.doRegime,
   };
 }

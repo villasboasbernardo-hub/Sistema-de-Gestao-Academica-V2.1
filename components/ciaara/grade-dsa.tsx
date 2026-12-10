@@ -458,7 +458,7 @@ function GradeDoModelo({
         <span className="flex flex-col leading-tight" data-tempo="sim">
           {intervalo !== null && intervalo > 0 ? (
             // veste: o intervalo é RÓTULO da régua, não dado do lançamento.
-            <span className="text-2xs text-texto-suave">intervalo {intervalo} min</span>
+            <span className="text-texto-suave text-xs">intervalo {intervalo} min</span>
           ) : null}
           <span className="font-medium tabular-nums">{f.numero}º</span>
           <span className="text-xs tabular-nums text-texto-suave">

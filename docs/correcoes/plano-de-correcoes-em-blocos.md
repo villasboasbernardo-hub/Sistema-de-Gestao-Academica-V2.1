@@ -961,13 +961,14 @@ PORTÃO 9.4** (uma mexe em policy de leitura — `20261210044529`, o alcance cal
 | **PEND-037-6** | **TC-025** (reteste de 10/12/2026): 21 `aria-conditional-attr` (axe) em *Situação por disciplina* do DSA | Nada |
 | **PEND-037-7** | **TC-026**: achado sobre a ferramenta do testador crítico — não é do produto; fica com quem mantém o crítico | Nada |
 | **PEND-037-8** | **TC-028 / TC-029** (avaliação no DSA): o responsável sem sugestão e com 180 nomes, o erro no pé do formulário; o tipo exigido mesmo com item do currículo; a opção «Nao informado (execucao orfa)» à vista | Nada |
-| **PEND-037-9** | **TC-030**: Salvar e Publicar levam 2,5–3,2 s | Nada |
+| **PEND-037-9** | **TC-030**: Salvar e Publicar levam 2,5–3,2 s. ⚠️ **O reteste 2 (`docs/critica/2026-12-10-0549-reteste2-dsa/`) mediu tempos maiores que os de antes do Bloco 21** — Publicar 3,0 s (antes 1,55), Salvar 2,4 s (antes 1,43), Excluir 2,1 s (antes 0,94) —, com **confiança baixa**: a causa provável é a resposta passar a esperar o `refresh` na mesma transição (TC-023), que é o tempo até a tela inteira estar coerente e não o da gravação. Proposta: medir a ação e o `refresh` separados antes de otimizar | Nada |
 | **PEND-037-10** | **TC-031**: o Operador não marca APOINST como realizada — questiona a D-E20 / `PEND-033-10`; **espera decisão** de Bernardo | Decisão |
 | **PEND-037-11** | **TC-032**: *Desativar* em Atividades confirma e só depois recusa, em semana publicada | Nada |
 | **PEND-037-12** | **TC-033**: nenhuma tela diz quem lançou ou alterou; a aba ALT sem autor nem justificativa | Nada |
 | **PEND-037-13** | **TC-034**: a página Avisos sem o DSA — é a `PEND-037-1` | Nada |
 | **PEND-037-14** | **TC-036**: «demais instrutores» em texto livre × o seletor (RD-9, `PEND-014-1`, `PEND-031-1`) | Nada |
 | **PEND-037-15** | **TC-037**: o DSA aceita lançamento depois do término da turma, sem aviso | Nada |
+| **PEND-037-16** | **TC-013 (resto)**: na ficha da turma, tema claro, o axe acusa **12** `color-contrast` — os `<dt>` da grade de dados, `indicadores-da-turma` e `rodape-das-disciplinas`, em `--texto-tenue` (#6b7889 sobre #f4f7fa, **4,17:1**, abaixo de 4,5) a 13 px; 0 no tema noturno. Medido em 10/12/2026 na cópia `remoto-20261210-024530.sql`. Proposta: `--texto-suave` nesses rótulos, ou o token tenue com contraste AA sobre `--superficie-2` | Nada |
 
 ---
 

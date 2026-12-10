@@ -166,6 +166,24 @@ for (const largura of [1366, 390] as const) {
         }
       }
     }
+    /*
+     * Reteste 2: a disciplina escolhida ANTES, na Aula, preenche «Responsável / Palestrante» com o instrutor, e ao
+     * trocar para AEC, TAD, TR ou Apoio o `fieldset` dele (`min-width: min-content`) passava 8 px da borda em 390.
+     * ⚠️ Na semente os nomes são curtos; o caso que discrimina (a última disciplina da CAHO 2026) foi medido na cópia.
+     */
+    for (let i = 0; i < quantos; i++) {
+      await tipos.nth(0).click();
+      const disciplina = page.locator("#dsa-disciplina");
+      const valores = await disciplina
+        .locator("option")
+        .evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value).filter(Boolean));
+      const ultima = valores.at(-1);
+      if (!ultima) continue;
+      await disciplina.selectOption(ultima);
+      const nome = (await tipos.nth(i).innerText()).trim();
+      await tipos.nth(i).click();
+      expect(await excesso(), `${nome}, com a disciplina escolhida antes`).toBeLessThanOrEqual(0);
+    }
   });
 }
 

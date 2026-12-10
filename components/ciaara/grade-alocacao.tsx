@@ -283,8 +283,9 @@ export function GradeAlocacao({
                     scope="row"
                     className={cn(
                       "sticky left-0 z-10 whitespace-nowrap border-r border-borda bg-superficie-2 p-1 text-left font-normal text-texto-suave",
-                      // veste: o rótulo da linha SEPARADORA (intervalo, almoço) — não é dado.
-                      linha.separadora && "py-0 text-[10px] text-texto-tenue",
+                      // A separadora (intervalo, almoço) em 12 px e `--texto-suave`: o `--texto-tenue` em 10 px
+                      // reprovava o contraste do axe (Bloco 21, TC-013).
+                      linha.separadora && "py-0 text-xs",
                     )}
                   >
                     {linha.rotulo}

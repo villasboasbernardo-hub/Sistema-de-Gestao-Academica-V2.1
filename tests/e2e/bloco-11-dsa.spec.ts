@@ -389,6 +389,23 @@ test("RD-2 · o Estudo Individual automático num dia vazio vai para o ÚLTIMO t
     .eq("turma_id", turmaId)
     .eq("data", segundaDe(12));
   expect((reposto ?? []).map((l) => (l as { ta_inicial: number }).ta_inicial)).toEqual([8]);
+
+  /*
+   * Bloco 21, TC-035: Limpar e salvar deixa a semana VAZIA — e a resposta do Salvar não pode dizer que algo foi
+   * «registrado». O número da RPC conta mudanças (a exclusão inclusive), não lançamentos; a frase saiu sem contagem.
+   */
+  await salvarASemana(page);
+  await page.locator('[data-slot="limpar-semana"]').click();
+  await page
+    .locator('[data-slot="dialogo-confirmacao"]')
+    .getByRole("button", { name: "Limpar a semana" })
+    .click();
+  await expect(page.locator('[data-slot="resposta-da-publicacao"]')).toContainText("Semana limpa");
+  await salvarASemana(page);
+  await expect(page.locator('[data-slot="selo-da-semana"]')).toHaveAttribute("data-selo", "Vazia");
+  await expect(page.locator('[data-slot="resposta-da-publicacao"]')).not.toContainText(
+    /lançamentos? registrados?/,
+  );
 });
 
 test("RD-4, RD-5 e RD-6 · Limpar no rascunho; na publicada, só depois de «Fazer alteração»; o selo e a barra", async ({
