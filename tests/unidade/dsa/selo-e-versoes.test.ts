@@ -126,21 +126,35 @@ describe("Bloco 21 · TC-007 · seloNaLista", () => {
     autor: null,
     hoje: null,
   });
+  const ATIVA = { status: "ativa", arquivada: false } as const;
   it("sem publicação é «Não publicada», mesmo com o salvo", () => {
-    expect(seloNaLista([])).toEqual({ palavra: "Não publicada", publicada: false });
-    expect(seloNaLista([ev("salvo", null, "1")]).publicada).toBe(false);
+    expect(seloNaLista([], ATIVA)).toEqual({ palavra: "Não publicada", publicada: false });
+    expect(seloNaLista([ev("salvo", null, "1")], ATIVA)?.publicada).toBe(false);
   });
   it("publicada é «Publicado»; com ALT publicada, «ALT N»; alteração aberta, «Em alteração»", () => {
-    expect(seloNaLista([ev("publicado", 0, "1")]).palavra).toBe("Publicado");
+    expect(seloNaLista([ev("publicado", 0, "1")], ATIVA)?.palavra).toBe("Publicado");
     expect(
-      seloNaLista([
-        ev("publicado", 0, "1"),
-        ev("alteracao_iniciada", null, "2"),
-        ev("alteracao_publicada", 1, "3"),
-      ]).palavra,
+      seloNaLista(
+        [
+          ev("publicado", 0, "1"),
+          ev("alteracao_iniciada", null, "2"),
+          ev("alteracao_publicada", 1, "3"),
+        ],
+        ATIVA,
+      )?.palavra,
     ).toBe("ALT 1");
     expect(
-      seloNaLista([ev("publicado", 0, "1"), ev("alteracao_iniciada", null, "2")]).palavra,
+      seloNaLista([ev("publicado", 0, "1"), ev("alteracao_iniciada", null, "2")], ATIVA)?.palavra,
     ).toBe("Em alteração");
+  });
+  it("TC-022: turma concluída, cancelada, planejada ou arquivada não tem selo — nada a cobrar", () => {
+    for (const turma of [
+      { status: "concluida", arquivada: false },
+      { status: "cancelada", arquivada: false },
+      { status: "planejada", arquivada: false },
+      { status: "ativa", arquivada: true },
+    ]) {
+      expect(seloNaLista([], turma), JSON.stringify(turma)).toBeNull();
+    }
   });
 });

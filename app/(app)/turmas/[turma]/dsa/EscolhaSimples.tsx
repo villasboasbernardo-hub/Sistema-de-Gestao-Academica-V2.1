@@ -78,7 +78,7 @@ export function EscolhaSimples({
 }: EscolhaSimplesProps) {
   const falta = faltando.includes(id);
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex min-w-0 flex-col gap-1">
       <Label htmlFor={id}>
         {rotulo}
         {obrigatorio ? <span aria-hidden="true"> *</span> : null}
@@ -96,7 +96,7 @@ export function EscolhaSimples({
             }
           : {})}
         {...(falta ? { "aria-invalid": true } : {})}
-        className="rounded-ciaara border-borda-forte bg-superficie text-texto rounded border px-2 py-1 text-sm"
+        className="rounded-ciaara border-borda-forte bg-superficie text-texto w-full min-w-0 rounded border px-2 py-1 text-sm"
       >
         {textoVazio === undefined ? null : <option value="">{textoVazio}</option>}
         {opcoes.map((o) => (

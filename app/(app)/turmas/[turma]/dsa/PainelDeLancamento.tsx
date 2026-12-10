@@ -317,8 +317,12 @@ export function PainelDeLancamento({
         }}
       >
         <DialogContent
-          /* Bloco 21 (TC-011): nada estoura à direita — o conteúdo encolhe dentro da largura do diálogo. */
-          className="max-h-[90vh] min-w-0 overflow-x-hidden overflow-y-auto sm:max-w-xl"
+          /*
+           * Bloco 21 (TC-011, volta 1 do portão): a coluna do grid do diálogo é `minmax(0, 1fr)` — com o `auto` padrão, a
+           * opção mais longa de um `<select>` alargava a coluna e o conteúdo passava da borda (`scrollWidth` 691 × 574).
+           * Sem `overflow-x-hidden`: esconder o excesso fazia o foco deslizar e cortar os rótulos.
+           */
+          className="max-h-[90vh] min-w-0 grid-cols-[minmax(0,1fr)] overflow-y-auto sm:max-w-xl"
           onCloseAutoFocus={devolverOFoco}
         >
           <DialogHeader>
@@ -356,8 +360,12 @@ export function PainelDeLancamento({
         }}
       >
         <DialogContent
-          /* Bloco 21 (TC-011): nada estoura à direita — o conteúdo encolhe dentro da largura do diálogo. */
-          className="max-h-[90vh] min-w-0 overflow-x-hidden overflow-y-auto sm:max-w-xl"
+          /*
+           * Bloco 21 (TC-011, volta 1 do portão): a coluna do grid do diálogo é `minmax(0, 1fr)` — com o `auto` padrão, a
+           * opção mais longa de um `<select>` alargava a coluna e o conteúdo passava da borda (`scrollWidth` 691 × 574).
+           * Sem `overflow-x-hidden`: esconder o excesso fazia o foco deslizar e cortar os rótulos.
+           */
+          className="max-h-[90vh] min-w-0 grid-cols-[minmax(0,1fr)] overflow-y-auto sm:max-w-xl"
           onCloseAutoFocus={devolverOFoco}
         >
           <DialogHeader>

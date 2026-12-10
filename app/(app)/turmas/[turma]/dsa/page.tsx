@@ -634,7 +634,10 @@ export default async function SemanaDoDsa({
         />
       </header>
 
-      <NotasDaPublicacao situacao={situacaoDaPublicacao} />
+      <NotasDaPublicacao
+        situacao={situacaoDaPublicacao}
+        podeOperar={podeOperarAPublicacao && !publicacao.erro}
+      />
       {escolhaDaVersao.aviso ? (
         <p role="status" className="text-sm text-atrasado-tinta" data-slot="aviso-de-versao">
           {escolhaDaVersao.aviso}

@@ -877,7 +877,7 @@ test("RD-3 · em 8 tempos, «desta semana em diante» para 9: as salvas ficam co
   await irParaASemana(page, 13);
   await expect(regimeDaSemana(page)).toHaveAttribute(
     "aria-label",
-    /8 tempos.*indisponível: semana salva/,
+    /8 tempos.*indisponível: o regime de tempos desta semana já foi gravado/,
   );
 
   /* ⚠️ A salva DEPOIS do «desde» (a 15, da semente): continua com 8 — ela foi gravada antes de a vigência valer. */

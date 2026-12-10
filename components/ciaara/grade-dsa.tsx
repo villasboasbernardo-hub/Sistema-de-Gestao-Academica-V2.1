@@ -147,7 +147,7 @@ function TituloDoCartao({ codigo, nome }: { readonly codigo: string; readonly no
         </strong>
       )}
       <span
-        className={nome === "" ? "font-semibold" : "text-[10px] text-texto-suave"}
+        className={nome === "" ? "font-semibold" : "text-xs text-texto-suave"}
         data-slot="cartao-codigo"
       >
         {codigo}
@@ -160,7 +160,7 @@ function TituloDoCartao({ codigo, nome }: { readonly codigo: string; readonly no
 function TecnicaDoCartao({ tecnica }: { readonly tecnica: string | null }) {
   if (tecnica === null || tecnica === "") return null;
   return (
-    <span className="text-[10px] text-texto-suave" data-slot="cartao-tecnica">
+    <span className="text-xs text-texto-suave" data-slot="cartao-tecnica">
       {tecnica}
     </span>
   );
@@ -204,7 +204,7 @@ function CorpoDoBloco({
           {bloco.instrutor}
         </span>
       ) : null}
-      <span className="flex flex-wrap items-center gap-1 text-[10px]">
+      <span className="flex flex-wrap items-center gap-1 text-xs">
         {bloco.trechos.map((t) => (
           <span key={`${t.inicio}-${t.fim}`} className="tabular-nums">
             {t.inicio}–{t.fim}
@@ -218,24 +218,24 @@ function CorpoDoBloco({
       {/* Spec 024 (RP-0): o rascunho diz que é rascunho, em TEXTO (`RNF-USA-05`). */}
       {bloco.rascunho ? (
         <span
-          className="border-borda-forte text-texto w-fit rounded border border-dashed px-1 text-[10px] font-medium"
+          className="border-borda-forte text-texto w-fit rounded border border-dashed px-1 text-xs font-medium"
           data-slot="nao-salvo"
         >
           não salvo
         </span>
       ) : null}
       {foraDaSala ? (
-        <span className="w-fit rounded bg-atrasado-fundo px-1 text-[10px] text-atrasado-tinta">
+        <span className="w-fit rounded bg-atrasado-fundo px-1 text-xs text-atrasado-tinta">
           fora da sala · {bloco.local}
         </span>
       ) : null}
       {bloco.conflito ? (
-        <span className="w-fit rounded bg-atrasado-fundo px-1 text-[10px] font-medium text-atrasado-tinta">
+        <span className="w-fit rounded bg-atrasado-fundo px-1 text-xs font-medium text-atrasado-tinta">
           conflito de {bloco.conflito === "instrutor" ? "instrutor" : "fiscal"}
         </span>
       ) : null}
       {bloco.alertaSala ? (
-        <span className="w-fit rounded bg-atrasado-fundo px-1 text-[10px] text-atrasado-tinta">
+        <span className="w-fit rounded bg-atrasado-fundo px-1 text-xs text-atrasado-tinta">
           mesma sala em outra turma
         </span>
       ) : null}
@@ -351,14 +351,14 @@ function CorpoDoCartao({
         ) : null}
       </span>
       {!arranjo.localNaLinhaDosInstrutores && linha.local !== "" ? (
-        <span className="text-[10px]" data-slot="cartao-local">
+        <span className="text-xs" data-slot="cartao-local">
           {linha.local}
         </span>
       ) : null}
       {/* Spec 024 (RP-0): o rascunho diz que é rascunho, em TEXTO (`RNF-USA-05`). */}
       {bloco?.rascunho ? (
         <span
-          className="border-borda-forte text-texto w-fit rounded border border-dashed px-1 text-[10px] font-medium"
+          className="border-borda-forte text-texto w-fit rounded border border-dashed px-1 text-xs font-medium"
           data-slot="nao-salvo"
         >
           não salvo
@@ -366,17 +366,17 @@ function CorpoDoCartao({
       ) : null}
       {/* ⚠️ As marcas vão como TEXTO, nunca só como cor (`RNF-USA-05`). */}
       {foraDaSala ? (
-        <span className="w-fit rounded bg-atrasado-fundo px-1 text-[10px] text-atrasado-tinta">
+        <span className="w-fit rounded bg-atrasado-fundo px-1 text-xs text-atrasado-tinta">
           fora da sala · {bloco?.local}
         </span>
       ) : null}
       {bloco?.conflito ? (
-        <span className="w-fit rounded bg-atrasado-fundo px-1 text-[10px] font-medium text-atrasado-tinta">
+        <span className="w-fit rounded bg-atrasado-fundo px-1 text-xs font-medium text-atrasado-tinta">
           conflito de {bloco.conflito === "instrutor" ? "instrutor" : "fiscal"}
         </span>
       ) : null}
       {bloco?.alertaSala ? (
-        <span className="w-fit rounded bg-atrasado-fundo px-1 text-[10px] text-atrasado-tinta">
+        <span className="w-fit rounded bg-atrasado-fundo px-1 text-xs text-atrasado-tinta">
           mesma sala em outra turma
         </span>
       ) : null}
@@ -461,12 +461,10 @@ function GradeDoModelo({
             <span className="text-2xs text-texto-suave">intervalo {intervalo} min</span>
           ) : null}
           <span className="font-medium tabular-nums">{f.numero}º</span>
-          <span className="text-[10px] tabular-nums text-texto-suave">
+          <span className="text-xs tabular-nums text-texto-suave">
             {f.inicio}–{f.fim}
           </span>
-          {f.excepcional ? (
-            <span className="text-[10px] text-atrasado-tinta">excepcional</span>
-          ) : null}
+          {f.excepcional ? <span className="text-xs text-atrasado-tinta">excepcional</span> : null}
         </span>
       ),
     });
@@ -549,7 +547,7 @@ function GradeDoModelo({
           <span className="flex flex-col leading-tight">
             <span>Horário</span>
             {salaDaTurma ? (
-              <span className="text-[10px] font-normal text-texto-suave">{salaDaTurma}</span>
+              <span className="text-xs font-normal text-texto-suave">{salaDaTurma}</span>
             ) : null}
           </span>
         }
@@ -624,7 +622,7 @@ function rodapesSemPosicao(
     if (dia.semPosicao.length === 0 && fora.length === 0) {
       return (
         // veste: o placeholder de faixa vazia — o travessão não é dado, é ausência dele.
-        <span key={dia.data} className="text-[10px] text-texto-suave">
+        <span key={dia.data} className="text-xs text-texto-suave">
           —
         </span>
       );
@@ -649,7 +647,7 @@ function rodapesSemPosicao(
               ) : (
                 <span className="block">{descricao}</span>
               )}
-              <span className="block text-[10px] text-texto-suave">{motivo}</span>
+              <span className="block text-xs text-texto-suave">{motivo}</span>
             </li>
           );
         })}
@@ -668,7 +666,7 @@ function rodapesSemPosicao(
               ) : (
                 <span className="block">{descricao}</span>
               )}
-              <span className="block text-[10px] text-texto-suave">fora dos tempos do relógio</span>
+              <span className="block text-xs text-texto-suave">fora dos tempos do relógio</span>
             </li>
           );
         })}
@@ -729,11 +727,11 @@ function GradeNumerada({
           <span className="font-medium tabular-nums">{ta}</span>
           {tempo ? (
             /* ⚠️ `--texto-suave`: o horário é **valor** derivado do regime, não rótulo. */
-            <span className="text-[10px] tabular-nums text-texto-suave">{tempo.inicio}</span>
+            <span className="text-xs tabular-nums text-texto-suave">{tempo.inicio}</span>
           ) : null}
           {tempo?.tipo === "excepcional" ? (
             /* O 9º TA é alerta, nunca bloqueio (`RF-HOR-03.1`, `RN-DEG-02`) — e ele é dito. */
-            <span className="text-[10px] text-atrasado-tinta">excepcional</span>
+            <span className="text-xs text-atrasado-tinta">excepcional</span>
           ) : null}
         </span>
       ),
@@ -828,7 +826,7 @@ function GradeNumerada({
           <span className="flex flex-col leading-tight">
             <span>TA</span>
             {salaDaTurma ? (
-              <span className="text-[10px] font-normal text-texto-suave">{salaDaTurma}</span>
+              <span className="text-xs font-normal text-texto-suave">{salaDaTurma}</span>
             ) : null}
           </span>
         }

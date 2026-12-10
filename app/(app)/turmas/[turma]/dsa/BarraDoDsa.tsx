@@ -185,12 +185,24 @@ export function BarraDoDsa({
   const executar = (acao: Acao, entrada: unknown = semanaDoDsa) =>
     iniciar(async () => {
       const r = await acao(entrada);
-      setResposta({
+      const resposta = {
         texto: r.ok ? r.mensagem : r.erro,
         falha: !r.ok,
-        slot: "resposta-da-publicacao",
+        slot: "resposta-da-publicacao" as const,
+      };
+      if (!r.ok) {
+        setResposta(resposta);
+        return;
+      }
+      /*
+       * Bloco 21 (TC-023, volta 1 do portão): a resposta e a página relida entram JUNTAS, na mesma transição. Antes, a
+       * resposta («ALT publicada») aparecia na hora e o selo velho («Em alteração · 1 não salvo») ficava 1,5–2 s até o
+       * `refresh` chegar — dois estados que se contradiziam na tela.
+       */
+      React.startTransition(() => {
+        setResposta(resposta);
+        router.refresh();
       });
-      if (r.ok) router.refresh();
     });
 
   const trocarRegime = (alcance: "so_esta_semana" | "desde") =>
@@ -249,7 +261,8 @@ export function BarraDoDsa({
               <BotaoDeIcone
                 acao="regime"
                 rotulo={`Regime de tempos: ${comTempos(regime)}`}
-                indisponivel="semana salva: o regime de tempos não muda"
+                /* Bloco 21 (TC-035): sem «semana salva», que conflitava com o selo «Vazia» da semana limpa e salva. */
+                indisponivel="o regime de tempos desta semana já foi gravado e não muda"
                 data-slot="regime-da-semana"
               />
             ) : (

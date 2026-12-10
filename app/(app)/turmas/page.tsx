@@ -338,7 +338,12 @@ export default async function Turmas({
         ) : linhas.length > 0 ? (
           <TabelaDeTurmas
             linhas={
-              selos === null ? linhas : linhas.map((l) => ({ ...l, seloDaSemana: selos(l.id) }))
+              selos === null
+                ? linhas
+                : linhas.map((l) => {
+                    const selo = selos(l);
+                    return selo === null ? l : { ...l, seloDaSemana: selo };
+                  })
             }
             acoes={{
               podeEditar: pode(permissoes, "turmas", "editar"),
@@ -405,13 +410,19 @@ function selosDaSemanaPorTurma(
   linhas:
     | readonly { turma_id: string; tipo: string; numero: number | null; ocorrido_em: string }[]
     | null,
-): ((turmaId: string) => { readonly palavra: string; readonly publicada: boolean }) | null {
+):
+  | ((turma: {
+      readonly id: string;
+      readonly status: string;
+      readonly arquivada?: boolean;
+    }) => { readonly palavra: string; readonly publicada: boolean } | null)
+  | null {
   if (linhas === null) return null;
   const porTurma = new Map<string, (typeof linhas)[number][]>();
   for (const l of linhas) porTurma.set(l.turma_id, [...(porTurma.get(l.turma_id) ?? []), l]);
-  return (turmaId) =>
+  return (turma) =>
     seloNaLista(
-      (porTurma.get(turmaId) ?? []).map((l) => ({
+      (porTurma.get(turma.id) ?? []).map((l) => ({
         tipo: l.tipo as TipoDeEvento,
         numero: l.numero,
         ocorridoEm: l.ocorrido_em,
@@ -419,5 +430,6 @@ function selosDaSemanaPorTurma(
         autor: null,
         hoje: null,
       })),
+      { status: turma.status, arquivada: turma.arquivada === true },
     );
 }

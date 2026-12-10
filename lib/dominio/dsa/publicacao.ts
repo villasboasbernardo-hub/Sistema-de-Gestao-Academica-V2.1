@@ -354,10 +354,18 @@ export function versaoVigentePorTurma<R>(
  *    lista não faz consulta por linha. Por isso o selo diz o que a trilha prova — *Publicado*, *ALT N*, *Em alteração* —
  *    e, sem publicação, *Não publicada* (nunca *Registrado*, que exigiria saber que não há rascunho).
  */
-export function seloNaLista(eventos: readonly EventoDaSemana[]): {
+export function seloNaLista(
+  eventos: readonly EventoDaSemana[],
+  turma: { readonly status: string; readonly arquivada: boolean },
+): {
   readonly palavra: string;
   readonly publicada: boolean;
-} {
+} | null {
+  /*
+   * Bloco 21 (TC-022, volta 1 do portão): só a turma EM ANDAMENTO (`ativa`, não arquivada) tem DSA da semana a cobrar.
+   * Concluída, cancelada, planejada ou arquivada não ganham selo — «Não publicada» ali seria pendência falsa.
+   */
+  if (turma.status !== "ativa" || turma.arquivada) return null;
   const s = situacaoDaSemana(eventos, 0, false);
   if (s.situacao === "publicado") {
     return { palavra: seloDaSituacao("publicado", s.versaoVigente).palavra, publicada: true };
