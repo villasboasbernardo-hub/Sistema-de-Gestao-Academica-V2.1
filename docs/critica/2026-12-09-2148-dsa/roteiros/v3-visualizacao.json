@@ -1,8 +1,0 @@
-{"nome":"v3-visualizacao","perfil":"visualizacao","passos":[
- {"acao":"tarefa","nome":"V1 saber se algum curso está atrasado (Início)"},
- {"acao":"ir","url":"/inicio"},
- {"acao":"medir","nome":"inicio"},
- {"acao":"tarefa","nome":"V3 DSA sem botões de edição"},
- {"acao":"ir","url":"/turmas/CAHO%202026/dsa"},
- {"acao":"medir","nome":"dsa-semana"}
-]}

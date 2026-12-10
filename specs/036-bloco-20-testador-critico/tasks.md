@@ -18,4 +18,6 @@
 - [ ] T016 `pnpm verificar` (tipos, lint, formatação, unidade, build) · pgTAP e RLS não tocados (sem banco) · commit · push · PR
 - [x] T017 ~~BLOQUEADAS até os arquivos do agente chegarem~~ — chegaram em 09/12/2026 (noite): `personas.md` com os nove perfis e duas personas novas (item 1), frontmatter (item 7), rodada piloto `/testar-critico dsa` (item 8, spec §7.1)
 - [x] T018 PEND-036-1 fechada: `scripts/critico/anonimizar.mjs` como padrão do `percorrer.mjs`; TC-019 da piloto corrigido no mesmo PR; 32 asserções
-- [ ] T019 `pnpm verificar` de novo · commit · push · CI verde (segunda leva do PR #117)
+- [x] T019 `pnpm verificar` de novo · commit · push · CI verde (segunda leva do PR #117, `612ee0e`)
+- [x] T020 Calibração 1 (10/12/2026): `docs/critica/` fora do git; `confianca`/`causa_provavel` com `medir_consulta.mjs`; ações `imprimir` e `teclado`; ações que gravam executadas; Admin D1–D4 executados; histórico do README — spec §7.2
+- [ ] T021 Verificação · commit · push · CI verde (calibração 1)

@@ -53,10 +53,13 @@ tempo, capturas de cada passo, erros vistos, e a nota da rubrica.
 
 ## Admin
 
+> **Executar de verdade** *(calibração 1, 10/12/2026)*: D1 a D4 gravam no banco local — criar a conta, excluir a turma,
+> cadastrar a sala — e o resultado é conferido na tela (e, se preciso, no banco). Só explorar a tela não conta como tarefa feita.
+
 | # | Tarefa | Meta |
 |---|---|---|
 | D1 | Criar um usuário e dar um perfil | 4 |
-| D2 | Excluir uma turma com lançamentos (use a turma de teste indicada no roteiro de conferência) | 4 + confirmação |
+| D2 | Excluir uma turma com lançamentos (use uma turma da cópia; o banco volta à cópia no encerrar) | 4 + confirmação |
 | D3 | Descobrir quem alterou um lançamento e quando | 3 |
 | D4 | Cadastrar uma sala e alocar uma turma | 5 |
 

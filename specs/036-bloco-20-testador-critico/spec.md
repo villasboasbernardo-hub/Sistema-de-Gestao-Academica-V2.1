@@ -78,7 +78,7 @@ Contenção (regra 2): não se aplica — nada do domínio.
 | 3 | "Preparar rodada" (tudo local → cópia mais recente do remoto no local → semente → sistema de pé) e "encerrar rodada" (banco de volta à cópia), documentados | **Feito** — `preparar_rodada.mjs` e `encerrar_rodada.mjs`; o `dado_do_remoto.py` ganhou os modos `--copia-mais-recente`/`--da-copia` (restauram **sem ler o remoto**) e `--qual-copia`; documentado em `infraestrutura.md` e no `CLAUDE.md` |
 | 4 | Playwright: confirmar o caminho (MCP ou `@playwright/test` por script); helpers para cliques por tarefa, tempo até usável, console e rede, textos < 14 px, parágrafos explicativos, botões com texto, larguras 1920/1366/390, tema noturno; instalar `@axe-core/playwright` | **Feito** — caminho decidido (D-1): **script** (`navegador.mjs` + `percorrer.mjs`, roteiro em JSON) como caminho principal, e o MCP do Playwright (`.mcp.json`, servidor `playwright-critico`) para exploração; `@axe-core/playwright` 4.14.1 instalado |
 | 5 | Bloqueio de rede: no contexto do Playwright do agente, bloquear o que não for localhost/127.0.0.1 e registrar a tentativa | **Feito** — `abrirNavegador` (`context.route`, aborta com `blockedbyclient` e grava em `bloqueadas`, que vai ao relatório); no MCP, `--allowed-origins` só com as portas locais |
-| 6 | `.gitignore`: `docs/critica/**/capturas/` | **Feito** (mais `/.critico/`, o estado da rodada) |
+| 6 | `.gitignore`: `docs/critica/**/capturas/` | **Feito** (mais `/.critico/`, o estado da rodada); **ampliado na calibração 1 para `/docs/critica/` inteira** (§7.2) |
 | 7 | Frontmatter do agente com os nomes reais das ferramentas; só escreve em `docs/critica/` | **BLOQUEADO** (o arquivo não existe). O que ele deve conter está na §6 |
 | 8 | Rodada piloto `/testar-critico dsa` com o resumo | **BLOQUEADO** (o comando não existe). A infraestrutura foi exercitada com um roteiro de amostra no DSA (§7) |
 
@@ -181,7 +181,8 @@ declarado em `.mcp.json`; o servidor `playwright` do perfil do usuário (sem blo
 Rodada feita pelo subagente `testador-critico` (arquivo e comando chegados na noite de 09/12/2026), sobre a rodada preparada
 por `preparar_rodada.mjs` (cópia `remoto-20261208-182750.sql`, 3200, `main` com 106 migrations). Pasta:
 **`docs/critica/2026-12-09-2148-dsa/`** — `relatorio.md`, `achados.json`, `metricas.json`, 9 roteiros JSON em `roteiros/`,
-medições em `medicoes/` e 34 capturas em `capturas/` (fora do git). O que ele mediu, pelos arquivos dele:
+medições em `medicoes/` e 34 capturas em `capturas/`. ⚠️ **A pasta inteira ficou SÓ NO DISCO** desde a calibração 1
+(§7.2) — entrou no `612ee0e` e saiu do PR no commit seguinte. O que ele mediu, pelos arquivos dele:
 
 - **Nota geral 4,3/10.** Operador 3,7 e Encarregado da Divisão 3,0 (peso 2); Ajudante 7,3; Encarregado de Curso 4,3;
   Visualização 4,9; Admin só explorado. 10 tarefas, 22 medições em 6 rotas, 5 personas.
@@ -217,6 +218,34 @@ medições em `medicoes/` e 34 capturas em `capturas/` (fora do git). O que ele 
   partir do campo `arquivo`. O `relatorio.md` e o `achados.json` do agente **não** tinham nome de pessoa (conferidos contra os 145 nomes
   distintos de instrutor e de conta do banco local; as únicas coincidências eram as palavras comuns "campos" e "fontes"
   em minúsculas e a sigla "CIAARA-11").
+
+### 7.2 Calibração 1 do agente (10/12/2026)
+
+Pedido de Bernardo Villas Boas de 10/12/2026, depois de ler a piloto, no mesmo PR; **sem rodada nova**, nada no remoto,
+nenhum achado do sistema corrigido.
+
+1. **Relatórios fora do git.** `.gitignore` com `/docs/critica/` (no lugar de `docs/critica/**/capturas/`); os 45 arquivos
+   versionados da rodada `2026-12-09-2148-dsa` saíram do índice por `git rm --cached` e **continuam no disco**. README do
+   agente, arquivo do agente e `infraestrutura.md` dizem que relatório e `achados.json` são locais e que o PR leva só a
+   ferramenta. Guarda: `.gitignore` com a linha e `git ls-files docs/critica` vazio.
+2. **Confiança e ambiente.** `criterios.md` §5.1 e `modelo-relatorio.md`: todo achado com `confianca` (alta/média/baixa);
+   achado de tempo com `causa_provavel` (sistema/ambiente/indeterminada) e `medicao_banco`. O instrumento é novo:
+   **`scripts/critico/medir_consulta.mjs`** — `EXPLAIN (ANALYZE, BUFFERS)` no contêiner local, como a conta de teste do
+   perfil (`set local role authenticated` + `request.jwt.claims`, a RLS valendo) ou como dono, com o `statement_timeout`
+   do papel `authenticated` lido do banco (8 s, o mesmo do remoto), sempre em `begin … rollback`; porteiro
+   `lerStackLocal()`. **Medido em 10/12/2026 sobre a cópia `remoto-20261208-182750.sql`** (contas semeadas no local):
+   `count(*)` de `vw_instrutor_carga_anual` — **173 ms como dono, tempo esgotado aos 8 s como Operador** (8.209 ms sem
+   limite); `chd_da_turma_ate(current_date)` — **21 ms como dono, 3.530 ms como Operador**. É o caso que discrimina: com
+   o dado igual ao de produção, o custo é da RLS — **sistema**, não máquina. (Medição da ferramenta; o achado continua
+   do relatório, não corrigido.)
+3. **Cobertura.** Ações que gravam executadas de verdade (`criterios.md` §5.2; regra 3 do agente); duas ações novas no
+   `percorrer.mjs`: **`imprimir`** (PDF A4 pela mídia `print`, com páginas e transbordo, em `capturas/`) e **`teclado`**
+   (Tab até 40 paradas: foco visível e inversões da ordem visual). "Não testado" só por motivo técnico, explicado.
+4. **Admin.** `roteiros.md`: D1 a D4 executados de verdade (a turma excluída em D2 sai da cópia, que volta no encerrar).
+5. **Histórico de calibração** do README: a linha de 2026-12-10.
+
+Guarda `critico-so-local.test.ts`: **37** asserções (eram 33), com defeito deliberado — `commit` no lugar do `rollback`
+no `medir_consulta.mjs` reprovou a asserção da transação.
 
 ## 8. Decisões adotadas pela recomendação — Bernardo confere no fim
 
@@ -254,6 +283,12 @@ medições em `medicoes/` e 34 capturas em `capturas/` (fora do git). O que ele 
 - **D-12** · *(09/12/2026, noite)* A Visualização (persona 6) fica com Imediato, Comandante e Conselho; o **Chefe do
   Departamento de Ensino** vira persona própria (7), porque o perfil `chefe_departamento_ensino` lê auditoria e usuários,
   que a Visualização não lê — uma persona só esconderia a diferença que o teste de permissão existe para ver.
+
+- **D-13** · *(10/12/2026, calibração 1)* A `causa_provavel` se decide medindo **duas vezes** — como o perfil e como dono
+  — e não comparando com o remoto: o banco local já tem o dado igual ao de produção, e medir no remoto seria leitura
+  que esta spec não faz. Alternativa: medir só como o perfil, que não separaria o custo da RLS do custo da consulta.
+- **D-14** · *(10/12/2026)* O PDF da impressão é gerado pelo Chromium sem janela (`page.pdf`), que é a prévia que o
+  navegador imprimiria; `--visivel` desliga o PDF e o passo registra o motivo, em vez de falhar calado.
 
 ## 9. Fora do escopo
 

@@ -227,3 +227,43 @@ describe("anonimizar — nome de pessoa vira código (PEND-036-1)", () => {
     );
   });
 });
+
+/** Calibração 1 (10/12/2026): as rodadas ficam só no disco, e a medição de consulta não grava nem sai da máquina. */
+describe("calibração 1 — rodada fora do git e consulta medida só no local", () => {
+  it("`docs/critica/` inteira está no .gitignore e nenhum arquivo dela está versionado", () => {
+    const ignorar = readFileSync(resolve(RAIZ, ".gitignore"), "utf-8").split(/\r?\n/);
+    expect(ignorar).toContain("/docs/critica/");
+    const r = spawnSync("git", ["ls-files", "docs/critica"], { cwd: RAIZ, encoding: "utf-8" });
+    expect(r.status).toBe(0);
+    expect(r.stdout.trim()).toBe("");
+  });
+
+  it("medir_consulta recusa o remoto antes de chegar ao banco (saída 3)", () => {
+    const r = spawnSync(
+      process.execPath,
+      [resolve(PASTA, "medir_consulta.mjs"), "--sql", "select 1"],
+      {
+        cwd: RAIZ,
+        encoding: "utf-8",
+        env: {
+          ...process.env,
+          CRITICO_SUPABASE_STATUS:
+            'API_URL="https://cqhpfuaweoyglhtrckcp.supabase.co"\nSECRET_KEY="x"\nPUBLISHABLE_KEY="y"\nDB_URL="z"\n',
+        },
+      },
+    );
+    expect(r.status).toBe(3);
+    expect(r.stderr).toMatch(/\[RECUSADO\].*nao e o stack local/);
+  });
+
+  it("medir_consulta sempre desfaz: `begin` antes do EXPLAIN ANALYZE e `rollback` depois, sem `commit`", () => {
+    const codigo = readFileSync(resolve(PASTA, "medir_consulta.mjs"), "utf-8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/^\s*\/\/.*$/gm, "");
+    const montagem = codigo.slice(codigo.indexOf("const sql ="), codigo.indexOf("const inicio"));
+    expect(montagem).toMatch(/`begin;/);
+    expect(montagem).toMatch(/explain \(analyze/);
+    expect(montagem).toMatch(/rollback;/);
+    expect(codigo).not.toMatch(/\bcommit\b/i);
+  });
+});

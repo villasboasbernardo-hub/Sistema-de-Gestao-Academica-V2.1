@@ -100,9 +100,10 @@ venv/
 copias-do-remoto/
 remoto-*.sql
 
-# Testador critico (spec 036, Bloco 20): as fotos das rodadas pesam e nao sao fonte — o relatorio
-# em texto e o que fica. O estado da rodada (.critico/) guarda pid de servidor e caminho de copia.
-docs/critica/**/capturas/
+# Testador critico (spec 036, Bloco 20): as rodadas inteiras ficam SO NO DISCO — relatorio, achados,
+# medicoes, roteiros e fotos (calibracao 1, Bernardo Villas Boas, 10/12/2026: o PR leva so a ferramenta).
+# Saem da copia do remoto, com dado real. O estado da rodada (.critico/) guarda pid de servidor e copia.
+/docs/critica/
 /.critico/
 
 # Fontes do Epico 7 (CRONOS 2027 e Calendario PROENS 2027): trazem nome de instrutor por disciplina.

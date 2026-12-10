@@ -339,3 +339,92 @@ export function contadorDeCliques(sessao) {
     tarefas,
   };
 }
+
+/**
+ * IMPRESSÃO (calibração 1, 10/12/2026): gera a prévia em PDF da página atual, como o navegador a imprimiria
+ * (mídia `print`, A4, fundo incluído), e devolve o caminho, o número de páginas e o transbordo horizontal sob a
+ * mídia de impressão. O PDF vai para `capturas/` — pode ter nome de pessoa, então fica fora do git.
+ * ⚠️ Só no Chromium sem janela (`--visivel` desliga o PDF; o passo registra o motivo).
+ */
+export async function imprimirEmPdf(page, pasta, nome, { paisagem = false } = {}) {
+  const dir = resolve(pasta, "capturas");
+  mkdirSync(dir, { recursive: true });
+  const limpo = nome.replace(/[^\w.-]+/g, "-");
+  await page.emulateMedia({ media: "print" });
+  try {
+    const transbordo = await transbordoHorizontal(page);
+    const conteudo = await page.pdf({
+      path: resolve(dir, `${limpo}.pdf`),
+      format: "A4",
+      landscape: paisagem,
+      printBackground: true,
+      preferCSSPageSize: true,
+    });
+    const paginas = (conteudo.toString("latin1").match(/\/Type\s*\/Page(?!s)/g) ?? []).length;
+    return { pdf: `capturas/${limpo}.pdf`, paginas, transbordoNaImpressaoPx: transbordo };
+  } finally {
+    await page.emulateMedia({ media: null });
+  }
+}
+
+/**
+ * TECLADO (calibração 1, 10/12/2026): aperta `Tab` até `maximo` vezes a partir do topo e registra, para cada
+ * parada, o elemento focado (papel, nome acessível curto, posição), se o foco é VISÍVEL (contorno ou sombra
+ * diferente do estado sem foco) e quantas vezes a ordem volta para cima na tela (inversões da ordem visual).
+ * Para quando o foco sai da página ou repete a primeira parada.
+ */
+export async function percorrerComTeclado(page, maximo = 40) {
+  await page.evaluate(() => {
+    document.activeElement?.blur?.();
+    window.scrollTo(0, 0);
+  });
+  const paradas = [];
+  for (let i = 0; i < maximo; i += 1) {
+    await page.keyboard.press("Tab");
+    const p = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body) return null;
+      const r = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      const visivel =
+        (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0) ||
+        (cs.boxShadow && cs.boxShadow !== "none");
+      const nome = (
+        el.getAttribute("aria-label") ||
+        el.innerText ||
+        el.getAttribute("title") ||
+        el.getAttribute("name") ||
+        ""
+      )
+        .trim()
+        .replace(/\s+/g, " ")
+        .slice(0, 40);
+      return {
+        tag: el.tagName.toLowerCase(),
+        papel: el.getAttribute("role") ?? "",
+        nome,
+        y: Math.round(r.top + window.scrollY),
+        x: Math.round(r.left + window.scrollX),
+        focoVisivel: Boolean(visivel),
+      };
+    });
+    if (!p) break;
+    if (
+      paradas.length &&
+      p.tag === paradas[0].tag &&
+      p.nome === paradas[0].nome &&
+      p.y === paradas[0].y
+    )
+      break;
+    paradas.push(p);
+  }
+  let inversoes = 0;
+  for (let i = 1; i < paradas.length; i += 1)
+    if (paradas[i].y + 8 < paradas[i - 1].y) inversoes += 1;
+  return {
+    paradas: paradas.length,
+    semFocoVisivel: paradas.filter((p) => !p.focoVisivel).length,
+    inversoesDeOrdem: inversoes,
+    sequencia: paradas,
+  };
+}

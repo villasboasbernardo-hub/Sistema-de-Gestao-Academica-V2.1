@@ -47,14 +47,15 @@ Operador e Encarregado (são quem mais usa).
 | Erros de console | `page.on('console')` nível error | 0 |
 | Falhas de rede | respostas ≥ 400 | 0 |
 | Tempo até a tela usável | navegação até o conteúdo principal visível | ≤ 2 s (local) |
+| Tempo da consulta | para toda tela lenta (> 2 s) ou com "tempo esgotado": `node scripts/critico/medir_consulta.mjs --sql "<consulta>" --perfil <perfil> --saida <pasta>` (`EXPLAIN ANALYZE` no banco local, como o perfil e como dono) | registrar os dois tempos; decide a `causa_provavel` (§5.1) |
 | Fontes pequenas | elementos de texto visíveis com `font-size` < 14 px | 0 em conteúdo principal; listar onde há |
 | Texto explicativo | parágrafos/legendas com mais de 12 palavras fora de tabelas | 0; listar |
 | Botões | botões com texto que deveriam ser ícone; ícones sem `aria-label` | 0 |
 | Contraste | razão de contraste do texto (AA) | ≥ 4,5:1 |
-| Teclado | Tab percorre a tela na ordem visual; foco visível | sim |
+| Teclado | ação `teclado` do roteiro: Tab até 40 paradas, foco visível em cada uma e inversões da ordem visual | 0 sem foco visível; 0 inversões |
 | Larguras | 1920, 1366 e 390 px: nada cortado, sem rolagem horizontal fora das grades | sim |
 | Tema | claro e noturno legíveis | sim |
-| Impressão | prévia de impressão das telas que têm impressão | cabe na folha e legível |
+| Impressão | ação `imprimir` do roteiro (PDF A4 pela mídia `print`) em toda tela que tem impressão (papel do DSA, `/print/*`); abrir o PDF e conferir | cabe na folha, legível; páginas e transbordo registrados |
 | Consistência de números | mesmo indicador em telas diferentes (ex.: CH executada na ficha, no cronograma e no DSA) | iguais |
 
 Use `@axe-core/playwright` para contraste e rótulos, se estiver instalado; senão, registre como
@@ -68,6 +69,38 @@ Use `@axe-core/playwright` para contraste e rótulos, se estiver instalado; sen�
 | **atrapalha** | Tarefa sai, mas com cliques demais, informação-chave escondida, confusão provável, inconsistência entre telas |
 | **cosmético** | Alinhamento, espaçamento, texto, ícone diferente, detalhe visual |
 | **questiona decisão** | Contraria decisão registrada; mostrar o custo e citar a decisão |
+
+## 5.1 Confiança e causa provável
+
+Todo achado leva **`confianca`**:
+
+| Confiança | Quando |
+|---|---|
+| **alta** | Reproduzido 2 vezes ou mais, com evidência direta (captura, número, plano do banco) e causa entendida |
+| **média** | Reproduzido, mas a causa é inferida, ou aconteceu uma vez com evidência clara |
+| **baixa** | Visto uma vez, intermitente, ou depende de interpretação; diga o que faria subir a confiança |
+
+Achado que envolve **tempo** (lentidão, "tempo esgotado", tela que abre vazia ou "sem acesso" depois de esperar) leva
+também **`causa_provavel`**, decidida por **medição**, não por impressão:
+
+1. Achar a consulta por trás da tela (o código em `app/**/leitura.ts`, ou a view/função citada no erro).
+2. Medir no banco local com `medir_consulta.mjs`: **como o perfil** da persona (`--perfil`, a RLS pesa) e **como dono**
+   (sem `--perfil`). O banco local tem **o mesmo dado** da produção (a cópia restaurada), e o limite de tempo do papel
+   `authenticated` é o mesmo do remoto (o script o lê e aplica).
+3. Classificar:
+   - **sistema** — a consulta, sozinha no banco, passa do limite ou leva mais que a meta da tela **com o dado igual ao de
+     produção**: o problema existe lá também (ex.: 173 ms como dono e 8,2 s como Operador = custo da RLS, não da máquina);
+   - **ambiente** — a consulta é rápida no banco e a tela é lenta só aqui (build local, Docker, máquina ocupada): diga
+     isso e **não** conte o tempo contra a nota;
+   - **indeterminada** — não deu para isolar a consulta; diga por quê e deixe a `confianca` baixa.
+4. Registrar no achado o tempo medido (`medicao_banco`) e o arquivo de `consultas/`.
+
+## 5.2 Cobertura
+
+- **Ações que gravam são executadas de verdade** — lançar, corrigir, publicar, excluir, criar usuário, cadastrar sala:
+  o banco é local e o `encerrar_rodada.mjs` restaura a cópia. Parar no diálogo de confirmação não é teste.
+- **"Não testado" só por motivo técnico**, explicado na seção própria do relatório (a ação não existe no sistema, a
+  ferramenta não alcança, o dado necessário não está na cópia). "Para não gravar" não é motivo.
 
 ## 6. Categorias
 

@@ -906,7 +906,7 @@ migration, nada no remoto. Spec em `specs/036-bloco-20-testador-critico/`; a doc
 | 3 | Preparar rodada / encerrar rodada | ✅ `preparar_rodada.mjs`, `encerrar_rodada.mjs`; `dado_do_remoto.py` ganhou `--copia-mais-recente`/`--da-copia`/`--qual-copia` (restauram sem ler o remoto) |
 | 4 | Playwright: caminho e helpers; `@axe-core/playwright` | ✅ script (`navegador.mjs` + `percorrer.mjs`, roteiro JSON) como caminho principal; MCP `playwright-critico` auxiliar; axe 4.14.1 |
 | 5 | Bloqueio de rede fora do local, com registro | ✅ `abrirNavegador` (route → abort + `bloqueadas`); MCP com `--allowed-origins` |
-| 6 | `.gitignore` `docs/critica/**/capturas/` | ✅ (+ `/.critico/`) |
+| 6 | `.gitignore` `docs/critica/**/capturas/` | ✅ (+ `/.critico/`); **calibração 1 (10/12/2026): `/docs/critica/` inteira** — relatórios só no disco (spec §7.2) |
 | 7 | Frontmatter do agente | ✅ **feito em 09/12/2026 (noite)**, quando o arquivo chegou — a lista da spec §6, em YAML; escrita só em `docs/critica/` (spec §0.1) |
 | 8 | Rodada piloto `/testar-critico dsa` | ✅ **rodada em 09/12/2026 (noite)** — pasta e resumo na spec §7.1 |
 

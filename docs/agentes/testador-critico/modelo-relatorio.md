@@ -31,6 +31,8 @@ Contagem: bloqueia <n> · atrapalha <n> · cosmético <n> · questiona decisão 
 - **Critério de aceite:** …
 - **Esforço / ganho:** P/M/G · <quem é afetado e com que frequência>
 - **Decisão relacionada:** <D-xx, spec yyy> (só em "questiona decisão")
+- **Confiança:** alta | média | baixa — <por quê, em uma linha>
+- **Causa provável:** sistema | ambiente | indeterminada (só quando envolve tempo) — <o tempo no banco: "8,2 s como Operador, 173 ms como dono (`consultas/…json`)">
 
 ## Métricas por tarefa
 | Tarefa | Meta | 1ª vez | Mais curto | Telas | Tempo | Nota |
@@ -44,6 +46,8 @@ Contagem: bloqueia <n> · atrapalha <n> · cosmético <n> · questiona decisão 
 - …
 
 ## O que não foi testado e por quê
+(Só motivo técnico — a ação não existe, a ferramenta não alcança, o dado não está na cópia. "Para não gravar" não vale:
+o banco é local e volta à cópia no encerrar.)
 - …
 ```
 
@@ -73,10 +77,17 @@ Contagem: bloqueia <n> · atrapalha <n> · cosmético <n> · questiona decisão 
       "esforco": "M",
       "ganho": "todos os operadores, diariamente",
       "decisao_relacionada": null,
+      "confianca": "alta",
+      "causa_provavel": null,
+      "medicao_banco": null,
       "status": "aberto"
     }
   ]
 }
 ```
+
+`confianca`: `alta` | `media` | `baixa` (critérios.md §5.1). `causa_provavel`: `sistema` | `ambiente` | `indeterminada`,
+ou `null` quando o achado não envolve tempo. `medicao_banco` (quando há): `{ "consulta": "...", "perfil": "operador",
+"perfil_ms": 8209, "dono_ms": 173, "limite": "8s", "tempo_esgotado": true, "arquivo": "consultas/....json" }`.
 
 `status` no reteste: `aberto` → `resolvido` | `parcial` | `persistente` | `piorou`.

@@ -30,7 +30,8 @@
  * Ações: `tarefa` (abre uma tarefa — os cliques e o tempo contam por tarefa) · `ir` · `medir` (tempo até
  * usável + as três listas + transbordo + axe + foto) · `clicar` (por `papel`+`nome`, `texto`, `rotulo`
  * ou `seletor`) · `preencher` · `selecionar` · `tecla` · `esperar` (`texto`, `seletor` ou `url`) ·
- * `capturar` · `anotar` (texto livre que vai ao relatório).
+ * `capturar` · `anotar` (texto livre que vai ao relatório) · `imprimir` (prévia em PDF A4 da página atual, com páginas
+ * e transbordo; `paisagem: true` opcional) · `teclado` (Tab até `maximo` paradas: foco visível e ordem visual).
  *
  * Saída: `<saida>/medicoes/<nome>--<perfil>--<largura>--<tema>.json` e `.md`, fotos em `<saida>/capturas/`.
  * `--larguras` repete o roteiro nas três larguras (1920, 1366, 390). Cada passo que falha é registrado
@@ -56,7 +57,9 @@ import {
   capturar,
   contadorDeCliques,
   entrar,
+  imprimirEmPdf,
   medirTelaUsavel,
+  percorrerComTeclado,
   paragrafosExplicativos,
   temaEfetivo,
   textosMenoresQue,
@@ -187,6 +190,18 @@ async function executar(roteiro, { perfil, largura, tema, pasta, visivel }) {
             break;
           case "anotar":
             relatorio.anotacoes.push({ passo: i + 1, texto: passo.texto });
+            break;
+          case "imprimir":
+            if (visivel) throw new Error("PDF só no navegador sem janela: rode sem --visivel");
+            registro.impressao = await imprimirEmPdf(
+              page,
+              pasta,
+              `${passo.nome ?? `impressao-${i + 1}`}--${sessao.largura}--${sessao.tema}`,
+              { paisagem: passo.paisagem ?? false },
+            );
+            break;
+          case "teclado":
+            registro.teclado = await percorrerComTeclado(page, passo.maximo ?? 40);
             break;
           default:
             throw new Error(`acao desconhecida: ${passo.acao}`);

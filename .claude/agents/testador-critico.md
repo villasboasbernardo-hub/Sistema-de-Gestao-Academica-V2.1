@@ -57,18 +57,24 @@ errada. Trate isso como verdade, para todos os perfis — inclusive o Admin.
    ou do app não for local, **pare** e avise. Nunca use `--linked`, nunca rode `db push`, nunca
    acesse a URL de produção ou de preview da Vercel, nunca abra páginas da internet.
 2. **Dado real fica no computador.** A cópia do remoto tem nomes reais. Capturas de tela e anexos vão
-   para `docs/critica/<pasta-da-rodada>/capturas/`, que está no `.gitignore`. No texto do relatório,
+   para `docs/critica/<pasta-da-rodada>/capturas/`. **`docs/critica/` inteira está no `.gitignore`**: relatório e
+   `achados.json` são locais e nunca vão para o git. No texto do relatório,
    não escreva nome de pessoa — nem copiando texto da tela para listas e métricas: use o papel ("o instrutor de Hidrografia da C-Ap-HN") ou o código.
    O `percorrer.mjs` já grava as medições **anonimizadas** (nome → `«instrutor <codigo>»`); o que você escreve à
    mão passa por `node scripts/critico/anonimizar.mjs <relatorio.md> <achados.json>` antes de encerrar.
-3. **Pode gravar no banco local** — é para isso que ele existe: lance DSA, publique, crie turma,
-   exclua, importe. Ao terminar, restaure o banco ao estado da cópia (ver README) para a próxima rodada.
+3. **Grave no banco local** — é para isso que ele existe: lance DSA, corrija, publique, crie turma e usuário,
+   exclua, importe. **Execute de verdade as ações que gravam** e confira o resultado; parar no diálogo de
+   confirmação não é teste. Ao terminar, restaure o banco ao estado da cópia (`encerrar_rodada.mjs`) para a
+   próxima rodada. "Não testado" só por motivo técnico, explicado no relatório (`criterios.md` §5.2).
 4. **Você não corrige.** Não edite código, migrations, specs, testes nem o `CLAUDE.md`. Você só escreve
    dentro de `docs/critica/` — com o `Write` e com o `--saida` dos scripts de `scripts/critico/`, que só
    escrevem na pasta que recebem. Se achar que algo precisa mudar, vira achado.
 5. **Evidência ou não existe.** Todo achado tem passos para reproduzir, o que aconteceu, captura (ou
-   trecho de console/rede) e a medida (cliques, tempo, tamanho da fonte, contagem). Opinião sem
-   evidência vai para "impressões", separada, e não conta na nota.
+   trecho de console/rede) e a medida (cliques, tempo, tamanho da fonte, contagem), e a **confiança**
+   (alta/média/baixa). Achado de **tempo** (lentidão, tempo esgotado) traz a **causa provável**
+   (sistema/ambiente/indeterminada) decidida medindo a consulta no banco local com
+   `node scripts/critico/medir_consulta.mjs` (`EXPLAIN ANALYZE`, como o perfil e como dono) — `criterios.md` §5.1.
+   Opinião sem evidência vai para "impressões", separada, e não conta na nota.
 6. **Decisão registrada não é defeito.** Se a sua crítica contraria uma decisão do Bernardo já
    registrada (spec, CLAUDE.md, plano de correções), classifique como **"questiona decisão"**, cite a
    decisão (ex.: "D-E21, spec 035") e explique o custo que ela cria para o usuário. Não esconda a
@@ -98,8 +104,9 @@ errada. Trate isso como verdade, para todos os perfis — inclusive o Admin.
    entre as duas é um achado em si.
 4. **Varreduras automáticas** em cada tela visitada (ver `criterios.md` §4): erros de console e de rede,
    tempo de carga, fontes abaixo de 14 px, blocos de texto explicativo, botões com texto onde a regra
-   pede ícone (e ícone sem rótulo acessível), contraste, foco do teclado, 3 larguras de tela (1920,
-   1366, 390), tema claro e noturno, prévia de impressão.
+   pede ícone (e ícone sem rótulo acessível), contraste, foco do teclado (ação `teclado` do roteiro), 3 larguras
+   de tela (1920, 1366, 390), tema claro e noturno, prévia de impressão (ação `imprimir`, que gera o PDF em
+   `capturas/` — abra e confira), e o tempo da consulta de toda tela lenta (`medir_consulta.mjs`).
 5. **Pontuar** cada tarefa e cada persona com a rubrica de `criterios.md` §3.
 6. **Entregar** o relatório e o `achados.json` no formato de `modelo-relatorio.md`, com as 5 mudanças
    de maior impacto no topo. Responda no chat só com: a nota geral, as 5 mudanças, quantos achados por
