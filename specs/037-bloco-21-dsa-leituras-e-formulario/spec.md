@@ -73,6 +73,23 @@ mista (romanos e não romanos): o resultado dependia da ordem de entrada. Decis�
 consumidores); **D-4** merge em qualquer dia, com efeito zero no papel remedido. Provado por 3 casos que **reprovavam na
 `main`** (3 de 9) e passam com o conserto (9 de 9).
 
+## 4.1 Volta 1 do portão (reteste de 10/12/2026, `docs/critica/2026-12-10-0300-reteste-dsa/` e `…-0350-dsa/`)
+
+| Achado | O que o reteste viu | O que mudou |
+|---|---|---|
+| **TC-004** (resto) | `/print/dsa` aberto por endereço com a leitura falhando imprimia PRÉVIA com 0 aulas | O papel não sai: com a trilha não lida ou a leitura da semana incompleta, `/print/dsa` mostra *"Não foi possível montar o papel desta semana agora: …"* (`data-slot="papel-nao-lido"`) |
+| **TC-011** (piorou) | O conteúdo 92–117 px mais largo, e cortado pelo `overflow-x-hidden` | A causa era o grid do diálogo com coluna `auto`, que a opção mais longa de um `<select>` alargava. Coluna `minmax(0, 1fr)`, `select` com `w-full min-w-0`, e sem `overflow-x-hidden` |
+| **TC-022** (novo) | «Não publicada» em turma concluída; «Não há DSA publicado» para quem não tem turma em andamento | `seloNaLista` recebe a turma e só dá selo à `ativa` não arquivada; o Início diz *"Nenhuma turma em andamento — não há DSA a publicar"* sem cartão de turma ativa |
+| **TC-027** (novo) | `/turmas` 29 px além da tela em 1366, *Saldo (TA)* cortada | O selo vai abaixo do link DSA e o nome do curso quebra linha (até 20 rem): a tabela foi de 1.444 para 1.278 px na caixa de 1.278 |
+| **TC-023** | 1,5–2,2 s com «ALT publicada» e «Em alteração · 1 não salvo» juntos | A resposta e o `refresh` entram na mesma transição |
+| **TC-024** | A frase «use «Fazer alteração»» para quem não tem o botão | Só para quem opera a publicação e pode fazer alteração |
+| **TC-035** | «Vazia» no selo e «semana salva: …» no regime | *"o regime de tempos desta semana já foi gravado e não muda"* |
+| **TC-013** (resto) | Horários, código, sala e «não salvo» em 10 px | `text-xs` (12 px) em todo texto da grade da tela; o papel não muda |
+| **TC-006** (parcial) | A ficha > 2 s em 8 de 27 | Não resolvido: `PEND-037-5`, ampliada com os números do reteste |
+
+Fora deste PR, só registrados (plano de correções): TC-025, TC-026, TC-028/029, TC-030 a TC-034, TC-036 e TC-037
+(`PEND-037-6` a `PEND-037-15`; o TC-031 **espera decisão**).
+
 ## 5. Medições
 
 Ver `antes-depois.md`.

@@ -957,7 +957,17 @@ PORTÃO 9.4** (uma mexe em policy de leitura — `20261210044529`, o alcance cal
 | **PEND-037-2** | **`label-content-name-mismatch` (×4, axe) no DSA** (do TC-013): o nome acessível de quatro ícones difere do texto visível; não medido de novo neste bloco | Nada |
 | **PEND-037-3** | **A cópia do remoto restaurada no local não traz a correção do TC-018** (o retrato é anterior à migration de dado); ela entra no remoto pela migration, depois do «aprovado» | Nada |
 | **PEND-037-4** | **`tests/invariantes/rls/ajustes-de-avaliacao.test.ts` depende da ordem dos arquivos** (medido em 10/12/2026 na base limpa): ele grava `tipo_avaliacao = 'Prova Escrita'` sem semear a lista, e só passa se `curriculo-copia-correcao-arquivamento.test.ts` rodou antes **na primeira vez** (que só semeia quando a amostra dele ainda não existe). Na rodada local inteira ele reprovou com *"O valor «Prova Escrita» não pertence à lista"*; não é do Bloco 21 | Nada |
-| **PEND-037-5** | **O resumo do sininho custa ~1,8 s de banco a cada carga completa da página** (medido em 10/12/2026 na cópia `remoto-20261208-182750.sql`, `pg_stat_statements`): `vw_instrutor_carga_prevista` 911 ms e `vw_instrutor_carga_anual` 857 ms, lidas por `app/(app)/avisos/leitura.ts`. Por clique o caminho até o DSA fica ≤ 1,7 s (o sininho repete no máximo a cada 2 min); aberta por endereço logo depois de outra tela, a ficha chegou a 2,6 s. Proposta: tornar as duas views mais baratas para o recorte do resumo, ou um resumo próprio | Nada |
+| **PEND-037-5** | **A ficha da turma passa de 2 s quando aberta por endereço** (TC-006 parcial). Medido em 10/12/2026 na cópia `remoto-20261208-182750.sql`: o resumo do sininho custa ~1,8 s de banco a cada carga completa (`vw_instrutor_carga_prevista` 911 ms e `vw_instrutor_carga_anual` 857 ms, lidas por `app/(app)/avisos/leitura.ts`); por clique o caminho até o DSA fica ≤ 1,7 s. O reteste do crítico (`docs/critica/2026-12-10-0300-reteste-dsa/`, cópia `remoto-20261210-024530.sql`) mediu a ficha entre 1,1 e 3,3 s, acima de 2 s em 8 de 27 cargas, com as consultas dela a 19–33 ms no banco e 1,4–2,0 s até o HTML terminar — o tempo está na renderização do servidor (17 leituras no `Promise.all` da ficha, mais as leituras em sequência de `lerGradeDeDisciplinas`); repetida no mesmo navegador, 0,9–1,5 s. Proposta: medir a renderização por leitura e tirar as sequenciais, e tornar as duas views mais baratas para o resumo | Nada |
+| **PEND-037-6** | **TC-025** (reteste de 10/12/2026): 21 `aria-conditional-attr` (axe) em *Situação por disciplina* do DSA | Nada |
+| **PEND-037-7** | **TC-026**: achado sobre a ferramenta do testador crítico — não é do produto; fica com quem mantém o crítico | Nada |
+| **PEND-037-8** | **TC-028 / TC-029** (avaliação no DSA): o responsável sem sugestão e com 180 nomes, o erro no pé do formulário; o tipo exigido mesmo com item do currículo; a opção «Nao informado (execucao orfa)» à vista | Nada |
+| **PEND-037-9** | **TC-030**: Salvar e Publicar levam 2,5–3,2 s | Nada |
+| **PEND-037-10** | **TC-031**: o Operador não marca APOINST como realizada — questiona a D-E20 / `PEND-033-10`; **espera decisão** de Bernardo | Decisão |
+| **PEND-037-11** | **TC-032**: *Desativar* em Atividades confirma e só depois recusa, em semana publicada | Nada |
+| **PEND-037-12** | **TC-033**: nenhuma tela diz quem lançou ou alterou; a aba ALT sem autor nem justificativa | Nada |
+| **PEND-037-13** | **TC-034**: a página Avisos sem o DSA — é a `PEND-037-1` | Nada |
+| **PEND-037-14** | **TC-036**: «demais instrutores» em texto livre × o seletor (RD-9, `PEND-014-1`, `PEND-031-1`) | Nada |
+| **PEND-037-15** | **TC-037**: o DSA aceita lançamento depois do término da turma, sem aviso | Nada |
 
 ---
 

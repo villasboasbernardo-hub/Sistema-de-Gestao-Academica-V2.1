@@ -99,3 +99,34 @@ duas leituras mais caras do banco naquela janela eram do resumo — `vw_instruto
 Operador, 3 aberturas cada). Por clique o sininho não repete em 2 min, e o caminho fica dentro da meta. O custo das duas
 views no resumo dos avisos é a **`PEND-037-5`**; guardar o intervalo entre recargas mudaria o comportamento que
 `tests/e2e/avisos.spec.ts` prova (recarregar traz aviso novo), e por isso não foi feito.
+
+## 5. Volta 1 do portão — TC-011 e TC-027
+
+Base: o banco local com a cópia `remoto-20261210-024530.sql` (a do reteste), servidor de desenvolvimento na porta 3000,
+Admin, CAHO 2026, semana 51; medido em 10/12/2026 por script fora do git (`medir-dialogo.mjs`, `colunas-turmas.mjs`).
+
+**TC-011 — `scrollWidth × clientWidth` do diálogo de lançamento**, os 10 tipos (Aula, Avaliação, Sessão de aplicação,
+Vista, AEC, TAD, TR, Estudo Individual, Apoio Individualizado), sem e com disciplina (e com UE na aula):
+
+| | 1366 px | 390 px |
+|---|---|---|
+| Com as classes do commit `3d6b426` | até **844 × 574** (AEC, TAD, TR); Aula com disciplina 807 × 574 | até **807 × 356** |
+| Com a coluna `minmax(0, 1fr)` e o `select` `w-full min-w-0` | **574 × 574** em todos | **356 × 356** em todos |
+
+**TC-027 — `/turmas` em 1366** (lateral recolhida, a caixa da tabela tem 1.278 px): a tabela tinha **1.444 px** (Curso
+468 px, DSA 148 px); depois, **1.278 px** (Curso 333, DSA 116), sem transbordo; a largura mínima que a tabela aceita é
+**1.087 px**. Em 1920: sem transbordo antes e depois.
+
+**Ponta a ponta da volta 1** (base limpa, build de produção na 3100, 1 processo, 10/12/2026): 11 arquivos tocados
+(`bloco-21-dsa`, `turmas-lista`, `inicio`, `bloco-11-dsa`, `publicacao-do-dsa`, `dsa-grade`, `dsa-imprimir`,
+`dsa-lancar`, `bloco-16-dsa`, `dsa-cartao-unico`, `telas-acessiveis`): 92 de 96 na primeira rodada — as 4 falhas eram de
+casos que eu tinha escrito ou mudado (o texto do regime no `bloco-11-dsa`; no `bloco-21-dsa`, a entrada em 390 px, a
+linha da lista e a caixa com a lateral aberta) —, e depois dos ajustes `bloco-21-dsa` + `turmas-lista` +
+`andamento-ate-hoje`, **16 de 16**.
+
+**Defeitos deliberados, num build só** (o guarda do papel desligado, o filtro do selo desligado, a tabela de
+`/turmas` do commit `3d6b426`, o diálogo com a coluna `auto` e o `select` sem `w-full min-w-0`): **4 casos reprovaram,
+cada um pela sua causa** — TC-004 *"Não foi possível montar o papel…"* não encontrado; TC-022 selo na concluída
+(esperado 0, recebido 1); TC-027 tabela de 2.146 px na caixa de 1.110 (com a lateral aberta); TC-011 em 390 px
+*"Aula, com disciplina"* passando 17 px. Em 1366 o TC-011 passou com o defeito: as opções da semente são curtas — o caso
+que discrimina em 1366 é o da cópia do remoto, acima. Os arquivos voltaram ao original.
