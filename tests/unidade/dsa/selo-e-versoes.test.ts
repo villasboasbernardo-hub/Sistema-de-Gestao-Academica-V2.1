@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { seloDaSituacao, versaoVigentePorTurma } from "@/lib/dominio/dsa/publicacao";
+import { seloDaSituacao, seloNaLista, versaoVigentePorTurma } from "@/lib/dominio/dsa/publicacao";
 
 describe("seloDaSituacao — ícone e palavra (RD-5)", () => {
   it("as quatro do pedido, e Em alteração durante a alteração (D-20)", () => {
@@ -44,6 +44,20 @@ describe("seloDaSituacao — ícone e palavra (RD-5)", () => {
     expect(seloDaSituacao("publicado", 0, true).palavra).toBe("Publicado");
     expect(seloDaSituacao("publicado", 2, true).palavra).toBe("ALT 2");
     expect(seloDaSituacao("registrado", null, true).palavra).toBe("Registrado");
+  });
+});
+
+describe("Bloco 21 · TC-021 · o selo «Vazia»", () => {
+  it("registrado SEM lançamento salvo é «Vazia», neutro; com lançamento, «Registrado»", () => {
+    expect(seloDaSituacao("registrado", null, false, false)).toEqual({
+      icone: "vazia",
+      palavra: "Vazia",
+    });
+    expect(seloDaSituacao("registrado", null, false, true).palavra).toBe("Registrado");
+  });
+  it("«Vazia» só qualifica o registrado: publicado e em preenchimento não mudam", () => {
+    expect(seloDaSituacao("publicado", 0, false, false).palavra).toBe("Publicado");
+    expect(seloDaSituacao("em_preenchimento", null, false, false).palavra).toBe("Em preenchimento");
   });
 });
 
@@ -96,5 +110,37 @@ describe("versaoVigentePorTurma — a última publicada, nunca rascunho nem salv
     expect(r[0]?.numero).toBe(0);
     expect(r[0]?.ocorridoEm).toBe("2026-11-10T10:00:00Z");
     expect(r[0]?.retrato).toEqual({ de: "a-0" });
+  });
+});
+
+describe("Bloco 21 · TC-007 · seloNaLista", () => {
+  const ev = (
+    tipo: "salvo" | "publicado" | "alteracao_iniciada" | "alteracao_publicada",
+    numero: number | null,
+    t: string,
+  ) => ({
+    tipo,
+    numero,
+    ocorridoEm: `2026-12-0${t}T10:00:00Z`,
+    justificativa: null,
+    autor: null,
+    hoje: null,
+  });
+  it("sem publicação é «Não publicada», mesmo com o salvo", () => {
+    expect(seloNaLista([])).toEqual({ palavra: "Não publicada", publicada: false });
+    expect(seloNaLista([ev("salvo", null, "1")]).publicada).toBe(false);
+  });
+  it("publicada é «Publicado»; com ALT publicada, «ALT N»; alteração aberta, «Em alteração»", () => {
+    expect(seloNaLista([ev("publicado", 0, "1")]).palavra).toBe("Publicado");
+    expect(
+      seloNaLista([
+        ev("publicado", 0, "1"),
+        ev("alteracao_iniciada", null, "2"),
+        ev("alteracao_publicada", 1, "3"),
+      ]).palavra,
+    ).toBe("ALT 1");
+    expect(
+      seloNaLista([ev("publicado", 0, "1"), ev("alteracao_iniciada", null, "2")]).palavra,
+    ).toBe("Em alteração");
   });
 });

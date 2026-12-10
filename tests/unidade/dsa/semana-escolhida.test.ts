@@ -149,3 +149,26 @@ describe("semanaEscolhida", () => {
     expect({ minimo: ano.minimo, maximo: ano.maximo }).toEqual(FAIXAS.ano);
   });
 });
+
+describe("Bloco 21 · TC-017 · ?semana= aceita a data, como no Início", () => {
+  it("a data descartada pelo contrato vira a semana ISO dela, sem aviso", () => {
+    expect(
+      semanaEscolhida({
+        semana: 0,
+        ano: 0,
+        hoje: "2026-12-10",
+        descartes: [{ parametro: "semana", recebido: "2026-11-16" }],
+      }),
+    ).toEqual({ ano: 2026, numero: 47, aviso: null });
+  });
+
+  it("texto que não é data continua com o aviso", () => {
+    const r = semanaEscolhida({
+      semana: 0,
+      ano: 0,
+      hoje: "2026-12-10",
+      descartes: [{ parametro: "semana", recebido: "abc" }],
+    });
+    expect(r.aviso).toContain('"abc"');
+  });
+});

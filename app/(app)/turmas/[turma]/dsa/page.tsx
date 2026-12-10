@@ -20,7 +20,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { CheckCheck, PencilLine, Save, Stamp, type LucideIcon } from "lucide-react";
+import { CheckCheck, CircleDashed, PencilLine, Save, Stamp, type LucideIcon } from "lucide-react";
 
 import { BadgeStatus } from "@/components/ciaara/badge-status";
 import { BotaoDeIcone } from "@/components/ciaara/botao-de-icone";
@@ -60,6 +60,11 @@ import {
 } from "@/lib/dominio/dsa/etapa-presencial";
 import { AVISO_DE_TURMA_EAD } from "@/lib/dominio/dsa/ead-puro";
 import { avisosAntesDeImprimir } from "@/lib/dominio/dsa/impressao";
+import {
+  leituraDaSemana,
+  LISTAS_DA_SITUACAO,
+  LISTAS_DO_RELOGIO,
+} from "@/lib/dominio/dsa/leitura-incompleta";
 import {
   documentosIguais,
   seloDaSituacao,
@@ -343,8 +348,9 @@ export default async function SemanaDoDsa({
           hoje: vigente.hoje,
         })
       : null;
+  /* Bloco 21 (TC-004): retrato montado com leitura que falhou não se compara — diria «alterado» sem ter mudado. */
   const documentoDifere =
-    retratoDeHoje !== null && vigente !== undefined
+    retratoDeHoje !== null && retratoDeHoje.listasNaoLidas.length === 0 && vigente !== undefined
       ? !documentosIguais(
           conteudoDaSemana(retratoDeHoje.dados),
           conteudoDaSemana(vigente.dados as DadosDoDocumento),
@@ -396,6 +402,14 @@ export default async function SemanaDoDsa({
       })),
   );
 
+  /*
+   * ⚠️ **Bloco 21 (spec 037, TC-002/004/005): A SEMANA LIDA PELA METADE É DITA, NUNCA DESENHADA COMO AUSÊNCIA.** As
+   *    leituras que falharam (a da semana e as do papel) decidem, num ponto só (`leituraDaSemana`): o aviso, os botões
+   *    que gravam e a prévia indisponíveis com o motivo, o formulário de lançamento fechado, e cada bloco dizendo «não
+   *    consegui ler» no lugar da frase de «não há».
+   */
+  const leitura = leituraDaSemana([...lida.errosDeLeitura, ...extras.erros]);
+  const relogioNaoLido = lida.relogio === null && leitura.falhou(...LISTAS_DO_RELOGIO);
   const semRelogio = lida.relogio === null;
   /*
    * ⚠️ **A ARQUIVADA DESLIGA SÓ O FORMULÁRIO, POR UMA MARCA PRÓPRIA** (D-COR-5; contrato das telas da spec 017): o
@@ -596,14 +610,18 @@ export default async function SemanaDoDsa({
               sabado={lida.sabadoAberto}
               rotulo={situacaoDaPublicacao.historico.length > 0 ? "Imprimir" : "Gerar prévia"}
               desabilitadoPor={
-                situacaoDaPublicacao.historico.length > 0 || situacaoDaPublicacao.podeGerarPrevia
-                  ? null
-                  : situacaoDaPublicacao.rascunhos > 0
-                    ? "salve o rascunho antes"
-                    : "salve a semana antes"
+                leitura.motivo !== null
+                  ? leitura.motivo
+                  : situacaoDaPublicacao.historico.length > 0 ||
+                      situacaoDaPublicacao.podeGerarPrevia
+                    ? null
+                    : situacaoDaPublicacao.rascunhos > 0
+                      ? "salve o rascunho antes"
+                      : "salve a semana antes"
               }
             />
           }
+          leituraIncompleta={leitura.motivo}
           salvar={salvarSemanaDoDsa}
           salvarAlteracao={salvarAlteracaoDoDsa}
           descartar={descartarRascunhoDoDsa}
@@ -639,11 +657,11 @@ export default async function SemanaDoDsa({
            a lista que falhava chegava vazia em silêncio — e a sugestão de instrutor por UE nunca aparecia sem
            que ninguém soubesse por quê.
       */}
-      {lida.errosDeLeitura.length > 0 ? (
-        <p role="status" className="text-sm text-atrasado-tinta" data-slot="aviso-de-leitura">
-          Parte da semana não pôde ser lida ({lida.errosDeLeitura.map((e) => e.lista).join(", ")}).
-          O que aparece abaixo pode estar incompleto — recarregue a página; se continuar, avise o
-          suporte.
+      {leitura.incompleta ? (
+        <p role="alert" className="text-sm text-conflito-tinta" data-slot="aviso-de-leitura">
+          Parte da semana não pôde ser lida ({leitura.listas.join(", ")}). Lançar, salvar, gerar a
+          prévia e publicar ficam fechados até a semana ser lida inteira — recarregue a página; se
+          continuar, avise o suporte.
         </p>
       ) : null}
 
@@ -691,7 +709,12 @@ export default async function SemanaDoDsa({
        * ⚠️ O LINK LEVAVA À FICHA DA TURMA, que não registra vigência (achado da triagem da spec 022, Bloco 7): a vigência
        *    mora em *Editar curso* → parte *Horários* (spec 022, item 9), e é para lá que ele leva.
        */}
-      {semRelogio ? (
+      {relogioNaoLido ? (
+        <p role="status" className="text-sm text-atrasado-tinta" data-slot="relogio-nao-lido">
+          Não consegui ler o regime de horário desta semana: os Tempos de Aula aparecem numerados
+          até a página ser recarregada.
+        </p>
+      ) : semRelogio ? (
         <p role="status" className="text-sm text-atrasado-tinta" data-slot="sem-relogio">
           Este curso não tem vigência de regime que cubra esta semana, então os Tempos de Aula
           aparecem numerados, sem horário.{" "}
@@ -742,6 +765,7 @@ export default async function SemanaDoDsa({
               situacao={situacaoDaPublicacao.situacao}
               versao={situacaoDaPublicacao.versaoVigente}
               alteracaoSalva={situacaoDaPublicacao.alteracaoSalva}
+              temLancamentoSalvo={lida.temLancamentoSalvo}
             />
             {situacaoDaPublicacao.rascunhos > 0 ? (
               <span className="text-atrasado-tinta text-xs font-medium" data-slot="nao-salvos">
@@ -799,6 +823,7 @@ export default async function SemanaDoDsa({
               cursoId={cursoId}
               salaDaTurma={(turma.sala_alocada as string | null) ?? null}
               podeLancar={podeLancar}
+              leituraIncompleta={leitura.motivo}
               unidades={lida.unidades}
               atribuicoesPorUe={lida.atribuicoesPorUe}
               atribuicoesPorDisciplina={lida.atribuicoesPorDisciplina}
@@ -857,6 +882,7 @@ export default async function SemanaDoDsa({
                   unidades={lida.unidades.map((u) => ({ ...u, lancada: u.lancadaAteASemana }))}
                   avaliacoesPorDisciplina={lida.avaliacoesPorDisciplina}
                   rotuloDaSemana={rotuloDaSemana(lida.dias)}
+                  naoLida={leitura.falhou(...LISTAS_DA_SITUACAO)}
                 />
               )}
             </AbasDeAcompanhamento>
@@ -865,7 +891,11 @@ export default async function SemanaDoDsa({
               ⚠️ **O RODAPÉ DO PAPEL, NA TELA** — carga horária acumulada, técnicas e as assinaturas da
                  data da semana, do MESMO objeto do `/print/dsa`, no visual do sistema.
             */}
-            <RodapeDaSemana dados={documento} nomeDeQuemImprime={usuario?.nome ?? null} />
+            <RodapeDaSemana
+              dados={documento}
+              nomeDeQuemImprime={usuario?.nome ?? null}
+              quadroNaoLido={leitura.falhou(...LISTAS_DA_SITUACAO)}
+            />
           </>
         )}
       </AbasDeVersao>
@@ -927,6 +957,7 @@ const ICONE_DO_SELO: Readonly<Record<IconeDoSelo, LucideIcon>> = {
   preenchimento: PencilLine,
   carimbo: Stamp,
   alteracao: CheckCheck,
+  vazia: CircleDashed,
 };
 
 const TOM_DO_SELO = {
@@ -944,16 +975,18 @@ function SeloDaSemana({
   situacao,
   versao,
   alteracaoSalva,
+  temLancamentoSalvo,
 }: {
   readonly situacao: Situacao;
   readonly versao: number | null;
   readonly alteracaoSalva: boolean;
+  readonly temLancamentoSalvo: boolean;
 }) {
-  const selo = seloDaSituacao(situacao, versao, alteracaoSalva);
+  const selo = seloDaSituacao(situacao, versao, alteracaoSalva, temLancamentoSalvo);
   return (
     <span data-slot="selo-da-semana" data-selo={selo.palavra}>
       <BadgeStatus
-        tom={TOM_DO_SELO[situacao]}
+        tom={selo.icone === "vazia" ? "inativo" : TOM_DO_SELO[situacao]}
         rotulo={selo.palavra}
         icone={ICONE_DO_SELO[selo.icone]}
       />

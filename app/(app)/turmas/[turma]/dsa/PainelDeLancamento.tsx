@@ -34,6 +34,7 @@ import * as React from "react";
 import type { TipoOferecido } from "./leitura";
 
 import { GradeDsa } from "@/components/ciaara/grade-dsa";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -80,6 +81,11 @@ export type PainelDeLancamentoProps = {
   readonly cursoId: string;
   readonly salaDaTurma: string | null;
   readonly podeLancar: boolean;
+  /**
+   * Bloco 21 (spec 037, TC-005): a semana foi lida pela metade — o diálogo abre, diz por quê e manda recarregar, e
+   * NÃO grava: as listas do formulário (disciplinas, unidades, tempos) podem estar vazias por falha, não por ausência.
+   */
+  readonly leituraIncompleta?: string | null;
   readonly unidades: readonly UnidadeOferecida[];
   /** As atribuições da turma, em antiguidade — a sugestão de instrutor do formulário (FR-012.2). */
   readonly atribuicoesPorUe?: readonly AtribuicaoPorUnidade[];
@@ -180,6 +186,7 @@ export function PainelDeLancamento({
   cursoId,
   salaDaTurma,
   podeLancar,
+  leituraIncompleta = null,
   unidades,
   atribuicoesPorUe = [],
   atribuicoesPorDisciplina = [],
@@ -261,17 +268,7 @@ export function PainelDeLancamento({
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      {podeLancar ? (
-        /*
-          ⚠️ `Q-7`: o Estudo Individual da semana em um clique foi para a BARRA, como ícone (Bloco 15, spec 030, D-12) —
-             ao lado do *Remover EI*. Aqui fica só o como lançar.
-        */
-        <p className="text-xs text-texto-suave">
-          {podeMexer
-            ? "Clique num tempo vazio para lançar, ou num cartão para mover, editar e excluir."
-            : "Clique num tempo vazio da grade para lançar nele."}
-        </p>
-      ) : null}
+      {/* Bloco 21 (TC-014): a frase «Clique num tempo vazio…» saiu — o tempo livre e o cartão dizem o que fazem. */}
 
       {respostaDoArraste ? (
         <p role="status" className="text-sm text-texto" data-slot="resposta-do-movimento">
@@ -320,14 +317,17 @@ export function PainelDeLancamento({
         }}
       >
         <DialogContent
-          className="max-h-[90vh] overflow-y-auto sm:max-w-xl"
+          /* Bloco 21 (TC-011): nada estoura à direita — o conteúdo encolhe dentro da largura do diálogo. */
+          className="max-h-[90vh] min-w-0 overflow-x-hidden overflow-y-auto sm:max-w-xl"
           onCloseAutoFocus={devolverOFoco}
         >
           <DialogHeader>
             <DialogTitle>Lançamento</DialogTitle>
             <DialogDescription>Edite tudo de uma vez e grave, ou exclua.</DialogDescription>
           </DialogHeader>
-          {fato !== null && atualizar && excluir ? (
+          {leituraIncompleta !== null ? (
+            <LeituraIncompletaNoDialogo motivo={leituraIncompleta} />
+          ) : fato !== null && atualizar && excluir ? (
             <AcoesDoBloco
               fato={fato}
               diasDaSemana={semana.dias}
@@ -356,7 +356,8 @@ export function PainelDeLancamento({
         }}
       >
         <DialogContent
-          className="max-h-[90vh] overflow-y-auto sm:max-w-xl"
+          /* Bloco 21 (TC-011): nada estoura à direita — o conteúdo encolhe dentro da largura do diálogo. */
+          className="max-h-[90vh] min-w-0 overflow-x-hidden overflow-y-auto sm:max-w-xl"
           onCloseAutoFocus={devolverOFoco}
         >
           <DialogHeader>
@@ -365,7 +366,9 @@ export function PainelDeLancamento({
               {celula ? `No dia ${dataComDiaDaSemana(celula.dia)}.` : ""}
             </DialogDescription>
           </DialogHeader>
-          {celula ? (
+          {leituraIncompleta !== null ? (
+            <LeituraIncompletaNoDialogo motivo={leituraIncompleta} />
+          ) : celula ? (
             <FormularioDeLancamento
               turmaId={turmaId}
               cursoId={cursoId}
@@ -398,6 +401,23 @@ export function PainelDeLancamento({
           ) : null}
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+/** Bloco 21 (TC-005): no lugar do formulário, o motivo e o Recarregar — nunca um formulário com listas que falharam. */
+function LeituraIncompletaNoDialogo({ motivo }: { readonly motivo: string }) {
+  return (
+    <div role="alert" data-slot="lancamento-sem-leitura" className="flex flex-col gap-2 text-sm">
+      <p className="text-conflito-tinta">Não dá para lançar agora: {motivo}.</p>
+      <Button
+        type="button"
+        size="sm"
+        className="self-start"
+        onClick={() => window.location.reload()}
+      >
+        Recarregar
+      </Button>
     </div>
   );
 }

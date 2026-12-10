@@ -141,15 +141,29 @@ const COLUNAS: readonly Coluna<TurmaNaLista>[] = [
           </span>
         </span>
       ) : (
-        <Link
-          href={enderecoDoDsa(l.codigo)}
-          tabIndex={-1}
-          aria-label={`Abrir o DSA da turma ${l.codigo}`}
-          className="text-marca underline-offset-2 hover:underline"
-          data-slot="dsa-da-linha"
-        >
-          DSA
-        </Link>
+        <span className="inline-flex items-center gap-1.5">
+          <Link
+            href={enderecoDoDsa(l.codigo)}
+            tabIndex={-1}
+            aria-label={`Abrir o DSA da turma ${l.codigo}`}
+            className="text-marca underline-offset-2 hover:underline"
+            data-slot="dsa-da-linha"
+          >
+            DSA
+          </Link>
+          {/* Bloco 21 (TC-007): a semana corrente — publicada ou não — sem abrir o DSA. */}
+          {l.seloDaSemana ? (
+            <span
+              data-slot="selo-dsa-da-linha"
+              data-publicada={l.seloDaSemana.publicada ? "sim" : "nao"}
+            >
+              <BadgeStatus
+                tom={l.seloDaSemana.publicada ? "conformidade" : "atrasado"}
+                rotulo={l.seloDaSemana.palavra}
+              />
+            </span>
+          ) : null}
+        </span>
       ),
   },
   {

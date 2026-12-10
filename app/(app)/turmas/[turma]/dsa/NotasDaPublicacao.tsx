@@ -31,10 +31,11 @@ export function NotasDaPublicacao({ situacao }: { readonly situacao: SituacaoDaS
           ⚠️ RP-9, D-25 (spec 029): NA ALTERAÇÃO, o «Salvar alteração» leva à CH e ao andamento, NUNCA ao papel — o papel
              só muda em «Publicar alteração» (achado 14 da revisão do Bloco 14). Fora dela, o «Salvar minuta» leva aos três.
         */
+        /* Bloco 21 (TC-014): o fato, curto — sem a instrução de qual botão apertar (a barra já diz). */
         <p className="text-texto-suave text-xs" data-slot="nota-do-rascunho">
           {situacao.podeSalvarAlteracao
-            ? "O que não foi salvo fica guardado, mas não conta na CH nem no andamento até «Salvar alteração»; o papel só muda com «Publicar alteração»."
-            : "O que não foi salvo fica guardado, mas não conta em nada (CH, andamento, papel) até «Salvar minuta»."}
+            ? "Não salvo: fora da CH e do andamento; o papel publicado continua valendo."
+            : "Não salvo: fora da CH, do andamento e do papel."}
         </p>
       ) : null}
       {/*

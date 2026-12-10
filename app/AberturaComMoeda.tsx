@@ -15,6 +15,7 @@
  */
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import * as React from "react";
 
 import {
@@ -56,7 +57,13 @@ const FACE =
   "absolute inset-0 isolate overflow-hidden rounded-full [backface-visibility:hidden] [-webkit-backface-visibility:hidden]";
 const IMAGEM = "pointer-events-none absolute inset-0 size-full select-none";
 
-export function AberturaComMoeda() {
+export function AberturaComMoeda({
+  passaSozinha = false,
+}: {
+  /** Bloco 21 (TC-020): no primeiro acesso do dia, ao fim da animação o Início abre sozinho, sem clique. */
+  readonly passaSozinha?: boolean;
+} = {}) {
+  const roteador = useRouter();
   const aproximacao = React.useRef<HTMLDivElement>(null);
   const moeda = React.useRef<HTMLDivElement>(null);
   const subida = React.useRef<HTMLDivElement>(null);
@@ -164,6 +171,10 @@ export function AberturaComMoeda() {
       for (const a of animacoes) a.cancel();
     };
   }, []);
+
+  React.useEffect(() => {
+    if (passaSozinha && fase === "fim") roteador.replace("/inicio");
+  }, [fase, passaSozinha, roteador]);
 
   React.useEffect(() => {
     if (!revelado) return;

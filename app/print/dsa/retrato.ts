@@ -22,6 +22,11 @@ export type RetratoDaSemana = {
   /** O «hoje» com que o documento foi montado. */
   readonly hoje: string;
   readonly dados: DadosDoDocumento;
+  /**
+   * Bloco 21 (spec 037, TC-004): as leituras que falharam ao montar. ⚠️ NÃO vai para o retrato gravado — quem publica
+   * recusa com a lista não vazia, e a tela não compara um retrato incompleto (diria «alterado» sem ter mudado nada).
+   */
+  readonly listasNaoLidas: readonly string[];
 };
 
 /** O documento da semana, só com o salvo, como o papel o imprime. `null` se a turma não é alcançada. */
@@ -60,6 +65,7 @@ export async function montarRetratoDaSemana(
   ]);
   return {
     hoje: entrada.hoje,
+    listasNaoLidas: [...new Set([...lida.errosDeLeitura, ...extras.erros].map((e) => e.lista))],
     dados: montarDocumentoDoDsa({
       codigoDaTurma: linha.codigo,
       turma: linha,

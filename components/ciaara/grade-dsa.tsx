@@ -200,7 +200,7 @@ function CorpoDoBloco({
       <TecnicaDoCartao tecnica={bloco.tecnica} />
       {/* ⚠️ O instrutor fica INTEIRO (FR-007.4): quebra a linha, nunca é cortado com reticências. */}
       {bloco.instrutor ? (
-        <span className="break-words text-[10px]" data-slot="cartao-instrutor">
+        <span className="break-words text-xs" data-slot="cartao-instrutor">
           {bloco.instrutor}
         </span>
       ) : null}
@@ -310,7 +310,7 @@ function CorpoDoCartao({
       {nomesDosInstrutores.length === 0 &&
       !(arranjo.localNaLinhaDosInstrutores && linha.local !== "") ? null : (
         <span
-          className="flex flex-wrap items-baseline gap-x-1 break-words text-[10px]"
+          className="flex flex-wrap items-baseline gap-x-1 break-words text-xs"
           data-slot="cartao-pe"
           data-arranjo={arranjo.emPilha ? "pilha" : "linha"}
         >
@@ -335,7 +335,7 @@ function CorpoDoCartao({
           ) : null}
         </span>
       )}
-      <span className="flex flex-wrap items-center gap-x-1.5 text-[10px] tabular-nums">
+      <span className="flex flex-wrap items-center gap-x-1.5 text-xs tabular-nums">
         <span>{cartao.ta} TA</span>
         {cartao.partes > 1 ? (
           /*
@@ -458,7 +458,7 @@ function GradeDoModelo({
         <span className="flex flex-col leading-tight" data-tempo="sim">
           {intervalo !== null && intervalo > 0 ? (
             // veste: o intervalo é RÓTULO da régua, não dado do lançamento.
-            <span className="text-[9px] text-texto-tenue">intervalo {intervalo} min</span>
+            <span className="text-2xs text-texto-suave">intervalo {intervalo} min</span>
           ) : null}
           <span className="font-medium tabular-nums">{f.numero}º</span>
           <span className="text-[10px] tabular-nums text-texto-suave">
@@ -624,7 +624,7 @@ function rodapesSemPosicao(
     if (dia.semPosicao.length === 0 && fora.length === 0) {
       return (
         // veste: o placeholder de faixa vazia — o travessão não é dado, é ausência dele.
-        <span key={dia.data} className="text-[10px] text-texto-tenue">
+        <span key={dia.data} className="text-[10px] text-texto-suave">
           —
         </span>
       );

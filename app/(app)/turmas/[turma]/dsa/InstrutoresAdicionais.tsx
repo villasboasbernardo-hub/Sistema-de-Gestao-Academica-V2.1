@@ -112,9 +112,6 @@ export function InstrutoresAdicionais({
         rotulo="Acrescentar instrutor adicional"
         vazio={vazioDaListaDeInstrutores(podeLerInstrutores, "sem-outro-habilitado")}
       />
-      <p className="text-texto-suave text-xs">
-        Cada um conta os tempos inteiros na própria carga; a turma conta a aula uma vez.
-      </p>
     </div>
   );
 }

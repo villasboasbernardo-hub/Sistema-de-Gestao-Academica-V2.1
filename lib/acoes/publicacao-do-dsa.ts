@@ -218,6 +218,16 @@ export async function publicarSemanaDoDsa(entrada: unknown): Promise<RespostaDaP
   const hoje = hojeNaCiaara();
   const retrato = await montarRetratoDaSemana(supabase, { turmaId, ano, numero: semana, hoje });
   if (retrato === null) return { ok: false, erro: SEM_PERMISSAO };
+  /*
+   * ⚠️ Bloco 21 (spec 037, TC-004): o retrato é o documento OFICIAL (RP-2) e depois só muda por ALT com justificativa —
+   *    montado com uma leitura que falhou, ele gravaria a semana pela metade. A recusa vem antes da gravação.
+   */
+  if (retrato.listasNaoLidas.length > 0) {
+    return {
+      ok: false,
+      erro: `Não publicado: parte da semana não pôde ser lida agora (${retrato.listasNaoLidas.join(", ")}). Recarregue a página e tente de novo.`,
+    };
+  }
 
   const { data, error } = await supabase.rpc("publicar_semana_do_dsa", {
     p_turma: turmaId,
@@ -225,7 +235,7 @@ export async function publicarSemanaDoDsa(entrada: unknown): Promise<RespostaDaP
     p_semana: semana,
     p_de: de,
     p_ate: ate,
-    p_retrato: JSON.parse(JSON.stringify(retrato)),
+    p_retrato: JSON.parse(JSON.stringify({ hoje: retrato.hoje, dados: retrato.dados })),
     ...(alteracao ? { p_justificativa: justificativa } : {}),
   });
   if (error) return recusa(error as ErroDoBanco);

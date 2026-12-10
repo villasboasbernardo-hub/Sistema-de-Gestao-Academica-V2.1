@@ -45,7 +45,7 @@ import type { SituacaoDaSemana } from "@/lib/dominio/dsa/publicacao";
 import type { FonteDoRegime } from "@/lib/dominio/dsa/regime-da-semana";
 
 import { PararDia, type TipoDeParada } from "./ControleDeParadas";
-import { AlternarSabado, NavegacaoDaSemana } from "./NavegacaoDaSemana";
+import { NavegacaoDaSemana } from "./NavegacaoDaSemana";
 import type { ResultadoDoEstudoIndividual } from "./PainelDeLancamento";
 
 type Resposta =
@@ -95,6 +95,7 @@ export function BarraDoDsa({
   paradas,
   planilha,
   previa,
+  leituraIncompleta = null,
   salvar,
   salvarAlteracao,
   descartar,
@@ -136,6 +137,11 @@ export function BarraDoDsa({
   readonly planilha: React.ReactNode;
   /** O botão da prévia/impressão, já desenhado. */
   readonly previa: React.ReactNode;
+  /**
+   * Bloco 21 (spec 037, TC-004/005): a semana foi lida pela metade — Salvar, Publicar e as alterações ficam
+   * indisponíveis com este motivo na dica, porque gravariam (ou retratariam no papel oficial) o que não foi lido.
+   */
+  readonly leituraIncompleta?: string | null;
   readonly salvar: Acao;
   /** RP-9 (spec 029): o *Salvar alteração* — a mesma RPC do Salvar, com a resposta da alteração. */
   readonly salvarAlteracao: Acao;
@@ -330,8 +336,7 @@ export function BarraDoDsa({
             )
           ) : null}
 
-          {/* O sábado (`Q-4`): a coluna se abre para quem lê também — é ver, não lançar. */}
-          <AlternarSabado codigo={codigo} ano={ano} semana={semana} sabadoAberto={sabadoAberto} />
+          {/* O sábado (`Q-4`) foi para a navegação (Bloco 21, TC-016): `NavegacaoDaSemana`. */}
 
           {/* Parar dia (spec 014; Bloco 15, D-19): o ícone e o diálogo; as paradas da semana ficam abaixo. */}
           {podeLancar && paradas !== null ? (
@@ -439,13 +444,22 @@ export function BarraDoDsa({
                   acao="salvar"
                   rotulo="Salvar minuta"
                   variante="padrao"
+                  indisponivel={leituraIncompleta}
                   ocupado={ocupado}
                   onClick={() => executar(salvar)}
                   data-slot="salvar-semana"
                 />
               ) : null}
               {/* Publicar. */}
-              {situacao.podePublicar ? (
+              {situacao.podePublicar && leituraIncompleta !== null ? (
+                <BotaoDeIcone
+                  acao="publicar"
+                  rotulo="Publicar"
+                  variante="padrao"
+                  indisponivel={leituraIncompleta}
+                  data-slot="publicar-semana"
+                />
+              ) : situacao.podePublicar ? (
                 <DialogoConfirmacao
                   titulo="Publicar a semana?"
                   consequencia="A versão original fica registrada com o retrato do papel, e a semana fica travada. Depois, toda mudança é uma alteração numerada, com justificativa."
@@ -466,6 +480,7 @@ export function BarraDoDsa({
                 <BotaoDeIcone
                   acao="editar"
                   rotulo="Fazer alteração"
+                  indisponivel={leituraIncompleta}
                   ocupado={ocupado}
                   onClick={() => executar(fazerAlteracao)}
                   data-slot="fazer-alteracao"
@@ -476,12 +491,21 @@ export function BarraDoDsa({
                   acao="salvar"
                   rotulo="Salvar alteração"
                   variante="padrao"
+                  indisponivel={leituraIncompleta}
                   ocupado={ocupado}
                   onClick={() => executar(salvarAlteracao)}
                   data-slot="salvar-alteracao"
                 />
               ) : null}
-              {situacao.podePublicarAlteracao ? (
+              {situacao.podePublicarAlteracao && leituraIncompleta !== null ? (
+                <BotaoDeIcone
+                  acao="publicar"
+                  rotulo="Publicar alteração"
+                  variante="padrao"
+                  indisponivel={leituraIncompleta}
+                  data-slot="publicar-alteracao"
+                />
+              ) : situacao.podePublicarAlteracao ? (
                 <DialogoDeFormulario
                   titulo="Publicar alteração"
                   slot="formulario-da-alteracao"

@@ -231,10 +231,14 @@ export default async function Inicio({
    *    silêncio à soma que inclui o futuro (D-COR-2) — e o número errado seria o que a tela mostra.
    */
   if (cursosRes.error || cargasRes.error || executadaRes.error) {
+    /* Bloco 21 (TC-002): só a recusa da RLS (`42501`) é «você não vê»; o resto é leitura que falhou. */
+    const recusada = [cursosRes.error, cargasRes.error, executadaRes.error].some(
+      (e) => e?.code === "42501",
+    );
     return (
       <section className="flex flex-col gap-4">
         <h1 className="text-texto text-lg font-semibold">Início</h1>
-        <EstadoVazio motivo="sem-permissao" />
+        <EstadoVazio motivo={recusada ? "sem-permissao" : "falha-de-leitura"} />
       </section>
     );
   }

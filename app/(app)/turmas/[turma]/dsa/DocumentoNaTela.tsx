@@ -23,9 +23,12 @@ import { RubricaEditavel } from "./AssinaturasEditaveis";
 export function RodapeDaSemana({
   dados,
   nomeDeQuemImprime,
+  quadroNaoLido = false,
 }: {
   readonly dados: DadosDoDocumento;
   readonly nomeDeQuemImprime: string | null;
+  /** Bloco 21 (TC-002): a leitura do acumulado falhou — «não consegui ler», nunca «nenhuma disciplina lançada». */
+  readonly quadroNaoLido?: boolean;
 }) {
   return (
     <section
@@ -36,7 +39,11 @@ export function RodapeDaSemana({
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
         <div className="flex min-w-0 flex-col gap-2">
           <h2 className="text-sm font-semibold text-texto">Carga horária</h2>
-          {dados.quadroDeCh.length === 0 ? (
+          {quadroNaoLido ? (
+            <p role="alert" className="text-sm text-conflito-tinta" data-slot="quadro-nao-lido">
+              Não consegui ler a carga horária acumulada agora — recarregue a página.
+            </p>
+          ) : dados.quadroDeCh.length === 0 ? (
             <p className="text-sm text-texto-suave">Nenhuma disciplina lançada nesta semana.</p>
           ) : (
             <table className="w-full text-sm" data-slot="tela-quadro-de-ch">

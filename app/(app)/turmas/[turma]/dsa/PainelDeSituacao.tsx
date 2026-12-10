@@ -161,11 +161,14 @@ export function PainelDeSituacao({
   quadros,
   unidades,
   rotuloDaSemana,
+  naoLida = false,
   avaliacoesPorDisciplina = [],
 }: {
   readonly quadros: readonly QuadroParaExibir[];
   readonly unidades: readonly UnidadeNoQuadro[];
   readonly rotuloDaSemana: string;
+  /** Bloco 21 (TC-002): a leitura da situação falhou — diz «não consegui ler», nunca «não tem disciplina». */
+  readonly naoLida?: boolean;
   /** Spec 014, FR-057: *"X de Y avaliações aplicadas"*, por disciplina — contado pela oferta, não aqui. */
   readonly avaliacoesPorDisciplina?: readonly {
     readonly disciplinaId: string;
@@ -297,12 +300,15 @@ export function PainelDeSituacao({
              `RN-CRONOS-03` existe para preservar.
         */}
         <p className="text-texto-suave text-xs">
-          Carga horária acumulada até a semana de {rotuloDaSemana}. Clique numa disciplina — ou
-          tecle Enter sobre ela — para abrir as unidades de ensino.
+          Carga horária acumulada até a semana de {rotuloDaSemana}.
         </p>
       </header>
 
-      {quadros.length === 0 ? (
+      {naoLida ? (
+        <p role="alert" className="text-conflito-tinta text-sm" data-slot="situacao-nao-lida">
+          Não consegui ler a situação das disciplinas agora — recarregue a página.
+        </p>
+      ) : quadros.length === 0 ? (
         /* ⚠️ Vazio é VAZIO, e é dito: *"não há"* é diferente de *"você não vê"* (gotcha 4). */
         <p role="status" className="text-texto-suave text-sm" data-slot="sem-disciplinas">
           Esta turma não tem disciplina com carga horária prevista na grade.
