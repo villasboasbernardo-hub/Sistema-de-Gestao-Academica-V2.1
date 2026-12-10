@@ -26,7 +26,7 @@
 --   O `::uuid[]` é obrigatório: sem ele `x = ANY ((SELECT …))` é lido como subconsulta de conjunto (uuid = uuid[]).
 --
 -- O QUE NÃO MUDA: quem vê o quê. A prova é a contagem de linhas visíveis por tabela, para os 9 perfis, antes e
---   depois, sobre a cópia do remoto (`specs/037-…/antes-depois.md`); e pgTAP (`168_alcance_uma_vez.sql`) guarda
+--   depois, sobre a cópia do remoto (`specs/037-…/antes-depois.md`); e pgTAP (`160_alcance_uma_vez.sql`) guarda
 --   que nenhuma policy de leitura volte a chamar a função por linha. As policies de ESCRITA não mudam (uma linha
 --   por vez); as funções antigas (`alcanca_turma`, `alcanca_curso`, `pode`) continuam, usadas por elas e por RPCs.
 --   Nenhuma policy de DELETE (regra 4). O comentário `-- <tabela>: antes …` de cada policy é o texto anterior,
