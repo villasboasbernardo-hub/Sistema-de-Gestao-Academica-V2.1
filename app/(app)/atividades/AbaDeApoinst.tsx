@@ -38,6 +38,7 @@ import {
 import { filtrosForaDoPadrao } from "@/lib/navegacao/filtros-fora-do-padrao";
 
 import { AbasDeAtividades } from "./AbasDeAtividades";
+import { CatalogoDeApoinst } from "./CatalogoDeApoinst";
 import type { ContextoDoModulo } from "./contexto";
 import { EstatisticasDeApoinst } from "./EstatisticasDoPlanejado";
 import { FiltrosDeApoinst } from "./FiltrosDoPlanejado";
@@ -194,6 +195,15 @@ export async function AbaDeApoinst({ contexto }: { readonly contexto: ContextoDo
             </>
           ) : null}
           {corpo}
+          {/* Spec 035 (D-E20): o catálogo das APOINST do PROENS — vale em qualquer ano, 2026 inclusive. */}
+          {podeLer ? (
+            <CatalogoDeApoinst
+              ano={ano}
+              hoje={contexto.hoje}
+              permissoes={contexto.permissoes}
+              turmasDoAno={doAno.turmas.map((t) => ({ id: t.id, codigo: t.codigo }))}
+            />
+          ) : null}
         </AbasDeAtividades>
       </div>
     </ProvedorDePaineis>

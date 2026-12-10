@@ -12,6 +12,7 @@
  *
  * ⚠️ **SEM MARCADOR DE CLIENTE.** O formulário e as ações é que são folhas.
  */
+import { BotaoDeIcone } from "@/components/ciaara/botao-de-icone";
 import { EstadoVazio } from "@/components/ciaara/EstadoVazio";
 import { SePodeVer } from "@/components/ciaara/SePodeVer";
 import { permissoesDoPerfil, pode } from "@/lib/autorizacao/matriz";
@@ -87,9 +88,20 @@ export default async function Salas() {
             gravado em cada turma.
           </p>
         </div>
-        <SePodeVer permissoes={permissoes} recurso="parametros" acao="criar">
-          <FormularioDeSala />
-        </SePodeVer>
+        <span className="inline-flex items-center gap-1">
+          {/* Spec 035 (Épico 7): a alocação por sala do cronograma — a permissão é a da página de destino. */}
+          <SePodeVer permissoes={permissoes} recurso="cronograma" acao="ler">
+            <BotaoDeIcone
+              acao="abrir-cronograma"
+              rotulo="Abrir a alocação por sala"
+              href="/cronograma?visao=salas"
+              data-slot="abrir-alocacao-por-sala"
+            />
+          </SePodeVer>
+          <SePodeVer permissoes={permissoes} recurso="parametros" acao="criar">
+            <FormularioDeSala />
+          </SePodeVer>
+        </span>
       </header>
 
       {salas.length === 0 ? (

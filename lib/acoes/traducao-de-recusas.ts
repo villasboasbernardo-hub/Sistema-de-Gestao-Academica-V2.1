@@ -366,6 +366,13 @@ function porChave(
       return "A categoria escolhida não é AEC, TAD, TR, Estudo Individual nem Apoio Individualizado.";
     case "uso_de_tipo_invalido":
       return "O uso do tipo não é reconhecido.";
+    // Spec 035 (Épico 7, terceira emenda, D-E20/D-E21): o catálogo das APOINST e a exclusão com registros.
+    case "sem_permissao":
+      return "O seu perfil não tem permissão para esta ação.";
+    case "lancamento_nao_encontrado":
+      return "O lançamento não é uma APOINST ativa, ou o seu perfil não o alcança.";
+    case "evento_nao_encontrado":
+      return "O evento do catálogo não existe ou está inativo.";
     // Spec 014, PR 1.1 (E-3): a trilha do previsto não se reescreve.
     case "trilha_do_previsto_imutavel":
       return "O histórico do previsto não se altera. Para corrigir, grave o valor novo no previsto.";
@@ -531,6 +538,24 @@ function porChave(
       return "Este currículo ainda é seguido por turma não arquivada: arquive as turmas antes.";
     case "arquivamento_de_curriculo_sem_permissao":
       return "Só o Admin, o Encarregado e o Ajudante da Administração Acadêmica arquivam currículo.";
+
+    // ── Spec 035 (Épico 7) — o cronograma previsto ─────────────────────────────────────────────────
+    case "cronograma_sem_permissao":
+      return "O seu perfil não edita o cronograma previsto: só o Admin edita.";
+    case "cronograma_lote_invalido":
+      return "O cronograma chegou vazio ou malformado para gravar. Recarregue a página e tente de novo.";
+    case "cronograma_subitem_sem_mae":
+      return "Um subitem «↳» chegou sem a disciplina que o abriga. Recarregue a página e tente de novo.";
+    case "cronograma_linha_de_outra_turma":
+      return "A linha do previsto não é desta turma. Recarregue a página e tente de novo.";
+    case "cronograma_linha_inexistente":
+      return "A linha do previsto não existe mais. Recarregue a página: ela pode ter sido retirada.";
+    case "cronograma_celula_turma_divergente":
+      return "A célula aponta para uma linha de outra turma. Recarregue a página e tente de novo.";
+    case "cronograma_designacao_de_outra_linha":
+      return "A designação escolhida não é desta turma e desta disciplina. Recarregue a página e escolha o instrutor de novo.";
+    case "trilha_do_cronograma_imutavel":
+      return "A trilha do cronograma é só de acréscimo: quem alterou, quando e o valor anterior ficam como foram gravados.";
 
     case "sala_fora_da_lista": {
       const valor = texto(d.valor);

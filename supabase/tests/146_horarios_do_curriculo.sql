@@ -131,10 +131,12 @@ select is(
 -- ── RC-6 nos horários do currículo em uso ──
 select set_config('request.jwt.claim.sub', 'a1460000-0000-0000-0000-000000000001', true);
 select set_config('request.headers', '{}', true);
+-- ⚠️ D-E22 (spec 035 §0.3, Bernardo Villas Boas, 08/12/2026): a RC-6 FOI EMENDADA — a justificativa deixou de ser obrigatória
+--    (a trilha continua, com justificativa nula). A asserção que cobrava a recusa virou o caso que discrimina: a MESMA escrita grava.
 select is(
   pg_temp.recusa($$update public.regimes_de_horario set nome = 'Regime B (9 TA)'
-                    where id = '14600000-0000-0000-0000-000000000001'$$) ->> 'hint',
-  'justificativa_obrigatoria', 'RC-6 · no currículo em uso, mudar o regime pede justificativa — também ao Admin');
+                    where id = '14600000-0000-0000-0000-000000000001'$$) ->> 'recusou',
+  'false', 'RC-6 emendada (D-E22) · no currículo em uso, mudar o regime grava sem justificativa — também ao Admin');
 select pg_temp.justificar('O regime B é o de 9 TA da página 4');
 select is(
   pg_temp.recusa($$update public.regimes_de_horario set nome = 'Regime B (9 TA)'
@@ -167,9 +169,9 @@ select set_config('request.jwt.claim.sub', 'a1460000-0000-0000-0000-000000000001
 select set_config('request.headers', '{}', true);
 select is(
   pg_temp.recusa($$insert into public.disciplinas (curso_id, cod_disciplina, nome_disciplina, carga_horaria_tempos)
-                   select id, 'II', 'Disciplina II do Um', 20 from public.cursos where codigo = 'T146-UM'$$) ->> 'hint',
-  'justificativa_obrigatoria',
-  'RC-6 · a disciplina gravada SEM currículo num currículo em uso pede justificativa (o guarda não depende da ordem)');
+                   select id, 'II', 'Disciplina II do Um', 20 from public.cursos where codigo = 'T146-UM'$$) ->> 'recusou',
+  'false',
+  'RC-6 emendada (D-E22) · a disciplina gravada SEM currículo num currículo em uso grava sem justificativa (o guarda não depende da ordem)');
 
 select * from finish();
 rollback;

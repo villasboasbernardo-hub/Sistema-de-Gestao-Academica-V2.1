@@ -52,6 +52,13 @@ const SEM_FRASE_DE_TELA: Readonly<Record<string, string>> = {
    */
   sem_sessao: "20261020213443_acessos_de_conta.sql",
   acessos_imutaveis: "20261020213443_acessos_de_conta.sql",
+  /*
+   * Emenda de 08/12/2026 à spec 035 (D-E11): o porteiro da PRÓPRIA migration, que recusa apagar instrutor, apelido ou
+   * pendência de instrutor já gravados. Roda uma vez, no `db push`; nenhuma tela o alcança.
+   */
+  cronograma_com_instrutor_gravado: "20261208150444_cronograma_ligado_a_ficha.sql",
+  cronograma_com_apelido_gravado: "20261208150444_cronograma_ligado_a_ficha.sql",
+  cronograma_com_pendencia_de_instrutor: "20261208150444_cronograma_ligado_a_ficha.sql",
 };
 
 /** Toda chave que alguma migration levanta em `hint = '…'`, com os arquivos onde aparece. */

@@ -204,10 +204,9 @@ test("RN-AV-13 · a PP com tempo de vista, aplicada há 10 dias e sem vista, NÃ
  *    mudar o que tinha valor e inativar são CORREÇÃO: o banco pede a justificativa, e a tela a pergunta. Responde-se aqui.
  */
 async function justificar(page: Page, motivo: string): Promise<void> {
+  /* ⚠️ D-E22 (spec 035 §0.3, 08/12/2026): a RC-6 emendada não pede justificativa — o pedido NÃO aparece. */
+  void motivo;
   const pedido = page.locator('[data-slot="pedido-de-justificativa"]');
-  await expect(pedido).toBeVisible();
-  await pedido.locator('[data-slot="justificativa-da-correcao"]').fill(motivo);
-  await pedido.locator('[data-slot="confirmar-justificativa"]').click();
   await expect(pedido).toHaveCount(0);
 }
 

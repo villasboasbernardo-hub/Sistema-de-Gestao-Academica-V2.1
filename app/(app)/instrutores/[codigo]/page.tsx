@@ -34,6 +34,7 @@ import { BadgeStatus } from "@/components/ciaara/badge-status";
 import { BarraDeAcoes } from "@/components/ciaara/barra-de-acoes";
 import { BotaoDeIcone } from "@/components/ciaara/botao-de-icone";
 import { EstadoVazio } from "@/components/ciaara/EstadoVazio";
+import { enderecoDoCronogramaDoInstrutor } from "@/lib/navegacao/endereco-de-turma";
 import { NomeInstrutor } from "@/components/ciaara/nome-instrutor";
 import { permissoesDoPerfil, pode } from "@/lib/autorizacao/matriz";
 import { usuarioDaSessao } from "@/lib/autorizacao/sessao";
@@ -380,6 +381,15 @@ export default async function FichaDoInstrutor({
 
         {/* RT-1 (D-35): o ano e as ações no canto superior direito, na linha do nome. */}
         <BarraDeAcoes rotulo="Ações do instrutor">
+          {/* Spec 035 (Épico 7): o cronograma do instrutor — a permissão é a da página de destino (`cronograma:ler`). */}
+          {pode(permissoes, "cronograma", "ler") ? (
+            <BotaoDeIcone
+              acao="abrir-cronograma"
+              rotulo="Abrir o cronograma do instrutor"
+              href={enderecoDoCronogramaDoInstrutor(instrutor.codigo)}
+              data-slot="abrir-o-cronograma-do-instrutor"
+            />
+          ) : null}
           {podeEditar ? (
             <BotaoDeIcone
               acao="editar"

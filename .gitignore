@@ -60,6 +60,10 @@ next-env.d.ts
 /Cursos Especiais*/
 /C-EXP-METOC-OF*.xlsx
 
+# Fontes do Epico 7 (CRONOS 2027 e Calendario PROENS 2027): trazem nome de instrutor por disciplina.
+# Ficam em docs/fontes/ por decisao de 08/12/2026, so para leitura, e NUNCA entram no git (repositorio publico).
+/docs/fontes/
+
 # Planilhas de controle por turma (modelo PREENCHIMENTO / BD DISCIPLINAS / IMPRESSAO) e os
 # gabaritos extraidos delas — fonte da carga do DSA (scripts/carga_dsa/). Dado real da MB:
 # nome de instrutor, horario e local de aula. NUNCA versionadas (o repositorio e publico).

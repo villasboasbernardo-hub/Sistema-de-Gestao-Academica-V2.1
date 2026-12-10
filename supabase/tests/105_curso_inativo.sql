@@ -120,6 +120,12 @@ select * from (values
   ('aec_previstas_curriculo',    'curso_em_oferta'),
   ('apoinst_planejadas',         'turma_em_oferta'),
   ('marcacoes_de_atividade',     'turma_em_oferta'),
+  -- Spec 035 (Épico 7), 08/12/2026. REGRA DOS VALORES ESPERADOS: (a) — o previsto do cronograma e a alocação de sala são
+  -- dado da turma: criar e editar exigem a turma em oferta (como `ta_fora_do_dsa`). ⚠️ O CI pegou a primeira versão, em
+  -- que só o `criar` tinha a condição: a asserção de cima listou os `editar` pelo nome.
+  ('cronograma_linhas',          'turma_em_oferta'),
+  ('cronograma_celulas',         'turma_em_oferta'),
+  ('alocacoes_de_sala',          'turma_em_oferta'),
   ('instrutor_disciplina',       'disciplina_em_oferta')
 ) as v(tabela, chave);
 
@@ -167,8 +173,10 @@ select is(
   -- Spec 031 (Bloco 16, ajuste D, 31/10/2026): + `ajustes_de_avaliacao`, UMA (criar; só de acréscimo) — 47 + 1 = 48, em 25.
   -- Spec 033 (Bloco 18, M1, 03/11/2026): + `aec_previstas_curriculo` e `apoinst_planejadas`, duas cada (criar e editar),
   -- e `marcacoes_de_atividade`, UMA (criar; só de acréscimo) — 48 + 5 = 53, em 28.
-  53,
-  'FR-017.5 · sao 53 policies de escrita em 28 tabelas — duas por tabela (criar e editar), menos o curriculo, que so se edita, e o ajuste da avaliacao e a marcacao a mao, que so se criam'
+  -- Spec 035 (Épico 7, 08/12/2026): + `cronograma_linhas`, `cronograma_celulas` e `alocacoes_de_sala`, duas cada (criar e
+  -- editar) — 53 + 6 = 59, em 31.
+  59,
+  'FR-017.5 · sao 59 policies de escrita em 31 tabelas — duas por tabela (criar e editar), menos o curriculo, que so se edita, e o ajuste da avaliacao e a marcacao a mao, que so se criam'
 );
 
 -- ---------------------------------------------------------------- a exclusao DECLARADA, nao ausente

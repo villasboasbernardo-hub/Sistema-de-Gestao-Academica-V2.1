@@ -450,10 +450,16 @@ describe("Bloco 18 · RA-2 — quem edita as AEC previstas do currículo (RC-6)"
         })
       ).error,
     );
-    const sem = await sessao("ajudante")
-      .from("aec_previstas_curriculo")
-      .insert(prevista("regular", "Sem justificativa"));
-    expect(sem.error?.hint).toBe("justificativa_obrigatoria");
+    /* D-E22 (spec 035 §0.3): a RC-6 emendada — sem justificativa também grava, e a trilha guarda a justificativa nula */
+    const semLinha = prevista("regular", "Sem justificativa");
+    const sem = await sessao("ajudante").from("aec_previstas_curriculo").insert(semLinha);
+    expect(sem.error, sem.error?.message).toBeNull();
+    const { data: trilhaSem } = await servico
+      .from("correcoes_de_curriculo")
+      .select("acao, justificativa")
+      .eq("registro_id", semLinha.id)
+      .single();
+    expect(trilhaSem).toEqual({ acao: "incluir", justificativa: null });
     const linha = prevista("regular", "Com justificativa");
     const com = await sessao("ajudante")
       .from("aec_previstas_curriculo")

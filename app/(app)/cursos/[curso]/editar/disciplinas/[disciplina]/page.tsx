@@ -15,6 +15,7 @@
  */
 import Link from "next/link";
 
+import { AvisoDoCurriculoEmUso } from "@/components/ciaara/aviso-do-curriculo-em-uso";
 import { BarraDeAcoes } from "@/components/ciaara/barra-de-acoes";
 import { EstadoVazio } from "@/components/ciaara/EstadoVazio";
 import { permissoesDoPerfil, pode } from "@/lib/autorizacao/matriz";
@@ -31,6 +32,7 @@ import {
   codigoDaTurmaNoSegmento,
   enderecoDaEdicaoDoCurso,
 } from "@/lib/navegacao/endereco-de-turma";
+import { lerTurmasComLancamentoDoCurriculo } from "@/lib/curriculo/turmas-com-lancamento";
 import { criarClienteDeServidor } from "@/lib/supabase/server";
 
 import { lerGradeDeDisciplinas } from "../../../../../disciplinas/consulta";
@@ -122,6 +124,8 @@ export default async function PaginaDaDisciplina({
 
   const podeEditar = editavel && podeDisciplinas.editar;
   const podeDesativar = editavel && podeDisciplinas.desativar;
+  /* Spec 035 (D-E22): as turmas com lançamento que seguem este currículo — alerta, não bloqueio. */
+  const turmasComLancamento = await lerTurmasComLancamentoDoCurriculo(supabase, curriculo.id);
 
   /*
    * ⚠️ D-32 E D-30 (spec 025): quem exclui (`disciplinas.criar`) vê o *Excluir* já no estado que o banco diz — a
@@ -160,6 +164,7 @@ export default async function PaginaDaDisciplina({
 
   return (
     <section className="flex flex-col gap-5" data-slot="pagina-da-disciplina">
+      {podeEditar ? <AvisoDoCurriculoEmUso turmas={turmasComLancamento} /> : null}
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
           <Link

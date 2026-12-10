@@ -45,6 +45,24 @@ export function intervaloDeDatas(
   return `${mesmoAno ? inicio.slice(0, 5) : inicio} a ${fim}`;
 }
 
+/**
+ * `AAAA-MM-DD` → `DD/MM` — a data SEM o ano, para o cabeçalho de semana do cronograma e as faixas do Calendário PROENS
+ * (spec 035), que repetem o ano no título. Vazio ou fora do formato devolve "—".
+ *
+ * ⚠️ **ELA MORA AQUI, E NÃO NUMA TELA**, porque `dataParaLeitura(x).slice(0, 5)` era o terceiro dono do formato sem ano
+ *    (spec 016, FR-005.4) — a guarda `formato-de-data.test.ts` proíbe o recorte fora deste arquivo.
+ */
+export function diaMes(valor: string | null | undefined): string {
+  const inteira = dataParaLeitura(valor);
+  return dataIlegivel(inteira) ? inteira : inteira.slice(0, 5);
+}
+
+/** `AAAA-MM-DD` → `DD` — só o dia, para a faixa «dd–dd» do cabeçalho da aba CRONOS (spec 035). Vazio quando não se lê. */
+export function diaDoMes(valor: string | null | undefined): string {
+  const inteira = dataParaLeitura(valor);
+  return dataIlegivel(inteira) ? "" : inteira.slice(0, 2);
+}
+
 /** `true` quando `dataParaLeitura` não conseguiu ler o valor — serve de porteiro a quem interpola. */
 export function dataIlegivel(formatada: string): boolean {
   return formatada === "—";

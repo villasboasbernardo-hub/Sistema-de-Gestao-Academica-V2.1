@@ -900,6 +900,106 @@ export const CONTRATO = {
    * A de `ano`, 2020..2099, é a **mesma** do `CHECK config_param_ano_valido` do banco (medido), e
    * não um palpite.
    */
+  /*
+   * Spec 035 (Épico 7): os cronogramas — a visão (aba), o modo (previsto × executado × comparação), a turma, o instrutor,
+   * a disciplina, o estado inicial dos subitens por instrutor e a importação aberta. O ano é o do cabeçalho (RT-6).
+   * `contracts/telas-e-url.md`.
+   */
+  "/cronograma": {
+    rota: "/cronograma",
+    origem: "RF-CRONOS-01",
+    parametros: {
+      visao: {
+        nome: "visao",
+        tipo: "escolha",
+        padrao: "turma",
+        opcoes: ["turma", "instrutor", "disciplina", "calendario", "salas", "apoinst"],
+        historico: "empilha",
+        avisaServidor: true,
+      },
+      modo: {
+        nome: "modo",
+        tipo: "escolha",
+        padrao: "previsto",
+        opcoes: ["previsto", "executado", "comparacao"],
+        historico: "substitui",
+        avisaServidor: true,
+      },
+      turma: {
+        nome: "turma",
+        tipo: "texto",
+        padrao: "",
+        historico: "empilha",
+        avisaServidor: true,
+      },
+      instrutor: {
+        nome: "instrutor",
+        tipo: "texto",
+        padrao: "",
+        historico: "empilha",
+        avisaServidor: true,
+      },
+      disciplina: {
+        nome: "disciplina",
+        tipo: "texto",
+        padrao: "",
+        historico: "empilha",
+        avisaServidor: true,
+      },
+      expandir: {
+        nome: "expandir",
+        tipo: "escolha",
+        padrao: "",
+        opcoes: ["todos", "nenhum"],
+        historico: "substitui",
+        avisaServidor: false,
+      },
+      busca: {
+        nome: "busca",
+        tipo: "texto",
+        padrao: "",
+        historico: "substitui",
+        avisaServidor: true,
+        limiteDeFrequenciaMs: LIMITE_DE_FREQUENCIA_MS,
+      },
+      ano: { nome: "ano", tipo: "texto", padrao: "", historico: "substitui", avisaServidor: true },
+      /* Spec 035, D-E20: os filtros do cronograma de APOINST (`?visao=apoinst`) — curso, meio e situação. */
+      curso: {
+        nome: "curso",
+        tipo: "texto",
+        padrao: "",
+        historico: "substitui",
+        avisaServidor: true,
+      },
+      meio: {
+        nome: "meio",
+        tipo: "texto",
+        padrao: "",
+        historico: "substitui",
+        avisaServidor: true,
+      },
+      situacao: {
+        nome: "situacao",
+        tipo: "escolha",
+        padrao: "",
+        opcoes: ["planejada", "realizada", "nao_realizada", "cancelada"],
+        historico: "substitui",
+        avisaServidor: true,
+      },
+      /*
+       * Spec 035: o papel da impressão (A4 ou A3 paisagem). Lido só por `/print/cronograma`, que HERDA os parâmetros desta
+       * rota (`FR-035`: nenhuma rota de impressão entra no contrato; `parametrosDaImpressaoDe("/cronograma")`).
+       */
+      papel: {
+        nome: "papel",
+        tipo: "escolha",
+        padrao: "A4",
+        opcoes: ["A4", "A3"],
+        historico: "substitui",
+        avisaServidor: true,
+      },
+    },
+  },
   "/turmas/[turma]/dsa": {
     rota: "/turmas/[turma]/dsa",
     origem: "RF-DSA-01",

@@ -408,6 +408,29 @@ garantia do motor. Cite-a quando precisar do exemplo.
 >   APOINST concluída (ou reaberta), com justificativa de 10 caracteres ou mais e o autor carimbado pelo banco. **Só de
 >   acréscimo**: a mais recente vale. Não muda a CH.
 >
+> **Emenda de 08/12/2026 — spec 035, Épico 7 (Cronogramas, SEM Gantt e SEM motor preditivo — decisão de Bernardo Villas
+> Boas, 08/12/2026):**
+>
+> - **`cronograma_importacoes`** — cada arquivo CRONOS ou PROENS (`.xlsx`) gravado pela tela: nome, md5, versão e resumo.
+> - **`cronograma_linhas`** — o **PREVISTO** de uma turma como a aba CRONOS o escreve: disciplina, subitem «↳», LP, feriados,
+>   TR, administração, extraclasse, semana especial; TOTAL e META **não** se gravam (são calculados). Nada é apagado: a
+>   reimportação inativa o que saiu.
+> - **`cronograma_celulas`** — o TA de uma linha numa semana (a segunda-feira ISO).
+> - **`cronograma_alteracoes`** — a trilha **só de acréscimo** de toda gravação do previsto (campo, antes, depois, quem,
+>   quando, importação), imutável inclusive para a `service_role`.
+> - **`cronograma_pendencias`** — o que a importação não casou (turma, disciplina, instrutor; CH diferente; texto em célula;
+>   datas do PROENS); nunca trava a importação.
+> - ~~**`cronograma_apelidos_de_instrutor`**~~ — **saiu em 08/12/2026** (emenda D-E11 da spec 035, migration `20261208150444`):
+>   o cronograma não guarda instrutor — quem ministra é a designação da ficha da turma (`turma_disciplina_instrutor`), e o
+>   de-para trazia nome de pessoa.
+> - **`alocacoes_de_sala`** — turma × sala × período. **Planejamento e leitura, nunca reserva de recurso**: sem `EXCLUDE`;
+>   sobreposição é alerta (`RN-CONF-01`).
+> - **`apoinst_eventos`** e **`apoinst_eventos_turmas`** *(terceira emenda de 08/12/2026, spec 035, D-E20)* — o catálogo
+>   anual das APOINST do PROENS (nº, comissão, propósito, época, dias/DM, meios, diretiva, prioridade, CLG, R$, conjugada
+>   com; dia exato opcional; situação manual só «cancelada»/«não realizada», com justificativa) e o vínculo com as turmas
+>   do ano. A execução é o lançamento de APOINST do DSA (`atividades_nao_letivas.apoinst_evento_id`) e a APOINST planejada
+>   (`apoinst_planejadas.evento_id`); a situação é derivada. Carregado por migration de dado dos CSV versionados.
+>
 > ⚠️ O `.docx` **não** recebeu esta emenda (regra de precedência do `.md`, 17/09/2026).
 
 > **Achado D-6 — resolvido aqui.** Três destas quatro (`unidades_ensino`,

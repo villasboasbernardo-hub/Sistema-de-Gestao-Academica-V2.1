@@ -52,6 +52,10 @@ const ISENTAS: Readonly<Record<string, string>> = {
   /* Spec 025 (Bloco 10, D-COR-6): a arquivada tem, por definição, o registro do arquivamento — e o banco recusa. */
   excluirTurma:
     "a arquivada sempre tem registro de arquivamento, e o banco recusa turma com registro",
+  /* Spec 035 (Épico 7, terceira emenda, D-E21): a exclusão COM registros alcança a arquivada por desenho — o Admin apaga
+     qualquer turma; o porteiro, o código digitado, as contagens e o rastro são do banco (`excluir_turma_com_registros`). */
+  excluirTurmaComRegistros:
+    "é o ato que apaga a turma, arquivada ou não (D-E21); porteiro, código e rastro no banco",
   arbitrarQuantidade: "currículo do CURSO, não de uma turma",
   nomearUe: "currículo do CURSO, não de uma turma",
   criarDisciplina: "cadastro do CURSO",

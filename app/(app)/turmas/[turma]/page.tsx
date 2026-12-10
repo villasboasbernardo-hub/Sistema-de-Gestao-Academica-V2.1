@@ -27,7 +27,7 @@ import {
 } from "@/lib/acoes/avaliacoes-do-curriculo";
 import { juntarComoSessao } from "@/lib/acoes/juntar-sessao";
 import { gravarPrevistoProens } from "@/lib/acoes/previsto-proens";
-import { excluirTurma } from "@/lib/acoes/turma";
+import { excluirTurma, excluirTurmaComRegistros } from "@/lib/acoes/turma";
 import { permissoesDoPerfil, pode } from "@/lib/autorizacao/matriz";
 import { usuarioDaSessao } from "@/lib/autorizacao/sessao";
 import { COLUNAS_DA_ABRANGENCIA, linhasComAbrangencia } from "@/lib/calendario/abrangencia";
@@ -62,6 +62,7 @@ import {
   ANCORA_DAS_DISCIPLINAS,
   enderecoDaEdicaoDaTurma,
   enderecoDaPlanilhaDeContingencia,
+  enderecoDoCronogramaDaTurma,
   enderecoDoCurriculoNoCurso,
   enderecoDoCurso,
   enderecoDoDsa,
@@ -102,6 +103,7 @@ import { lerAvaliacoesDaTurma } from "./consulta-de-avaliacoes";
 import { DisciplinasDaTurma } from "./DisciplinasDaTurma";
 import { podeBaixarPlanilhaDeContingencia } from "./dsa/planilha/acesso";
 import { EdicaoDoPrevisto } from "./EdicaoDoPrevisto";
+import { ExclusaoComRegistros } from "./ExclusaoComRegistros";
 import { HistoricoDaTurma } from "./HistoricoDaTurma";
 import { IndicadoresDaTurma } from "./IndicadoresDaTurma";
 import { Rotulo } from "./Rotulo";
@@ -168,6 +170,8 @@ export default async function FichaDaTurma({
 
   const podeEditar = pode(permissoes, "turmas", "editar");
   const podeExcluir = pode(permissoes, "turmas", "criar");
+  /* Spec 035 (D-E21): excluir a turma COM registros é do Admin — o mesmo recurso que a RPC confere. */
+  const podeExcluirComRegistros = pode(permissoes, "exclusao_de_turma_com_registros", "editar");
   const podeArquivarTurmas = pode(permissoes, RECURSO_DO_ARQUIVAMENTO, "editar");
   const cursoId = turma.curso_id as string;
   const turmaId = turma.id as string;
@@ -203,6 +207,9 @@ export default async function FichaDaTurma({
   const impedimentosPromessa = podeExcluir
     ? supabase.rpc("impedimentos_de_exclusao_da_turma", { p_turma_id: turmaId })
     : null;
+  const contagensPromessa = podeExcluirComRegistros
+    ? supabase.rpc("contagens_da_turma", { p_turma_id: turmaId })
+    : null;
 
   const [
     cursoRes,
@@ -221,6 +228,7 @@ export default async function FichaDaTurma({
     impedimentosRes,
     semanasDaTurma,
     diasBloqueados,
+    contagensRes,
   ] = await Promise.all([
     supabase.from("cursos").select("codigo, nome_curso, status").eq("id", cursoId).maybeSingle(),
     /* A carga vem da MESMA view do `/inicio`: a CH curricular e os cartões de AEC, TAD e TR. */
@@ -272,6 +280,7 @@ export default async function FichaDaTurma({
     lerRegimesDasSemanas(supabase, { hoje, turmaId }),
     /* Bloco 17 (`RN-SALDO-01`): os dias bloqueados no DSA não contam como dia útil do saldo. */
     lerDiasBloqueadosAFrente(supabase, hoje),
+    contagensPromessa,
   ]);
 
   const trocas = (trocasRes.data ?? []) as {
@@ -489,6 +498,11 @@ export default async function FichaDaTurma({
       ? null
       : ((impedimentosRes.data as string[] | null) ?? []),
   );
+  /* D-E21: as contagens do que sai com a turma; sem resposta do banco, o ícone fica desabilitado (`RN-DEG-01`). */
+  const contagensDaTurma =
+    contagensRes === null || contagensRes.error
+      ? null
+      : ((contagensRes.data as Record<string, number> | null) ?? null);
   const cursoEmOferta = cursoRes.data?.status !== "inativo";
   const ead = ehEadPuro(turma.modalidade as string | null);
   const texto = (v: string | number | null) => (v === null || v === "" ? "—" : String(v));
@@ -589,6 +603,15 @@ export default async function FichaDaTurma({
               />
             </SePodeVer>
           )}
+          {/* Spec 035 (Épico 7): o cronograma da turma — a permissão é a da página de destino (`cronograma:ler`). */}
+          <SePodeVer permissoes={permissoes} recurso="cronograma" acao="ler">
+            <BotaoDeIcone
+              acao="abrir-cronograma"
+              rotulo="Abrir o cronograma da turma"
+              href={enderecoDoCronogramaDaTurma(turma.codigo as string)}
+              data-slot="abrir-o-cronograma"
+            />
+          </SePodeVer>
           {podeBaixarPlanilhaDeContingencia(permissoes, turma.modalidade as string | null) ? (
             <BotaoDeIcone
               acao="baixar"
@@ -614,8 +637,10 @@ export default async function FichaDaTurma({
               arquivada={arquivada}
             />
           ) : null}
-          {/* A arquivada tem o registro do arquivamento: o caminho dela é desarquivar, não excluir (como nas listas). */}
-          {podeExcluir && !arquivada ? (
+          {/* A arquivada tem o registro do arquivamento: o caminho dela é desarquivar, não excluir (como nas listas).
+              Spec 035 (D-E21): para o Admin, a turma COM registros (ou arquivada) tem UM Excluir só — o das contagens e
+              do código digitado, no lugar do desabilitado; os demais perfis seguem vendo o desabilitado com a dica. */}
+          {podeExcluir && !arquivada && !(podeExcluirComRegistros && !estadoDaExclusao.liberada) ? (
             <ExclusaoPermanente
               id={turmaId}
               codigo={turma.codigo as string}
@@ -627,6 +652,15 @@ export default async function FichaDaTurma({
               excluir={excluirTurma}
               depois="navegar"
               slot="excluir-turma"
+            />
+          ) : null}
+          {/* Spec 035 (D-E21): a turma COM registros (ou arquivada) sai pelo Admin, com as contagens e o código digitado. */}
+          {podeExcluirComRegistros && (!estadoDaExclusao.liberada || arquivada) ? (
+            <ExclusaoComRegistros
+              id={turmaId}
+              codigo={turma.codigo as string}
+              contagens={contagensDaTurma}
+              excluir={excluirTurmaComRegistros}
             />
           ) : null}
         </BarraDeAcoes>

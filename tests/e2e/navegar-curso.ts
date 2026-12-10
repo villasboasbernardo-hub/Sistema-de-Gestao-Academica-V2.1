@@ -105,14 +105,14 @@ export async function irAsDisciplinasDaEdicao(
 }
 
 /**
- * Responde ao pedido de justificativa da RC-6 (spec 021): no currículo seguido por turma com lançamento, acrescentar,
- * mudar o que tinha valor e inativar são correção — o banco pede o motivo, e a tela o pergunta.
+ * A correção do currículo em uso (RC-6, spec 021) — ⚠️ EMENDADA em 08/12/2026 (spec 035 §0.3, D-E22): a justificativa
+ * deixou de ser obrigatória, então o banco não pede e a tela não pergunta; a trilha guarda quem, quando, o quê e o valor
+ * anterior, com a justificativa nula. O que este auxiliar prova agora é o caso que discrimina: o pedido NÃO aparece.
+ * O `motivo` fica na assinatura para os chamadores não mudarem — ele documenta o porquê de cada correção na prova.
  */
 export async function justificarCorrecao(page: Page, motivo: string): Promise<void> {
+  void motivo;
   const pedido = page.locator('[data-slot="pedido-de-justificativa"]');
-  await expect(pedido).toBeVisible();
-  await pedido.locator('[data-slot="justificativa-da-correcao"]').fill(motivo);
-  await pedido.locator('[data-slot="confirmar-justificativa"]').click();
   await expect(pedido).toHaveCount(0);
 }
 

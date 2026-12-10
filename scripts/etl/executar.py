@@ -67,6 +67,9 @@ MIGRATIONS_DE_DADO_SPEC_014: tuple[str, ...] = (
 # Bloco 19 (spec 034) — a migration de DADO aplicada pela ETAPA 6d, depois de todas as outras. Lista declarada.
 MIGRATIONS_DE_DADO_SPEC_034: tuple[str, ...] = ("curriculos_2027",)
 
+# Spec 035 (Épico 7, D-E20) — o catálogo das APOINST do PROENS, aplicado pela ETAPA 6e (precisa das turmas). Lista declarada.
+MIGRATIONS_DE_DADO_SPEC_035: tuple[str, ...] = ("apoinst_proens_2026_2027",)
+
 
 def _linha(titulo: str) -> None:
     print(f"\n{'=' * 74}\n{titulo}\n{'=' * 74}")
@@ -245,6 +248,22 @@ def executar(
         #    etapas 6 e 6b inserem. A lista é DECLARADA; arquivo ausente é erro.
         _linha("ETAPA 6d — os curriculos de 2027 (Bloco 19, spec 034)")
         for sufixo in MIGRATIONS_DE_DADO_SPEC_034:
+            achados = sorted(pasta.glob(f"*_{sufixo}.sql"))
+            if len(achados) != 1:
+                print(f"[NAO CONFERIDA] esperava UMA migration *_{sufixo}.sql, ha {len(achados)}")
+                return 2
+            try:
+                with psycopg.connect(conexao, autocommit=False) as con:
+                    con.execute(achados[0].read_text(encoding="utf-8"))
+                    con.commit()
+            except Exception as erro:  # noqa: BLE001 — o motivo vai para o relatório
+                print(f"[NAO CONFERIDA] a migration de dado {achados[0].name} falhou: {erro}")
+                return 2
+            print(f"  {achados[0].name}: aplicada")
+
+        # ETAPA 6e — spec 035 (D-E20): o catálogo das APOINST do PROENS (2026 e 2027), que vincula eventos às turmas.
+        _linha("ETAPA 6e — o catalogo das APOINST do PROENS (spec 035)")
+        for sufixo in MIGRATIONS_DE_DADO_SPEC_035:
             achados = sorted(pasta.glob(f"*_{sufixo}.sql"))
             if len(achados) != 1:
                 print(f"[NAO CONFERIDA] esperava UMA migration *_{sufixo}.sql, ha {len(achados)}")

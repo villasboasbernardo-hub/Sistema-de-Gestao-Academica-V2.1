@@ -141,6 +141,16 @@
   --inativo-tinta: #5c6879;
   --inativo-borda: #d5dbe3;
 
+  /* Os dois papéis próprios do cronograma (spec 035, Épico 7, C-18): a célula de DISCIPLINA com carga e a SEMANA ESPECIAL
+     (LHFC, RECON). Os outros nove papéis da legenda da planilha CRONOS reaproveitam os status acima
+     (`lib/dominio/cronograma/cores.ts`). */
+  --cronos-disciplina-fundo: #d4ecdc;
+  --cronos-disciplina-tinta: #0f5a38;
+  --cronos-disciplina-borda: #93c9a8;
+  --cronos-especial-fundo: #e3edb5;
+  --cronos-especial-tinta: #4a5410;
+  --cronos-especial-borda: #c0cd6e;
+
   /* Séries de gráfico. Ordem fixa; luminâncias distintas para sobreviver ao P&B impresso. */
   --serie-1: #1f5a97;
   --serie-2: #0f8a5f;
@@ -209,6 +219,13 @@
   --inativo-fundo: #161c24;
   --inativo-tinta: #8593a4;
   --inativo-borda: #2b343f;
+
+  --cronos-disciplina-fundo: #10281c;
+  --cronos-disciplina-tinta: #8fd9b0;
+  --cronos-disciplina-borda: #22513a;
+  --cronos-especial-fundo: #262c0e;
+  --cronos-especial-tinta: #d6e07a;
+  --cronos-especial-borda: #4d5620;
 
   --serie-1: #6ea8dc;
   --serie-2: #4fc48c;
@@ -293,6 +310,12 @@ optgroup {
   --color-inativo-fundo: var(--inativo-fundo);
   --color-inativo-tinta: var(--inativo-tinta);
   --color-inativo-borda: var(--inativo-borda);
+  --color-cronos-disciplina-fundo: var(--cronos-disciplina-fundo);
+  --color-cronos-disciplina-tinta: var(--cronos-disciplina-tinta);
+  --color-cronos-disciplina-borda: var(--cronos-disciplina-borda);
+  --color-cronos-especial-fundo: var(--cronos-especial-fundo);
+  --color-cronos-especial-tinta: var(--cronos-especial-tinta);
+  --color-cronos-especial-borda: var(--cronos-especial-borda);
 
   --color-serie-1: var(--serie-1);
   --color-serie-2: var(--serie-2);

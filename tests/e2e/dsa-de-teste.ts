@@ -1088,6 +1088,11 @@ export async function apagarLinhasDaTurma(turmaId: string): Promise<void> {
   if (error) throw new Error(`falha ao ler as linhas da turma: ${error.message}`);
   const ids = ((linhas ?? []) as { id: string }[]).map((l) => l.id);
   if (ids.length === 0) return;
+  /* Spec 035 (D-E11): o subitem do cronograma aponta a designação (FK `restrict`) — o previsto da turma sai antes. */
+  for (const tabela of ["cronograma_celulas", "cronograma_linhas"] as const) {
+    const { error: erro } = await admin().from(tabela).delete().eq("turma_id", turmaId);
+    if (erro) throw new Error(`falha ao limpar ${tabela}: ${erro.message}`);
+  }
   /* Spec 017: o TA fora do DSA também aponta a linha (FK `restrict`) e sai antes dela. */
   for (const tabela of [
     "turma_disciplina_unidade",

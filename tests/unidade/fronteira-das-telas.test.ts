@@ -42,6 +42,38 @@ const FOLHAS_DE_CLIENTE: Readonly<Record<string, string>> = {
   "app/(app)/disciplinas/paineis/SituacaoDaDisciplina.tsx": "desativar e reativar a disciplina",
   // Spec 022 (Bloco 7, D-10): abrir a página Avisos marca as chaves como vistas, no navegador.
   "app/(app)/avisos/MarcarComoVistos.tsx": "o visto dos avisos, guardado no navegador",
+  // ── Épico 7 (spec 035): os cronogramas ─────────────────────────────────────────────────────
+  "app/(app)/cronograma/AbasDoCronograma.tsx": "as abas das visões, escritas na URL (?visao=)",
+  "app/(app)/cronograma/AlternanciaDeModo.tsx":
+    "Previsto | Executado | Comparação, na URL (?modo=)",
+  "app/(app)/cronograma/EscolhaDaTurma.tsx": "o SeletorTurma canônico escrevendo ?turma=",
+  "app/(app)/cronograma/EscolhaDoInstrutor.tsx":
+    "o SeletorInstrutor canônico escrevendo ?instrutor=",
+  "app/(app)/cronograma/EscolhaDaDisciplina.tsx":
+    "a disciplina (pelo nome) escrevendo ?disciplina=",
+  "app/(app)/cronograma/EscolhaDaSala.tsx":
+    "a sala do diálogo de alocação (arquivo próprio pelo gotcha 12)",
+  "app/(app)/cronograma/GradeDoCronograma.tsx":
+    "a grade da aba CRONOS com a célula editável pelo Admin (FR-004)",
+  "app/(app)/cronograma/TabelaDoAno.tsx":
+    "a tabela semanal do ano com os subitens expansíveis (+/−)",
+  "app/(app)/cronograma/BuscaNaLista.tsx": "a busca da lista Datas dos cursos, na URL (?busca=)",
+  "app/(app)/cronograma/DialogoDeAlocacao.tsx":
+    "a alocação de sala em diálogo, com o alerta de sobreposição",
+  "app/(app)/cronograma/EditorDoPrevisto.tsx":
+    "a edição completa do previsto: a barra da grade e a da linha escolhida (US10)",
+  "app/(app)/cronograma/DialogoDaLinha.tsx":
+    "editar a linha e dividir a disciplina em subitens (US10)",
+  "app/(app)/cronograma/DialogoDaNovaLinha.tsx":
+    "incluir linha de extraclasse, AD, TR, LP ou FE (US10)",
+  "app/(app)/cronograma/DialogoDaSemanaEspecial.tsx": "marcar e desmarcar a semana especial (US10)",
+  "app/(app)/cronograma/FiltrosDeApoinstDoCronograma.tsx":
+    "spec 035 (D-E20): os filtros do cronograma de APOINST, na URL (?curso=&meio=&situacao=)",
+  "app/(app)/cronograma/CriarCronograma.tsx":
+    "criar o cronograma da turma sem previsto: do currículo ou copiando outra turma (US9)",
+  "app/print/cronograma/TemaClaroNaImpressao.tsx":
+    "o papel sem tema escuro, sem tocar na preferência guardada",
+
   // ── Épico 3: autenticação ──────────────────────────────────────────────────────────────────
   "app/(auth)/login/FormularioDeLogin.tsx": "entrar: campo, envio e a recusa de credencial",
   /*
@@ -79,6 +111,8 @@ const FOLHAS_DE_CLIENTE: Readonly<Record<string, string>> = {
 
   // ── Spec 014, PR 2: os cards de AEC, TAD e TR ───────────────────────────────────────────────
   // ── Spec 014, PR 5: a aba «Avaliações» da turma (R-12) ──────────────────────────────────────────
+  "app/(app)/turmas/[turma]/ExclusaoComRegistros.tsx":
+    "spec 035 (D-E21): o diálogo do Admin para excluir a turma COM registros, com as contagens e o código digitado",
   "app/(app)/turmas/[turma]/AbasDaTurma.tsx":
     "a barra de abas Ficha · Avaliações, escrita na URL; o conteúdo das duas chega desenhado do servidor",
   "app/(app)/turmas/[turma]/DefinirTempoArbitrado.tsx":
@@ -88,6 +122,10 @@ const FOLHAS_DE_CLIENTE: Readonly<Record<string, string>> = {
     "«juntar como sessão da mesma prova»: abrir, escolher a prova e gravar é interação; a ação e as candidatas chegam por propriedade",
   "app/(app)/turmas/[turma]/EdicaoDoPrevisto.tsx":
     "editar o previsto do PROENS de um card: abrir, digitar e gravar é interação; a ação chega por propriedade",
+  "app/(app)/atividades/EdicaoDoEvento.tsx":
+    "spec 035 (D-E20): incluir, alterar e vincular lançamento do evento do catálogo das APOINST (diálogo)",
+  "app/(app)/atividades/AcoesDoCatalogo.tsx":
+    "spec 035 (D-E20): as ações da linha do catálogo das APOINST",
   "app/(app)/atividades/FiltrosDeAtividades.tsx": "os filtros de /atividades, na URL",
   /* Bloco 18 (spec 033, RA-5 e RA-6): as Palestras e a APOINST — a ficha da turma, o DSA (só leitura) e o módulo. */
   "app/(app)/atividades/QuadroDePalestras.tsx":

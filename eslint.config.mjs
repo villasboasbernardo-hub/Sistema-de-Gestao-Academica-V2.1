@@ -21,6 +21,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     "lib/tipos/database.ts", // gerado por `pnpm db:tipos` — nunca editado à mão (FR-009)
     "supabase/.temp/**",
+    // Worktrees locais do agente (fora do git pelo `.git/info/exclude`): uma `.next` esquecida ali não é código nosso.
+    ".claude/worktrees/**",
     // Referência visual do modelo v4 do DSA, como veio do Drive — não é código da aplicação.
     "docs/referencias/**",
     /*

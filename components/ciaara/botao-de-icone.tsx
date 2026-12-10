@@ -42,6 +42,7 @@ import {
   CalendarDays,
   CalendarMinus,
   CalendarPlus,
+  CalendarRange,
   CalendarSearch,
   ChartColumn,
   Check,
@@ -53,6 +54,7 @@ import {
   Eraser,
   Filter,
   FilterX,
+  Flag,
   ImageOff,
   ImageUp,
   KeyRound,
@@ -72,6 +74,7 @@ import {
   Save,
   SquarePlus,
   Stamp,
+  Split,
   Sun,
   Trash2,
   Undo2,
@@ -143,6 +146,11 @@ export const ICONE_DA_ACAO = {
   continuar: Play,
   /* Bloco 16 (spec 031, FR-001): o envio do formulário de lançamento do DSA, em ícone. */
   lancar: SquarePlus,
+  /* Spec 035 (Épico 7): o cronograma da turma e do instrutor, a partir das fichas e da lista de salas. */
+  "abrir-cronograma": CalendarRange,
+  /* Emenda de 08/12/2026 (spec 035, US10): a edição do previsto — dividir a disciplina e a semana especial. */
+  dividir: Split,
+  "semana-especial": Flag,
 } as const satisfies Record<string, LucideIcon>;
 
 export type AcaoDeIcone = keyof typeof ICONE_DA_ACAO;
@@ -201,6 +209,9 @@ export const ROTULO_DA_ACAO: Readonly<Record<AcaoDeIcone, string | null>> = {
   pausar: "Pausar",
   continuar: "Continuar",
   lancar: "Lançar",
+  "abrir-cronograma": "Abrir o cronograma",
+  dividir: "Dividir",
+  "semana-especial": "Semana especial",
 };
 
 /** A dica do botão: o verbo do vocabulário, ou o rótulo quando o verbo é ele (D-16). */

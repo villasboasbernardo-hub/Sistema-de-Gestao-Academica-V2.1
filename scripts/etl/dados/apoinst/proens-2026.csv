@@ -1,0 +1,33 @@
+ano;numero;tipo;comissao;curso_proens;cursos_sistema;atividade;epoca;dias;pernoite;meios
+2026;01;evento;APOINST I;EST-QF-APOC;EST-QF-APOC;Prática de oceanografia;FEV;3;nao;1 AvPqHo
+2026;02;evento;APOINST II;C-Exp-BATI;C-Exp-BATI T1;Lançamento de XBT;MAR;1;nao;1 AvPqHo / Aviso balizador
+2026;03;evento;APOINST III;C-Exp-Ag-Mag;C-Exp-Ag-Mag;Prática de compensação de agulha magnética;ABR;2;nao;1 NOc / NHo / NHoF / NPqHo / AvPqHo
+2026;04;evento;APOINST IV;C-Espc-FR;C-Espc-FR;Visita ao Farol Macaé;ABR;5;sim;1 NHoF / Aviso balizador
+2026;05;evento;APOINST V;EST-QF-APHID;EST-QF-APHID;Apoio à sondagem;JUN;4;nao;1 AvPqHo / Aviso balizador
+2026;06;evento;APOINST VI;C-ApA-OcOp-PR-SP;C-ApA-OcOp-PR-SP T1;Prática de oceanografia física descritiva;JUN;1;nao;1 NOc / NHo / NPqHo / AvPqHo
+2026;07;evento;APOINST VII;C-Espc-HN;C-Espc-HN;Prática de navegação I;JUN;2;nao;1 NOc / NHo / NHoF / NPqHo / AvPqHo / Aviso balizador
+2026;08;evento;APOINST VIII;CAHO;CAHO;Prática de oceanografia;JUL;1;nao;1 NHo / AvPqHo
+2026;09;evento;APOINST IX;CAHO;CAHO;Semana oceanográfica;JUL;4;sim;1 NOc / NHo / NPqHo
+2026;10;evento;APOINST X;C-Espc-HN;C-Espc-HN;Prática de navegação II;JUN;2;nao;1 NOc / NHo / NHoF / NPqHo / AvPqHo / Aviso balizador
+2026;11;evento;APOINST XI;C-Espc-FR;C-Espc-FR;Prática de navegação I;JUN;2;nao;1 NOc / NHo / NHoF / NPqHo / AvPqHo / Aviso balizador
+2026;12;evento;APOINST XII;C-Espc-HN;C-Espc-HN;Prática de navegação III;SET;2;nao;1 NOc / NHo / NHoF / NPqHo / AvPqHo / Aviso balizador
+2026;13;evento;APOINST XIII;C-Espc-HN;C-Espc-HN;Prática de navegação IV;JUL;2;nao;1 NOc / NHo / NHoF / NPqHo / AvPqHo / Aviso balizador
+2026;14;evento;APOINST XIV;C-Espc-FR;C-Espc-FR;Prática de navegação II;JUN;2;nao;1 NOc / NHo / NHoF / NPqHo / AvPqHo / Aviso balizador
+2026;15;evento;APOINST XV;C-Espc-HN;C-Espc-HN;Prática de Oceanografia;JUL;4;nao;1 NOc / NHo / NPqHo / AvPqHo
+2026;16;evento;APOINST XVI;C-Espc-FR;C-Espc-FR;Prática de navegação III;JUN;1;nao;1 NOc / NHo / NHoF / NPqHo / AvPqHo / Aviso balizador
+2026;17;evento;APOINST XVII;CAHO;CAHO;Apoio ao reconhecimento do levantamento hidroceanográfico de fim de curso (RECON);SET;7;sim;1 NOc / NHo / NHoF / NPqHo
+2026;18;evento;APOINST XVIII;CAHO;CAHO;Prática de compensação de agulha magnética;SET;1;nao;1 NOc / NHo / NHoF / NPqHo / AvPqHo / Aviso balizador
+2026;19;evento;XIX;C-Espc-HN;C-Espc-HN;Prática de navegação V;SET;2;nao;1 NOc / NHo / NHoF / NPqHo / AvPqHo / Aviso balizador
+2026;20;evento;XX;C-Espc-FR;C-Espc-FR;Prática de navegação IV;SET;2;nao;1 NOc / NHo / NHoF / NPqHo / AvPqHo / Aviso balizador
+2026;21;evento;XXI;C-Espc-FR;C-Espc-FR;Posicionamento de sinais náuticos;SET;1;nao;1 Aviso balizador
+2026;22;evento;XXII;C-ApA-OcOp-PR-SP;C-ApA-OcOp-PR-SP T2;Prática de oceanografia física descritiva;NOV;1;nao;1 NOc / NHo / NPqHo / AvPqHo
+2026;23;evento;XXIII;CAHO;CAHO;Semana hidrográfica;OUT;4;nao;1 AvPqHo
+2026;24;evento;XXIV;C-Ap-FR;C-Ap-FR;Balizamento, corrida diurna e corrida noturna;OUT;1;nao;1 Lancha / Aviso balizador
+2026;25;evento;XXV;CAHO;CAHO;Visita ao Farol da Ilha Rasa;OUT;1;nao;1 Aviso balizador
+2026;26;evento;XXVI;CAHO;CAHO;Balizamento, corrida diurna e corrida noturna;OUT;1;nao;1 Lancha / Aviso balizador
+2026;27;evento;XXVII;CAHO;CAHO;Apoio ao levantamento hidroceanográfico de fim de curso (LHFC);NOV a DEZ;32;sim;1 NHoF / 1 NPqHo / 1 AvPqHo / 1 Aviso balizador
+2026;28;evento;XXVIII;C-Ap-HN;C-Ap-HN;Apoio ao levantamento hidroceanográfico de fim de curso (LHFC);NOV a DEZ;25;sim;1 NHoF / 1 NPqHo / 1 AvPqHo / 1 Aviso balizador
+2026;29;evento;XXIX;C-Ap-FR;C-Ap-FR;Apoio à prática de fim de curso em manutenção de auxílios à navegação;NOV a DEZ;25;sim;1 NHoF / 1 NPqHo / 1 AvPqHo / 1 Aviso balizador
+2026;01;apoio_diverso;Apoio diverso 01;CAHO, C-Ap-HN, C-Ap-FR, C-Espc-HN e C-Espc-FR;CAHO|C-Ap-HN|C-Ap-FR|C-Espc-HN|C-Espc-FR;Treinamento Físico Militar (Natação);JAN a NOV;30;;VTR
+2026;05;apoio_diverso;Apoio diverso 05;CAHO;CAHO;Reconhecimento para o Levantamento Hidroceanográfico de Fim de Curso;SET;7;;VTR / lancha / flexboat / equipamentos
+2026;06;apoio_diverso;Apoio diverso 06;CAHO, C-Ap-HN e C-Ap-FR;CAHO|C-Ap-HN|C-Ap-FR;Levantamento Hidroceanográfico de Fim de Curso;NOV a DEZ;35;;VTR / lancha / flexboat / equipamentos

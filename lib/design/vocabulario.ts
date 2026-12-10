@@ -56,10 +56,18 @@ export const MOEDA = [
   "moeda-sombra",
 ] as const;
 
+/**
+ * Os dois papéis próprios do cronograma (spec 035, Épico 7, C-18): a célula de disciplina com carga e a semana especial
+ * (LHFC, RECON) da planilha CRONOS. Trios como os de status, auditados como eles — mas FORA de `STATUS`, porque não são
+ * situação de nada: são a legenda de uma grade, e o emblema `BadgeStatus` não os desenha.
+ */
+export const CRONOS = ["cronos-disciplina", "cronos-especial"] as const;
+
 /** Todo papel que `:root` e `.dark` MUST declarar. */
 export const PAPEIS: readonly string[] = [
   ...PAPEIS_BASE,
   ...STATUS.flatMap((s) => [`${s}-fundo`, `${s}-tinta`, `${s}-borda`]),
+  ...CRONOS.flatMap((s) => [`${s}-fundo`, `${s}-tinta`, `${s}-borda`]),
   ...SERIES,
   ...MOEDA,
 ];
@@ -205,6 +213,14 @@ export const PARES: readonly Par[] = [
     limite: 3 as const,
     proposito: `série ${i + 1} de gráfico — elemento gráfico`,
   })),
+  // Os dois papéis do cronograma (spec 035): o número da célula sobre o fundo dela, nos dois temas.
+  ...CRONOS.map((s, i) => ({
+    id: `E-${1 + i}`,
+    frente: `${s}-tinta`,
+    fundo: `${s}-fundo`,
+    limite: 4.5 as const,
+    proposito: `TA da célula do cronograma — ${s}`,
+  })),
 ];
 
 /**
@@ -227,6 +243,13 @@ export const ISENTOS: readonly { id: string; par: string; motivo: string }[] = [
     motivo:
       "contorno decorativo de etiqueta: o significado do status vem do TEXTO, que o FR-014 exige " +
       "junto, e da tinta, auditada no par A correspondente. A borda reforça; não informa sozinha",
+  })),
+  ...CRONOS.map((s, i) => ({
+    id: `B-${3 + STATUS.length + i}`,
+    par: `${s}-borda sobre ${s}-fundo`,
+    motivo:
+      "contorno da célula da grade do cronograma: o número vai no texto da célula (tinta auditada no par E " +
+      "correspondente) e no atributo; a borda só separa células vizinhas, como a linha de grade",
   })),
 ];
 

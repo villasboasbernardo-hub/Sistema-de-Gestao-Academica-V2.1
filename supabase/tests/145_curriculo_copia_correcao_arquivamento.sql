@@ -10,7 +10,7 @@
 --    `tests/invariantes/rls/curriculos.test.ts`.
 -- =================================================================================
 begin;
-select plan(31);
+select plan(32);
 
 create function pg_temp.recusa(p_sql text) returns jsonb
 language plpgsql as $f$
@@ -46,8 +46,8 @@ select ok(
   exists (select 1 from public.perfil_permissao where recurso = 'correcao_de_curriculo' and acao = 'editar')
   and (select array_agg(perfil::text order by perfil::text) from public.perfil_permissao
         where recurso = 'correcao_de_curriculo' and permitido)
-      = array['admin', 'ajudante_administracao_academica', 'encarregado_administracao_academica'],
-  'RC-6 · corrigir currículo em uso: o trio, e só ele');
+      = array['admin', 'ajudante_administracao_academica', 'encarregado_administracao_academica', 'operador'],
+  'RC-6 emendada (D-E22) · corrigir currículo em uso: o trio E o Operador');
 select ok(
   (select array_agg(perfil::text order by perfil::text) from public.perfil_permissao
     where recurso = 'arquivamento_de_curriculo' and permitido)
@@ -140,11 +140,14 @@ select is(
   pg_temp.recusa($$update public.disciplinas set carga_horaria_tempos = 38
                     where curriculo_id = (select id from _v2) and cod_disciplina = 'I'$$) ->> 'recusou',
   'false', 'no currículo que ninguém usa (o 2), mudar a CH segue livre — RC-7');
+-- ⚠️ D-E22 (spec 035 §0.3, Bernardo Villas Boas, 08/12/2026): a RC-6 FOI EMENDADA — quatro perfis (Operador inclusive) corrigem o
+--    currículo em uso e a justificativa deixou de ser obrigatória (a trilha continua, com justificativa nula). As asserções abaixo
+--    que cobravam a recusa viraram o caso que discrimina da emenda: a MESMA escrita agora grava.
 select set_config('request.jwt.claim.sub', 'a1450000-0000-0000-0000-000000000002', true);
 select is(
-  pg_temp.recusa($$update public.disciplinas set carga_horaria_tempos = 42
-                    where curriculo_id = (select id from _v1) and cod_disciplina = 'I'$$) ->> 'hint',
-  'curriculo_em_uso', 'RC-6 · o Operador não corrige o currículo em uso');
+  pg_temp.recusa($$update public.disciplinas set carga_horaria_tempos = 41
+                    where curriculo_id = (select id from _v1) and cod_disciplina = 'I'$$) ->> 'recusou',
+  'false', 'RC-6 emendada (D-E22) · o Operador corrige o currículo em uso, sem justificativa (era 42501 curriculo_em_uso)');
 select is(
   pg_temp.recusa($$update public.disciplinas set nome_no_dsa = 'Disc I'
                     where curriculo_id = (select id from _v1) and cod_disciplina = 'I'$$) ->> 'recusou',
@@ -152,20 +155,24 @@ select is(
 select set_config('request.jwt.claim.sub', 'a1450000-0000-0000-0000-000000000001', true);
 select is(
   pg_temp.recusa($$update public.disciplinas set carga_horaria_tempos = 42
-                    where curriculo_id = (select id from _v1) and cod_disciplina = 'I'$$) ->> 'hint',
-  'justificativa_obrigatoria', 'RC-6 · o Admin, sem justificativa, é recusado');
+                    where curriculo_id = (select id from _v1) and cod_disciplina = 'I'$$) ->> 'recusou',
+  'false', 'RC-6 emendada (D-E22) · o Admin, sem justificativa, também grava (era 23514 justificativa_obrigatoria)');
 select pg_temp.justificar('Correção da CH conforme a página 12 do currículo aprovado');
 select is(
-  pg_temp.recusa($$update public.disciplinas set carga_horaria_tempos = 42
+  pg_temp.recusa($$update public.disciplinas set carga_horaria_tempos = 43
                     where curriculo_id = (select id from _v1) and cod_disciplina = 'I'$$) ->> 'recusou',
   'false', 'RC-6 · com justificativa, o Admin corrige');
 select results_eq(
   $$select tabela, acao, campos, antes, depois, justificativa, autor_id
-      from public.correcoes_de_curriculo where curriculo_id = (select id from _v1)$$,
+      from public.correcoes_de_curriculo where curriculo_id = (select id from _v1) order by depois$$,
   $$values ('disciplinas'::text, 'alterar'::text, array['carga_horaria_tempos'], '{"carga_horaria_tempos": 40}'::jsonb,
-            '{"carga_horaria_tempos": 42}'::jsonb, 'Correção da CH conforme a página 12 do currículo aprovado'::text,
-            'a1450000-0000-0000-0000-000000000001'::uuid)$$,
-  'RC-6 · a trilha guarda o quê, o valor anterior, o novo, a justificativa e quem');
+            '{"carga_horaria_tempos": 41}'::jsonb, null::text, 'a1450000-0000-0000-0000-000000000002'::uuid),
+           ('disciplinas', 'alterar', array['carga_horaria_tempos'], '{"carga_horaria_tempos": 41}'::jsonb,
+            '{"carga_horaria_tempos": 42}'::jsonb, null, 'a1450000-0000-0000-0000-000000000001'),
+           ('disciplinas', 'alterar', array['carga_horaria_tempos'], '{"carga_horaria_tempos": 42}'::jsonb,
+            '{"carga_horaria_tempos": 43}'::jsonb, 'Correção da CH conforme a página 12 do currículo aprovado',
+            'a1450000-0000-0000-0000-000000000001')$$,
+  'RC-6 · a trilha guarda o quê, o valor anterior, o novo, a justificativa (nula quando não dada — D-E22) e quem');
 select is(
   pg_temp.recusa($$insert into public.unidades_ensino (disciplina_id, curso_id, numero_ue, topico, ch_prevista_tempos)
                    select id, curso_id, 2, 'UE nova', 5 from public.disciplinas
@@ -176,11 +183,13 @@ select is((select acao from public.correcoes_de_curriculo where tabela = 'unidad
 select pg_temp.sem_justificativa();
 select is(
   pg_temp.recusa($$update public.disciplinas set status = 'inativo'
-                    where curriculo_id = (select id from _v1) and cod_disciplina = 'II'$$) ->> 'hint',
-  'justificativa_obrigatoria', 'RC-6 · inativar item do currículo em uso também é correção');
+                    where curriculo_id = (select id from _v1) and cod_disciplina = 'II'$$) ->> 'recusou',
+  'false', 'RC-6 emendada (D-E22) · inativar item do currículo em uso também é correção — e grava sem justificativa');
+select is((select acao from public.correcoes_de_curriculo where tabela = 'disciplinas' and acao = 'inativar' limit 1), 'inativar',
+  'RC-6 · e a inativação fica na trilha');
 select is(
-  pg_temp.recusa($$update public.curriculos set duracao_semanas = 37 where id = (select id from _v1)$$) ->> 'hint',
-  'justificativa_obrigatoria', 'RC-6 · a duração do currículo em uso também (o T da semana do curso)');
+  pg_temp.recusa($$update public.curriculos set duracao_semanas = 37 where id = (select id from _v1)$$) ->> 'recusou',
+  'false', 'RC-6 emendada (D-E22) · a duração do currículo em uso também (o T da semana do curso) grava sem justificativa');
 select set_config('request.jwt.claim.sub', '', true);
 select is(
   pg_temp.recusa($$update public.disciplinas set carga_horaria_tempos = 43

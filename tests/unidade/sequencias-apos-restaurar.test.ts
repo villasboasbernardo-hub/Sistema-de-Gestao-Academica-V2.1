@@ -142,6 +142,13 @@ describe("toda restauração em massa avança as sequências de código", () => 
         ),
     );
     expect(criadas.size, "a varredura não achou sequência nenhuma").toBeGreaterThan(5);
+    /* A sequência que uma migration posterior RETIROU (`drop sequence`) não existe mais — e `setval` nela quebraria a
+       restauração: ela sai da conta (a `app.cronograma_apelidos_codigo_seq`, D-E11 da spec 035). */
+    for (const n of readdirSync(pasta).filter((x) => x.endsWith(".sql")))
+      for (const m of readFileSync(join(pasta, n), "utf8")
+        .replace(/--[^\n]*/g, " ")
+        .matchAll(/drop\s+sequence\s+(?:if\s+exists\s+)?(app\.[a-z_]+)/gi))
+        criadas.delete(m[1]!);
     const lista = semComentario(readFileSync(resolve(RAIZ, "scripts/etl/carregar.py"), "utf8"));
     const fora = [...criadas].filter((seq) => !lista.includes(`"${seq}"`));
     expect(fora, `sequência sem lugar em SEQUENCIAS_DE_CODIGO: ${fora.join(", ")}`).toEqual([]);

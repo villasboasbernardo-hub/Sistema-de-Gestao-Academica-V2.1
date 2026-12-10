@@ -21,8 +21,11 @@ select is(
     where n.nspname = 'public' and t.typtype = 'e'),
   -- Spec 020 (Bloco 5), 20/10/2026. REGRA DOS VALORES ESPERADOS: (a) — o 29o e
   -- `tipo_capacitacao_didatica`, a lista fechada do pedido de Bernardo Villas Boas (C-9).
-  29,
-  'M1 cria os 28 dominios normativos fechados, e a spec 020 o 29o (a capacitacao didatica)'
+  -- Spec 035 (Epico 7), 08/12/2026. REGRA DOS VALORES ESPERADOS: (a) — tres dominios fechados do cronograma:
+  -- `tipo_linha_cronograma` (as linhas da planilha), `tipo_importacao_cronograma` (cronos/proens) e
+  -- `situacao_pendencia_cronograma` (aberta/resolvida/sem_objeto). 29 + 3 = 32.
+  32,
+  'M1 cria os 28 dominios normativos fechados, a spec 020 o 29o (a capacitacao didatica) e a spec 035 os tres do cronograma'
 );
 
 -- FR-047 / TURMA-1: "arquivada" NAO e valor de dominio. Decidido em 28/08/2026 como
@@ -140,7 +143,22 @@ select set_eq(
            -- 03/11/2026) antes de entrar aqui: as AEC previstas do curriculo, a APOINST planejada e a marcacao a mao.
            ('aec_previstas_curriculo'),
            ('apoinst_planejadas'),
-           ('marcacoes_de_atividade')$$,
+           ('marcacoes_de_atividade'),
+           -- Spec 035 (Epico 7), 08/12/2026. REGRA DOS VALORES ESPERADOS: (a). Entraram no BRIEF §2.1 (emenda de
+           -- 08/12/2026) antes de entrar aqui: o previsto do cronograma (linhas, celulas e a trilha so de acrescimo), a
+           -- importacao e as pendencias dela e a alocacao de sala.
+           ('cronograma_importacoes'),
+           ('cronograma_linhas'),
+           ('cronograma_celulas'),
+           ('cronograma_alteracoes'),
+           ('cronograma_pendencias'),
+           -- `cronograma_apelidos_de_instrutor` saiu em 08/12/2026 (D-E11, `20261208150444`): o cronograma não guarda
+           -- instrutor, e o de-para trazia nome de pessoa. O BRIEF §2.1 foi emendado junto.
+           ('alocacoes_de_sala'),
+           -- Spec 035, terceira emenda de 08/12/2026 (D-E20). REGRA DOS VALORES ESPERADOS: (a). Entraram no BRIEF §2.1
+           -- (emenda de 08/12/2026) antes de entrar aqui: o catalogo anual das APOINST do PROENS e o vinculo com as turmas.
+           ('apoinst_eventos'),
+           ('apoinst_eventos_turmas')$$,
   'FR-001: o conjunto de tabelas de public E o conjunto declarado no BRIEF §2.1 — nem mais, nem menos'
 );
 

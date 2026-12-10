@@ -389,3 +389,33 @@ export async function excluirTurma(entrada: unknown): Promise<ResultadoDeTurma> 
   revalidarListasDaTurma(codigo);
   return { ok: true, codigo, destino: enderecoDasTurmasComExclusao(codigo) };
 }
+
+/**
+ * Spec 035, D-E21 (08/12/2026): a exclusão permanente da turma COM registros — só o Admin (`exclusao_de_turma_com_registros`
+ * na matriz, conferido pelo banco), com o código digitado; o banco grava o rastro (quem, quando, turma, contagens) numa
+ * trilha imutável ANTES e apaga tudo em cascata, numa transação. Nenhuma regra mora aqui: a RPC decide e recusa.
+ */
+export async function excluirTurmaComRegistros(entrada: unknown): Promise<ResultadoDeTurma> {
+  const conferido = esquemaDaExclusaoPermanente.safeParse(entrada);
+  if (!conferido.success) return falha(primeiraMensagem(conferido.error.issues));
+
+  const supabase = await criarClienteDeServidor();
+  const { data, error } = await supabase.rpc("excluir_turma_com_registros", {
+    p_turma_id: conferido.data.id,
+    p_codigo_confirmacao: conferido.data.codigoConfirmacao,
+  });
+  if (error) {
+    if (error.code === "42501" && error.hint !== "rastro_imutavel") {
+      return falha("Só o Admin exclui uma turma com registros.");
+    }
+    if (error.code === "P0002") return falha("A turma não existe mais.");
+    return falha(traduzirRecusa(error as ErroDoBanco));
+  }
+  const codigo = String(
+    (data as { codigo?: string } | null)?.codigo ?? conferido.data.codigoConfirmacao,
+  );
+  revalidarListasDaTurma(codigo);
+  revalidatePath("/cronograma");
+  revalidatePath("/atividades");
+  return { ok: true, codigo, destino: enderecoDasTurmasComExclusao(codigo) };
+}
