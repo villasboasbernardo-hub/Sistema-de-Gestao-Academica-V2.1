@@ -577,7 +577,8 @@ export async function lerPeriodoDoDsa(
           contagemNaPrimeira(f),
         )
         .eq("curso_id", cursoId)
-        /* A ordem do campo «Disciplina» do lançamento é a da página do curso. */
+        /* Só a ordem de ENTRADA (e a estabilidade da paginação): a ordem do campo «Disciplina» sai de
+           `emOrdemNaturalDoCodigo`, mais abaixo (Bloco 21, TC-012). */
         .order("cod_disciplina", { ascending: true })
         .order("codigo")
         .range(f.de, f.ate),
