@@ -14,6 +14,7 @@ const TURMA: TurmaComDsa = {
   termino: "2026-12-18",
   inicioEtapaPresencial: null,
   terminoEtapaPresencial: null,
+  duracaoSemanasDoCurso: 7,
 };
 
 const ev = (semana: number, tipo: EventoDaTurma["tipo"], ocorridoEm: string): EventoDaTurma => ({
@@ -28,8 +29,24 @@ describe("semana encerrada sem publicar", () => {
   it("sem publicação nenhuma: só a ÚLTIMA semana encerrada (não o histórico inteiro)", () => {
     const r = avisosDoDsa([TURMA], [], "2026-12-14");
     expect(r.encerradasSemPublicar).toEqual([
-      { turmaCodigo: "T-1", ano: 2026, semana: 50, de: "2026-12-07", ate: "2026-12-12" },
+      {
+        turmaCodigo: "T-1",
+        ano: 2026,
+        semana: 50,
+        semanaDoCurso: "6 de 7",
+        de: "2026-12-07",
+        ate: "2026-12-11",
+      },
     ]);
+  });
+
+  it("reteste N4 · a semana do aviso é a da TELA (semana do curso), não a ISO, e o período é segunda a sexta", () => {
+    /* A turma começa na W45 (02/11): a W49 é a 5ª semana do curso, como «Semana 5 de 7» no DSA. */
+    const r = avisosDoDsa([TURMA], [], "2026-12-07");
+    expect(r.encerradasSemPublicar).toHaveLength(1);
+    expect(r.encerradasSemPublicar[0]?.semana).toBe(49);
+    expect(r.encerradasSemPublicar[0]?.semanaDoCurso).toBe("5 de 7");
+    expect(r.encerradasSemPublicar[0]?.ate).toBe("2026-12-04");
   });
 
   it("a semana em curso não está encerrada; no domingo, a da semana que passou está", () => {
@@ -100,7 +117,13 @@ describe("semana devolvida para alteração (Em alteração)", () => {
       "2026-12-14",
     );
     expect(aberta.emAlteracao).toEqual([
-      { turmaCodigo: "T-1", ano: 2026, semana: 49, desde: "2026-12-08T12:00:00Z" },
+      {
+        turmaCodigo: "T-1",
+        ano: 2026,
+        semana: 49,
+        semanaDoCurso: "5 de 7",
+        desde: "2026-12-08T12:00:00Z",
+      },
     ]);
     const fechada = avisosDoDsa(
       [TURMA],

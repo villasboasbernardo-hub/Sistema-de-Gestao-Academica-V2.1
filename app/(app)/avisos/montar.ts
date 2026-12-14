@@ -238,12 +238,23 @@ export function montarAvisos(entrada: EntradaDaCentral): readonly Aviso[] {
     });
   }
 
+  /*
+   * Reteste N4 (13/12/2026): o número é o da TELA do DSA («semana N de T», a semana do curso); a ISO fica só na chave e no
+   * endereço. Fora do curso, a semana é dita pela segunda-feira dela.
+   */
+  const semanaDoAviso = (s: {
+    readonly semanaDoCurso: string | null;
+    readonly ano: number;
+    readonly semana: number;
+  }): string =>
+    s.semanaDoCurso !== null ? `semana ${s.semanaDoCurso}` : `semana ${s.semana} de ${s.ano} (ISO)`;
+
   /* Bloco 22 (TC-034): o sujeito é a turma e a semana (`<turma>:<ano>-<semana>`) — publicar a semana apaga o aviso. */
   for (const s of entrada.dsa?.encerradasSemPublicar ?? []) {
     avisos.push({
       chave: chaveDoAviso("dsa", "semana_sem_publicar", `${s.turmaCodigo}:${s.ano}-${s.semana}`),
       modulo: "dsa",
-      titulo: `${s.turmaCodigo}: DSA da semana ${s.semana} não publicado`,
+      titulo: `${s.turmaCodigo}: DSA da ${semanaDoAviso(s)} não publicado`,
       detalhe: `A semana de ${dataParaLeitura(s.de)} a ${dataParaLeitura(s.ate)} terminou e o DSA dela não foi publicado.`,
       destino: enderecoDoDsa(s.turmaCodigo, { ano: s.ano, semana: s.semana }),
     });
@@ -253,7 +264,7 @@ export function montarAvisos(entrada: EntradaDaCentral): readonly Aviso[] {
     avisos.push({
       chave: chaveDoAviso("dsa", "semana_em_alteracao", `${s.turmaCodigo}:${s.ano}-${s.semana}`),
       modulo: "dsa",
-      titulo: `${s.turmaCodigo}: DSA da semana ${s.semana} em alteração`,
+      titulo: `${s.turmaCodigo}: DSA da ${semanaDoAviso(s)} em alteração`,
       detalhe: `A semana publicada voltou para alteração em ${instanteComHoraParaLeitura(s.desde)} e a alteração ainda não foi publicada.`,
       destino: enderecoDoDsa(s.turmaCodigo, { ano: s.ano, semana: s.semana }),
     });

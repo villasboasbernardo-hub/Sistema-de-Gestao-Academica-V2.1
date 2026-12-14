@@ -307,6 +307,7 @@ async function lerDsaDosAvisos(
       termino: t.data_termino ?? null,
       inicioEtapaPresencial: t.inicio_etapa_presencial ?? null,
       terminoEtapaPresencial: t.termino_etapa_presencial ?? null,
+      duracaoSemanasDoCurso: t.curriculo?.duracao_semanas ?? null,
     })),
     linhas.flatMap((e): EventoDaTurma[] => {
       const turmaCodigo = codigoDe.get(e.turma_id);

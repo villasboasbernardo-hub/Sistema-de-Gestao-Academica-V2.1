@@ -20,6 +20,7 @@
  * Função pura: nada de `supabase`, `next` nem `react`.
  */
 import { datasDaSemanaIso, semanaIsoDe } from "@/lib/dominio/carga-semanal";
+import { semanaDoCurso, valorDaSemanaDoCurso } from "@/lib/dominio/dsa/semana-do-curso";
 
 import { situacaoDaSemana, type TipoDeEvento } from "./publicacao";
 
@@ -29,6 +30,8 @@ export type TurmaComDsa = {
   readonly termino: string | null;
   readonly inicioEtapaPresencial: string | null;
   readonly terminoEtapaPresencial: string | null;
+  /** `curriculos.duracao_semanas` do currículo da turma — o T de «Semana N de T», como no DSA. */
+  readonly duracaoSemanasDoCurso?: number | null;
 };
 
 export type EventoDaTurma = {
@@ -43,7 +46,12 @@ export type SemanaSemPublicar = {
   readonly turmaCodigo: string;
   readonly ano: number;
   readonly semana: number;
-  /** Segunda e sábado da semana, `AAAA-MM-DD`. */
+  /**
+   * Reteste N4 (13/12/2026): o número que a TELA do DSA mostra («N de T», a semana do curso), e não a semana ISO, que é a
+   * chave do endereço. `null` quando a semana não é do curso.
+   */
+  readonly semanaDoCurso: string | null;
+  /** Segunda e sexta da semana, `AAAA-MM-DD` — o período que o DSA da semana mostra. */
   readonly de: string;
   readonly ate: string;
 };
@@ -52,6 +60,7 @@ export type SemanaEmAlteracao = {
   readonly turmaCodigo: string;
   readonly ano: number;
   readonly semana: number;
+  readonly semanaDoCurso: string | null;
   /** Quando a alteração foi iniciada (ISO, com hora). */
   readonly desde: string;
 };
@@ -60,6 +69,17 @@ export type AvisosDoDsa = {
   readonly encerradasSemPublicar: readonly SemanaSemPublicar[];
   readonly emAlteracao: readonly SemanaEmAlteracao[];
 };
+
+/** «N de T» como no cabeçalho do DSA; `null` quando a semana não é do curso. */
+function rotuloDoCurso(t: TurmaComDsa, ano: number, numero: number): string | null {
+  const s = semanaDoCurso({
+    dataInicio: t.inicio,
+    dataTermino: t.termino,
+    duracaoSemanasDoCurso: t.duracaoSemanasDoCurso ?? null,
+    semana: { ano, numero },
+  });
+  return s.numero === null ? null : valorDaSemanaDoCurso(s);
+}
 
 const DIA_MS = 86_400_000;
 const somarDias = (data: string, dias: number): string =>
@@ -127,6 +147,7 @@ export function avisosDoDsa(
         turmaCodigo: t.codigo,
         ano: primeiro.ano,
         semana: primeiro.semana,
+        semanaDoCurso: rotuloDoCurso(t, primeiro.ano, primeiro.semana),
         desde: inicio.ocorridoEm,
       });
     }
@@ -157,8 +178,9 @@ export function avisosDoDsa(
         turmaCodigo: t.codigo,
         ano: s.ano,
         semana: s.semana,
+        semanaDoCurso: rotuloDoCurso(t, s.ano, s.semana),
         de: s.dias[0] ?? "",
-        ate: s.dias.at(-1) ?? "",
+        ate: s.dias[4] ?? s.dias.at(-1) ?? "",
       });
     }
   }
