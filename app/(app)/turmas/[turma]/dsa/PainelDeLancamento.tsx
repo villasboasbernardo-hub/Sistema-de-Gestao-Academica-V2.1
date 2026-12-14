@@ -365,8 +365,12 @@ export function PainelDeLancamento({
         </DialogContent>
       </Dialog>
 
+      {/*
+        Reteste N1 (13/12/2026): o de edição só para quem MEXE — o mesmo `podeMexer` do de leitura, ao contrário. Sem ele, quem
+        só lê (e o Operador na semana publicada) abria os dois diálogos juntos, e a árvore de acessibilidade ficava vazia.
+      */}
       <Dialog
-        open={fato !== null && atualizar !== undefined && excluir !== undefined}
+        open={fato !== null && podeMexer}
         onOpenChange={(aberto) => {
           if (!aberto) definirFato(null);
         }}

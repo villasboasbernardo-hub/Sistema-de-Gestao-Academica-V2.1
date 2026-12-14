@@ -20,6 +20,7 @@ import {
 } from "./percurso-do-dsa";
 
 let EMAIL = "";
+let EMAIL_LEITOR = "";
 let SEMEADO: DsaSemeado;
 let PROCESSO = 0;
 
@@ -42,17 +43,20 @@ const banco = (): SupabaseClient =>
 test.beforeAll(async ({}, info) => {
   PROCESSO = info.workerIndex;
   EMAIL = emailDeTeste("bloco22", PROCESSO);
+  EMAIL_LEITOR = emailDeTeste("bloco22-leitor", PROCESSO);
   await criarConta(EMAIL, `USR-B22-${PROCESSO}`);
+  await criarConta(EMAIL_LEITOR, `USR-B22L-${PROCESSO}`, "visualizacao", "geral");
   SEMEADO = await semearDsa(PROCESSO, EMAIL);
 });
 
 test.afterAll(async () => {
   await limparDsa(SEMEADO);
   await apagarConta(EMAIL);
+  await apagarConta(EMAIL_LEITOR);
 });
 
-async function abrirASemana(page: Page): Promise<void> {
-  await irAFichaDaTurma(page, EMAIL, SEMEADO.turmaComRelogio);
+async function abrirASemana(page: Page, email: string = EMAIL): Promise<void> {
+  await irAFichaDaTurma(page, email, SEMEADO.turmaComRelogio);
   await page.locator('[data-slot="abrir-o-dsa"]').click();
   await irParaASemanaDoDia(page, SEGUNDA, SEMANA, ANO);
   await expect(page.locator(GRADE)).toBeVisible();
@@ -148,4 +152,19 @@ test("TC-036 e TC-028 · na avaliação: rótulo visível do responsável e os d
   await page.locator("#dsa-outros-instrutores").fill("1ºTen De Fora");
   await page.locator(`${demais} [data-slot="acrescentar-nome-livre"]`).click();
   await expect(page.locator(`${demais} [data-slot="demais-instrutor"]`)).toHaveCount(2);
+});
+
+test("N1 (reteste do Bloco 22) · quem só lê abre UM diálogo, o de leitura, sem Gravar nem Excluir", async ({
+  page,
+}) => {
+  /*
+   * ⚠️ O reteste de 13/12/2026 achou os DOIS diálogos abertos juntos para quem só lê: o cartão de leitura e o de edição,
+   *    cujo Gravar/Excluir terminava em recusa do servidor — e a árvore de acessibilidade ficava vazia.
+   */
+  await abrirASemana(page, EMAIL_LEITOR);
+  await page.locator(`${GRADE} td`).filter({ hasText: "Aula no laboratório" }).first().click();
+  await expect(page.locator('[data-slot="cartao-de-leitura"]')).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  await expect(page.locator('[data-slot="gravar-edicao"]')).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /excluir/i })).toHaveCount(0);
 });
