@@ -162,6 +162,9 @@ const FOLHAS_DE_CLIENTE: Readonly<Record<string, string>> = {
    * construtor de seletor**, e a `RN-ANT-01` é de *Risco: Alto* valendo por ponto único. O remédio
    * é o do gotcha 12 — o campo de escolha comum vai para arquivo próprio.
    */
+  /* Bloco 22 (spec 038, TC-036): os demais instrutores pelo seletor canônico e por nome livre. */
+  "app/(app)/turmas/[turma]/dsa/DemaisInstrutores.tsx":
+    "escolher no seletor do cadastro, digitar o nome livre e retirar um nome são interação; a lista chega por propriedade",
   "app/(app)/turmas/[turma]/dsa/EscolhaSimples.tsx":
     "o campo de escolha dos domínios administráveis — separado para não virar um segundo construtor de seletor (`SC-002`)",
   "app/(app)/turmas/[turma]/dsa/FormularioDeLancamento.tsx":

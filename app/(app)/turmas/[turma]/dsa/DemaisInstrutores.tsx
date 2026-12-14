@@ -17,7 +17,6 @@ import * as React from "react";
 
 import { BotaoDeIcone } from "@/components/ciaara/botao-de-icone";
 import { SeletorInstrutor } from "@/components/ciaara/seletor-instrutor";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { EscalaDeAntiguidade } from "@/lib/dominio/antiguidade";
@@ -112,15 +111,14 @@ export function DemaisInstrutores({
               placeholder="1ºTen B. / SO C."
               maxLength={120}
             />
-            <Button
+            <BotaoDeIcone
               type="button"
-              variant="outline"
-              size="sm"
-              disabled={livre.trim() === ""}
+              acao="acrescentar"
+              rotulo="Acrescentar o nome livre"
+              indisponivel={livre.trim() === "" ? "Digite o nome para acrescentar" : null}
               onClick={acrescentarLivre}
-            >
-              Acrescentar
-            </Button>
+              data-slot="acrescentar-nome-livre"
+            />
           </div>
         </>
       )}

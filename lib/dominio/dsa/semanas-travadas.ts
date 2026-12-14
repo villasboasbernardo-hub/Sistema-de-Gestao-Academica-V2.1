@@ -21,8 +21,7 @@ export type EventoDeSemana = {
   readonly ocorridoEm: string;
 };
 
-const chave = (turmaId: string, ano: number, semana: number) =>
-  `${turmaId}:${ano}-${String(semana).padStart(2, "0")}`;
+const chave = (turmaId: string, ano: number, semana: number) => `${turmaId}:${ano}-${semana}`;
 
 /** A chave da semana ISO de uma data, na turma — nula com data ilegível. */
 export function chaveDaSemanaDaData(turmaId: string, data: string): string | null {
