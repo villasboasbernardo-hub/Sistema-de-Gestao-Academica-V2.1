@@ -68,7 +68,12 @@ import {
 } from "./FormularioDeLancamento";
 
 export type ResultadoDoEstudoIndividual =
-  | { readonly ok: true; readonly criados: number; readonly pulados: readonly string[] }
+  | {
+      readonly ok: true;
+      readonly criados: number;
+      readonly pulados: readonly string[];
+      readonly alertaDoPeriodo: string | null;
+    }
   | { readonly ok: false; readonly mensagem: string };
 
 export type PainelDeLancamentoProps = {

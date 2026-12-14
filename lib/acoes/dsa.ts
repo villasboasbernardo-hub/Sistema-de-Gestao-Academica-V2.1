@@ -1231,7 +1231,13 @@ export async function lancar(entrada: unknown): Promise<ResultadoDoLancamento> {
 }
 
 export type ResultadoDoEstudoIndividual =
-  | { readonly ok: true; readonly criados: number; readonly pulados: readonly string[] }
+  | {
+      readonly ok: true;
+      readonly criados: number;
+      readonly pulados: readonly string[];
+      /** Reteste N5 (13/12/2026): o alerta do TC-037 quando algum dia lançado está fora do período da turma. */
+      readonly alertaDoPeriodo: string | null;
+    }
   | { readonly ok: false; readonly mensagem: string };
 
 /**
@@ -1295,7 +1301,9 @@ export async function lancarEstudoIndividualDaSemana(
       .lte("data", ate),
     supabase
       .from("turmas")
-      .select("modalidade, inicio_etapa_presencial, termino_etapa_presencial, curso_id")
+      .select(
+        "modalidade, inicio_etapa_presencial, termino_etapa_presencial, curso_id, data_inicio, data_termino",
+      )
       .eq("id", turmaId)
       .maybeSingle(),
     paradasDoPeriodo(supabase, de, ate),
@@ -1403,7 +1411,16 @@ export async function lancarEstudoIndividualDaSemana(
     if (gravado !== true) return { ok: false, mensagem: gravado };
   }
   revalidar();
-  return { ok: true, criados: linhas.length, pulados };
+  /* Reteste N5: o mesmo alerta do lançamento um a um (TC-037), pelo primeiro dia lançado fora do período. */
+  const periodo = {
+    inicio: (turmaRes.data?.data_inicio as string | null | undefined) ?? null,
+    termino: (turmaRes.data?.data_termino as string | null | undefined) ?? null,
+  };
+  const alertaDoPeriodo =
+    linhas
+      .map((l) => alertaForaDoPeriodo(periodo, String(l.data)))
+      .find((a): a is string => a !== null) ?? null;
+  return { ok: true, criados: linhas.length, pulados, alertaDoPeriodo };
 }
 
 /* ═════════════════════════════════════════════════════════════════════════════════════════════

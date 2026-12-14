@@ -107,6 +107,13 @@ test("TC-037 e TC-033 · depois do término: a semana avisa, o lançamento grava
     await expect(page.locator('[data-slot="autoria-do-lancamento"]')).toContainText(
       "Lançado por Conta de percurso automatizado",
     );
+    await page.keyboard.press("Escape");
+
+    /* Reteste N5: o Estudo Individual da semana, nos dias depois do término, devolve o mesmo alerta. */
+    await page.locator('[data-slot="lancar-estudo-individual"]').click();
+    await expect(page.locator('[data-slot="resposta-do-estudo-individual"]')).toContainText(
+      "Depois do término da turma (07/04/2026)",
+    );
   } finally {
     await banco()
       .from("turmas")

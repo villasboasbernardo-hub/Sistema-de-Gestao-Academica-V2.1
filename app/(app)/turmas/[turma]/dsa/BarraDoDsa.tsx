@@ -242,7 +242,8 @@ export function BarraDoDsa({
           : `Estudo Individual lançado em ${r.criados} dia(s).` +
             (r.pulados.length > 0
               ? ` ${r.pulados.length} pulado(s) — já tinham, ou são feriado.`
-              : "");
+              : "") +
+            (r.alertaDoPeriodo !== null ? ` ${r.alertaDoPeriodo}` : "");
       React.startTransition(() => {
         setResposta({ texto, falha: false, slot: "resposta-do-estudo-individual" });
         router.refresh();
