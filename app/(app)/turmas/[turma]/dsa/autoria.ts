@@ -18,11 +18,12 @@ import type { criarClienteDeServidor } from "@/lib/supabase/server";
 
 type Cliente = Awaited<ReturnType<typeof criarClienteDeServidor>>;
 
-const COLUNAS = "id, rascunho_de, criado_por, criado_em, editado_por, editado_em";
+const COLUNAS = "id, rascunho_de, criado_por, criado_em, editado_por, editado_em, status";
 
 type Bruta = {
   id: string;
   rascunho_de: string | null;
+  status: string;
   criado_por: string | null;
   criado_em: string;
   editado_por: string | null;
@@ -82,6 +83,7 @@ export async function lerAutoriaDaSemana(
     criadoEm: b.criado_em,
     editadoPor: b.editado_por,
     editadoEm: b.editado_em,
+    ativa: b.status !== "inativo" && b.status !== "cancelada",
   }));
   const autores = [
     ...new Set(

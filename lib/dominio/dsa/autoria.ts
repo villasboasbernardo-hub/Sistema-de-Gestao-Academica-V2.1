@@ -8,6 +8,9 @@
  * ⚠️ **O AUTOR É O CARIMBO DO BANCO** (`criado_por`/`editado_por`, que só `app.set_auditoria()` põe, a partir de
  *    `auth.uid()`): este módulo não inventa autor. O rascunho de alteração (RP-0) é uma linha própria, com
  *    `rascunho_de` apontando o salvo — quem a criou é quem pediu a alteração que ainda não foi salva.
+ * ⚠️ **«ÚLTIMA GRAVAÇÃO», NÃO «ALTERADO»** (reteste N2 de 13/12/2026): `editado_por`/`editado_em` são carimbados a cada
+ *    `UPDATE`, e salvar a minuta ou a alteração também faz `UPDATE` — então o carimbo diz quem gravou por último, não quem
+ *    mudou o conteúdo. Guardar «quem mudou» à parte seria coluna nova (migration); a frase passa a dizer o que mede.
  * ⚠️ **O NOME SEGUE O PADRÃO DA FICHA** (C-22): sai de `usuarios`, que só quem tem `usuarios.ler` lê; para os demais o
  *    autor é *«outra conta»* — nunca o id cru. Sem carimbo (a carga da v2.0, ou gravação sem sessão), a frase própria.
  *
@@ -27,6 +30,11 @@ export type LinhaDeAutoria = {
   readonly criadoEm: string;
   readonly editadoPor: string | null;
   readonly editadoEm: string | null;
+  /**
+   * A linha está viva (`status` fora de `inativo`/`cancelada`). Reteste N3 (13/12/2026): o rascunho de uma alteração já
+   * salva ou publicada fica inativo, e não pode continuar dizendo «Alteração em rascunho».
+   */
+  readonly ativa: boolean;
 };
 
 export type AutoriaDoLancamento = {
@@ -38,6 +46,11 @@ export type AutoriaDoLancamento = {
   readonly rascunhoPor: string | null;
   readonly rascunhoEm: string | null;
 };
+
+/** O carimbo de edição é o da própria criação (ou não há): não houve gravação depois. */
+function semGravacaoPosterior(l: LinhaDeAutoria): boolean {
+  return l.editadoEm === null || Date.parse(l.editadoEm) === Date.parse(l.criadoEm);
+}
 
 function nomeDe(id: string | null, nomes: ReadonlyMap<string, string>): string {
   if (id === null) return SEM_AUTOR;
@@ -57,12 +70,13 @@ export function autoriaDosLancamentos(
   const propria = (l: LinhaDeAutoria): AutoriaDoLancamento => ({
     lancadoPor: nomeDe(l.criadoPor, nomes),
     lancadoEm: l.criadoEm,
-    alteradoPor: l.editadoEm === null ? null : nomeDe(l.editadoPor, nomes),
-    alteradoEm: l.editadoEm,
+    alteradoPor: semGravacaoPosterior(l) ? null : nomeDe(l.editadoPor, nomes),
+    alteradoEm: semGravacaoPosterior(l) ? null : l.editadoEm,
     rascunhoPor: null,
     rascunhoEm: null,
   });
   for (const l of linhas) {
+    if (l.rascunhoDe !== null && !l.ativa) continue;
     if (l.rascunhoDe === null) {
       if (!resultado.has(l.id)) resultado.set(l.id, propria(l));
       continue;
@@ -89,7 +103,7 @@ export function frasesDaAutoria(a: AutoriaDoLancamento): readonly string[] {
   return [
     `Lançado por ${a.lancadoPor} em ${instanteComHoraParaLeitura(a.lancadoEm)}`,
     ...(a.alteradoPor !== null && a.alteradoEm !== null
-      ? [`Alterado por ${a.alteradoPor} em ${instanteComHoraParaLeitura(a.alteradoEm)}`]
+      ? [`Última gravação por ${a.alteradoPor} em ${instanteComHoraParaLeitura(a.alteradoEm)}`]
       : []),
     ...(a.rascunhoPor !== null && a.rascunhoEm !== null
       ? [

@@ -18,6 +18,7 @@ const linha = (l: Partial<LinhaDeAutoria> & { id: string }): LinhaDeAutoria => (
   criadoEm: "2026-12-10T13:00:00+00:00",
   editadoPor: null,
   editadoEm: null,
+  ativa: true,
   ...l,
 });
 
@@ -75,6 +76,24 @@ describe("autoriaDosLancamentos", () => {
     }
   });
 
+  it("reteste N3 · o rascunho INATIVO (alteração já salva/publicada) não aparece, nem no salvo nem no próprio id", () => {
+    const a = autoriaDosLancamentos(
+      [
+        linha({ id: "f1", criadoPor: "u-op" }),
+        linha({
+          id: "r1",
+          rascunhoDe: "f1",
+          criadoPor: "u-enc",
+          criadoEm: "2026-12-12T10:00:00+00:00",
+          ativa: false,
+        }),
+      ],
+      NOMES,
+    );
+    expect(a.get("f1")?.rascunhoPor).toBeNull();
+    expect(a.has("r1")).toBe(false);
+  });
+
   it("autor que o perfil não lê é «outra conta»; sem autor (carga), a frase própria — nunca o id", () => {
     const a = autoriaDosLancamentos(
       [linha({ id: "f1", criadoPor: "u-x" }), linha({ id: "f2", criadoPor: null })],
@@ -86,6 +105,22 @@ describe("autoriaDosLancamentos", () => {
 });
 
 describe("frasesDaAutoria", () => {
+  it("reteste N2 · o carimbo de edição é a ÚLTIMA GRAVAÇÃO (salvar também carimba), e não sai quando é o da criação", () => {
+    const igual = autoriaDosLancamentos(
+      [
+        linha({
+          id: "f1",
+          criadoPor: "u-op",
+          editadoPor: "u-op",
+          editadoEm: "2026-12-10T13:00:00+00:00",
+        }),
+      ],
+      NOMES,
+    ).get("f1");
+    expect(frasesDaAutoria(igual!)).toEqual(["Lançado por Operador A em 10/12/2026, 10:00"]);
+    expect(frasesDaAutoria(igual!).join(" ")).not.toContain("Alterado");
+  });
+
   it("as frases, com data e hora de São Paulo", () => {
     const a = autoriaDosLancamentos(
       [
@@ -107,7 +142,7 @@ describe("frasesDaAutoria", () => {
     expect(a).toBeDefined();
     expect(frasesDaAutoria(a!)).toEqual([
       "Lançado por Operador A em 10/12/2026, 10:00",
-      "Alterado por Encarregado B em 11/12/2026, 12:30",
+      "Última gravação por Encarregado B em 11/12/2026, 12:30",
       "Alteração em rascunho por Encarregado B em 12/12/2026, 07:00",
     ]);
   });
