@@ -26,6 +26,8 @@
 export const MODULOS_DE_AVISO = [
   "cursos",
   "turmas",
+  /* Bloco 22 (spec 038, TC-034): o DSA da semana — encerrada sem publicar e em alteração. */
+  "dsa",
   "avaliacoes",
   "instrutores",
   "atividades",
@@ -36,6 +38,7 @@ export type ModuloDeAviso = (typeof MODULOS_DE_AVISO)[number];
 export const ROTULO_DO_MODULO: Readonly<Record<ModuloDeAviso, string>> = {
   cursos: "Cursos",
   turmas: "Turmas",
+  dsa: "DSA",
   avaliacoes: "Avaliações",
   instrutores: "Instrutores",
   atividades: "Atividades",

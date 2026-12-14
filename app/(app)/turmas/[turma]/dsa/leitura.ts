@@ -522,7 +522,7 @@ export async function lerPeriodoDoDsa(
       supabase
         .from("atividades_nao_letivas")
         .select(
-          "id, codigo, criado_em, data, ta_inicial, categoria_normativa, subtipo, descricao, responsavel_externo, status, turma_id, disciplina_id, bloqueia_aula, outros_instrutores, tipo_atividade_id, conta_como, responsavel_externo_om, atividade_prevista_id, apoinst_id",
+          "id, codigo, criado_em, data, ta_inicial, categoria_normativa, subtipo, descricao, responsavel_externo, status, turma_id, disciplina_id, bloqueia_aula, outros_instrutores, tipo_atividade_id, conta_como, responsavel_externo_om, atividade_prevista_id, apoinst_id, apoinst_evento_id",
           contagemNaPrimeira(f),
         )
         .or(`turma_id.eq.${turmaId},turma_id.is.null`)
@@ -1387,6 +1387,7 @@ export function montarSemanaDoDsa(
     responsavel_externo_om?: string | null;
     atividade_prevista_id?: string | null;
     apoinst_id?: string | null;
+    apoinst_evento_id?: string | null;
   }[];
   /*
    * RA-1 (Bloco 18, FR-001.2): o tipo aparece pelo RÓTULO do catálogo — só a lista ativa é lida; o tipo desativado cai
@@ -1431,6 +1432,7 @@ export function montarSemanaDoDsa(
       categoriaDoTipo: doTipo?.categoria ?? null,
       atividadePrevistaId: n.atividade_prevista_id ?? null,
       apoinstId: n.apoinst_id ?? null,
+      apoinstEventoId: n.apoinst_evento_id ?? null,
       global: n.turma_id === null,
       /*
        * A disciplina OPCIONAL da AEC (item 1b), só para exibir; no «TA da disciplina» (RA-4) ela conta na CH — mas quem

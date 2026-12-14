@@ -85,6 +85,7 @@ import {
   contaComoParaGravar,
   disciplinaNaAtividade,
   opcoesDeContaComo,
+  eventoDaOpcao,
   opcoesDeVinculo,
   vinculoDaOpcao,
   type OpcoesDaAtividade,
@@ -380,6 +381,7 @@ export function FormularioDeLancamento({
   const opcoesDoVinculo = opcoesDeVinculo(
     opcoesDaAtividade?.previstas ?? [],
     opcoesDaAtividade?.apoinst ?? [],
+    opcoesDaAtividade?.eventos ?? [],
   );
   const unidadesDaDisciplina = unidades.filter((u) => u.disciplinaId === disciplinaId);
   const avaliacoesDaDisciplina = avaliacoesParaVista.filter((a) => a.disciplinaId === disciplinaId);
@@ -640,6 +642,8 @@ export function FormularioDeLancamento({
       /* RA-4 (FR-003.3): o vínculo «Cumpre», no máximo um; nunca na global, no EI nem no Apoio. */
       atividadePrevistaId: doVinculo.atividadePrevistaId,
       apoinstId: doVinculo.apoinstId,
+      /* Bloco 22 (TC-031): a APOINST do catálogo do PROENS realizada. */
+      apoinstEventoId: temVinculo ? eventoDaOpcao(vinculo) : null,
       /* A quantidade de alunos, opcional, só no Apoio (FR-020). */
       quantidadeAlunos:
         tipo === "Apoio_Individualizado" && quantidadeAlunos.trim() !== ""

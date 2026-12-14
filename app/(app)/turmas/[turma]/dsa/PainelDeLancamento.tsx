@@ -56,6 +56,8 @@ import type { InstrutorParaExibir } from "@/lib/dominio/nome-instrutor";
 import { dataComDiaDaSemana } from "@/lib/formato/data";
 
 import { AcoesDoBloco, type FatoEscolhido } from "./AcoesDoBloco";
+import type { AutoriaDaSemana } from "./autoria";
+import { AutoriaNoCartao } from "./AutoriaNoCartao";
 import {
   FormularioDeLancamento,
   type AvaliacaoOferecida,
@@ -71,6 +73,11 @@ export type ResultadoDoEstudoIndividual =
 
 export type PainelDeLancamentoProps = {
   readonly semana: Semana;
+  /**
+   * Bloco 22 (spec 038, TC-033): quem lançou e quem alterou cada lançamento — o cartão diz. Ausente, o cartão não fala de
+   * autoria. ⚠️ É ela que abre o cartão também para quem só lê (Admin sem semana aberta, Chefe): ali ele só mostra.
+   */
+  readonly autoria?: AutoriaDaSemana;
   /** A grade do modelo v4 — a MESMA montagem do `/print/dsa` (`montarDocumentoDoDsa`). */
   readonly grade: GradeDoPapel | null;
   /** As disciplinas do quadro de CH, para o nome no título do cartão. */
@@ -179,6 +186,7 @@ function fatoDaSemana(
 
 export function PainelDeLancamento({
   semana,
+  autoria,
   grade,
   disciplinasDaSemana,
   nomesNoCartao,
@@ -302,7 +310,16 @@ export function PainelDeLancamento({
                 void moverArrastando(id, dia, ta);
               },
             }
-          : {})}
+          : autoria !== undefined
+            ? {
+                /* Bloco 22 (TC-033): quem só lê abre o cartão para ver quem lançou — sem mover nem editar. */
+                aoEscolherFato: (id: string) => {
+                  lembrarQuemAbriu();
+                  definirCelula(null);
+                  definirFato(id);
+                },
+              }
+            : {})}
       />
 
       {/*
@@ -310,6 +327,44 @@ export function PainelDeLancamento({
            (ver `aoEscolherCelula` e `aoEscolherFato` acima). `Esc` e o clique fora fecham, e o foco
            volta à célula de onde a pessoa saiu — por `devolverOFoco`, e NÃO pelo padrão do Radix.
       */}
+      {/*
+        Bloco 22 (spec 038, TC-033): o cartão de LEITURA — quem não lança (ou a semana publicada) vê o que é o lançamento e
+        quem o lançou e alterou, sem campo nenhum para gravar.
+      */}
+      <Dialog
+        open={fato !== null && !podeMexer && autoria !== undefined}
+        onOpenChange={(aberto) => {
+          if (!aberto) definirFato(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md" onCloseAutoFocus={devolverOFoco}>
+          <DialogHeader>
+            <DialogTitle>Lançamento</DialogTitle>
+            <DialogDescription>
+              {fato === null
+                ? ""
+                : [
+                    dataComDiaDaSemana(fato.data),
+                    fato.taInicial === null ? null : `${fato.taInicial}º TA`,
+                    fato.tempos === null ? null : `${fato.tempos} TA`,
+                  ]
+                    .filter((x) => x !== null)
+                    .join(" · ")}
+            </DialogDescription>
+          </DialogHeader>
+          {fato !== null ? (
+            <div className="flex flex-col gap-2 text-sm" data-slot="cartao-de-leitura">
+              {fato.disciplina ? <p className="text-texto">{fato.disciplina}</p> : null}
+              {fato.instrutor ? <p className="text-texto-suave">{fato.instrutor}</p> : null}
+              <AutoriaNoCartao
+                autoria={autoria?.porLancamento[fato.fatoId] ?? null}
+                naoLida={autoria?.erro ?? false}
+              />
+            </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
+
       <Dialog
         open={fato !== null && atualizar !== undefined && excluir !== undefined}
         onOpenChange={(aberto) => {
@@ -333,6 +388,8 @@ export function PainelDeLancamento({
             <LeituraIncompletaNoDialogo motivo={leituraIncompleta} />
           ) : fato !== null && atualizar && excluir ? (
             <AcoesDoBloco
+              autoria={autoria?.porLancamento[fato.fatoId] ?? null}
+              autoriaNaoLida={autoria?.erro ?? false}
               fato={fato}
               diasDaSemana={semana.dias}
               linhas={semana.linhas}

@@ -294,6 +294,7 @@ export type ConteudoDoFato = {
   readonly categoriaDoTipo?: string | null | undefined;
   readonly atividadePrevistaId?: string | null | undefined;
   readonly apoinstId?: string | null | undefined;
+  readonly apoinstEventoId?: string | null | undefined;
   readonly global?: boolean | undefined;
   /** `avaliacoes.nome_fiscal_externo` — o fiscal que não é do cadastro (`RN-INST-01`). */
   readonly fiscalExterno?: string | null | undefined;
@@ -474,6 +475,7 @@ export function fatoDaOcupacao(
             categoriaDoTipo: extra?.categoriaDoTipo ?? null,
             atividadePrevistaId: extra?.atividadePrevistaId ?? null,
             apoinstId: extra?.apoinstId ?? null,
+            apoinstEventoId: extra?.apoinstEventoId ?? null,
             global: extra?.global === true,
           }
         : {}),

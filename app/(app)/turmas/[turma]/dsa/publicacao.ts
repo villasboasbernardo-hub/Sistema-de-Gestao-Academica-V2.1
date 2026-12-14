@@ -3,8 +3,8 @@
  * de quem fez, e o número de rascunhos da semana.
  *
  * ⚠️ **SÓ LEITURA**: quem grava é `lib/acoes/publicacao-do-dsa.ts`, pelas funções do banco.
- * ⚠️ **O NOME DE QUEM FEZ PODE NÃO VIR** (a RLS de `usuarios` recorta por perfil): sem ele, o histórico diz «—», nunca
- *    um nome inventado.
+ * ⚠️ **O NOME DE QUEM FEZ PODE NÃO VIR** (a RLS de `usuarios` recorta por perfil): sem ele, o histórico diz «outra
+ *    conta» (Bloco 22, TC-033), nunca um nome inventado nem o id.
  */
 import "server-only";
 
@@ -13,6 +13,7 @@ import {
   type EventoDaSemana,
   type TipoDeEvento,
 } from "@/lib/dominio/dsa/publicacao";
+import { AUTOR_DESCONHECIDO } from "@/lib/dominio/dsa/autoria";
 import type { criarClienteDeServidor } from "@/lib/supabase/server";
 
 type Cliente = Awaited<ReturnType<typeof criarClienteDeServidor>>;
@@ -84,7 +85,8 @@ export async function lerPublicacaoDaSemana(
       numero: l.numero,
       justificativa: l.justificativa,
       ocorridoEm: l.ocorrido_em,
-      autor: l.autor_id === null ? null : (nomes.get(l.autor_id) ?? null),
+      /* Bloco 22 (TC-033): o autor que o perfil não lê é «outra conta» — a versão nunca sai sem dizer que tem autor. */
+      autor: l.autor_id === null ? null : (nomes.get(l.autor_id) ?? AUTOR_DESCONHECIDO),
       hoje: l.retrato?.hoje ?? null,
       dados: l.retrato?.dados ?? null,
     })),

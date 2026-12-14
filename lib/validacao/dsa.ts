@@ -302,18 +302,28 @@ const atividade = z
      */
     atividadePrevistaId: uuid.nullable().default(null),
     apoinstId: uuid.nullable().default(null),
+    /*
+     * Bloco 22 (spec 038, TC-031): ou um evento do catálogo das APOINST do PROENS vinculado à turma — o Operador registra
+     * a APOINST realizada pelo DSA. Conta como o terceiro vínculo possível: ainda no máximo um.
+     */
+    apoinstEventoId: uuid.nullable().default(null),
     /* RA-4/FR-003.4: a OM do palestrante de fora (o nome segue em `responsavelExterno`). */
     responsavelExternoOm: omDoExterno.default(null),
   })
   .superRefine((v, ctx) => {
-    if (v.atividadePrevistaId !== null && v.apoinstId !== null) {
+    if (
+      [v.atividadePrevistaId, v.apoinstId, v.apoinstEventoId].filter((x) => x !== null).length > 1
+    ) {
       ctx.addIssue({
         code: "custom",
         path: ["apoinstId"],
         message: "A atividade cumpre uma AEC prevista OU uma APOINST, não as duas.",
       });
     }
-    if ((v.atividadePrevistaId !== null || v.apoinstId !== null) && v.turmaId === null) {
+    if (
+      (v.atividadePrevistaId !== null || v.apoinstId !== null || v.apoinstEventoId !== null) &&
+      v.turmaId === null
+    ) {
       ctx.addIssue({
         code: "custom",
         path: [v.atividadePrevistaId !== null ? "atividadePrevistaId" : "apoinstId"],
@@ -459,6 +469,8 @@ const camposDaEdicao = z.object({
   contaComo: contaComo.nullable().optional(),
   atividadePrevistaId: uuid.nullable().optional(),
   apoinstId: uuid.nullable().optional(),
+  /* Bloco 22 (TC-031): o evento do catálogo das APOINST; escolhê-lo apaga os outros dois vínculos. */
+  apoinstEventoId: uuid.nullable().optional(),
   responsavelExternoOm: omDoExterno.optional(),
 });
 
@@ -480,7 +492,8 @@ const FRASE_DO_EXCLUSIVO = {
 const umVinculo = (e: {
   atividadePrevistaId?: string | null | undefined;
   apoinstId?: string | null | undefined;
-}) => !(e.atividadePrevistaId != null && e.apoinstId != null);
+  apoinstEventoId?: string | null | undefined;
+}) => [e.atividadePrevistaId, e.apoinstId, e.apoinstEventoId].filter((x) => x != null).length <= 1;
 const FRASE_DO_UM_VINCULO = {
   message: "A atividade cumpre uma AEC prevista OU uma APOINST, não as duas.",
   path: ["apoinstId"],

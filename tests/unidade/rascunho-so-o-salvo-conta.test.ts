@@ -30,6 +30,8 @@ const LISTA_NOMINAL: Readonly<Record<string, string>> = {
     "as ações do DSA leem o fato por id (lerFato), o Apoio e o Estudo Individual já lançados e o número da próxima sessão — tudo na grade com o rascunho por cima (RP-0)",
   "lib/acoes/juntar-sessao.ts":
     "lê a avaliação por id para juntar a sessão (escrita da tela de avaliações)",
+  "app/(app)/turmas/[turma]/dsa/autoria.ts":
+    "Bloco 22 (TC-033): quem lançou e quem alterou — lê o salvo E o rascunho, porque a grade mostra o rascunho por cima e o cartão diz quem pediu a alteração em rascunho; só carimbos de autoria, nenhuma conta",
 };
 
 function arquivos(dir: string): string[] {

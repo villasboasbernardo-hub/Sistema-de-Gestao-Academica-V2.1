@@ -23,7 +23,9 @@ import { COLUNAS_DA_ABRANGENCIA, linhasComAbrangencia } from "@/lib/calendario/a
 import { diasBloqueadosComLancamento } from "@/lib/dominio/calendario";
 import { idsArquivados } from "@/lib/dominio/arquivamento-da-turma";
 import { avisosDeAtividades, type TurmaParaAviso } from "@/lib/dominio/atividades/avisos";
+import { avisosDoDsa, type AvisosDoDsa, type EventoDaTurma } from "@/lib/dominio/dsa/avisos-do-dsa";
 import { ehEadPuro } from "@/lib/dominio/dsa/ead-puro";
+import type { TipoDeEvento } from "@/lib/dominio/dsa/publicacao";
 import { STATUS_DE_AVALIACAO_VIVA } from "@/lib/dominio/avaliacao-viva";
 import { alertasDeVista } from "@/lib/dominio/avaliacoes/alertas-de-vista";
 import { naturezaPeloTipo } from "@/lib/dominio/avaliacoes/quadro-da-turma";
@@ -107,6 +109,9 @@ type TurmaLida = TurmaDoPanorama & {
   /** Bloco 18 (RA-3): o currículo DA TURMA, de onde vêm as AEC previstas que ela herda. */
   readonly curriculo_id: string | null;
   readonly curriculo: { readonly duracao_semanas: number | null } | null;
+  /** Bloco 22 (TC-034): a etapa presencial da semipresencial — o DSA só existe nela (D-DSA-2 da spec 013). */
+  readonly inicio_etapa_presencial?: string | null;
+  readonly termino_etapa_presencial?: string | null;
 };
 
 type AvaliacaoLida = {
@@ -254,6 +259,65 @@ async function lerAtividadesDosAvisos(
   };
 }
 
+/**
+ * Bloco 22 (spec 038, TC-034): a trilha de publicação do DSA das turmas ATIVAS do alcance — sem a arquivada e sem a EAD
+ * pura (não tem DSA) —, do ano de hoje e do anterior (a última semana encerrada pode ser do ano ISO passado). O veredito
+ * é de `avisosDoDsa`. ⚠️ **"NÃO LI" É `null`** (gotcha 4): a trilha que não veio não vira "tudo publicado".
+ */
+async function lerDsaDosAvisos(
+  supabase: Cliente,
+  hoje: string,
+  turmasPromessa: PromiseLike<{ readonly data: unknown; readonly error: unknown }>,
+  arquivadasPromessa: PromiseLike<{ readonly data: unknown; readonly error: unknown }>,
+): Promise<AvisosDoDsa | null> {
+  const [turmasRes, arquivadasRes] = await Promise.all([turmasPromessa, arquivadasPromessa]);
+  if (turmasRes.error || arquivadasRes.error) return null;
+  const arquivadas = idsArquivados((arquivadasRes.data ?? []) as { turma_id: string | null }[]);
+  const ativas = ((turmasRes.data ?? []) as TurmaLida[]).filter(
+    (t) => t.status === "ativa" && !arquivadas.has(t.id) && !ehEadPuro(t.modalidade),
+  );
+  if (ativas.length === 0) return { encerradasSemPublicar: [], emAlteracao: [] };
+  const ano = Number(hoje.slice(0, 4));
+  const eventos = await lerTodasAsPaginas((f) =>
+    supabase
+      .from("dsa_eventos_da_semana")
+      .select("turma_id, ano, semana, tipo, ocorrido_em", contagemNaPrimeira(f))
+      .in(
+        "turma_id",
+        ativas.map((t) => t.id),
+      )
+      .gte("ano", ano - 1)
+      .order("ocorrido_em")
+      .order("id")
+      .range(f.de, f.ate),
+  );
+  if (eventos.error !== null) return null;
+  const linhas = (eventos.data ?? []) as {
+    turma_id: string;
+    ano: number;
+    semana: number;
+    tipo: TipoDeEvento;
+    ocorrido_em: string;
+  }[];
+  const codigoDe = new Map(ativas.map((t) => [t.id, t.codigo] as const));
+  return avisosDoDsa(
+    ativas.map((t) => ({
+      codigo: t.codigo,
+      inicio: t.data_inicio,
+      termino: t.data_termino ?? null,
+      inicioEtapaPresencial: t.inicio_etapa_presencial ?? null,
+      terminoEtapaPresencial: t.termino_etapa_presencial ?? null,
+    })),
+    linhas.flatMap((e): EventoDaTurma[] => {
+      const turmaCodigo = codigoDe.get(e.turma_id);
+      return turmaCodigo === undefined
+        ? []
+        : [{ turmaCodigo, ano: e.ano, semana: e.semana, tipo: e.tipo, ocorridoEm: e.ocorrido_em }];
+    }),
+    hoje,
+  );
+}
+
 export async function lerAvisos(
   supabase: Cliente,
   hoje: string,
@@ -272,7 +336,7 @@ export async function lerAvisos(
     supabase
       .from("turmas")
       .select(
-        "id, codigo, status, curso_id, ano_letivo, data_inicio, data_termino, modalidade, sala_alocada, alunos, curriculo_id, regime:regimes_de_horario!turmas_regime_do_proprio_curso_fk(regime_tempos), curriculo:curriculos!turmas_curriculo_do_proprio_curso_fk(duracao_semanas)",
+        "id, codigo, status, curso_id, ano_letivo, data_inicio, data_termino, inicio_etapa_presencial, termino_etapa_presencial, modalidade, sala_alocada, alunos, curriculo_id, regime:regimes_de_horario!turmas_regime_do_proprio_curso_fk(regime_tempos), curriculo:curriculos!turmas_curriculo_do_proprio_curso_fk(duracao_semanas)",
       ),
   );
   const arquivadasPromessa = Promise.resolve(
@@ -284,6 +348,8 @@ export async function lerAvisos(
     turmasPromessa,
     arquivadasPromessa,
   );
+  /* Bloco 22 (TC-034): a trilha do DSA, também encadeada nas turmas — em paralelo com a rodada grande. */
+  const dsaPromessa = lerDsaDosAvisos(supabase, hoje, turmasPromessa, arquivadasPromessa);
 
   const [
     cursosRes,
@@ -724,11 +790,14 @@ export async function lerAvisos(
 
   const calendario = await calendarioPromessa;
   if (calendario === null) naoLidos.add("calendario");
+  const dsa = await dsaPromessa;
+  if (dsa === null) naoLidos.add("dsa");
 
   return {
     avisos: montarAvisos({
       atividades,
       calendario: calendario ?? [],
+      dsa: dsa ?? { encerradasSemPublicar: [], emAlteracao: [] },
       cursos: doCurso,
       tetos,
       atrasadas,

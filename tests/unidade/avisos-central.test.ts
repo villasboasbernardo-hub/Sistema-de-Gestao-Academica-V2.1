@@ -60,6 +60,7 @@ describe("agruparPorModulo", () => {
     expect(MODULOS_DE_AVISO).toEqual([
       "cursos",
       "turmas",
+      "dsa",
       "avaliacoes",
       "instrutores",
       "atividades",
