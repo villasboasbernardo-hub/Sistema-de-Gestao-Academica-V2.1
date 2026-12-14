@@ -103,3 +103,7 @@ venv/
 # alguem apontar CIAARA_COPIAS_DIR para dentro da arvore por engano.
 copias-do-remoto/
 remoto-*.sql
+
+# Estado da rodada do testador critico (local; pid de servidor e caminho de copia). A ferramenta em si vive fora do
+# controle de versao (.git/info/exclude), por decisao de Bernardo Villas Boas de 10/12/2026.
+/.critico/
