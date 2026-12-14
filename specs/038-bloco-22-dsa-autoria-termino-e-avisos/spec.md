@@ -31,6 +31,19 @@
 | PEND-037-5, PEND-037-9 | TC-? (desempenho) | Ficha > 2 s; ações do DSA lentas | **Não medido neste bloco** — fica pendência (§5) | — |
 | PEND-037-7 | TC-026 | Ferramenta do crítico | **Fora**: não é produto | — |
 
+## 2.1 Volta 1 do portão (reteste de 13/12/2026, `docs/critica/2026-12-13-2336-reteste-bloco22-dsa/`, sobre `1649bf5`)
+
+Resolvidos: TC-037, TC-031, TC-034, TC-036, TC-028/029, TC-032, TC-025, TC-013 (resto). TC-033 parcial. Os achados novos:
+
+| Achado | Gravidade | O que estava errado (medido pelo crítico) | O que muda |
+|---|---|---|---|
+| **N1** | bloqueia | Quem só lê (e o Operador na semana publicada) recebia **dois** diálogos juntos — o cartão de leitura e o de edição, com Gravar/Excluir terminando em recusa —, e a árvore de acessibilidade ficava vazia. Regressão do próprio bloco | O diálogo de edição abre só com `podeMexer`, o mesmo do de leitura ao contrário (`PainelDeLancamento`). E2E com o perfil `visualizacao`, visto vermelho antes (`getByRole("dialog")` contava **0**) |
+| **N2** | atrapalha | «Alterado por» dizia quem **salvou** (salvar a minuta/alteração é `UPDATE`, e `editado_por` carimba todo `UPDATE`) | A frase diz o que o carimbo mede: **«Última gravação por … em …»**, e só quando a gravação é posterior à criação (D-9). «Quem mudou o conteúdo» à parte exigiria coluna nova — `PEND-038-5` |
+| **N3** | atrapalha | «Alteração em rascunho por …» continuava depois de a alteração ser salva e publicada (o rascunho fica inativo) | A leitura traz `status`; rascunho inativo (`inativo`/`cancelada`) sai da autoria (`autoria.ts`) |
+| **N4** | atrapalha | O aviso dizia «semana 49» (ISO, período até sábado) e o DSA aberto, «Semana 48 de 50» | O aviso usa `semanaDoCurso` — o mesmo número e o mesmo período (segunda a sexta) da tela; a ISO fica só na chave e no endereço |
+| **N5** | cosmético | «Lançar o Estudo Individual da semana» depois do término não trazia o alerta do TC-037 | A ação devolve `alertaDoPeriodo` (o primeiro dia lançado fora do período), e a resposta o mostra |
+| **N6** | cosmético | «Salvar alteração» mostrava duas frases quase iguais (a resposta e a linha fixa) | A resposta passa a *"Alteração salva."*; a consequência fica só na linha fixa `alteracao-salva` |
+
 ## 3. Decisões tomadas por padrão *(adotadas pela recomendação — Bernardo confere no fim)*
 
 - **D-1 (TC-033):** o autor sai do carimbo do banco (`criado_por`/`editado_por`, `app.set_auditoria()`), o nome de
@@ -54,13 +67,18 @@
   junção da `PEND-014-1` (migration). O seletor oferece o cadastro ativo inteiro (fora da aula não há habilitação).
 - **D-7 (TC-029):** o item só sugere o tipo quando o nome do instrumento é o nome de um tipo (Prova Escrita, Prática,
   Oral) ou é trabalho (→ Trabalho); Prova Mista e os demais não têm tipo correspondente, e a pessoa escolhe.
+- **D-9 (reteste N2):** o carimbo de edição é **a última gravação**, não «a última alteração do conteúdo»: salvar e
+  publicar também gravam. A frase passou a dizer isso. Separar «quem mudou» de «quem salvou» exigiria uma coluna nova
+  (migration que acrescenta), fora deste bloco.
 - **D-8 (TC-032):** a lista não oferece *Desativar* na semana travada; *Editar* (que abre o DSA da semana) continua.
 
 ## 4. Fora do escopo e pendências novas
 
 - **TC-026 (PEND-037-7):** é da ferramenta do crítico (`scripts/critico/`), não do produto.
-- **PEND-038-1:** PEND-037-5 e PEND-037-9 (desempenho da ficha e das ações do DSA) **não foram medidas** neste bloco —
-  o tempo foi para os dez achados de produto da ordem. Ficam com a meta de 2 s da spec 037.
+- **PEND-038-1:** PEND-037-5 e PEND-037-9 (desempenho da ficha e das ações do DSA) **não foram consertadas** neste bloco.
+  Medido pelo reteste de 13/12/2026 sobre a cópia `remoto-20261213-215641.sql`: ficha na 1ª visita 0,65–7,0 s (11 de 16
+  acima de 2 s), nas seguidas 0,85–1,92 s, com o servidor em 115–322 ms e o resto no navegador; Salvar minuta 1,50–2,04 s,
+  Publicar 1,81 s, Salvar/Publicar alteração ~1,95 s (antes, 2,5–3,2 s). A meta segue a da spec 037 (≤ 2 s).
 - **PEND-038-2:** o evento do catálogo no «Cumpre» não tem conferência **no banco** (só na Server Action). Um gatilho
   seria migration que altera — portão.
 - **PEND-038-4:** **as outras sementes com término em dezembro de 2026.** Medido no run `49188496969` (14/12/2026):
@@ -71,5 +89,7 @@
   (`bloco-11-dsa`, a semana livre à frente) já move o término sozinho. Mexer nelas sem medir trocaria um risco por
   outro. **E a virada para 2027 é maior**: toda semente é de `ano_letivo` 2026, e o ano padrão das telas é o de hoje
   (RT-6). Conferir com um CI da `main` depois de 19/12/2026 e antes de 01/01/2027.
+- **PEND-038-5:** «quem mudou o conteúdo» separado de «quem gravou por último» (reteste N2): pede coluna própria, gravada
+  só pela edição — migration que acrescenta.
 - **PEND-038-3:** a mesma linha expansível de `app/(app)/cronograma/TabelaDoAno.tsx` (`aria-expanded` em `<tr>`) não é
   a tabela densa e não foi tocada.

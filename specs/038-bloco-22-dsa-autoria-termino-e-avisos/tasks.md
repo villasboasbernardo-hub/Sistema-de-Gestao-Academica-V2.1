@@ -19,5 +19,15 @@
   `dsa-cartao-unico`, `dsa-lancar`, `dsa-mover`, `dsa-responsavel-livre`, `publicacao-do-dsa` 32/32
 - [x] T011.1 Defeito deliberado: o término lido como nulo na ação → o caso TC-037 reprova (*"Depois do término da turma
   (07/04/2026)"* ausente); desfeito
-- [ ] T012 Portão do crítico (reteste) — devolvido à sessão principal
+- [x] T012 Portão do crítico, volta 1 (13/12/2026, sobre `1649bf5`): não passou — N1 bloqueia; N2 a N6
+- [x] T012.1 N1: o diálogo de edição só com `podeMexer` (e2e com `visualizacao`, vermelho antes: 0 diálogos acessíveis)
+- [x] T012.2 N2/N3: «Última gravação por» e o rascunho inativo fora da autoria (Vitest vermelho antes)
+- [x] T012.3 N4: o aviso com a semana do curso e o período de segunda a sexta (Vitest vermelho antes)
+- [x] T012.4 N5: o alerta do período no Estudo Individual da semana (defeito deliberado: o caso reprova); N6: uma frase só
+- [x] T012.5 Verificação local da volta 1 (14/12/2026, base limpa): tipos 0, eslint 0 nos arquivos do ramo, formatação 0;
+  unidade 3.501 passados, 40 pulados, 2 reprovados por prazo (30 s) em `tests/unidade/lint`, que passam sozinhos (9/9);
+  ponta a ponta com 1 processo: `bloco-22-dsa` (4), `publicacao-do-dsa`, `avisos`, `dsa-cartao-unico`, `bloco-11-dsa`,
+  `dsa-ver` — 49/49. Sem mudança de banco nesta volta: pgTAP e RLS não foram repetidos (volta anterior: 1.309 PASS; RLS
+  517 com a `PEND-037-4`)
+- [ ] T012.6 Portão do crítico, volta 2
 - [ ] T013 Push, PR, CI, preview e entrega
