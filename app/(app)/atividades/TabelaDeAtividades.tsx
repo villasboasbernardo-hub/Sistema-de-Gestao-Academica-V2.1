@@ -17,6 +17,7 @@
  * ⚠️ SEM MARCADOR DE CLIENTE: só as ações da linha são folha.
  */
 import { rotuloDeComoConta } from "@/lib/dominio/categoria-pelo-tipo";
+import { chaveDaSemanaDaData } from "@/lib/dominio/dsa/semanas-travadas";
 import {
   classificacaoDaLinha,
   semanaParaEditar,
@@ -35,6 +36,8 @@ export type AcoesDaTabela = {
   /** As turmas arquivadas: somente leitura (D-COR-5). */
   readonly arquivadas: ReadonlySet<string>;
   readonly desativacaoPendente: ReadonlySet<string>;
+  /** Bloco 22 (TC-032): as semanas publicadas (`<turma_id>:<ano>-<semana>`); ausente, nenhuma. */
+  readonly semanasTravadas?: ReadonlySet<string>;
 };
 
 const MOTIVO_DA_ARQUIVADA = "turma arquivada: somente leitura";
@@ -149,6 +152,11 @@ export function TabelaDeAtividades({
                       hrefDoDsa={enderecoParaEditar(l)}
                       indisponivel={motivoDaLinhaIndisponivel(l.turmaId, acoes.arquivadas)}
                       pendente={pendente}
+                      semanaPublicada={
+                        l.turmaId !== null &&
+                        (acoes.semanasTravadas?.has(chaveDaSemanaDaData(l.turmaId, l.data) ?? "") ??
+                          false)
+                      }
                       excluir={acoes.excluir}
                     />
                   </td>

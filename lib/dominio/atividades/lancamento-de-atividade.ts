@@ -127,8 +127,34 @@ export type ApoinstParaVincular = {
   readonly taLancados: number;
 };
 
+/**
+ * Bloco 22 (spec 038, TC-031) — um evento do catálogo das APOINST do PROENS (`apoinst_eventos`, D-E20 da spec 035)
+ * vinculado à turma. ⚠️ **O Operador registra a APOINST realizada PELO DSA** (decisão de Bernardo Villas Boas, 13/12/2026):
+ * o lançamento grava `apoinst_evento_id`, e a situação do evento sai dos lançamentos salvos (`vw_apoinst_eventos_execucao`).
+ * O catálogo (incluir, alterar, cancelar) continua com Admin e Encarregado.
+ */
+export type EventoApoinstParaVincular = {
+  readonly id: string;
+  readonly nome: string;
+  /** *«03/05/2026 a 28/05/2026»*, ou nulo quando o catálogo não tem a época. */
+  readonly epoca: string | null;
+  /** Já há lançamento salvo do DSA executando o evento nesta turma. */
+  readonly realizado: boolean;
+};
+
 const PREFIXO_DA_PREVISTA = "prevista:";
 const PREFIXO_DA_APOINST = "apoinst:";
+const PREFIXO_DO_EVENTO = "evento:";
+
+/** O evento do catálogo escolhido no «Cumpre» — ou nulo quando a opção é outra (ou nenhuma). */
+export function eventoDaOpcao(valor: string): string | null {
+  return valor.startsWith(PREFIXO_DO_EVENTO) ? valor.slice(PREFIXO_DO_EVENTO.length) || null : null;
+}
+
+/** O evento gravado → o valor da opção (o inverso de `eventoDaOpcao`). */
+export function opcaoDoEvento(eventoId: string): string {
+  return `${PREFIXO_DO_EVENTO}${eventoId}`;
+}
 
 /**
  * As opções do «Cumpre (opcional)», num campo só: as AEC previstas (com *«(já cumprida)»* quando for) e as APOINST
@@ -138,6 +164,7 @@ const PREFIXO_DA_APOINST = "apoinst:";
 export function opcoesDeVinculo(
   previstas: readonly PrevistaParaVincular[],
   apoinst: readonly ApoinstParaVincular[],
+  eventos: readonly EventoApoinstParaVincular[] = [],
 ): readonly { readonly valor: string; readonly rotulo: string }[] {
   const daPrevista = previstas.map((p) => {
     const ta = p.taPrevistos === null ? "" : ` — ${p.taPrevistos} TA`;
@@ -159,7 +186,15 @@ export function opcoesDeVinculo(
       rotulo: `APOINST: ${a.nome}${disciplina} (${a.taLancados} de ${a.taPrevistos} TA lançados)`,
     };
   });
-  return [...daPrevista, ...daApoinst];
+  /* Bloco 22 (TC-031): os eventos do catálogo das APOINST do PROENS vinculados à turma — o realizado continua na lista. */
+  const doCatalogo = eventos.map((e) => {
+    const detalhe = [e.epoca, e.realizado ? "já realizada" : null].filter((x) => x !== null);
+    return {
+      valor: opcaoDoEvento(e.id),
+      rotulo: `APOINST do PROENS: ${e.nome}${detalhe.length > 0 ? ` (${detalhe.join(" · ")})` : ""}`,
+    };
+  });
+  return [...daPrevista, ...daApoinst, ...doCatalogo];
 }
 
 /** O valor da opção → as duas colunas (no máximo uma preenchida). Valor vazio ou desconhecido = sem vínculo. */
@@ -308,5 +343,7 @@ export type OpcoesDaAtividade = {
   readonly previstas: readonly PrevistaParaVincular[];
   /** As APOINST planejadas ATIVAS da turma. */
   readonly apoinst: readonly ApoinstParaVincular[];
+  /** Bloco 22 (TC-031): os eventos ATIVOS do catálogo das APOINST vinculados à turma. Ausente, nenhum. */
+  readonly eventos?: readonly EventoApoinstParaVincular[];
   readonly avisoDoVinculo: string | null;
 };

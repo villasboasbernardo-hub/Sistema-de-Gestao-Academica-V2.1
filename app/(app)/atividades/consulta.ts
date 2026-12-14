@@ -28,6 +28,7 @@ import {
 } from "@/lib/dominio/atividades/limites-das-turmas";
 import type { AtividadeDaLista } from "@/lib/dominio/atividades/lista";
 import { externoComOm } from "@/lib/dominio/atividades/responsavel";
+import { semanasTravadas } from "@/lib/dominio/dsa/semanas-travadas";
 import { nomeEmTexto } from "@/lib/dominio/nome-instrutor";
 import type { TetosDaTurma } from "@/lib/dominio/tetos-da-turma";
 import { CATEGORIA_FORA_DA_LISTA_DE_ATIVIDADES } from "@/lib/navegacao/contrato";
@@ -62,6 +63,12 @@ export type AtividadesLidas = {
   readonly linhas: readonly AtividadeDaLista[];
   /** Os ids das linhas salvas que já têm a exclusão pedida como rascunho da semana (contam ao *Salvar*). */
   readonly desativacaoPendente: ReadonlySet<string>;
+  /**
+   * Bloco 22 (spec 038, TC-032): as semanas do DSA publicadas e fora de alteração (`<turma_id>:<ano>-<semana>`) — ali o
+   * *Desativar* da lista seria recusado pelo servidor, então a lista nem o oferece. Não lida, vazia (a recusa do servidor
+   * continua dizendo a verdade).
+   */
+  readonly semanasTravadas: ReadonlySet<string>;
   readonly erro: string | null;
 };
 
@@ -190,15 +197,38 @@ export async function lerAtividades(
     pendentes,
   ]);
   if (lidas.error)
-    return { linhas: [], desativacaoPendente: new Set(), erro: FRASE_DA_FALHA_DA_LISTA };
+    return {
+      linhas: [],
+      desativacaoPendente: new Set(),
+      semanasTravadas: new Set(),
+      erro: FRASE_DA_FALHA_DA_LISTA,
+    };
 
   const brutas = (lidas.data ?? []) as Linha[];
-  const nomes = await nomesDosResponsaveis(
-    supabase,
-    [...new Set(brutas.map((b) => b.instrutor_id as string | null))].filter(
-      (i): i is string => i !== null,
+  const turmasDasLinhas = [
+    ...new Set(brutas.map((b) => (b.turma_id as string | null) ?? null)),
+  ].filter((t): t is string => t !== null);
+  const [nomes, travas] = await Promise.all([
+    nomesDosResponsaveis(
+      supabase,
+      [...new Set(brutas.map((b) => b.instrutor_id as string | null))].filter(
+        (i): i is string => i !== null,
+      ),
     ),
-  );
+    /* Bloco 22 (TC-032): a trilha de publicação das turmas da lista — só os eventos que travam ou destravam. */
+    turmasDasLinhas.length === 0
+      ? Promise.resolve({ data: [], error: null })
+      : lerTodasAsPaginas((f) =>
+          supabase
+            .from("dsa_eventos_da_semana")
+            .select("turma_id, ano, semana, tipo, ocorrido_em", contagemNaPrimeira(f))
+            .in("turma_id", turmasDasLinhas)
+            .in("tipo", ["publicado", "alteracao_iniciada", "alteracao_publicada"])
+            .order("ocorrido_em")
+            .order("id")
+            .range(f.de, f.ate),
+        ),
+  ]);
   return {
     linhas: brutas.map((b) => paraAtividade(b, turmas, nomes)),
     /* A marca é conveniência: sem ela a linha aparece igual, e o DSA continua dizendo a verdade. */
@@ -209,6 +239,25 @@ export async function lerAtividades(
             .map((p) => p.rascunho_de)
             .filter((id): id is string => id !== null),
     ),
+    semanasTravadas: travas.error
+      ? new Set()
+      : semanasTravadas(
+          (
+            (travas.data ?? []) as {
+              turma_id: string;
+              ano: number;
+              semana: number;
+              tipo: string;
+              ocorrido_em: string;
+            }[]
+          ).map((e) => ({
+            turmaId: e.turma_id,
+            ano: e.ano,
+            semana: e.semana,
+            tipo: e.tipo,
+            ocorridoEm: e.ocorrido_em,
+          })),
+        ),
     erro: null,
   };
 }

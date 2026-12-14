@@ -143,7 +143,12 @@ export async function AtividadesDaTurma({
           mostrarTurma={false}
           acoes={
             podeEditar
-              ? { excluir, arquivadas, desativacaoPendente: leitura.desativacaoPendente }
+              ? {
+                  excluir,
+                  arquivadas,
+                  desativacaoPendente: leitura.desativacaoPendente,
+                  semanasTravadas: leitura.semanasTravadas,
+                }
               : null
           }
         />

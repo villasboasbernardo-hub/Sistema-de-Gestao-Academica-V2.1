@@ -269,3 +269,48 @@ describe("o mesmo fato, um aviso só", () => {
     expect(montarAvisos(VAZIA)).toEqual([]);
   });
 });
+
+describe("Bloco 22 (spec 038, TC-034) · o DSA no sininho", () => {
+  it("semana encerrada sem publicar e semana em alteração → DSA, no DSA da semana", () => {
+    const avisos = um({
+      dsa: {
+        encerradasSemPublicar: [
+          {
+            turmaCodigo: "CAHO 2026",
+            ano: 2026,
+            semana: 50,
+            semanaDoCurso: "49 de 50",
+            de: "2026-12-07",
+            ate: "2026-12-11",
+          },
+        ],
+        emAlteracao: [
+          {
+            turmaCodigo: "CAHO 2026",
+            ano: 2026,
+            semana: 49,
+            semanaDoCurso: "48 de 50",
+            desde: "2026-12-08T12:00:00Z",
+          },
+        ],
+      },
+    });
+    expect(avisos.map((a) => [a.chave, a.modulo, a.titulo])).toEqual([
+      [
+        "dsa:semana_sem_publicar:CAHO 2026:2026-50",
+        "dsa",
+        "CAHO 2026: DSA da semana 49 de 50 não publicado",
+      ],
+      [
+        "dsa:semana_em_alteracao:CAHO 2026:2026-49",
+        "dsa",
+        "CAHO 2026: DSA da semana 48 de 50 em alteração",
+      ],
+    ]);
+    expect(avisos[0]?.detalhe).toBe(
+      "A semana de 07/12/2026 a 11/12/2026 terminou e o DSA dela não foi publicado.",
+    );
+    expect(avisos[0]?.destino).toMatch(/^\/turmas\/CAHO%202026\/dsa\?/);
+    expect(avisos[0]?.destino).toContain("semana=50");
+  });
+});

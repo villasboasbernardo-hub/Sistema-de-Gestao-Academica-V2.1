@@ -75,6 +75,7 @@ import {
 import { semanaSalva } from "@/lib/dominio/dsa/regime-da-semana";
 import { abasDeVersao, versaoEscolhida } from "@/lib/dominio/dsa/versao-escolhida";
 import { hojeNaCiaara } from "@/lib/formato/ano-corrente";
+import { diasForaDoPeriodo } from "@/lib/dominio/dsa/periodo-da-turma";
 import { dataComDiaDaSemana, dataParaLeitura, intervaloDeDatas } from "@/lib/formato/data";
 import {
   enderecoDaEdicaoDoCurso,
@@ -115,6 +116,7 @@ import { BarraDoDsa } from "./BarraDoDsa";
 import { AbasDeVersao } from "./AbasDeVersao";
 import { NotasDaPublicacao } from "./NotasDaPublicacao";
 import { PapelDaVersao } from "./PapelDaVersao";
+import { lerAutoriaDaSemana } from "./autoria";
 import { lerPublicacaoDaSemana } from "./publicacao";
 import { PainelDeSituacao } from "./PainelDeSituacao";
 import { AcompanhamentoDeApoinst } from "./AcompanhamentoDeApoinst";
@@ -278,58 +280,71 @@ export default async function SemanaDoDsa({
   const diasADistancia = diasForaDaEtapa(paraEtapa, diasDaSemanaIso);
 
   /* ⚠️ As duas leituras são independentes: uma rodada só, nenhum `await` em sequência inútil. */
-  const [lida, extras, tiposDeParadaRes, arquivamentoRes, publicacao, opcoesDaAtividade] =
-    await Promise.all([
-      lerSemanaDoDsa(supabase, {
-        comRascunho: true,
-        turmaId,
-        cursoId,
-        ano: escolha.ano,
-        numero: escolha.numero,
-        sabadoPedido: valores.sabado === "sim",
-        hoje,
-      }),
-      lerExtrasDaImpressao(supabase, { turmaId, cursoId }),
-      /* Spec 014: os tipos de parada (FR, LA, LP, NT, RC, PF) para «Parar dia». */
-      supabase
-        .from("config_listas")
-        .select("id, valor, rotulo_exibicao, metadados")
-        .eq("lista", "tipos_parada")
-        .eq("ativo", true)
-        .order("ordem"),
-      /* D-COR-5 (spec 017): a turma arquivada abre o DSA só para ler. */
-      supabase
-        .from("vw_turmas_arquivadas")
-        .select("arquivada_em")
-        .eq("turma_id", turmaId)
-        .maybeSingle(),
-      /* Spec 024 (RP-3): a trilha da semana e o número de rascunhos dela. */
-      lerPublicacaoDaSemana(supabase, {
-        turmaId,
-        ano: escolha.ano,
-        numero: escolha.numero,
-        de: diasDaSemanaIso[0] ?? hoje,
-        /*
-         * ⚠️ **A SEMANA VAI ATÉ O SÁBADO** (Bloco 11, FR-005.3): a lista tem SEIS datas (segunda a sábado), e o índice 6
-         *    caía no «?? hoje» — o rascunho de uma semana passada era contado até hoje, e o de uma semana futura não era.
-         */
-        ate: diasDaSemanaIso.at(-1) ?? hoje,
-      }),
+  const [
+    lida,
+    extras,
+    tiposDeParadaRes,
+    arquivamentoRes,
+    publicacao,
+    opcoesDaAtividade,
+    autoriaDaSemana,
+  ] = await Promise.all([
+    lerSemanaDoDsa(supabase, {
+      comRascunho: true,
+      turmaId,
+      cursoId,
+      ano: escolha.ano,
+      numero: escolha.numero,
+      sabadoPedido: valores.sabado === "sim",
+      hoje,
+    }),
+    lerExtrasDaImpressao(supabase, { turmaId, cursoId }),
+    /* Spec 014: os tipos de parada (FR, LA, LP, NT, RC, PF) para «Parar dia». */
+    supabase
+      .from("config_listas")
+      .select("id, valor, rotulo_exibicao, metadados")
+      .eq("lista", "tipos_parada")
+      .eq("ativo", true)
+      .order("ordem"),
+    /* D-COR-5 (spec 017): a turma arquivada abre o DSA só para ler. */
+    supabase
+      .from("vw_turmas_arquivadas")
+      .select("arquivada_em")
+      .eq("turma_id", turmaId)
+      .maybeSingle(),
+    /* Spec 024 (RP-3): a trilha da semana e o número de rascunhos dela. */
+    lerPublicacaoDaSemana(supabase, {
+      turmaId,
+      ano: escolha.ano,
+      numero: escolha.numero,
+      de: diasDaSemanaIso[0] ?? hoje,
       /*
-       * RA-4 (Bloco 18, spec 033): as salas do «Local» e as AEC previstas e APOINST do «Cumpre» — SÓ da tela, fora de
-       * `lerPeriodoDoDsa` (a planilha de contingência a usa, e erro ali recusa a planilha). Só para quem lança.
+       * ⚠️ **A SEMANA VAI ATÉ O SÁBADO** (Bloco 11, FR-005.3): a lista tem SEIS datas (segunda a sábado), e o índice 6
+       *    caía no «?? hoje» — o rascunho de uma semana passada era contado até hoje, e o de uma semana futura não era.
        */
-      pode(permissoes, "registros_aula", "criar")
-        ? lerOpcoesDaAtividade(supabase, {
-            turmaId,
-            turmaCodigo: codigo,
-            curriculoId: (turma.curriculo_id as string | null) ?? null,
-            salaDaTurma: (turma.sala_alocada as string | null) ?? null,
-            hoje,
-            podeLerPrevistas: pode(permissoes, "cursos", "ler"),
-          })
-        : Promise.resolve(null),
-    ]);
+      ate: diasDaSemanaIso.at(-1) ?? hoje,
+    }),
+    /*
+     * RA-4 (Bloco 18, spec 033): as salas do «Local» e as AEC previstas e APOINST do «Cumpre» — SÓ da tela, fora de
+     * `lerPeriodoDoDsa` (a planilha de contingência a usa, e erro ali recusa a planilha). Só para quem lança.
+     */
+    pode(permissoes, "registros_aula", "criar")
+      ? lerOpcoesDaAtividade(supabase, {
+          turmaId,
+          turmaCodigo: codigo,
+          curriculoId: (turma.curriculo_id as string | null) ?? null,
+          salaDaTurma: (turma.sala_alocada as string | null) ?? null,
+          hoje,
+          podeLerPrevistas: pode(permissoes, "cursos", "ler"),
+        })
+      : Promise.resolve(null),
+    /* Bloco 22 (spec 038, TC-033): quem lançou e quem alterou cada lançamento — o cartão diz. */
+    lerAutoriaDaSemana(supabase, {
+      turmaId,
+      de: diasDaSemanaIso[0] ?? hoje,
+      ate: diasDaSemanaIso.at(-1) ?? hoje,
+    }),
+  ]);
   /*
    * Spec 024 (RP-4): semana publicada — o papel de HOJE (só o salvo, montado com o mesmo «hoje» do retrato) ainda é o
    * publicado? Só se lê quando a semana está travada: é a única situação em que a pergunta tem resposta.
@@ -387,6 +402,14 @@ export default async function SemanaDoDsa({
       aceitaTr: m.aceita_tr === true,
     };
   });
+  /* Bloco 22 (spec 038, TC-037): os dias da grade fora do período da turma (o sábado só quando a grade o tem). */
+  const foraDoPeriodo = diasForaDoPeriodo(
+    {
+      inicio: (turma.data_inicio as string | null) ?? null,
+      termino: (turma.data_termino as string | null) ?? null,
+    },
+    lida.semana.dias.map((d) => d.data),
+  );
   const paradasDaSemana: ParadaNaSemana[] = lida.semana.dias.flatMap((d) =>
     d.paradas
       .filter((p) => p.codigo !== undefined && p.destino !== undefined)
@@ -695,6 +718,27 @@ export default async function SemanaDoDsa({
         </p>
       ) : null}
 
+      {/*
+       * Bloco 22 (spec 038, TC-037): os dias da semana fora do período da turma — antes do início ou depois do término.
+       * ⚠️ É ALERTA, NUNCA RECUSA (`RN-DEG-02`): a Server Action grava e repete o aviso; quem decide é `diasForaDoPeriodo`.
+       */}
+      {foraDoPeriodo.depois.length > 0 ? (
+        <p role="status" className="text-sm text-atrasado-tinta" data-slot="dsa-depois-do-termino">
+          Nesta semana, {foraDoPeriodo.depois.map((d) => dataComDiaDaSemana(d)).join(", ")}{" "}
+          {foraDoPeriodo.depois.length === 1 ? "é" : "são"} depois do término da turma (
+          {dataParaLeitura((turma.data_termino as string | null) ?? null)}): o lançamento é aceito,
+          com aviso.
+        </p>
+      ) : null}
+      {foraDoPeriodo.antes.length > 0 ? (
+        <p role="status" className="text-sm text-atrasado-tinta" data-slot="dsa-antes-do-inicio">
+          Nesta semana, {foraDoPeriodo.antes.map((d) => dataComDiaDaSemana(d)).join(", ")}{" "}
+          {foraDoPeriodo.antes.length === 1 ? "é" : "são"} antes do início da turma (
+          {dataParaLeitura((turma.data_inicio as string | null) ?? null)}): o lançamento é aceito,
+          com aviso.
+        </p>
+      ) : null}
+
       {/* A semana que a janela corta ao meio: o DSA abre, e os dias de fora são ditos. */}
       {diasADistancia.length > 0 ? (
         <p role="status" className="text-sm text-atrasado-tinta" data-slot="dsa-dias-a-distancia">
@@ -816,6 +860,7 @@ export default async function SemanaDoDsa({
 
             <PainelDeLancamento
               semana={lida.semana}
+              autoria={autoriaDaSemana}
               grade={documento.grade}
               nomesNoCartao={documento.nomesNoCartao}
               disciplinasDaSemana={documento.quadroDeCh.map((d) => ({

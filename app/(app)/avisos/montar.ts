@@ -23,8 +23,9 @@ import type { AvisoDeCadastro } from "@/lib/dominio/avisos-cadastro-instrutor";
 import type { AvisoDaTurma } from "@/lib/dominio/avisos-da-turma";
 import type { AvisoDoCurso } from "@/lib/dominio/avisos-do-curso";
 import type { AlertaDoInstrutor } from "@/lib/dominio/alertas-instrutor";
+import type { AvisosDoDsa } from "@/lib/dominio/dsa/avisos-do-dsa";
 import { TITULO_DO_AVISO, type AvisoDeTurma } from "@/lib/dominio/painel-de-turmas";
-import { dataParaLeitura } from "@/lib/formato/data";
+import { dataParaLeitura, instanteComHoraParaLeitura } from "@/lib/formato/data";
 import {
   enderecoDaAbaDaTurma,
   enderecoDaAbaDoCurso,
@@ -85,6 +86,11 @@ export type EntradaDaCentral = {
     readonly aecPendentes: readonly AecPendente[];
     readonly apoinstAtrasadas: readonly ApoinstAtrasada[];
   };
+  /**
+   * Bloco 22 (spec 038, TC-034): a semana do DSA encerrada sem publicar e a semana em alteração — o veredito é de
+   * `avisosDoDsa` (`lib/dominio/dsa/avisos-do-dsa.ts`). Ausente, nenhum aviso de DSA.
+   */
+  readonly dsa?: AvisosDoDsa;
 };
 
 /** Quanto falta para o término, na frase do aviso da AEC: o número, «hoje», ou que já passou. */
@@ -229,6 +235,38 @@ export function montarAvisos(entrada: EntradaDaCentral): readonly Aviso[] {
       titulo: `${a.turmaCodigo}: ${SIGLA_APOINST} atrasada`,
       detalhe: `«${a.nome}» passou do fim previsto (${dataParaLeitura(a.fimPrevisto)}) sem concluir.`,
       destino: enderecoDaAbaDaTurma(a.turmaCodigo, "apoinst"),
+    });
+  }
+
+  /*
+   * Reteste N4 (13/12/2026): o número é o da TELA do DSA («semana N de T», a semana do curso); a ISO fica só na chave e no
+   * endereço. Fora do curso, a semana é dita pela segunda-feira dela.
+   */
+  const semanaDoAviso = (s: {
+    readonly semanaDoCurso: string | null;
+    readonly ano: number;
+    readonly semana: number;
+  }): string =>
+    s.semanaDoCurso !== null ? `semana ${s.semanaDoCurso}` : `semana ${s.semana} de ${s.ano} (ISO)`;
+
+  /* Bloco 22 (TC-034): o sujeito é a turma e a semana (`<turma>:<ano>-<semana>`) — publicar a semana apaga o aviso. */
+  for (const s of entrada.dsa?.encerradasSemPublicar ?? []) {
+    avisos.push({
+      chave: chaveDoAviso("dsa", "semana_sem_publicar", `${s.turmaCodigo}:${s.ano}-${s.semana}`),
+      modulo: "dsa",
+      titulo: `${s.turmaCodigo}: DSA da ${semanaDoAviso(s)} não publicado`,
+      detalhe: `A semana de ${dataParaLeitura(s.de)} a ${dataParaLeitura(s.ate)} terminou e o DSA dela não foi publicado.`,
+      destino: enderecoDoDsa(s.turmaCodigo, { ano: s.ano, semana: s.semana }),
+    });
+  }
+
+  for (const s of entrada.dsa?.emAlteracao ?? []) {
+    avisos.push({
+      chave: chaveDoAviso("dsa", "semana_em_alteracao", `${s.turmaCodigo}:${s.ano}-${s.semana}`),
+      modulo: "dsa",
+      titulo: `${s.turmaCodigo}: DSA da ${semanaDoAviso(s)} em alteração`,
+      detalhe: `A semana publicada voltou para alteração em ${instanteComHoraParaLeitura(s.desde)} e a alteração ainda não foi publicada.`,
+      destino: enderecoDoDsa(s.turmaCodigo, { ano: s.ano, semana: s.semana }),
     });
   }
 

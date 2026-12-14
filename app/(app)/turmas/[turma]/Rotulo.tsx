@@ -16,6 +16,9 @@
  * medido em 22/09/2026.
  */
 export function Rotulo({ children }: { readonly children: React.ReactNode }) {
-  // veste: o rótulo do termo, à esquerda; o valor ao lado é dado
-  return <dt className="text-texto-tenue">{children}</dt>;
+  /*
+   * ⚠️ Bloco 22 (spec 038, TC-013): `--texto-suave`, não mais `--texto-tenue` — o tênue mede 4,17:1 sobre a superfície,
+   *    abaixo dos 4,5:1 do texto comum, e o axe acusava os 12 `<dt>` da ficha (`color-contrast`).
+   */
+  return <dt className="text-texto-suave">{children}</dt>;
 }

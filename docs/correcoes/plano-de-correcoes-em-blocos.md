@@ -931,7 +931,7 @@ Atividades → APOINST), **excluir turma com registros** (Admin, código digitad
 | **PEND-035-12** | **20 avaliações do currículo sem TA de aplicação** *(terceira emenda, item 7b; medido na cópia `remoto-20261208-152236.sql`)*: C-Ap-FR XIII (OD), C-Ap-HN XVIII (OD), C-ApA AuxNav III (PJ), OcOp X (TI), PCN VII (TI), PrevMe VII (TI), C-Esp-ALH IX (EC), Metoc-Of V (OD), Metoc-OF-SP V (OD), Obs-ME I e II (2 PE cada), CAHO III (TG), X (3 TG), XVIII (OD), XX (MN + PJ) e o XVIII do CRV-000033, EST-QF-PROC-MF I (TI). O que o currículo PDF prevê está no relatório da emenda; **nenhum valor foi gravado** — a decisão e o preenchimento (pela tela da disciplina, *Avaliações previstas*) são de Bernardo | Nada |
 | **PEND-035-13** | **O Anexo A da minuta v5 do PROENS 2027 lista o IALA duas vezes** («CURSO IALA 28/05–28/05» e «C-ESP-GAN 03/05–28/05»); no sistema há **um** curso e **uma** turma, corretos. A linha «CURSO IALA» segue sem turma (pendência `CRP-000006` do lançamento de 2027): nada a apagar; se a minuta for corrigida, a pendência fecha | Nada |
 | **PEND-035-14** | **Diferenças de CH PROENS 2026 × currículo da turma, gravadas como no PROENS** (spec §6): C-Ap-HN II 51×45 e III 40×28; AMBIENTAÇÃO VIRTUAL 5×8 nas quatro C-ApA EAD; C-Exp-Metoc-OF-SP METEOROLOGIA 37×48, TÉCNICA DE PREVISÃO 48×19, OCEANOGRAFIA 23×37 (e 6 semanas fora do período da turma, marcadas «fora»); AuxNav T2 SISTEMAS 34 nas células × 35 na coluna CH do próprio PDF. Decidir se o previsto de 2026 é ajustado ao currículo (editável na tela, turma arquivada não) ou fica como o PROENS | Nada |
-| **PEND-035-15** | 🟨 **Corrigida no Bloco 21 (spec 037, TC-018) — fecha quando a migration `20261210045210` for aplicada no remoto.** **«PROJETO DE  DE CURSO»** — a disciplina do C-ApA-PCN-PR-EAD está com uma palavra faltando no nome (duas vezes espaço), e por isso a linha «TRABALHO DE FIM DE CURSO» do PROENS 2026 ficou **sem par** nas duas turmas de 2026 (lançada sem `disciplina_id`). Corrigir o nome pela tela da disciplina e ligar a linha pelo *Editar* do cronograma | Nada |
+| ~~**PEND-035-15**~~ | ✅ **FECHADA em 13/12/2026: a migration `20261210045210` (Bloco 21, spec 037, TC-018) foi aplicada no remoto** (backup `remoto-20261213-215641.sql`). *(Registro anterior:)* 🟨 **Corrigida no Bloco 21 (spec 037, TC-018) — fecha quando a migration `20261210045210` for aplicada no remoto.** **«PROJETO DE  DE CURSO»** — a disciplina do C-ApA-PCN-PR-EAD está com uma palavra faltando no nome (duas vezes espaço), e por isso a linha «TRABALHO DE FIM DE CURSO» do PROENS 2026 ficou **sem par** nas duas turmas de 2026 (lançada sem `disciplina_id`). Corrigir o nome pela tela da disciplina e ligar a linha pelo *Editar* do cronograma | Nada |
 | **PEND-035-16** | **O catálogo das APOINST não tem «ano seguinte» automático**: o de 2026 e o de 2027 entraram por migration de dado gerada dos CSV do PROENS; o de 2028 entra pela tela (*Incluir evento*) ou por novo CSV + `gerar_migration_apoinst.py`. Decidir se vale uma importação do Anexo C pela tela | Nada |
 
 ---
@@ -941,7 +941,15 @@ Atividades → APOINST), **excluir turma com registros** (Admin, código digitad
 _O Bloco 20 é o agente **testador crítico** e vive **só local**, fora do git (`.git/info/exclude`); a spec 036 é dele. Ele
 não tem PR. O que ele acha só vira trabalho pela ordem de Bernardo, num bloco próprio — o primeiro é o Bloco 21._
 
-## Bloco 21 — leituras do DSA, o formulário de lançamento e o dia a dia (spec 037) — 🟨 EM CONFERÊNCIA
+## Bloco 21 — leituras do DSA, o formulário de lançamento e o dia a dia (spec 037) — ✅ ENCERRADO
+
+_Aprovado por Bernardo Villas Boas em 13/12/2026 e mesclado na `main` por squash em `be825aa` (PR #118). As duas migrations
+foram ao remoto **antes do merge**, pelo rito: backup `remoto-20261213-215641.sql` (fora do git); dry-run listando **só**
+`20261210044529_alcance_uma_vez_por_consulta.sql` e `20261210045210_fim_de_curso_no_nome.sql`; `supabase db push --linked`
+saiu 0. Conferência só de leitura: **112 e 112** migrations; impressão digital do esquema **idêntica** nos dois bancos
+(**3.297** objetos, md5 `d4d12af386aacc41162efa5b28551553`); **0** policies de `DELETE`; **1** view sem `security_invoker`
+(a exceção nominal de PII). Production: `/login` 200 e as protegidas 307. CI da `main` sobre `be825aa`: run `49188496969` — `qualidade` e `build` verdes, **`banco` VERMELHO** com 4 falhas, todas em `tests/e2e/curso-pagina.spec.ts`, por **bomba-relógio de data na semente** (`cursos-de-teste.ts` cria a «turma corrente» com término `2026-12-11`, e o CI rodou em 14/12/2026 UTC; o CI do PR, de 10/12, passou) — não é defeito do Bloco 21, e o conserto entra no Bloco 22 (item próprio da spec 038); deployment de Production no commit do merge: `8522523483`, `success`. Ramo `fix/BLOCO-21-dsa-leituras-e-formulario` apagado no
+remoto. Com a migration `20261210045210` no remoto, a `PEND-035-15` e a `PEND-037-3` fecham._
 
 _Ordem de Bernardo Villas Boas, 10/12/2026 (`/desenvolver`), sobre os achados `docs/critica/2026-12-09-2148-dsa/` TC-001 a
 TC-018, TC-020 e TC-021 (o TC-019 ficou fora). Spec, plano, tarefas e medições em
@@ -955,7 +963,7 @@ PORTÃO 9.4** (uma mexe em policy de leitura — `20261210044529`, o alcance cal
 |---|---|---|
 | **PEND-037-1** | **O aviso no sininho de "semana encerrada sem publicar"** (sugestão do TC-007): o bloco entregou o selo da semana na coluna DSA de `/turmas`, que é o critério de aceite; o aviso é mais uma leitura em `/avisos` | Nada |
 | **PEND-037-2** | **`label-content-name-mismatch` (×4, axe) no DSA** (do TC-013): o nome acessível de quatro ícones difere do texto visível; não medido de novo neste bloco | Nada |
-| **PEND-037-3** | **A cópia do remoto restaurada no local não traz a correção do TC-018** (o retrato é anterior à migration de dado); ela entra no remoto pela migration, depois do «aprovado» | Nada |
+| ~~**PEND-037-3**~~ | ✅ **FECHADA em 13/12/2026**: a migration de dado foi aplicada no remoto; a cópia tirada depois dela já traz a correção. *(Registro anterior:)* **A cópia do remoto restaurada no local não traz a correção do TC-018** (o retrato é anterior à migration de dado); ela entra no remoto pela migration, depois do «aprovado» | Nada |
 | **PEND-037-4** | **`tests/invariantes/rls/ajustes-de-avaliacao.test.ts` depende da ordem dos arquivos** (medido em 10/12/2026 na base limpa): ele grava `tipo_avaliacao = 'Prova Escrita'` sem semear a lista, e só passa se `curriculo-copia-correcao-arquivamento.test.ts` rodou antes **na primeira vez** (que só semeia quando a amostra dele ainda não existe). Na rodada local inteira ele reprovou com *"O valor «Prova Escrita» não pertence à lista"*; não é do Bloco 21 | Nada |
 | **PEND-037-5** | **A ficha da turma passa de 2 s quando aberta por endereço** (TC-006 parcial). Medido em 10/12/2026 na cópia `remoto-20261208-182750.sql`: o resumo do sininho custa ~1,8 s de banco a cada carga completa (`vw_instrutor_carga_prevista` 911 ms e `vw_instrutor_carga_anual` 857 ms, lidas por `app/(app)/avisos/leitura.ts`); por clique o caminho até o DSA fica ≤ 1,7 s. O reteste do crítico (`docs/critica/2026-12-10-0300-reteste-dsa/`, cópia `remoto-20261210-024530.sql`) mediu a ficha entre 1,1 e 3,3 s, acima de 2 s em 8 de 27 cargas, com as consultas dela a 19–33 ms no banco e 1,4–2,0 s até o HTML terminar — o tempo está na renderização do servidor (17 leituras no `Promise.all` da ficha, mais as leituras em sequência de `lerGradeDeDisciplinas`); repetida no mesmo navegador, 0,9–1,5 s. Proposta: medir a renderização por leitura e tirar as sequenciais, e tornar as duas views mais baratas para o resumo | Nada |
 | **PEND-037-6** | **TC-025** (reteste de 10/12/2026): 21 `aria-conditional-attr` (axe) em *Situação por disciplina* do DSA | Nada |
@@ -969,6 +977,31 @@ PORTÃO 9.4** (uma mexe em policy de leitura — `20261210044529`, o alcance cal
 | **PEND-037-14** | **TC-036**: «demais instrutores» em texto livre × o seletor (RD-9, `PEND-014-1`, `PEND-031-1`) | Nada |
 | **PEND-037-15** | **TC-037**: o DSA aceita lançamento depois do término da turma, sem aviso | Nada |
 | **PEND-037-16** | **TC-013 (resto)**: na ficha da turma, tema claro, o axe acusa **12** `color-contrast` — os `<dt>` da grade de dados, `indicadores-da-turma` e `rodape-das-disciplinas`, em `--texto-tenue` (#6b7889 sobre #f4f7fa, **4,17:1**, abaixo de 4,5) a 13 px; 0 no tema noturno. Medido em 10/12/2026 na cópia `remoto-20261210-024530.sql`. Proposta: `--texto-suave` nesses rótulos, ou o token tenue com contraste AA sobre `--superficie-2` | Nada |
+
+---
+
+## Bloco 22 — autoria, término da turma, APOINST e avisos do DSA (spec 038) — 🟨 EM CONFERÊNCIA
+
+Aberto em 13/12/2026 com as pendências `PEND-037-5` a `PEND-037-16` e as decisões de Bernardo Villas Boas na ordem do
+mesmo dia (TC-031, TC-034, TC-036; prioridade TC-033 e TC-037). Ramo `fix/BLOCO-22-dsa-autoria-termino-e-avisos`, spec
+`specs/038-bloco-22-dsa-autoria-termino-e-avisos/`. **Sem migration.** O que cada pendência virou está na §2 da spec;
+as decisões adotadas por padrão (D-1 a D-8), na §3. Situação: portão do crítico — volta 1 (13/12/2026, `docs/critica/2026-12-13-2336-reteste-bloco22-dsa/`) **não passou** por um achado novo (N1, regressão do próprio bloco), consertado com N2 a N6 (spec 038 §2.1); **volta 2 PASSOU** (14/12/2026, `docs/critica/2026-12-14-0048-reteste2-bloco22-dsa/`, sobre `b9b121c`: N1 a N6 e TC-033 resolvidos, nenhum achado novo); PR `[pendente]`.
+
+| Pendência do Bloco 21 | Destino no Bloco 22 |
+|---|---|
+| PEND-037-6 (TC-025), PEND-037-8 (TC-028/029), PEND-037-10 (TC-031), PEND-037-11 (TC-032), PEND-037-12 (TC-033), PEND-037-13 = PEND-037-1 (TC-034), PEND-037-14 (TC-036), PEND-037-15 (TC-037), PEND-037-16 (TC-013) | Tratadas (spec 038, §2) — fecham na conferência |
+| PEND-037-5, PEND-037-9 (desempenho) | Não medidas — viram `PEND-038-1` |
+| PEND-037-7 (TC-026) | Fora: ferramenta do crítico, não produto |
+
+### Pendências nomeadas do Bloco 22
+
+| # | O que fica | Depende de |
+|---|---|---|
+| **PEND-038-1** | **Desempenho da ficha e das ações do DSA** (`PEND-037-5`, `PEND-037-9`): não consertado neste bloco. Medido pelo reteste de 13/12/2026 (cópia `remoto-20261213-215641.sql`): ficha na 1ª visita 0,65–7,0 s (11 de 16 acima de 2 s), servidor 115–322 ms e o resto no navegador; Salvar minuta 1,50–2,04 s, Publicar 1,81 s, Salvar/Publicar alteração ~1,95 s (eram 2,5–3,2 s). **Volta 2** (14/12/2026, mesma cópia, **baixa confiança** — a máquina oscilava): Salvar minuta 2,44/2,85 s; Salvar alteração 2,22 s; Publicar alteração 3,11 s; Estudo Individual da semana 2,16 s; Fazer alteração 1,59 s; `/avisos` 2,4–2,7 s; ficha 2,8–3,5 s; DSA 3,0–5,2 s; servidor < 180 ms, o resto no navegador. Meta da spec 037: ≤ 2 s | Nada |
+| **PEND-038-5** | **«Quem mudou o conteúdo» à parte de «quem gravou por último»** (reteste N2): `editado_por` carimba todo `UPDATE`, inclusive o de salvar; o cartão diz *«Última gravação por»*. Separar pede coluna própria — migration que acrescenta | Decisão |
+| **PEND-038-2** | **O evento do catálogo das APOINST no «Cumpre» é conferido só pela Server Action** (é da turma, ativo, sem situação manual): o banco aceitaria `apoinst_evento_id` de outro evento por escrita direta. Um gatilho é migration que ALTERA — portão 9.4 | Decisão |
+| **PEND-038-4** | **As sementes de ponta a ponta com término em dezembro de 2026 e a virada para 2027.** A «turma corrente» de `cursos-de-teste.ts` (que derrubou o CI da `main` de 14/12/2026, run `49188496969`) foi consertada neste bloco; as de `2026-12-11` já venceram e passaram (não dependem de hoje); as de `2026-12-15` e `2026-12-18` só se provam depois de vencerem; e toda semente é de 2026, contra o ano padrão das telas (RT-6). **Medido no CI do PR #119 (run `49209681151`, 14/12/2026):** `dsa-imprimir.spec.ts:365` reprovou porque a semana «duas à frente» de hoje atravessa o ano e a linha traz as datas inteiras (*"28/12/2026 a 01/01/2027"*); consertado neste ramo (o ano depois da segunda-feira passou a ser opcional na asserção). Os demais 668 casos passaram. | Um CI da `main` entre 19/12/2026 e 01/01/2027 |
+| **PEND-038-3** | **`app/(app)/cronograma/TabelaDoAno.tsx` tem o mesmo `aria-expanded` em `<tr>`** que o TC-025 apontou na tabela densa; não é a tabela densa e não foi tocada | Nada |
 
 ---
 

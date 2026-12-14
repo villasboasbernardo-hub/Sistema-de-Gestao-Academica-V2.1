@@ -32,6 +32,9 @@ type ResultadoDaExclusao =
   { readonly ok: true } | { readonly ok: false; readonly mensagem: string };
 
 const EXCLUIR_INDISPONIVEL = "lançamento é registro: use Desativar";
+/** Bloco 22 (TC-032): o caminho, em vez da confirmação que terminaria em recusa. */
+const SEMANA_PUBLICADA =
+  "semana publicada no DSA: para desativar, abra a semana (Editar) e use «Fazer alteração»";
 
 export function AcoesDaAtividade({
   atividadeId,
@@ -40,6 +43,7 @@ export function AcoesDaAtividade({
   hrefDoDsa,
   indisponivel,
   pendente,
+  semanaPublicada = false,
   excluir,
 }: {
   readonly atividadeId: string;
@@ -52,6 +56,11 @@ export function AcoesDaAtividade({
   readonly indisponivel: string | null;
   /** A desativação já foi pedida como rascunho e espera o *Salvar a semana*. */
   readonly pendente: boolean;
+  /**
+   * Bloco 22 (spec 038, TC-032): a semana do lançamento está publicada e fora de alteração — o servidor recusaria o
+   * pedido; o *Desativar* fica indisponível com o caminho (o *Editar* da linha abre o DSA da semana).
+   */
+  readonly semanaPublicada?: boolean;
   readonly excluir: (entrada: unknown) => Promise<ResultadoDaExclusao>;
 }) {
   const { avisar } = useAvisoDaLista();
@@ -90,12 +99,14 @@ export function AcoesDaAtividade({
         indisponivel={motivo}
         {...(hrefDoDsa === null || motivo !== null ? {} : { href: hrefDoDsa })}
       />
-      {motivo !== null || pendente ? (
+      {motivo !== null || pendente || semanaPublicada ? (
         <BotaoDeIcone
           acao="desativar"
           rotulo={`Desativar: ${resumo}`}
           variante="fantasma"
-          indisponivel={motivo ?? "desativação já pedida: salve a semana no DSA"}
+          indisponivel={
+            motivo ?? (pendente ? "desativação já pedida: salve a semana no DSA" : SEMANA_PUBLICADA)
+          }
         />
       ) : (
         <DialogoConfirmacao

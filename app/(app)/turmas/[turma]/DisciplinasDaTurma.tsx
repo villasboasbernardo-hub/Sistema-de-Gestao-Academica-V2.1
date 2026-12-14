@@ -303,19 +303,19 @@ export function DisciplinasDaTurma({
 
   return (
     <div className="flex flex-col gap-2">
-      {/* veste: os rótulos dos indicadores da grade desta turma; os números ao lado são dado */}
+      {/*
+        Bloco 22 (spec 038, TC-013): os rótulos saíram de `--texto-tenue` (4,17:1, abaixo dos 4,5:1 do texto comum) para
+        `--texto-suave`, como o resto da linha.
+      */}
       <p className="text-texto-suave text-sm" data-slot="indicadores-da-turma">
-        {/* veste: rótulo do indicador; o número ao lado é dado */}
-        <span className="text-texto-tenue">Disciplinas na grade:</span> {indicadores.disciplinas}
+        <span className="text-texto-suave">Disciplinas na grade:</span> {indicadores.disciplinas}
         {" · "}
-        {/* veste: rótulo do indicador; o número ao lado é dado */}
-        <span className="text-texto-tenue">sem instrutor:</span>{" "}
+        <span className="text-texto-suave">sem instrutor:</span>{" "}
         <span className={indicadores.semInstrutor > 0 ? "text-conflito-tinta" : undefined}>
           {indicadores.semInstrutor}
         </span>
         {" · "}
-        {/* veste: rótulo do indicador; o número ao lado é dado */}
-        <span className="text-texto-tenue">CH prevista (TA):</span> {indicadores.chPrevistaTempos}
+        <span className="text-texto-suave">CH prevista (TA):</span> {indicadores.chPrevistaTempos}
       </p>
 
       <TabelaDensa
@@ -405,12 +405,10 @@ export function DisciplinasDaTurma({
            conferência do PR 3.
       */}
       <p className="text-texto-suave text-sm" data-slot="rodape-das-disciplinas">
-        {/* veste: rótulo da soma; o número ao lado é dado */}
-        <span className="text-texto-tenue">Σ nesta grade — CH prevista:</span>{" "}
+        <span className="text-texto-suave">Σ nesta grade — CH prevista:</span>{" "}
         <span data-rodape="prevista">{indicadores.chPrevistaTempos}</span> TA
         {" · "}
-        {/* veste: rótulo da soma; o número ao lado é dado */}
-        <span className="text-texto-tenue">CH executada:</span>{" "}
+        <span className="text-texto-suave">CH executada:</span>{" "}
         <span data-rodape="executada">{indicadores.chCumpridaTempos}</span> TA
       </p>
 

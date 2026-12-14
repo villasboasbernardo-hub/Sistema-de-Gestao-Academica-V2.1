@@ -45,6 +45,7 @@ import {
   type FeriadoDoCalendario,
 } from "@/lib/dominio/dsa/dia-bloqueado";
 import { recusaForaDaEtapa } from "@/lib/dominio/dsa/etapa-presencial";
+import { alertaForaDoPeriodo } from "@/lib/dominio/dsa/periodo-da-turma";
 import {
   categoriaEfetiva,
   categoriaPeloTipo,
@@ -521,22 +522,34 @@ async function recusaDaEtapa(
   supabase: Awaited<ReturnType<typeof criarClienteDeServidor>>,
   turmaId: string | null,
   data: string,
-): Promise<string | null> {
-  if (turmaId === null) return null;
+): Promise<{ readonly recusa: string | null; readonly alertaDoPeriodo: string | null }> {
+  if (turmaId === null) return { recusa: null, alertaDoPeriodo: null };
   const { data: turma } = await supabase
     .from("turmas")
-    .select("modalidade, inicio_etapa_presencial, termino_etapa_presencial")
+    .select(
+      "modalidade, inicio_etapa_presencial, termino_etapa_presencial, data_inicio, data_termino",
+    )
     .eq("id", turmaId)
     .maybeSingle();
-  if (!turma) return null;
-  return recusaForaDaEtapa(
-    {
-      modalidade: (turma.modalidade as string | null) ?? null,
-      inicioEtapaPresencial: (turma.inicio_etapa_presencial as string | null) ?? null,
-      terminoEtapaPresencial: (turma.termino_etapa_presencial as string | null) ?? null,
-    },
-    data,
-  );
+  if (!turma) return { recusa: null, alertaDoPeriodo: null };
+  return {
+    recusa: recusaForaDaEtapa(
+      {
+        modalidade: (turma.modalidade as string | null) ?? null,
+        inicioEtapaPresencial: (turma.inicio_etapa_presencial as string | null) ?? null,
+        terminoEtapaPresencial: (turma.termino_etapa_presencial as string | null) ?? null,
+      },
+      data,
+    ),
+    /* Bloco 22 (spec 038, TC-037): o dia fora do período da turma é ALERTA, nunca recusa (`RN-DEG-02`). */
+    alertaDoPeriodo: alertaForaDoPeriodo(
+      {
+        inicio: (turma.data_inicio as string | null) ?? null,
+        termino: (turma.data_termino as string | null) ?? null,
+      },
+      data,
+    ),
+  };
 }
 
 /** Uma operação de `public.gravar_lancamentos_em_transacao` — aplicada junto com as outras, ou nada. */
@@ -782,7 +795,10 @@ export async function lancar(entrada: unknown): Promise<ResultadoDoLancamento> {
    * que esconde a grade não é a defesa: esta ação é endpoint HTTP de fato.
    */
   const daEtapa = await recusaDaEtapa(supabase, bloco.turmaId, bloco.data);
-  if (daEtapa !== null) return falha(daEtapa);
+  if (daEtapa.recusa !== null) return falha(daEtapa.recusa);
+  /* Bloco 22 (spec 038, TC-037): o dia fora do período da turma entra como o primeiro aviso, para todo tipo de bloco. */
+  const comPeriodo = (alertas: readonly string[]): readonly string[] =>
+    daEtapa.alertaDoPeriodo === null ? alertas : [daEtapa.alertaDoPeriodo, ...alertas];
 
   /*
    * ⚠️ **SPEC 014, FR-011: A CATEGORIA DA ATIVIDADE SAI DO TIPO.** Lê o tipo escolhido, deriva a
@@ -827,9 +843,18 @@ export async function lancar(entrada: unknown): Promise<ResultadoDoLancamento> {
       categoriaDoTipo: categoriaDaAtividade,
       turmaId: bloco.turmaId,
       atividadePrevistaId: bloco.atividadePrevistaId,
-      apoinstId: bloco.apoinstId,
+      /* Bloco 22 (TC-031): o evento do catálogo das APOINST segue a mesma regra da APOINST planejada. */
+      apoinstId: bloco.apoinstId ?? bloco.apoinstEventoId,
     });
     if (doVinculo !== null) return falha(doVinculo.mensagem, doVinculo.campo);
+    if (bloco.apoinstEventoId !== null && bloco.turmaId !== null) {
+      const recusaDoEvento = await recusaDoEventoDaTurma(
+        supabase,
+        bloco.apoinstEventoId,
+        bloco.turmaId,
+      );
+      if (recusaDoEvento !== null) return falha(recusaDoEvento, "apoinstEventoId");
+    }
     /*
      * ⚠️ `RN-RESP-1` (15/10/2026): o «outro responsável (nome livre)» só onde a regra da CATEGORIA o aceita — e quem
      *    confere é o servidor, não a tela (a regra de negócio nunca mora só na UI). Hoje toda categoria aceita.
@@ -997,7 +1022,7 @@ export async function lancar(entrada: unknown): Promise<ResultadoDoLancamento> {
     });
     if (erro !== null) return falha(erro);
     revalidar();
-    return { ok: true, id, avisos: comAviso(veredito.alertas, sobreposicao) };
+    return { ok: true, id, avisos: comAviso(comPeriodo(veredito.alertas), sobreposicao) };
   }
 
   if (bloco.tipo === "avaliacao") {
@@ -1095,7 +1120,7 @@ export async function lancar(entrada: unknown): Promise<ResultadoDoLancamento> {
     });
     if (erro !== null) return falha(erro);
     revalidar();
-    return { ok: true, id, avisos: comAviso(alertasDaAvaliacao, sobreposicao) };
+    return { ok: true, id, avisos: comAviso(comPeriodo(alertasDaAvaliacao), sobreposicao) };
   }
 
   if (bloco.tipo === "sessao_aplicacao") {
@@ -1116,7 +1141,7 @@ export async function lancar(entrada: unknown): Promise<ResultadoDoLancamento> {
     });
     if (erro !== null) return falha(erro);
     revalidar();
-    return { ok: true, id, avisos: comAviso([], sobreposicao) };
+    return { ok: true, id, avisos: comAviso(comPeriodo([]), sobreposicao) };
   }
 
   if (bloco.tipo === "vista_prova") {
@@ -1148,7 +1173,7 @@ export async function lancar(entrada: unknown): Promise<ResultadoDoLancamento> {
     });
     if (erro !== null) return falha(erro);
     revalidar();
-    return { ok: true, id, avisos: comAviso([], sobreposicao) };
+    return { ok: true, id, avisos: comAviso(comPeriodo([]), sobreposicao) };
   }
 
   /* A categoria que vale: a do tipo, ou a AEC/TAD/TR escolhida no «Conta como» (o «TA da disciplina» fica com a do tipo). */
@@ -1197,14 +1222,22 @@ export async function lancar(entrada: unknown): Promise<ResultadoDoLancamento> {
     /* FR-003.3: o vínculo «Cumpre» (no máximo um); o banco confere que o alvo é do currículo ou da turma. */
     atividade_prevista_id: bloco.atividadePrevistaId,
     apoinst_id: bloco.apoinstId,
+    /* Bloco 22 (TC-031): a APOINST do catálogo realizada — a situação do evento sai daqui (`vw_apoinst_eventos_execucao`). */
+    apoinst_evento_id: bloco.apoinstEventoId,
   });
   if (erro !== null) return falha(erro);
   revalidar();
-  return { ok: true, id, avisos: comAviso([], sobreposicao) };
+  return { ok: true, id, avisos: comAviso(comPeriodo([]), sobreposicao) };
 }
 
 export type ResultadoDoEstudoIndividual =
-  | { readonly ok: true; readonly criados: number; readonly pulados: readonly string[] }
+  | {
+      readonly ok: true;
+      readonly criados: number;
+      readonly pulados: readonly string[];
+      /** Reteste N5 (13/12/2026): o alerta do TC-037 quando algum dia lançado está fora do período da turma. */
+      readonly alertaDoPeriodo: string | null;
+    }
   | { readonly ok: false; readonly mensagem: string };
 
 /**
@@ -1268,7 +1301,9 @@ export async function lancarEstudoIndividualDaSemana(
       .lte("data", ate),
     supabase
       .from("turmas")
-      .select("modalidade, inicio_etapa_presencial, termino_etapa_presencial, curso_id")
+      .select(
+        "modalidade, inicio_etapa_presencial, termino_etapa_presencial, curso_id, data_inicio, data_termino",
+      )
       .eq("id", turmaId)
       .maybeSingle(),
     paradasDoPeriodo(supabase, de, ate),
@@ -1376,7 +1411,16 @@ export async function lancarEstudoIndividualDaSemana(
     if (gravado !== true) return { ok: false, mensagem: gravado };
   }
   revalidar();
-  return { ok: true, criados: linhas.length, pulados };
+  /* Reteste N5: o mesmo alerta do lançamento um a um (TC-037), pelo primeiro dia lançado fora do período. */
+  const periodo = {
+    inicio: (turmaRes.data?.data_inicio as string | null | undefined) ?? null,
+    termino: (turmaRes.data?.data_termino as string | null | undefined) ?? null,
+  };
+  const alertaDoPeriodo =
+    linhas
+      .map((l) => alertaForaDoPeriodo(periodo, String(l.data)))
+      .find((a): a is string => a !== null) ?? null;
+  return { ok: true, criados: linhas.length, pulados, alertaDoPeriodo };
 }
 
 /* ═════════════════════════════════════════════════════════════════════════════════════════════
@@ -1421,6 +1465,7 @@ type FatoDoBanco = {
     readonly disciplinaId: string | null;
     readonly atividadePrevistaId: string | null;
     readonly apoinstId: string | null;
+    readonly apoinstEventoId: string | null;
   };
 };
 
@@ -1642,7 +1687,7 @@ async function lerFato(
   const { data } = await supabase
     .from("atividades_nao_letivas")
     .select(
-      "data, ta_inicial, tempos_consumidos, turma_id, categoria_normativa, origem_migracao_v1, editado_em, salvo, conta_como, disciplina_id, atividade_prevista_id, apoinst_id, tipo:config_listas!atividades_nao_letivas_tipo_atividade_id_fkey(id, valor, ativo, metadados)",
+      "data, ta_inicial, tempos_consumidos, turma_id, categoria_normativa, origem_migracao_v1, editado_em, salvo, conta_como, disciplina_id, atividade_prevista_id, apoinst_id, apoinst_evento_id, tipo:config_listas!atividades_nao_letivas_tipo_atividade_id_fkey(id, valor, ativo, metadados)",
     )
     .eq("id", fatoId)
     .maybeSingle();
@@ -1653,6 +1698,7 @@ async function lerFato(
     disciplina_id: string | null;
     atividade_prevista_id: string | null;
     apoinst_id: string | null;
+    apoinst_evento_id: string | null;
   };
   const l = data as unknown as ClassificacaoDaLinha & {
     data: string;
@@ -1675,7 +1721,7 @@ async function lerFato(
           await supabase
             .from("atividades_nao_letivas")
             .select(
-              "categoria_normativa, conta_como, disciplina_id, atividade_prevista_id, apoinst_id",
+              "categoria_normativa, conta_como, disciplina_id, atividade_prevista_id, apoinst_id, apoinst_evento_id",
             )
             .eq("rascunho_de", fatoId)
             .eq("status", "ativo")
@@ -1701,8 +1747,41 @@ async function lerFato(
       disciplinaId: vale.disciplina_id,
       atividadePrevistaId: vale.atividade_prevista_id,
       apoinstId: vale.apoinst_id,
+      apoinstEventoId: vale.apoinst_evento_id,
     },
   };
+}
+
+/**
+ * Bloco 22 (spec 038, TC-031): o evento do catálogo das APOINST só vale na turma a que o catálogo o vinculou (ativo,
+ * sem «cancelada»/«não realizada»). ⚠️ O banco não confere isto (a coluna não tem gatilho): a conferência é daqui.
+ */
+async function recusaDoEventoDaTurma(
+  supabase: Awaited<ReturnType<typeof criarClienteDeServidor>>,
+  eventoId: string,
+  turmaId: string,
+): Promise<string | null> {
+  const { data, error } = await supabase
+    .from("apoinst_eventos_turmas")
+    .select("evento:apoinst_eventos!inner(status, situacao_manual)")
+    .eq("evento_id", eventoId)
+    .eq("turma_id", turmaId)
+    .eq("status", "ativo")
+    .limit(1);
+  if (error !== null)
+    return "Não foi possível conferir a APOINST do PROENS escolhida; tente de novo.";
+  const evento = (
+    (data ?? []) as unknown as {
+      evento: { status: string; situacao_manual: string | null } | null;
+    }[]
+  )[0]?.evento;
+  if (evento === undefined || evento === null) {
+    return "Esta APOINST do PROENS não está vinculada a esta turma.";
+  }
+  if (evento.status !== "ativo" || evento.situacao_manual !== null) {
+    return "Esta APOINST do PROENS está cancelada ou não realizada no catálogo.";
+  }
+  return null;
 }
 
 /**
@@ -1901,9 +1980,43 @@ async function aplicarAtualizacao(a: Atualizacao): Promise<ResultadoDoLancamento
   if (!daClassificacao.ok) return falha(daClassificacao.mensagem, daClassificacao.campo);
   if (
     a.origem !== "atividade_nao_letiva" &&
-    (a.contaComo !== undefined || a.atividadePrevistaId !== undefined || a.apoinstId !== undefined)
+    (a.contaComo !== undefined ||
+      a.atividadePrevistaId !== undefined ||
+      a.apoinstId !== undefined ||
+      a.apoinstEventoId !== undefined)
   ) {
     return falha("«Conta como» e «Cumpre» só existem na atividade.", "contaComo");
+  }
+  /*
+   * Bloco 22 (spec 038, TC-031): o evento do catálogo das APOINST no «Cumpre» da edição — escolhê-lo apaga os outros dois
+   * vínculos, e escolher um dos outros apaga o evento (no máximo um, como `ativ_um_vinculo` manda para os dois antigos).
+   */
+  const doEvento: Record<string, string | null> = {};
+  if (a.origem === "atividade_nao_letiva" && fato.atividade !== undefined) {
+    if (a.apoinstEventoId !== undefined && a.apoinstEventoId !== fato.atividade.apoinstEventoId) {
+      if (a.apoinstEventoId !== null) {
+        if (fato.turmaId === null) {
+          return falha(
+            "A atividade de todas as turmas não cumpre AEC prevista nem APOINST de uma turma.",
+            "apoinstEventoId",
+          );
+        }
+        const recusaDoEvento = await recusaDoEventoDaTurma(
+          supabase,
+          a.apoinstEventoId,
+          fato.turmaId,
+        );
+        if (recusaDoEvento !== null) return falha(recusaDoEvento, "apoinstEventoId");
+        doEvento["atividade_prevista_id"] = null;
+        doEvento["apoinst_id"] = null;
+      }
+      doEvento["apoinst_evento_id"] = a.apoinstEventoId;
+    } else if (
+      fato.atividade.apoinstEventoId !== null &&
+      (a.atividadePrevistaId != null || a.apoinstId != null)
+    ) {
+      doEvento["apoinst_evento_id"] = null;
+    }
   }
 
   /*
@@ -1938,9 +2051,12 @@ async function aplicarAtualizacao(a: Atualizacao): Promise<ResultadoDoLancamento
     });
     if (doCalendario !== null) return falha(doCalendario);
   }
+  /* Bloco 22 (spec 038, TC-037): mover para um dia fora do período da turma avisa, como lançar. */
+  let alertaDoPeriodo: string | null = null;
   if (mudouDia) {
     const daEtapa = await recusaDaEtapa(supabase, fato.turmaId, data);
-    if (daEtapa !== null) return falha(daEtapa);
+    if (daEtapa.recusa !== null) return falha(daEtapa.recusa);
+    alertaDoPeriodo = daEtapa.alertaDoPeriodo;
   }
 
   /* A disciplina mandada (aula sem UE, `D-DSA-1`) também satisfaz a catraca da linha histórica. */
@@ -2076,7 +2192,7 @@ async function aplicarAtualizacao(a: Atualizacao): Promise<ResultadoDoLancamento
   } else if (a.origem === "atividade_nao_letiva") {
     if (a.conteudo !== undefined) campos["descricao"] = a.conteudo;
     /* RA-4 (Bloco 18): `conta_como`, `disciplina_id` e o vínculo — as colunas que `classificacaoNaEdicao` decidiu. */
-    Object.assign(campos, daClassificacao.colunas);
+    Object.assign(campos, daClassificacao.colunas, doEvento);
   }
   /*
    * ⚠️ QUEM RESPONDE (`RN-RESP-1`, FR-043): as colunas saem de `responsavelNaEdicao` — quem ministra, o aplicador da
@@ -2140,7 +2256,14 @@ async function aplicarAtualizacao(a: Atualizacao): Promise<ResultadoDoLancamento
   return {
     ok: true,
     id: a.fatoId,
-    avisos: comAviso([...(avisoDaTroca === null ? [] : [avisoDaTroca]), ...alertas], cascata.aviso),
+    avisos: comAviso(
+      [
+        ...(alertaDoPeriodo === null ? [] : [alertaDoPeriodo]),
+        ...(avisoDaTroca === null ? [] : [avisoDaTroca]),
+        ...alertas,
+      ],
+      cascata.aviso,
+    ),
   };
 }
 

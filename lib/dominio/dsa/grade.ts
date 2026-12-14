@@ -122,6 +122,8 @@ export type ValoresGravados = {
   /** O vínculo «Cumpre»: a AEC prevista ou a APOINST planejada (no máximo um). */
   readonly atividadePrevistaId?: string | null;
   readonly apoinstId?: string | null;
+  /** Bloco 22 (TC-031): ou o evento do catálogo das APOINST do PROENS. */
+  readonly apoinstEventoId?: string | null;
   /** A atividade é de TODAS as turmas (`turma_id` nulo): sem disciplina, sem «TA da disciplina», sem vínculo. */
   readonly global?: boolean;
 };

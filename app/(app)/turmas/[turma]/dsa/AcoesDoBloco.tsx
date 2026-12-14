@@ -54,6 +54,7 @@ import { SeletorInstrutor } from "@/components/ciaara/seletor-instrutor";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { EscalaDeAntiguidade } from "@/lib/dominio/antiguidade";
+import type { AutoriaDoLancamento } from "@/lib/dominio/dsa/autoria";
 import {
   CATEGORIAS_DE_ATIVIDADE,
   contaComoDoBanco,
@@ -67,6 +68,8 @@ import {
   aceitaVinculo,
   contaComoParaGravar,
   disciplinaNaAtividade,
+  eventoDaOpcao,
+  opcaoDoEvento,
   opcaoDoVinculo,
   opcoesDeContaComo,
   opcoesDeVinculo,
@@ -89,6 +92,7 @@ import {
   type ResultadoDaAcao,
   type UnidadeOferecida,
 } from "./FormularioDeLancamento";
+import { AutoriaNoCartao } from "./AutoriaNoCartao";
 import { InstrutoresAdicionais } from "./InstrutoresAdicionais";
 import { ResponsavelOuNomeLivre } from "./ResponsavelOuNomeLivre";
 
@@ -116,6 +120,9 @@ export type FatoEscolhido = {
 
 export type AcoesDoBlocoProps = {
   readonly fato: FatoEscolhido;
+  /** Bloco 22 (spec 038, TC-033): quem lançou e quem alterou — no topo do cartão. */
+  readonly autoria?: AutoriaDoLancamento | null;
+  readonly autoriaNaoLida?: boolean;
   /** Os dias da semana aberta, com o relógio — o destino possível e os tempos de cada um. */
   readonly diasDaSemana: readonly DiaDaGrade[];
   /** Quantos Tempos de Aula a grade tem. */
@@ -144,6 +151,8 @@ export type AcoesDoBlocoProps = {
 const texto = (v: string): string | null => (v.trim() === "" ? null : v.trim());
 
 export function AcoesDoBloco({
+  autoria = null,
+  autoriaNaoLida = false,
   fato,
   diasDaSemana,
   linhas,
@@ -225,7 +234,11 @@ export function AcoesDoBloco({
     ? (g.categoriaDoTipo as CategoriaDeAtividade)
     : null;
   const atividadeGlobal = g.global === true;
-  const vinculoGravado = opcaoDoVinculo(g.atividadePrevistaId ?? null, g.apoinstId ?? null);
+  /* Bloco 22 (TC-031): o evento do catálogo das APOINST é o terceiro vínculo possível. */
+  const vinculoGravado =
+    (g.apoinstEventoId ?? null) !== null
+      ? opcaoDoEvento(g.apoinstEventoId as string)
+      : opcaoDoVinculo(g.atividadePrevistaId ?? null, g.apoinstId ?? null);
   const [contaComo, definirContaComo] = React.useState<string>(
     contaComoInicialDoCampo(g.contaComo),
   );
@@ -282,6 +295,7 @@ export function AcoesDoBloco({
     const lista = opcoesDeVinculo(
       opcoesDaAtividade?.previstas ?? [],
       opcoesDaAtividade?.apoinst ?? [],
+      opcoesDaAtividade?.eventos ?? [],
     );
     /* O vínculo gravado que saiu da lista (desativado) continua escolhível — sem ele o campo reabriria trocado. */
     return vinculoGravado !== "" && !lista.some((o) => o.valor === vinculoGravado)
@@ -361,6 +375,8 @@ export function AcoesDoBloco({
           m["atividadePrevistaId"] = novo.atividadePrevistaId;
         }
         if (novo.apoinstId !== (g.apoinstId ?? null)) m["apoinstId"] = novo.apoinstId;
+        const novoEvento = eventoDaOpcao(vinculo);
+        if (novoEvento !== (g.apoinstEventoId ?? null)) m["apoinstEventoId"] = novoEvento;
       }
     } else if (temQuemMinistra && instrutorId !== "" && instrutorId !== g.instrutorId) {
       /* Quem ministra não se apaga por aqui: vazio é "não mexi". */
@@ -403,6 +419,7 @@ export function AcoesDoBloco({
             : `${dataComDiaDaSemana(fato.data)} · a partir do tempo ${fato.taInicial ?? "—"}`}
         </span>
       </p>
+      <AutoriaNoCartao autoria={autoria} naoLida={autoriaNaoLida} />
 
       <div className="flex flex-wrap items-end gap-2">
         <EscolhaSimples

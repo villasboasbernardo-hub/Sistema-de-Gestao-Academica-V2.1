@@ -150,7 +150,7 @@ test.describe("conferência do PR #67 · a linha aberta da seção FECHA e reabr
     await page.goto(page.url());
     await expect(page.locator(SECAO)).toBeVisible();
     await expect(linhaExpansivel(page.locator(SECAO), DISCIPLINA_COM_UE.nome)).toHaveAttribute(
-      "aria-expanded",
+      "data-expandida",
       "true",
     );
     await conferirQueALinhaAlterna(
@@ -195,7 +195,7 @@ test.describe("`PEND-016-3` · as teclas num campo do formulário da ficha são 
     // Nada foi gravado: o período só muda no banco por «Gravar período». Fechar o diálogo descarta.
     await page.keyboard.press("Escape");
     await expect(dialogo).toHaveCount(0);
-    await expect(linha).toHaveAttribute("aria-expanded", "true");
+    await expect(linha).toHaveAttribute("data-expandida", "true");
   });
 
   test("no seletor de instrutor aberto no detalhe, a seta anda na lista e o painel fica aberto", async ({

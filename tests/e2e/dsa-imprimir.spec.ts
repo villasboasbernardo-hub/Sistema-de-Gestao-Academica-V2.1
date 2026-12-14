@@ -379,8 +379,15 @@ test.describe("⚠️ item 7 · a ASSINATURA traz o posto POR EXTENSO; a coluna 
     await page.locator('[data-acao="semana-proxima"]').click();
     await expect(semanaNaTela).not.toHaveText(deHoje);
     await page.locator('[data-acao="semana-proxima"]').click();
-    /* Bloco 15 (`FR-009`): a segunda-feira abre o intervalo curto da linha única — *"dd/mm a dd/mm/aaaa"*. */
-    await expect(semanaNaTela).toContainText(`${dataParaLeitura(DATA_A_FRENTE).slice(0, 5)} a `);
+    /*
+     * Bloco 15 (`FR-009`): a segunda-feira abre o intervalo curto da linha única — *"dd/mm a dd/mm/aaaa"*.
+     * ⚠️ Bloco 22: a semana À FRENTE é relativa a hoje, e quando ela atravessa o ano a linha traz as datas inteiras
+     *    (*"28/12/2026 a 01/01/2027"*, D-25 da spec 030) — o CI do PR #119 reprovou assim em 14/12/2026. O que o caso
+     *    prova é a segunda-feira abrindo o intervalo; o ano depois dela é opcional.
+     */
+    await expect(semanaNaTela).toContainText(
+      new RegExp(`${dataParaLeitura(DATA_A_FRENTE).slice(0, 5)}(/\\d{4})? a `),
+    );
 
     /* ── 1. Na tela: a grade com a sigla, o rodapé por extenso ───────────────────────────── */
     const cartaoNaTela = page
