@@ -27,6 +27,8 @@
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
+import { hojeNaCiaara } from "@/lib/formato/ano-corrente";
+
 import { chaveLocal } from "./conta-de-teste";
 import { sessaoDe } from "./curso-de-teste";
 
@@ -42,6 +44,15 @@ const admin = (): SupabaseClient =>
  * ⚠️ `geral` e `ead_semipresencial` ficam **de fora**: a primeira é sentinela de escopo, não curso
  * (achado 4 do Épico 2), e a segunda é modalidade que virou escopo na v2.0.
  */
+
+/** O término que não vence: o maior entre a data da semente e hoje + `folga` dias (`AAAA-MM-DD`). */
+function terminoQueNaoVence(minimo: string, folga = 120): string {
+  const adiante = new Date(Date.parse(`${hojeNaCiaara()}T12:00:00Z`) + folga * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  return adiante > minimo ? adiante : minimo;
+}
+
 export const CLASSIFICACOES_SEMEADAS = [
   "regular",
   "expedito",
@@ -273,6 +284,12 @@ export async function semearCursos(processo: number, emailAdmin: string): Promis
     alunos: 22,
   });
 
+  /*
+   * ⚠️ Bloco 22 (spec 038): a «turma corrente» é a que tem HOJE na janela (a pré-seleção do `FR-006.1`), então o término
+   *    não pode ser uma data fixa que vence. Era `2026-12-11`, e o CI da `main` de 14/12/2026 (run `49188496969`)
+   *    reprovou quatro casos de `curso-pagina.spec.ts` sem mudança de código. Agora é o MAIOR entre a data de antes e
+   *    hoje + 120 dias — o que cada caso prova (a T2 contém hoje; a T1 terminou antes) continua igual.
+   */
   const turmaJanelaTarde = await criarTurma({
     cursoId: regular,
     rotulo: "T2",
@@ -280,7 +297,7 @@ export async function semearCursos(processo: number, emailAdmin: string): Promis
     status: "planejada",
     modalidade: "presencial",
     inicio: "2026-08-03",
-    termino: "2026-12-11",
+    termino: terminoQueNaoVence("2026-12-11"),
     sala: salaDeTeste,
     alunos: 18,
   });
