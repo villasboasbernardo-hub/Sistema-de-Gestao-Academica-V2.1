@@ -985,7 +985,7 @@ PORTÃO 9.4** (uma mexe em policy de leitura — `20261210044529`, o alcance cal
 Aberto em 13/12/2026 com as pendências `PEND-037-5` a `PEND-037-16` e as decisões de Bernardo Villas Boas na ordem do
 mesmo dia (TC-031, TC-034, TC-036; prioridade TC-033 e TC-037). Ramo `fix/BLOCO-22-dsa-autoria-termino-e-avisos`, spec
 `specs/038-bloco-22-dsa-autoria-termino-e-avisos/`. **Sem migration.** O que cada pendência virou está na §2 da spec;
-as decisões adotadas por padrão (D-1 a D-8), na §3. Situação: portão do crítico — volta 1 (13/12/2026, `docs/critica/2026-12-13-2336-reteste-bloco22-dsa/`) **não passou** por um achado novo (N1, regressão do próprio bloco), consertado com N2 a N6 (spec 038 §2.1); volta 2 `[pendente]`; PR `[pendente]`.
+as decisões adotadas por padrão (D-1 a D-8), na §3. Situação: portão do crítico — volta 1 (13/12/2026, `docs/critica/2026-12-13-2336-reteste-bloco22-dsa/`) **não passou** por um achado novo (N1, regressão do próprio bloco), consertado com N2 a N6 (spec 038 §2.1); **volta 2 PASSOU** (14/12/2026, `docs/critica/2026-12-14-0048-reteste2-bloco22-dsa/`, sobre `b9b121c`: N1 a N6 e TC-033 resolvidos, nenhum achado novo); PR `[pendente]`.
 
 | Pendência do Bloco 21 | Destino no Bloco 22 |
 |---|---|
@@ -997,7 +997,7 @@ as decisões adotadas por padrão (D-1 a D-8), na §3. Situação: portão do cr
 
 | # | O que fica | Depende de |
 |---|---|---|
-| **PEND-038-1** | **Desempenho da ficha e das ações do DSA** (`PEND-037-5`, `PEND-037-9`): não consertado neste bloco. Medido pelo reteste de 13/12/2026 (cópia `remoto-20261213-215641.sql`): ficha na 1ª visita 0,65–7,0 s (11 de 16 acima de 2 s), servidor 115–322 ms e o resto no navegador; Salvar minuta 1,50–2,04 s, Publicar 1,81 s, Salvar/Publicar alteração ~1,95 s (eram 2,5–3,2 s). Meta da spec 037: ≤ 2 s | Nada |
+| **PEND-038-1** | **Desempenho da ficha e das ações do DSA** (`PEND-037-5`, `PEND-037-9`): não consertado neste bloco. Medido pelo reteste de 13/12/2026 (cópia `remoto-20261213-215641.sql`): ficha na 1ª visita 0,65–7,0 s (11 de 16 acima de 2 s), servidor 115–322 ms e o resto no navegador; Salvar minuta 1,50–2,04 s, Publicar 1,81 s, Salvar/Publicar alteração ~1,95 s (eram 2,5–3,2 s). **Volta 2** (14/12/2026, mesma cópia, **baixa confiança** — a máquina oscilava): Salvar minuta 2,44/2,85 s; Salvar alteração 2,22 s; Publicar alteração 3,11 s; Estudo Individual da semana 2,16 s; Fazer alteração 1,59 s; `/avisos` 2,4–2,7 s; ficha 2,8–3,5 s; DSA 3,0–5,2 s; servidor < 180 ms, o resto no navegador. Meta da spec 037: ≤ 2 s | Nada |
 | **PEND-038-5** | **«Quem mudou o conteúdo» à parte de «quem gravou por último»** (reteste N2): `editado_por` carimba todo `UPDATE`, inclusive o de salvar; o cartão diz *«Última gravação por»*. Separar pede coluna própria — migration que acrescenta | Decisão |
 | **PEND-038-2** | **O evento do catálogo das APOINST no «Cumpre» é conferido só pela Server Action** (é da turma, ativo, sem situação manual): o banco aceitaria `apoinst_evento_id` de outro evento por escrita direta. Um gatilho é migration que ALTERA — portão 9.4 | Decisão |
 | **PEND-038-4** | **As sementes de ponta a ponta com término em dezembro de 2026 e a virada para 2027.** A «turma corrente» de `cursos-de-teste.ts` (que derrubou o CI da `main` de 14/12/2026, run `49188496969`) foi consertada neste bloco; as de `2026-12-11` já venceram e passaram (não dependem de hoje); as de `2026-12-15` e `2026-12-18` só se provam depois de vencerem; e toda semente é de 2026, contra o ano padrão das telas (RT-6) | Um CI da `main` entre 19/12/2026 e 01/01/2027 |

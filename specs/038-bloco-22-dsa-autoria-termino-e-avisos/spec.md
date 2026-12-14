@@ -44,6 +44,10 @@ Resolvidos: TC-037, TC-031, TC-034, TC-036, TC-028/029, TC-032, TC-025, TC-013 (
 | **N5** | cosmético | «Lançar o Estudo Individual da semana» depois do término não trazia o alerta do TC-037 | A ação devolve `alertaDoPeriodo` (o primeiro dia lançado fora do período), e a resposta o mostra |
 | **N6** | cosmético | «Salvar alteração» mostrava duas frases quase iguais (a resposta e a linha fixa) | A resposta passa a *"Alteração salva."*; a consequência fica só na linha fixa `alteracao-salva` |
 
+**Volta 2 (14/12/2026, `docs/critica/2026-12-14-0048-reteste2-bloco22-dsa/`, sobre `b9b121c`, mesma cópia): PASSOU** — N1 a
+N6 e TC-033 resolvidos, sem recaída nos demais, nenhum achado novo, 0 requisições bloqueadas. Não testado na volta 2: 390 e
+1920 px, teclado no cartão de leitura, impressão; a recusa do responsável junto do campo (TC-028) nunca foi provocável.
+
 ## 3. Decisões tomadas por padrão *(adotadas pela recomendação — Bernardo confere no fim)*
 
 - **D-1 (TC-033):** o autor sai do carimbo do banco (`criado_por`/`editado_por`, `app.set_auditoria()`), o nome de
@@ -79,6 +83,7 @@ Resolvidos: TC-037, TC-031, TC-034, TC-036, TC-028/029, TC-032, TC-025, TC-013 (
   Medido pelo reteste de 13/12/2026 sobre a cópia `remoto-20261213-215641.sql`: ficha na 1ª visita 0,65–7,0 s (11 de 16
   acima de 2 s), nas seguidas 0,85–1,92 s, com o servidor em 115–322 ms e o resto no navegador; Salvar minuta 1,50–2,04 s,
   Publicar 1,81 s, Salvar/Publicar alteração ~1,95 s (antes, 2,5–3,2 s). A meta segue a da spec 037 (≤ 2 s).
+  **Volta 2** (14/12/2026, mesma cópia, **baixa confiança** — a máquina oscilava): Salvar minuta 2,44/2,85 s; Salvar alteração 2,22 s; Publicar alteração 3,11 s; Estudo Individual da semana 2,16 s; Fazer alteração 1,59 s; `/avisos` 2,4–2,7 s; ficha 2,8–3,5 s; DSA 3,0–5,2 s; servidor < 180 ms, o resto no navegador.
 - **PEND-038-2:** o evento do catálogo no «Cumpre» não tem conferência **no banco** (só na Server Action). Um gatilho
   seria migration que altera — portão.
 - **PEND-038-4:** **as outras sementes com término em dezembro de 2026.** Medido no run `49188496969` (14/12/2026):

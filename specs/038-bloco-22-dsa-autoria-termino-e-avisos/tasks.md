@@ -29,5 +29,5 @@
   ponta a ponta com 1 processo: `bloco-22-dsa` (4), `publicacao-do-dsa`, `avisos`, `dsa-cartao-unico`, `bloco-11-dsa`,
   `dsa-ver` — 49/49. Sem mudança de banco nesta volta: pgTAP e RLS não foram repetidos (volta anterior: 1.309 PASS; RLS
   517 com a `PEND-037-4`)
-- [ ] T012.6 Portão do crítico, volta 2
+- [x] T012.6 Portão do crítico, volta 2 (14/12/2026, sobre `b9b121c`): **passou**
 - [ ] T013 Push, PR, CI, preview e entrega
