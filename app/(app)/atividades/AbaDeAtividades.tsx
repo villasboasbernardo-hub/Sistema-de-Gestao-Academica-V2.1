@@ -207,7 +207,12 @@ export async function AbaDeAtividades({ contexto }: { readonly contexto: Context
         mostrarTurma
         acoes={
           podeEditar
-            ? { excluir, arquivadas, desativacaoPendente: leitura.desativacaoPendente }
+            ? {
+                excluir,
+                arquivadas,
+                desativacaoPendente: leitura.desativacaoPendente,
+                semanasTravadas: leitura.semanasTravadas,
+              }
             : null
         }
       />

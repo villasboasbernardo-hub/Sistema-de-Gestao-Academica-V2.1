@@ -98,6 +98,8 @@ import {
   type AtribuicaoPorUnidade,
   type MotivoDoInstrutorVazio,
 } from "@/lib/dominio/dsa/pre-preenchimento";
+import { demaisParaGravar } from "@/lib/dominio/dsa/demais-instrutores";
+import { tipoPeloItem, tiposParaEscolher } from "@/lib/dominio/dsa/tipo-da-avaliacao";
 import { semQuemMinistra } from "@/lib/dominio/dsa/instrutores-adicionais";
 import { LOCAL_DO_ESTUDO_INDIVIDUAL } from "@/lib/dominio/dsa/rotulos";
 import { provasParaSessaoNoDia } from "@/lib/dominio/dsa/sessao-de-aplicacao";
@@ -107,6 +109,7 @@ import { regraDoResponsavel } from "@/lib/dominio/responsavel";
 import { dataComDiaDaSemana, dataParaLeitura } from "@/lib/formato/data";
 
 import { EscolhaSimples, MensagemDeFalta } from "./EscolhaSimples";
+import { DemaisInstrutores } from "./DemaisInstrutores";
 import { InstrutoresAdicionais } from "./InstrutoresAdicionais";
 import { ResponsavelOuNomeLivre } from "./ResponsavelOuNomeLivre";
 
@@ -213,12 +216,35 @@ export type FormularioDeLancamentoProps = {
   readonly aoFechar: () => void;
 };
 
-/** Os demais instrutores, escritos como no documento — *"1ºTen B. / SO C."* — viram a lista (FR-046). */
-function listaDeOutros(texto: string): string[] {
-  return texto
-    .split("/")
-    .map((n) => n.trim())
-    .filter((n) => n !== "");
+/**
+ * Bloco 22 (spec 038, TC-028): onde a recusa do servidor também aparece — junto do campo que a causou. A frase do pé
+ * continua (é o `alert` que o leitor de tela anuncia); a de junto do campo é o que o olho encontra.
+ */
+function lugarDaRecusa(campo: string | undefined): string | null {
+  if (campo === undefined) return null;
+  if (["instrutorId", "responsavelExterno", "responsavelExternoOm"].includes(campo)) {
+    return "responsavel";
+  }
+  if (campo === "tipoAvaliacao") return "tipo";
+  if (["atividadePrevistaId", "apoinstId", "apoinstEventoId"].includes(campo)) return "vinculo";
+  return null;
+}
+
+function RecusaNoCampo({
+  lugar,
+  ativo,
+  frase,
+}: {
+  lugar: string;
+  ativo: string | null;
+  frase: string | null;
+}) {
+  if (frase === null || ativo !== lugar) return null;
+  return (
+    <p className="text-conflito-tinta text-xs" data-slot="recusa-no-campo" data-lugar={lugar}>
+      {frase}
+    </p>
+  );
 }
 
 type Tipo =
@@ -332,6 +358,8 @@ export function FormularioDeLancamento({
   const [omDoExterno, definirOmDoExterno] = React.useState("");
   const [conteudo, definirConteudo] = React.useState("");
   const [tipoAvaliacao, definirTipoAvaliacao] = React.useState("");
+  /* Bloco 22 (TC-029): o tipo que o item sugeriu — trocar de item troca a sugestão, nunca a escolha da pessoa. */
+  const [tipoSugerido, definirTipoSugerido] = React.useState<string | null>(null);
   /* `RN-RESP-1`: o fiscal do cadastro OU de nome livre — exclusivos, como no banco (`fiscal_id` × nome). */
   const [fiscalId, definirFiscal] = React.useState("");
   const [nomeFiscalExterno, definirFiscalExterno] = React.useState("");
@@ -346,10 +374,14 @@ export function FormularioDeLancamento({
   /* A2: o instrumento da prova SEM item do currículo — opcional. */
   const [instrumentoId, definirInstrumento] = React.useState("");
   const [uesAbordadas, definirUesAbordadas] = React.useState("");
+  /* Bloco 22 (TC-036): os escolhidos (do cadastro ou livres) e o nome livre ainda no campo. */
+  const [demais, definirDemais] = React.useState<string[]>([]);
   const [outros, definirOutros] = React.useState("");
   const [quemConduz, definirQuemConduz] = React.useState("");
   const [conduzExterno, definirConduzExterno] = React.useState("");
   const [recusa, definirRecusa] = React.useState<string | null>(null);
+  /* Bloco 22 (TC-028): o campo da recusa do servidor — a frase aparece também junto dele. */
+  const [campoDaRecusa, definirCampoDaRecusa] = React.useState<string | null>(null);
   const [avisos, definirAvisos] = React.useState<readonly { codigo: string; texto: string }[]>([]);
   const [gravando, definirGravando] = React.useState(false);
 
@@ -417,6 +449,8 @@ export function FormularioDeLancamento({
     definirVinculo("");
     /* Disciplina só existe em aula, avaliação, vista, AEC e «TA da disciplina» (que volta ao padrão aqui). */
     if (NAO_LETIVOS.has(novo) && novo !== "AEC") definirDisciplina("");
+    /* Bloco 22 (TC-028): a avaliação escolhida depois da disciplina já sugere o responsável. */
+    if (novo === "avaliacao" && disciplinaId !== "") sugerir(disciplinaId, null, novo);
     /*
      * ⚠️ **O ESTUDO INDIVIDUAL É NA BIBLIOTECA** (decisão de 07/10/2026) — pelo MESMO texto que o
      * lançamento da semana em um clique usa, nunca escrito aqui. Só enquanto ninguém editou o local.
@@ -484,7 +518,7 @@ export function FormularioDeLancamento({
    * que a planilha de contingência usa — até 18/10/2026 a tela pré-preenchia à mão, só pela UE, e a planilha
    * sugeria mais do que a tela. ⚠️ **Só na aula**: é dela a cascata, e é ela que exige instrutor.
    */
-  function sugerir(disciplina: string, unidade: string | null) {
+  function sugerir(disciplina: string, unidade: string | null, tipoAgora: Tipo = tipo) {
     const u = unidade === null ? undefined : unidades.find((x) => x.id === unidade);
     /* RD-1, D-3, D-5: só o designado da lista da aula (ATIVO e habilitado) é sugerido. */
     const habilitados = idsDaListaDaAula(instrutores, habilitacoes, disciplina);
@@ -512,6 +546,17 @@ export function FormularioDeLancamento({
         definirQuemMinistra("");
       definirInstrutorSugerido(p.instrutorId);
       definirMotivoDoInstrutor(p.motivoDoInstrutorVazio);
+    } else if (tipoAgora === "avaliacao") {
+      /*
+       * Bloco 22 (spec 038, TC-028): o RESPONSÁVEL da avaliação também é sugerido — o designado da disciplina, pela mesma
+       * função —, sem apagar o que a pessoa escolheu. ⚠️ O responsável não exige habilitação: a sugestão é só o ponto de
+       * partida, e a lista continua o cadastro inteiro.
+       */
+      if (p.instrutorId !== null && (quemMinistra === "" || quemMinistra === instrutorSugerido)) {
+        definirQuemMinistra(p.instrutorId);
+        definirResponsavelExterno("");
+      }
+      definirInstrutorSugerido(p.instrutorId);
     }
     return p;
   }
@@ -535,6 +580,15 @@ export function FormularioDeLancamento({
     if (id !== "") definirInstrumento("");
     const i = avaliacoesDoCurriculo.find((x) => x.itemId === id);
     if (i?.tempo) definirTempos(i.tempo);
+    /*
+     * Bloco 22 (spec 038, TC-029): o tipo vem do instrumento do item, quando há correspondência — e só onde a pessoa não
+     * escolheu outro (o que a sugestão anterior pôs pode ser trocado).
+     */
+    const doItem = i === undefined ? null : tipoPeloItem(i.rotulo, instrumentos, tiposDeAvaliacao);
+    if (doItem !== null && (tipoAvaliacao === "" || tipoAvaliacao === tipoSugerido)) {
+      definirTipoAvaliacao(doItem);
+    }
+    definirTipoSugerido(doItem);
   }
 
   /*
@@ -599,7 +653,7 @@ export function FormularioDeLancamento({
         /* A2: o instrumento só viaja SEM item — com item, vai nulo (o instrumento é o do item). */
         instrumentoId: itemId === "" ? nulo(instrumentoId) : null,
         uesAbordadas: texto(uesAbordadas),
-        outrosInstrutores: listaDeOutros(outros),
+        outrosInstrutores: demaisParaGravar(demais, outros),
       };
     }
     if (tipo === "sessao_aplicacao") {
@@ -649,7 +703,7 @@ export function FormularioDeLancamento({
         tipo === "Apoio_Individualizado" && quantidadeAlunos.trim() !== ""
           ? Number(quantidadeAlunos)
           : null,
-      outrosInstrutores: listaDeOutros(outros),
+      outrosInstrutores: demaisParaGravar(demais, outros),
     };
   }
 
@@ -680,12 +734,14 @@ export function FormularioDeLancamento({
       return;
     }
     definirRecusa(null);
+    definirCampoDaRecusa(null);
     definirAvisos([]);
     definirGravando(true);
     const resposta = await lancar(montarBloco());
     definirGravando(false);
     if (!resposta.ok) {
       definirRecusa(resposta.mensagem);
+      definirCampoDaRecusa(lugarDaRecusa(resposta.campo));
       return;
     }
     definirAvisos(resposta.avisos);
@@ -847,6 +903,9 @@ export function FormularioDeLancamento({
           opcoes={opcoesDoVinculo}
         />
       ) : null}
+      {naoLetivo && temVinculo ? (
+        <RecusaNoCampo lugar="vinculo" ativo={campoDaRecusa} frase={recusa} />
+      ) : null}
 
       {/* c) A UNIDADE DE ENSINO da disciplina — OPCIONAL, com os três números. */}
       {tipo === "aula" && disciplinaId !== "" ? (
@@ -977,9 +1036,10 @@ export function FormularioDeLancamento({
           textoVazio="Escolha o tipo…"
           valor={tipoAvaliacao}
           aoMudar={definirTipoAvaliacao}
-          opcoes={tiposDeAvaliacao.map((t) => ({ valor: t, rotulo: t }))}
+          opcoes={tiposParaEscolher(tiposDeAvaliacao).map((t) => ({ valor: t, rotulo: t }))}
         />
       ) : null}
+      <RecusaNoCampo lugar="tipo" ativo={campoDaRecusa} frase={recusa} />
 
       {/* d) INÍCIO (Bloco 16, FR-002; era «Em qual tempo começa») — pré-selecionado pela célula clicada, e editável. */}
       <EscolhaSimples
@@ -1155,6 +1215,7 @@ export function FormularioDeLancamento({
             : {})}
         />
       )}
+      <RecusaNoCampo lugar="responsavel" ativo={campoDaRecusa} frase={recusa} />
       {tipo === "aula" &&
       listaDaAula.length > 0 &&
       quemMinistra === "" &&
@@ -1197,14 +1258,17 @@ export function FormularioDeLancamento({
         <div className="flex flex-col gap-1">
           {/*
             Spec 014, FR-046: o 2º nome, como no documento; nada vai para observações. Bloco 16: fora da AULA (que tem os
-            adicionais do cadastro, RD-9) e do Estudo Individual (sem instrutor, FR-004).
+            adicionais do cadastro, RD-9) e do Estudo Individual (sem instrutor, FR-004). Bloco 22 (TC-036): o seletor do
+            cadastro e o «outro (nome livre)», no lugar do texto livre sozinho.
           */}
-          <Label htmlFor="dsa-outros-instrutores">Demais instrutores (opcional)</Label>
-          <Input
-            id="dsa-outros-instrutores"
-            value={outros}
-            onChange={(e) => definirOutros(e.target.value)}
-            placeholder="1ºTen B. / SO C."
+          <DemaisInstrutores
+            instrutores={instrutores}
+            escala={escala}
+            podeLerInstrutores={podeLerInstrutores}
+            escolhidos={demais}
+            aoMudarEscolhidos={definirDemais}
+            livre={outros}
+            aoMudarLivre={definirOutros}
           />
         </div>
       ) : null}

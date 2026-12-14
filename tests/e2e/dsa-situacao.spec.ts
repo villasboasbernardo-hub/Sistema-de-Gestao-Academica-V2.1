@@ -205,13 +205,13 @@ test.describe("⚠️ `FR-018` · as UEs vivem NA CASCATA da disciplina, e chega
     const cascata = cascataDa(page, SEMEADO.codDisciplina);
 
     /* ⚠️ Fechada, a cascata não existe — e nenhuma UE aparece solta no painel: o quadro separado saiu. */
-    await expect(linha).toHaveAttribute("aria-expanded", "false");
+    await expect(linha).toHaveAttribute("data-expandida", "false");
     await expect(cascata).toHaveCount(0);
     await expect(page.locator(`${PAINEL} tr[data-unidade]`)).toHaveCount(0);
 
     await linha.locator("[data-disciplina]").click();
 
-    await expect(linha).toHaveAttribute("aria-expanded", "true");
+    await expect(linha).toHaveAttribute("data-expandida", "true");
     await expect(cascata).toBeVisible();
     const ue1 = cascata.locator('tr[data-unidade="1"]');
     /* ⚠️ Os números vão no ATRIBUTO, não só no texto (`RNF-USA-05`). */
@@ -262,7 +262,7 @@ test.describe("⚠️ `FR-018` · as UEs vivem NA CASCATA da disciplina, e chega
 
     await page.keyboard.press("Enter");
     await expect(cascata).toHaveCount(0);
-    await expect(linha).toHaveAttribute("aria-expanded", "false");
+    await expect(linha).toHaveAttribute("data-expandida", "false");
 
     await page.keyboard.press("Enter");
     await expect(cascata).toBeVisible();

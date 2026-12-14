@@ -754,29 +754,33 @@ export default async function FichaDaTurma({
               <h2 id="titulo-dos-dados-da-turma" className="text-texto text-base font-semibold">
                 Dados da turma
               </h2>
+              {/*
+                Bloco 22 (spec 038, TC-025/TC-013): cada par é um `<div>` — `<span>` dentro do `<dl>` é o que o axe acusava
+                (`definition-list` ×1 e `dlitem` ×10): só `<dt>`, `<dd>` e `<div>` podem ser filhos de `<dl>`.
+              */}
               <dl className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm">
-                <span className="flex items-center gap-2">
+                <div className="flex items-center gap-2">
                   <Rotulo>Modalidade</Rotulo>
                   <dd className="text-texto">
                     {ROTULO_DA_MODALIDADE[turma.modalidade as string] ??
                       (turma.modalidade as string)}
                   </dd>
-                </span>
-                <span className="flex items-center gap-2">
+                </div>
+                <div className="flex items-center gap-2">
                   <Rotulo>Período</Rotulo>
                   <dd className="text-texto">
                     {dataParaLeitura(turma.data_inicio)} a {dataParaLeitura(dataTermino)}
                   </dd>
-                </span>
-                <span className="flex items-center gap-2">
+                </div>
+                <div className="flex items-center gap-2">
                   <Rotulo>Sala</Rotulo>
                   <dd className="text-texto">{texto(turma.sala_alocada)}</dd>
-                </span>
-                <span className="flex items-center gap-2">
+                </div>
+                <div className="flex items-center gap-2">
                   <Rotulo>Efetivo</Rotulo>
                   <dd className="text-texto">{texto(turma.alunos)}</dd>
-                </span>
-                <span className="flex items-center gap-2">
+                </div>
+                <div className="flex items-center gap-2">
                   <Rotulo>Regime de horário</Rotulo>
                   <dd className="text-texto" data-slot="regime-da-ficha">
                     {regimeDaFicha
@@ -787,16 +791,16 @@ export default async function FichaDaTurma({
                         })
                       : "o vigente do curso"}
                   </dd>
-                </span>
+                </div>
                 {turma.modalidade === "semipresencial" ? (
-                  <span className="flex items-center gap-2">
+                  <div className="flex items-center gap-2">
                     <Rotulo>Etapa presencial</Rotulo>
                     <dd className="text-texto">
                       {turma.inicio_etapa_presencial
                         ? `${dataParaLeitura(turma.inicio_etapa_presencial)} a ${dataParaLeitura(turma.termino_etapa_presencial)}`
                         : "não cadastrada"}
                     </dd>
-                  </span>
+                  </div>
                 ) : null}
               </dl>
             </section>

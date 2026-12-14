@@ -399,7 +399,13 @@ export function TabelaDensa<T>(props: TabelaDensaProps<T>) {
                         "border-borda hover:bg-muted/50 border-b",
                         ALTURA_DA_LINHA[densidade],
                       )}
-                      aria-expanded={detalhe === undefined ? undefined : expandida}
+                      /*
+                       * ⚠️ Bloco 22 (spec 038, TC-025): o `aria-expanded` saiu do `<tr>` — numa `grid` (não `treegrid`) a
+                       *    linha não aceita o atributo (axe `aria-conditional-attr`, 21 por tabela). Ele vai na PRIMEIRA
+                       *    célula, que é `gridcell` e o aceita; o `<tr>` fica com `data-expandida`, para quem estiliza e
+                       *    para os testes.
+                       */
+                      data-expandida={detalhe === undefined ? undefined : String(expandida)}
                     >
                       {colunas.map((coluna, indiceColuna) => (
                         /* ⚠️ `+ 1`: a linha 0 é o cabeçalho, e é ele que torna a grade um único ponto
@@ -429,6 +435,9 @@ export function TabelaDensa<T>(props: TabelaDensaProps<T>) {
                              */
                             {...(detalhe !== undefined
                               ? { onClick: () => acionarLinha(linha) }
+                              : {})}
+                            {...(detalhe !== undefined && indiceColuna === 0
+                              ? { "aria-expanded": expandida }
                               : {})}
                             className={cn(
                               "px-2 py-1 align-middle whitespace-nowrap",

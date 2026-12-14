@@ -72,6 +72,19 @@ export function ResponsavelOuNomeLivre({
 }: ResponsavelOuNomeLivreProps) {
   const conteudo = (
     <>
+      {/*
+        Bloco 22 (spec 038, TC-028): sem legenda, o rótulo do seletor também se VÊ — só o `aria-label` deixava a lista de
+        nomes sem dizer de quem é. O texto é o mesmo do nome acessível (sem `label-content-name-mismatch`).
+      */}
+      {legenda === undefined ? (
+        <span
+          className="text-texto text-sm font-medium"
+          aria-hidden="true"
+          data-slot="rotulo-do-responsavel"
+        >
+          {rotuloDoCadastro}
+        </span>
+      ) : null}
       <SeletorInstrutor
         instrutores={instrutores}
         escala={escala}

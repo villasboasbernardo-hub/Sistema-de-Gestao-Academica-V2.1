@@ -194,7 +194,7 @@ test.describe("`FR-001` a `FR-006` · chegar, escolher e ver", () => {
     await expect.poll(() => new URL(page.url()).searchParams.get("aberta")).not.toBeNull();
     await page.goto(page.url());
     await expect(linhaExpansivel(page, DISCIPLINA_COM_UE.nome)).toHaveAttribute(
-      "aria-expanded",
+      "data-expandida",
       "true",
     );
     await conferirQueALinhaAlterna(
