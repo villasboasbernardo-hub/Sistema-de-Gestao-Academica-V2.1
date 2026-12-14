@@ -948,8 +948,7 @@ foram ao remoto **antes do merge**, pelo rito: backup `remoto-20261213-215641.sq
 `20261210044529_alcance_uma_vez_por_consulta.sql` e `20261210045210_fim_de_curso_no_nome.sql`; `supabase db push --linked`
 saiu 0. Conferência só de leitura: **112 e 112** migrations; impressão digital do esquema **idêntica** nos dois bancos
 (**3.297** objetos, md5 `d4d12af386aacc41162efa5b28551553`); **0** policies de `DELETE`; **1** view sem `security_invoker`
-(a exceção nominal de PII). Production: `/login` 200 e as protegidas 307. CI da `main` sobre `be825aa`: run `[pendente]`;
-deployment de Production no commit do merge: `[pendente]`. Ramo `fix/BLOCO-21-dsa-leituras-e-formulario` apagado no
+(a exceção nominal de PII). Production: `/login` 200 e as protegidas 307. CI da `main` sobre `be825aa`: run `49188496969` — `qualidade` e `build` verdes, **`banco` VERMELHO** com 4 falhas, todas em `tests/e2e/curso-pagina.spec.ts`, por **bomba-relógio de data na semente** (`cursos-de-teste.ts` cria a «turma corrente» com término `2026-12-11`, e o CI rodou em 14/12/2026 UTC; o CI do PR, de 10/12, passou) — não é defeito do Bloco 21, e o conserto entra no Bloco 22 (item próprio da spec 038); deployment de Production no commit do merge: `8522523483`, `success`. Ramo `fix/BLOCO-21-dsa-leituras-e-formulario` apagado no
 remoto. Com a migration `20261210045210` no remoto, a `PEND-035-15` e a `PEND-037-3` fecham._
 
 _Ordem de Bernardo Villas Boas, 10/12/2026 (`/desenvolver`), sobre os achados `docs/critica/2026-12-09-2148-dsa/` TC-001 a
@@ -978,6 +977,30 @@ PORTÃO 9.4** (uma mexe em policy de leitura — `20261210044529`, o alcance cal
 | **PEND-037-14** | **TC-036**: «demais instrutores» em texto livre × o seletor (RD-9, `PEND-014-1`, `PEND-031-1`) | Nada |
 | **PEND-037-15** | **TC-037**: o DSA aceita lançamento depois do término da turma, sem aviso | Nada |
 | **PEND-037-16** | **TC-013 (resto)**: na ficha da turma, tema claro, o axe acusa **12** `color-contrast` — os `<dt>` da grade de dados, `indicadores-da-turma` e `rodape-das-disciplinas`, em `--texto-tenue` (#6b7889 sobre #f4f7fa, **4,17:1**, abaixo de 4,5) a 13 px; 0 no tema noturno. Medido em 10/12/2026 na cópia `remoto-20261210-024530.sql`. Proposta: `--texto-suave` nesses rótulos, ou o token tenue com contraste AA sobre `--superficie-2` | Nada |
+
+---
+
+## Bloco 22 — autoria, término da turma, APOINST e avisos do DSA (spec 038) — 🟨 EM CONFERÊNCIA
+
+Aberto em 13/12/2026 com as pendências `PEND-037-5` a `PEND-037-16` e as decisões de Bernardo Villas Boas na ordem do
+mesmo dia (TC-031, TC-034, TC-036; prioridade TC-033 e TC-037). Ramo `fix/BLOCO-22-dsa-autoria-termino-e-avisos`, spec
+`specs/038-bloco-22-dsa-autoria-termino-e-avisos/`. **Sem migration.** O que cada pendência virou está na §2 da spec;
+as decisões adotadas por padrão (D-1 a D-8), na §3. Situação: portão do crítico `[pendente]`, PR `[pendente]`.
+
+| Pendência do Bloco 21 | Destino no Bloco 22 |
+|---|---|
+| PEND-037-6 (TC-025), PEND-037-8 (TC-028/029), PEND-037-10 (TC-031), PEND-037-11 (TC-032), PEND-037-12 (TC-033), PEND-037-13 = PEND-037-1 (TC-034), PEND-037-14 (TC-036), PEND-037-15 (TC-037), PEND-037-16 (TC-013) | Tratadas (spec 038, §2) — fecham na conferência |
+| PEND-037-5, PEND-037-9 (desempenho) | Não medidas — viram `PEND-038-1` |
+| PEND-037-7 (TC-026) | Fora: ferramenta do crítico, não produto |
+
+### Pendências nomeadas do Bloco 22
+
+| # | O que fica | Depende de |
+|---|---|---|
+| **PEND-038-1** | **Desempenho da ficha e das ações do DSA** (`PEND-037-5`, `PEND-037-9`): não medido neste bloco; a meta segue a da spec 037 (≤ 2 s) | Nada |
+| **PEND-038-2** | **O evento do catálogo das APOINST no «Cumpre» é conferido só pela Server Action** (é da turma, ativo, sem situação manual): o banco aceitaria `apoinst_evento_id` de outro evento por escrita direta. Um gatilho é migration que ALTERA — portão 9.4 | Decisão |
+| **PEND-038-4** | **As sementes de ponta a ponta com término em dezembro de 2026 e a virada para 2027.** A «turma corrente» de `cursos-de-teste.ts` (que derrubou o CI da `main` de 14/12/2026, run `49188496969`) foi consertada neste bloco; as de `2026-12-11` já venceram e passaram (não dependem de hoje); as de `2026-12-15` e `2026-12-18` só se provam depois de vencerem; e toda semente é de 2026, contra o ano padrão das telas (RT-6) | Um CI da `main` entre 19/12/2026 e 01/01/2027 |
+| **PEND-038-3** | **`app/(app)/cronograma/TabelaDoAno.tsx` tem o mesmo `aria-expanded` em `<tr>`** que o TC-025 apontou na tabela densa; não é a tabela densa e não foi tocada | Nada |
 
 ---
 
