@@ -10,8 +10,11 @@
  * > 08/10/2026 (resposta à dúvida 5)
  *
  * ⚠️ **NATURAL QUER DIZER QUE O NÚMERO DENTRO DO TEXTO VALE COMO NÚMERO**: `D2` antes de `D10`.
- * ⚠️ **ROMANO SÓ QUANDO OS DOIS SÃO ROMANOS VÁLIDOS**: um romano contra um código comum cai na ordem
- * natural, porque não há valor para comparar do outro lado.
+ * ⚠️ **NUMA LISTA MISTA, O CÓDIGO QUE NÃO É ROMANO VEM ANTES DE TODO ROMANO** — decisão D-1 (a) de Bernardo
+ * Villas Boas, 10/12/2026 (Bloco 21, spec 037, achado TC-012): `MATFIS, I, II … XX`, a mesma ordem da ficha da
+ * turma. A regra anterior (um romano contra um código comum caía na ordem pela letra) NÃO era uma ordem total —
+ * V<IX pelo valor, IX<MATFIS e MATFIS<V pela letra — e a saída dependia da ordem de entrada: a CAHO 2026 saía
+ * `I II III IV IX MATFIS V …`. Entre si, os não romanos seguem a ordem natural; os romanos, o valor.
  * ⚠️ **UM COMPARADOR SÓ**: a situação e os seletores ordenam pelo mesmo.
  */
 
@@ -41,11 +44,16 @@ export function valorRomano(codigo: string): number | null {
   return total;
 }
 
-/** Compara dois códigos: pelo valor, se ambos forem romanos; senão em ordem alfabética natural. */
+/**
+ * Compara dois códigos: os dois romanos, pelo valor; um romano e um não romano, o não romano antes (D-1 (a),
+ * 10/12/2026); os dois não romanos, em ordem alfabética natural. É uma ordem total.
+ */
 export function compararCodigoNatural(a: string, b: string): number {
   const ra = valorRomano(a);
   const rb = valorRomano(b);
-  if (ra !== null && rb !== null) return ra - rb;
+  if (ra !== null && rb !== null) return ra - rb || COLADOR.compare(a, b);
+  if (ra !== null) return 1;
+  if (rb !== null) return -1;
   return COLADOR.compare(a, b);
 }
 

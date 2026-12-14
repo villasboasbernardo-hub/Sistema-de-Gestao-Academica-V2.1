@@ -166,3 +166,7 @@ semipresencial conta a carga do curso inteiro, inclusive a etapa a distância.
   rascunho**, e numera as sessões contando as salvas e as novas (nunca a sombra de uma edição): lançar a prova e a vista
   na mesma semana, antes do Salvar, é o uso normal. A **contagem** da situação por UE soma só o salvo (RP-8). *Achado
   dos e2e: a contagem somava a vista e a sessão em rascunho; consertado.*
+
+> **Emenda de 10/12/2026 (Bloco 21, spec 037, TC-021)** — autorização nominal de Bernardo Villas Boas: a D-18 continua
+> valendo para o **estado** (a semana sem rascunho é *registrada*), mas o **selo** da semana sem lançamento salvo passa a
+> ser **«Vazia»**, neutro. Ver `docs/correcoes/regras-do-dsa-lancamento.md`, RD-5.

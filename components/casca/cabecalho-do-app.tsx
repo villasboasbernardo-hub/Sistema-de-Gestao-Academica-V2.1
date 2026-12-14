@@ -55,9 +55,10 @@ export function CabecalhoDoApp({
   return (
     <header
       data-slot="cabecalho-do-app"
-      className="border-borda bg-superficie flex items-center justify-between gap-3 border-b px-4 py-2"
+      className="border-borda bg-superficie flex items-center justify-between gap-2 border-b px-2 py-2 sm:gap-3 sm:px-4"
     >
-      <div className="flex items-center gap-3">
+      {/* Bloco 21 (spec 037, TC-015): em 390 px o nome da divisão sai, e nada se sobrepõe — o brasão fica. */}
+      <div className="flex shrink-0 items-center gap-3">
         <Image
           src="/marca/brasao-ciaara.png"
           alt="Brasão do CIAARA"
@@ -66,14 +67,14 @@ export function CabecalhoDoApp({
           priority
           className="h-10 w-auto"
         />
-        <div className="flex flex-col leading-tight">
+        <div className="hidden flex-col leading-tight sm:flex">
           <span className="text-texto text-sm font-semibold">CIAARA-11</span>
           {/* veste: o subtítulo identifica a divisão; não é dado de negócio (FR-031 da fatia b) */}
           <span className="text-texto-suave text-2xs">Administração Acadêmica</span>
         </div>
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex min-w-0 items-center gap-1 sm:gap-4">
         <span className="text-texto-suave hidden text-sm sm:inline">
           {nome} · {rotuloDoPerfil(perfil)}
         </span>

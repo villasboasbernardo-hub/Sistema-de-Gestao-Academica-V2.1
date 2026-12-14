@@ -52,8 +52,21 @@ estar escrito. A extração e o `bruto/v20/` **não mudam**: eles continuam fié
 | 25/09/2026 | disciplinas | 53 - C-Ap-FR - XIII | modo_atribuicao_padrao | dividido | simultaneo | RN-MAT-05 + decisão Q-02 de Bernardo Villas Boas, 24/09/2026 |
 | 25/09/2026 | disciplinas | 41 - C-Ap-HN - XVIII | modo_atribuicao_padrao | dividido | simultaneo | RN-MAT-05 + decisão Q-02 de Bernardo Villas Boas, 24/09/2026 |
 | 25/09/2026 | disciplinas | 20 - CAHO - XVIII | modo_atribuicao_padrao | dividido | simultaneo | RN-MAT-05 + decisão Q-02 de Bernardo Villas Boas, 24/09/2026 |
+| 10/12/2026 | disciplinas | 20 - CAHO - XVIII | nome_disciplina | LEVANTAMENTO HIDROGRÁFICO DE  DE CURSO. | LEVANTAMENTO HIDROGRÁFICO DE FIM DE CURSO. | currículos da DEnsM (TC-018, spec 037; ordem de Bernardo Villas Boas, 10/12/2026) |
+| 10/12/2026 | disciplinas | 41 - C-Ap-HN - XVIII | nome_disciplina | LEVANTAMENTO HIDROGRÁFICO DE  DE CURSO. | LEVANTAMENTO HIDROGRÁFICO DE FIM DE CURSO. | currículos da DEnsM (TC-018, spec 037; ordem de Bernardo Villas Boas, 10/12/2026) |
+| 10/12/2026 | disciplinas | 53 - C-Ap-FR - XIII | nome_disciplina | PRÁTICA DE  DE CURSO EM MANUTENÇÃO DE AUXÍLIOS À NAVEGAÇÃO. | PRÁTICA DE FIM DE CURSO EM MANUTENÇÃO DE AUXÍLIOS À NAVEGAÇÃO. | currículos da DEnsM (TC-018, spec 037; ordem de Bernardo Villas Boas, 10/12/2026) |
+| 10/12/2026 | disciplinas | 82 - C-Espc-FR - MBFCFR-017 | nome_disciplina | MANUTENÇÃO DE AUXÍLIOS À NAVEGAÇÃO DE  DE CURSO. | MANUTENÇÃO DE AUXÍLIOS À NAVEGAÇÃO DE FIM DE CURSO. | currículos da DEnsM (TC-018, spec 037; ordem de Bernardo Villas Boas, 10/12/2026) |
+| 10/12/2026 | disciplinas | 132 - C-ApA-PCN-PR-EAD - PCN-PR-VII-EAD | nome_disciplina | PROJETO DE  DE CURSO. | PROJETO DE FIM DE CURSO. | currículos da DEnsM (TC-018, spec 037; ordem de Bernardo Villas Boas, 10/12/2026) |
+| 10/12/2026 | disciplinas | 149 - C-ApA-OcOp-PR-SP - X | nome_disciplina | TRABALHO DE  DE CURSO. | TRABALHO DE FIM DE CURSO. | currículos da DEnsM (TC-018, spec 037; ordem de Bernardo Villas Boas, 10/12/2026) |
+| 10/12/2026 | avaliacoes_planejadas | AVP-0018 | nome_disciplina | Levantamento Hidroceanográfico de  de Curso (LHFC) | Levantamento Hidroceanográfico de Fim de Curso (LHFC) | currículos da DEnsM (TC-018, spec 037; ordem de Bernardo Villas Boas, 10/12/2026) |
+| 10/12/2026 | avaliacoes_planejadas | AVP-0039 | nome_disciplina | Levantamento Hidrográfico de  de Curso | Levantamento Hidrográfico de Fim de Curso | currículos da DEnsM (TC-018, spec 037; ordem de Bernardo Villas Boas, 10/12/2026) |
+| 10/12/2026 | avaliacoes_planejadas | AVP-0052 | nome_disciplina | Prática de  de Curso | Prática de Fim de Curso | currículos da DEnsM (TC-018, spec 037; ordem de Bernardo Villas Boas, 10/12/2026) |
+| 10/12/2026 | avaliacoes_planejadas | AVP-0079 | nome_disciplina | Manutenção de  de Curso | Manutenção de Fim de Curso | currículos da DEnsM (TC-018, spec 037; ordem de Bernardo Villas Boas, 10/12/2026) |
+| 10/12/2026 | avaliacoes_planejadas | AVP-0103 | descricao_instrumentos | Provas Eletrônicas (PE) em cada disciplina; Trabalho de  de Curso avaliado pelo tutor. | Provas Eletrônicas (PE) em cada disciplina; Trabalho de Fim de Curso avaliado pelo tutor. | currículos da DEnsM (TC-018, spec 037; ordem de Bernardo Villas Boas, 10/12/2026) |
 
-**15 correções: 1 de sala, 1 de modalidade divergente e 13 de modalidade que a v2.0 deixou em
+**29 correções** desde 10/12/2026 — as 11 de «FIM» que a planilha da v2.0 perdeu (TC-018, spec 037; a mesma
+correção vai ao banco já carregado pela migration `20261210045210_fim_de_curso_no_nome.sql`: dois caminhos, um texto).
+Até 25/09/2026 eram **15 correções: 1 de sala, 1 de modalidade divergente e 13 de modalidade que a v2.0 deixou em
 branco.** As outras 10 modalidades da lista de 22/09/2026 **conferem com o que já está gravado** e
 por isso **não** entram aqui — correção que não corrige nada é exatamente o que a regra acima
 recusa.

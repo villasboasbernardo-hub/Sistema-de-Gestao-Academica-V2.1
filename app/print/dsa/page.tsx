@@ -45,6 +45,7 @@ import {
   semanaEscolhida,
 } from "../../(app)/turmas/[turma]/dsa/consulta";
 import { lerExtrasDaImpressao, lerSemanaDoDsa } from "../../(app)/turmas/[turma]/dsa/leitura";
+import { leituraDaSemana } from "@/lib/dominio/dsa/leitura-incompleta";
 import { rotuloDoAlt } from "@/lib/dominio/dsa/publicacao";
 
 import { lerPublicacaoDaSemana } from "../../(app)/turmas/[turma]/dsa/publicacao";
@@ -131,6 +132,12 @@ export default async function ImpressaoDoDsa({
     /* Bloco 11 (FR-005.3): a lista tem seis datas, de segunda a sábado — o índice 6 caía no «?? hoje». */
     ate: diasDaSemana.at(-1) ?? hoje,
   });
+  /*
+   * Bloco 21 (spec 037, TC-004, `RN-DEG-01`): sem a trilha lida, não se sabe se a semana foi publicada — imprimir a
+   * PRÉVIA ali poria no papel uma semana que talvez já tenha original. O papel diz que não conseguiu ler.
+   */
+  if (publicacao.erro)
+    return <PapelNaoLido motivo="a publicação da semana não foi lida — recarregue a página" />;
   const publicadas = publicacao.eventos.filter(
     (e) => (e.tipo === "publicado" || e.tipo === "alteracao_publicada") && e.dados !== null,
   );
@@ -165,6 +172,13 @@ export default async function ImpressaoDoDsa({
     lerExtrasDaImpressao(supabase, { turmaId, cursoId }),
   ]);
 
+  /*
+   * Bloco 21 (spec 037, TC-004): leitura incompleta NUNCA vira papel. Uma PRÉVIA com «0 aulas» seria um documento que
+   * afirma que não há aula — é «não consegui ler», não «não há» (gotcha 4, `RN-DEG-01`).
+   */
+  const leitura = leituraDaSemana([...lida.errosDeLeitura, ...extras.erros]);
+  if (leitura.incompleta) return <PapelNaoLido motivo={leitura.motivo ?? ""} />;
+
   const dados = montarDocumentoDoDsa({
     codigoDaTurma: codigo,
     turma,
@@ -194,3 +208,14 @@ export default async function ImpressaoDoDsa({
 }
 
 export const metadata = { title: "Detalhe Semanal de Aula — impressão" };
+
+/** O papel que não sai: a leitura falhou, e o que se mostra é o motivo, com a saída (recarregar). */
+function PapelNaoLido({ motivo }: { readonly motivo: string }) {
+  return (
+    <main className="dsa-impressao" data-slot="papel-nao-lido">
+      <p role="alert">
+        Não foi possível montar o papel desta semana agora: {motivo}. Nada foi impresso.
+      </p>
+    </main>
+  );
+}

@@ -126,7 +126,7 @@ export function ResponsavelOuNomeLivre({
   }
   return (
     <fieldset
-      className="border-borda rounded-ciaara flex flex-col gap-1 border p-2"
+      className="border-borda rounded-ciaara flex min-w-0 flex-col gap-1 border p-2"
       data-slot={slot}
     >
       <legend className="text-texto-suave px-1 text-xs">{legenda}</legend>

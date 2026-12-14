@@ -22,6 +22,30 @@ import * as React from "react";
 
 import { Label } from "@/components/ui/label";
 
+/** Bloco 21 (spec 037, TC-010): a frase abaixo do campo obrigatório vazio — fica até ele ser preenchido. */
+export function MensagemDeFalta({
+  id,
+  rotulo,
+  faltando,
+}: {
+  readonly id: string;
+  readonly rotulo: string;
+  /** Os ids dos campos obrigatórios que o formulário achou vazios ao gravar. */
+  readonly faltando: readonly string[];
+}) {
+  if (!faltando.includes(id)) return null;
+  return (
+    <p
+      id={`${id}-falta`}
+      role="alert"
+      className="text-conflito-tinta text-xs"
+      data-slot="campo-faltando"
+    >
+      Preencha «{rotulo}» para lançar.
+    </p>
+  );
+}
+
 export type OpcaoDeEscolha = {
   readonly valor: string;
   readonly rotulo: string;
@@ -37,6 +61,8 @@ export type EscolhaSimplesProps = {
   /** O texto da opção vazia. Ausente, não há opção vazia — o campo nasce com a primeira. */
   readonly textoVazio?: string;
   readonly ajuda?: string;
+  /** Bloco 21 (TC-010): os campos vazios ao gravar — só o formulário de lançamento passa. */
+  readonly faltando?: readonly string[];
 };
 
 export function EscolhaSimples({
@@ -48,9 +74,11 @@ export function EscolhaSimples({
   obrigatorio,
   textoVazio,
   ajuda,
+  faltando = [],
 }: EscolhaSimplesProps) {
+  const falta = faltando.includes(id);
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex min-w-0 flex-col gap-1">
       <Label htmlFor={id}>
         {rotulo}
         {obrigatorio ? <span aria-hidden="true"> *</span> : null}
@@ -60,8 +88,15 @@ export function EscolhaSimples({
         required={obrigatorio === true}
         value={valor}
         onChange={(e) => aoMudar(e.target.value)}
-        {...(ajuda ? { "aria-describedby": `${id}-ajuda` } : {})}
-        className="rounded-ciaara border-borda-forte bg-superficie text-texto rounded border px-2 py-1 text-sm"
+        {...(ajuda || falta
+          ? {
+              "aria-describedby": [ajuda ? `${id}-ajuda` : "", falta ? `${id}-falta` : ""]
+                .join(" ")
+                .trim(),
+            }
+          : {})}
+        {...(falta ? { "aria-invalid": true } : {})}
+        className="rounded-ciaara border-borda-forte bg-superficie text-texto w-full min-w-0 rounded border px-2 py-1 text-sm"
       >
         {textoVazio === undefined ? null : <option value="">{textoVazio}</option>}
         {opcoes.map((o) => (
@@ -70,6 +105,7 @@ export function EscolhaSimples({
           </option>
         ))}
       </select>
+      <MensagemDeFalta id={id} rotulo={rotulo} faltando={faltando} />
       {ajuda ? (
         <p id={`${id}-ajuda`} className="text-texto-suave text-xs">
           {ajuda}

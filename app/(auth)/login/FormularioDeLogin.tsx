@@ -20,7 +20,15 @@ import { useState } from "react";
 
 import { CampoDeSenha } from "@/components/ciaara/campo-de-senha";
 import { registrarAcesso } from "@/lib/acoes/sessao";
+import { COOKIE_DA_ABERTURA, destinoDepoisDoLogin } from "@/lib/design/abertura-da-moeda";
+import { hojeNaCiaara } from "@/lib/formato/ano-corrente";
 import { caminhoDeRetorno } from "@/lib/navegacao/destino-seguro";
+
+function lerCookie(nome: string): string | null {
+  const par = document.cookie.split("; ").find((c) => c.startsWith(`${nome}=`));
+  /* O valor é uma data `aaaa-mm-dd`: nada a decodificar. */
+  return par === undefined ? null : par.slice(nome.length + 1);
+}
 import { criarClienteDeNavegador } from "@/lib/supabase/client";
 
 export function FormularioDeLogin({ destino }: { readonly destino: string }) {
@@ -64,7 +72,17 @@ export function FormularioDeLogin({ destino }: { readonly destino: string }) {
      * proibidos na cadeia pergunta *"isto parece perigoso?"* e erra pelo caso que ninguém pensou.
      * `caminhoDeRetorno` resolve o destino contra a origem desta janela e pergunta *"isto é meu?"*.
      */
-    roteador.replace(caminhoDeRetorno(destino, window.location.origin));
+    /* Bloco 21 (TC-020): a moeda só no primeiro acesso do dia (por navegador, dia de São Paulo); depois, o Início. */
+    const hoje = hojeNaCiaara();
+    const ida = destinoDepoisDoLogin({
+      destino,
+      diaDaUltimaAbertura: lerCookie(COOKIE_DA_ABERTURA),
+      hoje,
+    });
+    if (ida.marcarAbertura) {
+      document.cookie = `${COOKIE_DA_ABERTURA}=${hoje}; path=/; max-age=${60 * 60 * 48}; samesite=lax`;
+    }
+    roteador.replace(caminhoDeRetorno(ida.caminho, window.location.origin));
   }
 
   return (

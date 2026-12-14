@@ -65,6 +65,17 @@ export function semanaEscolhida(entrada: {
 
   const descarteDe = (parametro: "semana" | "ano") =>
     (entrada.descartes ?? []).find((d) => d.parametro === parametro) ?? null;
+
+  /*
+   * ⚠️ **A SEMANA POR DATA** (Bloco 21, spec 037, achado TC-017): no Início, `?semana=` é uma DATA (`aaaa-mm-dd`, RD-7);
+   *    aqui era só o número. O contrato descarta a data (o parâmetro é numérico), e a data descartada é lida de volta:
+   *    a semana ISO dela, sem aviso — o mesmo link serve nas duas telas.
+   */
+  const pelaData = /^\d{4}-\d{2}-\d{2}$/.test(descarteDe("semana")?.recebido ?? "")
+    ? semanaIsoDe(descarteDe("semana")?.recebido ?? "")
+    : null;
+  if (pelaData) return { ano: pelaData.ano, numero: pelaData.numero, aviso: null };
+
   const semanaDescartada = descarteDe("semana");
   const anoDescartado = descarteDe("ano");
 

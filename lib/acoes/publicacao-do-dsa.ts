@@ -99,8 +99,11 @@ async function salvarOsRascunhosDaSemana(
   return { ok: true, registrados: Number(data ?? 0), doRegime };
 }
 
-const lancamentosRegistrados = (n: number) =>
-  `${n} lançamento${n === 1 ? "" : "s"} registrado${n === 1 ? "" : "s"}`;
+/*
+ * ⚠️ **SEM CONTAGEM NA FRASE** (Bloco 21, TC-035): o número que a RPC devolve conta MUDANÇAS aplicadas — a exclusão de
+ * um cartão inclusive —, não lançamentos. «Limpar semana» + salvar dizia «1 lançamento registrado» ao lado do selo
+ * «Vazia», com zero cartões. Contar só os que ficam exigiria ler as cinco tabelas de novo; a frase diz o que aconteceu.
+ */
 
 /** Salvar minuta (RP-0): aplica os rascunhos da semana de uma vez e registra o salvamento. */
 export async function salvarSemanaDoDsa(entrada: unknown): Promise<RespostaDaPublicacao> {
@@ -115,7 +118,7 @@ export async function salvarSemanaDoDsa(entrada: unknown): Promise<RespostaDaPub
     mensagem:
       (n === 0
         ? "Semana salva (não havia rascunho)."
-        : `Semana salva: ${lancamentosRegistrados(n)}.`) + r.doRegime,
+        : "Semana salva: o que estava na minuta passou a contar.") + r.doRegime,
   };
 }
 
@@ -146,7 +149,7 @@ export async function salvarAlteracaoDoDsa(entrada: unknown): Promise<RespostaDa
     mensagem:
       (n === 0
         ? "Alteração salva (não havia rascunho)."
-        : `Alteração salva: ${lancamentosRegistrados(n)}. O papel publicado continua o mesmo até «Publicar alteração».`) +
+        : "Alteração salva: já conta na CH e no andamento. O papel publicado continua o mesmo até «Publicar alteração».") +
       r.doRegime,
   };
 }
@@ -218,6 +221,16 @@ export async function publicarSemanaDoDsa(entrada: unknown): Promise<RespostaDaP
   const hoje = hojeNaCiaara();
   const retrato = await montarRetratoDaSemana(supabase, { turmaId, ano, numero: semana, hoje });
   if (retrato === null) return { ok: false, erro: SEM_PERMISSAO };
+  /*
+   * ⚠️ Bloco 21 (spec 037, TC-004): o retrato é o documento OFICIAL (RP-2) e depois só muda por ALT com justificativa —
+   *    montado com uma leitura que falhou, ele gravaria a semana pela metade. A recusa vem antes da gravação.
+   */
+  if (retrato.listasNaoLidas.length > 0) {
+    return {
+      ok: false,
+      erro: `Não publicado: parte da semana não pôde ser lida agora (${retrato.listasNaoLidas.join(", ")}). Recarregue a página e tente de novo.`,
+    };
+  }
 
   const { data, error } = await supabase.rpc("publicar_semana_do_dsa", {
     p_turma: turmaId,
@@ -225,7 +238,7 @@ export async function publicarSemanaDoDsa(entrada: unknown): Promise<RespostaDaP
     p_semana: semana,
     p_de: de,
     p_ate: ate,
-    p_retrato: JSON.parse(JSON.stringify(retrato)),
+    p_retrato: JSON.parse(JSON.stringify({ hoje: retrato.hoje, dados: retrato.dados })),
     ...(alteracao ? { p_justificativa: justificativa } : {}),
   });
   if (error) return recusa(error as ErroDoBanco);

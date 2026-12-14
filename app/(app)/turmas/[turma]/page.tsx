@@ -683,6 +683,7 @@ export default async function FichaDaTurma({
 
       <IndicadoresDaTurma
         andamento={andamento}
+        cargaNaoLida={executadaRes.error !== null || cargaRes.error !== null}
         dataTermino={dataTermino}
         execucaoSeparada={separada}
         avisoDaContagem={

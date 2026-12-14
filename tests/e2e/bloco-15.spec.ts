@@ -183,7 +183,9 @@ test("itens 9 e 10 · a semana UMA vez, numa linha, e a barra única em três gr
   for (const slot of ["parar-dia", "lancar-estudo-individual", "remover-estudo-individual"]) {
     await expect(lancamento.locator(`[data-slot="${slot}"]`)).toBeVisible();
   }
-  await expect(lancamento.locator('[data-acao="alternar-sabado"]')).toBeVisible();
+  /* Bloco 21 (TC-016, RD-6 emendada em 10/12/2026): o sábado é ver — mora na navegação. */
+  await expect(navegacao.locator('[data-acao="alternar-sabado"]')).toBeVisible();
+  await expect(lancamento.locator('[data-acao="alternar-sabado"]')).toHaveCount(0);
   /* Só ícones: nenhum botão da barra tem texto escrito. */
   const comTexto = await barra
     .locator("button, a")

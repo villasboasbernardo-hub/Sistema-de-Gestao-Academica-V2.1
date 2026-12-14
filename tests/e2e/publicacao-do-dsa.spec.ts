@@ -301,8 +301,9 @@ test("RP-9 · Fazer alteração → lançar → «Salvar alteração»: conta na
   /* RP-9, D-25: a linha «Alteração salva…» e a nota do rascunho, abaixo do cabeçalho (`VersoesPublicadas`). */
   const linhaDaAlteracaoSalva = page.locator('[data-slot="alteracao-salva"]');
   const notaDoRascunho = page.locator('[data-slot="nota-do-rascunho"]');
+  /* Bloco 21 (TC-014): a nota diz só o fato, sem a instrução de qual botão apertar. */
   const NOTA_DO_RASCUNHO_NA_ALTERACAO =
-    "O que não foi salvo fica guardado, mas não conta na CH nem no andamento até «Salvar alteração»; o papel só muda com «Publicar alteração».";
+    "Não salvo: fora da CH e do andamento; o papel publicado continua valendo.";
   const cartaoNoPapel = (texto: string) =>
     page.locator('[data-slot="dsa-impresso"] [data-slot="dsa-cartao"]').filter({ hasText: texto });
   const naGrade = (texto: string) =>

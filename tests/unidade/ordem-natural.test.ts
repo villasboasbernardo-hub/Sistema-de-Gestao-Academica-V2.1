@@ -57,3 +57,35 @@ describe("dúvida 5 · algarismo romano ordena pelo VALOR do numeral", () => {
     expect(["T10", "T2", "A1"].sort(compararCodigoNatural)).toEqual(["A1", "T2", "T10"]);
   });
 });
+
+describe("Bloco 21 · TC-012 · lista MISTA (romano e não romano) — D-1 (a): o não romano vem antes", () => {
+  // Medido na CAHO 2026 (cópia do remoto, 10/12/2026): o banco entrega a lista pelo texto do código, e o
+  // comparador antigo (romano×romano pelo valor, o resto pela letra) não era uma ordem TOTAL — V<IX pelo valor,
+  // IX<MATFIS e MATFIS<V pela letra — e a saída dependia da ordem de entrada: `I II III IV IX MATFIS V …`.
+  const naOrdemDoBanco = ["I", "II", "III", "IV", "IX", "MATFIS", "V", "VI", "VII", "VIII", "X"];
+  const esperado = ["MATFIS", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+
+  it("⚠️ a lista na ordem do banco sai MATFIS, I, II … X (o caso que discrimina)", () => {
+    expect(emOrdemNaturalDoCodigo(naOrdemDoBanco, (c) => c)).toEqual(esperado);
+  });
+
+  it("a saída não depende da ordem de entrada", () => {
+    const invertida = [...naOrdemDoBanco].reverse();
+    const matfisNoFim = [...naOrdemDoBanco.filter((c) => c !== "MATFIS"), "MATFIS"];
+    const embaralhada = ["VII", "MATFIS", "II", "X", "IV", "I", "VIII", "IX", "III", "VI", "V"];
+    for (const entrada of [invertida, matfisNoFim, embaralhada]) {
+      expect(emOrdemNaturalDoCodigo(entrada, (c) => c)).toEqual(esperado);
+    }
+  });
+
+  it("vários não romanos ficam antes, entre si em ordem natural", () => {
+    expect(emOrdemNaturalDoCodigo(["II", "TFM", "I", "MATFIS", "D10", "D2"], (c) => c)).toEqual([
+      "D2",
+      "D10",
+      "MATFIS",
+      "TFM",
+      "I",
+      "II",
+    ]);
+  });
+});

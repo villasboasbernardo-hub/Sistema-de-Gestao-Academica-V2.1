@@ -8,6 +8,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  destinoDepoisDoLogin,
   DURACAO_TOTAL_MS,
   ESPERA_MAXIMA_DAS_IMAGENS_MS,
   REVELACAO_DO_BOTAO,
@@ -108,5 +109,31 @@ describe("a máquina de estados (FR-006 a FR-008)", () => {
     fase = transicao(fase, "oculta").fase;
     expect(fase).toBe("aguardando");
     expect(transicao(fase, "visivel")).toEqual({ fase: "tocando", efeito: "iniciar" });
+  });
+});
+
+describe("Bloco 21 · TC-020 · a moeda só no primeiro acesso do dia", () => {
+  it("primeiro acesso do dia: a moeda que passa sozinha, e marca o dia", () => {
+    expect(
+      destinoDepoisDoLogin({ destino: "/", diaDaUltimaAbertura: null, hoje: "2026-12-10" }),
+    ).toEqual({
+      caminho: "/?abertura=dia",
+      marcarAbertura: true,
+    });
+    expect(
+      destinoDepoisDoLogin({ destino: "/", diaDaUltimaAbertura: "2026-12-09", hoje: "2026-12-10" })
+        .caminho,
+    ).toBe("/?abertura=dia");
+  });
+  it("outro acesso no mesmo dia: direto ao Início", () => {
+    expect(
+      destinoDepoisDoLogin({ destino: "/", diaDaUltimaAbertura: "2026-12-10", hoje: "2026-12-10" }),
+    ).toEqual({ caminho: "/inicio", marcarAbertura: false });
+  });
+  it("destino de retorno é respeitado, com ou sem moeda no dia", () => {
+    expect(
+      destinoDepoisDoLogin({ destino: "/turmas", diaDaUltimaAbertura: null, hoje: "2026-12-10" })
+        .caminho,
+    ).toBe("/turmas");
   });
 });

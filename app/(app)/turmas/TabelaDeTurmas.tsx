@@ -141,15 +141,33 @@ const COLUNAS: readonly Coluna<TurmaNaLista>[] = [
           </span>
         </span>
       ) : (
-        <Link
-          href={enderecoDoDsa(l.codigo)}
-          tabIndex={-1}
-          aria-label={`Abrir o DSA da turma ${l.codigo}`}
-          className="text-marca underline-offset-2 hover:underline"
-          data-slot="dsa-da-linha"
-        >
-          DSA
-        </Link>
+        /*
+         * Bloco 21 (TC-027, volta 1 do portão): o selo vai ABAIXO do link — lado a lado, a coluna ganhava a largura do
+         * selo inteiro e a tabela passava da tela em 1366 (a coluna Saldo saía cortada).
+         */
+        <span className="inline-flex flex-col items-start gap-0.5">
+          <Link
+            href={enderecoDoDsa(l.codigo)}
+            tabIndex={-1}
+            aria-label={`Abrir o DSA da turma ${l.codigo}`}
+            className="text-marca underline-offset-2 hover:underline"
+            data-slot="dsa-da-linha"
+          >
+            DSA
+          </Link>
+          {/* Bloco 21 (TC-007): a semana corrente — publicada ou não — sem abrir o DSA. */}
+          {l.seloDaSemana ? (
+            <span
+              data-slot="selo-dsa-da-linha"
+              data-publicada={l.seloDaSemana.publicada ? "sim" : "nao"}
+            >
+              <BadgeStatus
+                tom={l.seloDaSemana.publicada ? "conformidade" : "atrasado"}
+                rotulo={l.seloDaSemana.palavra}
+              />
+            </span>
+          ) : null}
+        </span>
       ),
   },
   {
@@ -158,8 +176,12 @@ const COLUNAS: readonly Coluna<TurmaNaLista>[] = [
     ordenavel: true,
     valor: (l) => l.cursoCodigo,
     celula: (l) => (
-      <span className="whitespace-nowrap">
-        {l.cursoCodigo}
+      /*
+       * Bloco 21 (TC-027): o nome do curso quebra linha (a sigla não) — numa linha só, o nome mais longo dava à coluna
+       * 468 px e empurrava Saldo e Ações para fora da tela em 1366.
+       */
+      <span className="block max-w-[20rem] whitespace-normal">
+        <span className="whitespace-nowrap">{l.cursoCodigo}</span>
         {/* veste: o nome do curso acompanha a sigla, em tom secundário */}
         <span className="text-texto-suave"> — {l.cursoNome}</span>
       </span>
@@ -178,7 +200,10 @@ const COLUNAS: readonly Coluna<TurmaNaLista>[] = [
     titulo: "Janela",
     ordenavel: true,
     valor: (l) => l.dataInicio ?? "",
-    celula: (l) => janela(l.dataInicio, l.dataTermino),
+    /* Bloco 21 (TC-027): as duas datas podem quebrar linha — numa linha só, a coluna tinha 189 px. */
+    celula: (l) => (
+      <span className="block whitespace-normal">{janela(l.dataInicio, l.dataTermino)}</span>
+    ),
   },
   {
     chave: "situacao",
@@ -231,7 +256,8 @@ const COLUNAS: readonly Coluna<TurmaNaLista>[] = [
       <span
         data-slot="coluna-saldo"
         data-saldo={l.saldo ?? ""}
-        className="inline-flex items-center justify-end gap-2 whitespace-nowrap tabular-nums"
+        /* Bloco 21 (TC-027): o número e o selo da situação podem ir em duas linhas, em vez de alargar a coluna. */
+        className="inline-flex flex-wrap items-center justify-end gap-x-2 gap-y-0.5 tabular-nums"
       >
         {l.saldo === null ? "—" : l.saldo}
         {l.saldo !== null && l.situacaoDoSaldo ? (

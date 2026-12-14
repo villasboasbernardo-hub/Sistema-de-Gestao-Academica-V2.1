@@ -931,8 +931,44 @@ Atividades → APOINST), **excluir turma com registros** (Admin, código digitad
 | **PEND-035-12** | **20 avaliações do currículo sem TA de aplicação** *(terceira emenda, item 7b; medido na cópia `remoto-20261208-152236.sql`)*: C-Ap-FR XIII (OD), C-Ap-HN XVIII (OD), C-ApA AuxNav III (PJ), OcOp X (TI), PCN VII (TI), PrevMe VII (TI), C-Esp-ALH IX (EC), Metoc-Of V (OD), Metoc-OF-SP V (OD), Obs-ME I e II (2 PE cada), CAHO III (TG), X (3 TG), XVIII (OD), XX (MN + PJ) e o XVIII do CRV-000033, EST-QF-PROC-MF I (TI). O que o currículo PDF prevê está no relatório da emenda; **nenhum valor foi gravado** — a decisão e o preenchimento (pela tela da disciplina, *Avaliações previstas*) são de Bernardo | Nada |
 | **PEND-035-13** | **O Anexo A da minuta v5 do PROENS 2027 lista o IALA duas vezes** («CURSO IALA 28/05–28/05» e «C-ESP-GAN 03/05–28/05»); no sistema há **um** curso e **uma** turma, corretos. A linha «CURSO IALA» segue sem turma (pendência `CRP-000006` do lançamento de 2027): nada a apagar; se a minuta for corrigida, a pendência fecha | Nada |
 | **PEND-035-14** | **Diferenças de CH PROENS 2026 × currículo da turma, gravadas como no PROENS** (spec §6): C-Ap-HN II 51×45 e III 40×28; AMBIENTAÇÃO VIRTUAL 5×8 nas quatro C-ApA EAD; C-Exp-Metoc-OF-SP METEOROLOGIA 37×48, TÉCNICA DE PREVISÃO 48×19, OCEANOGRAFIA 23×37 (e 6 semanas fora do período da turma, marcadas «fora»); AuxNav T2 SISTEMAS 34 nas células × 35 na coluna CH do próprio PDF. Decidir se o previsto de 2026 é ajustado ao currículo (editável na tela, turma arquivada não) ou fica como o PROENS | Nada |
-| **PEND-035-15** | **«PROJETO DE  DE CURSO»** — a disciplina do C-ApA-PCN-PR-EAD está com uma palavra faltando no nome (duas vezes espaço), e por isso a linha «TRABALHO DE FIM DE CURSO» do PROENS 2026 ficou **sem par** nas duas turmas de 2026 (lançada sem `disciplina_id`). Corrigir o nome pela tela da disciplina e ligar a linha pelo *Editar* do cronograma | Nada |
+| **PEND-035-15** | 🟨 **Corrigida no Bloco 21 (spec 037, TC-018) — fecha quando a migration `20261210045210` for aplicada no remoto.** **«PROJETO DE  DE CURSO»** — a disciplina do C-ApA-PCN-PR-EAD está com uma palavra faltando no nome (duas vezes espaço), e por isso a linha «TRABALHO DE FIM DE CURSO» do PROENS 2026 ficou **sem par** nas duas turmas de 2026 (lançada sem `disciplina_id`). Corrigir o nome pela tela da disciplina e ligar a linha pelo *Editar* do cronograma | Nada |
 | **PEND-035-16** | **O catálogo das APOINST não tem «ano seguinte» automático**: o de 2026 e o de 2027 entraram por migration de dado gerada dos CSV do PROENS; o de 2028 entra pela tela (*Incluir evento*) ou por novo CSV + `gerar_migration_apoinst.py`. Decidir se vale uma importação do Anexo C pela tela | Nada |
+
+---
+
+## Bloco 20 — o testador crítico (spec 036) — só local
+
+_O Bloco 20 é o agente **testador crítico** e vive **só local**, fora do git (`.git/info/exclude`); a spec 036 é dele. Ele
+não tem PR. O que ele acha só vira trabalho pela ordem de Bernardo, num bloco próprio — o primeiro é o Bloco 21._
+
+## Bloco 21 — leituras do DSA, o formulário de lançamento e o dia a dia (spec 037) — 🟨 EM CONFERÊNCIA
+
+_Ordem de Bernardo Villas Boas, 10/12/2026 (`/desenvolver`), sobre os achados `docs/critica/2026-12-09-2148-dsa/` TC-001 a
+TC-018, TC-020 e TC-021 (o TC-019 ficou fora). Spec, plano, tarefas e medições em
+`specs/037-bloco-21-dsa-leituras-e-formulario/`. Ramo `fix/BLOCO-21-dsa-leituras-e-formulario`. **Duas migrations, as duas
+PORTÃO 9.4** (uma mexe em policy de leitura — `20261210044529`, o alcance calculado uma vez por consulta —, a outra muda dado —
+`20261210045210`, a palavra FIM de volta aos nomes); nenhuma vai ao remoto sem o «aprovado»._
+
+**Pendências novas** (achadas no bloco e não corrigidas — fora do pedido ou decisão):
+
+| # | Pendência | Bloqueia |
+|---|---|---|
+| **PEND-037-1** | **O aviso no sininho de "semana encerrada sem publicar"** (sugestão do TC-007): o bloco entregou o selo da semana na coluna DSA de `/turmas`, que é o critério de aceite; o aviso é mais uma leitura em `/avisos` | Nada |
+| **PEND-037-2** | **`label-content-name-mismatch` (×4, axe) no DSA** (do TC-013): o nome acessível de quatro ícones difere do texto visível; não medido de novo neste bloco | Nada |
+| **PEND-037-3** | **A cópia do remoto restaurada no local não traz a correção do TC-018** (o retrato é anterior à migration de dado); ela entra no remoto pela migration, depois do «aprovado» | Nada |
+| **PEND-037-4** | **`tests/invariantes/rls/ajustes-de-avaliacao.test.ts` depende da ordem dos arquivos** (medido em 10/12/2026 na base limpa): ele grava `tipo_avaliacao = 'Prova Escrita'` sem semear a lista, e só passa se `curriculo-copia-correcao-arquivamento.test.ts` rodou antes **na primeira vez** (que só semeia quando a amostra dele ainda não existe). Na rodada local inteira ele reprovou com *"O valor «Prova Escrita» não pertence à lista"*; não é do Bloco 21 | Nada |
+| **PEND-037-5** | **A ficha da turma passa de 2 s quando aberta por endereço** (TC-006 parcial). Medido em 10/12/2026 na cópia `remoto-20261208-182750.sql`: o resumo do sininho custa ~1,8 s de banco a cada carga completa (`vw_instrutor_carga_prevista` 911 ms e `vw_instrutor_carga_anual` 857 ms, lidas por `app/(app)/avisos/leitura.ts`); por clique o caminho até o DSA fica ≤ 1,7 s. O reteste do crítico (`docs/critica/2026-12-10-0300-reteste-dsa/`, cópia `remoto-20261210-024530.sql`) mediu a ficha entre 1,1 e 3,3 s, acima de 2 s em 8 de 27 cargas, com as consultas dela a 19–33 ms no banco e 1,4–2,0 s até o HTML terminar — o tempo está na renderização do servidor (17 leituras no `Promise.all` da ficha, mais as leituras em sequência de `lerGradeDeDisciplinas`); repetida no mesmo navegador, 0,9–1,5 s. Proposta: medir a renderização por leitura e tirar as sequenciais, e tornar as duas views mais baratas para o resumo | Nada |
+| **PEND-037-6** | **TC-025** (reteste de 10/12/2026): 21 `aria-conditional-attr` (axe) em *Situação por disciplina* do DSA | Nada |
+| **PEND-037-7** | **TC-026**: achado sobre a ferramenta do testador crítico — não é do produto; fica com quem mantém o crítico | Nada |
+| **PEND-037-8** | **TC-028 / TC-029** (avaliação no DSA): o responsável sem sugestão e com 180 nomes, o erro no pé do formulário; o tipo exigido mesmo com item do currículo; a opção «Nao informado (execucao orfa)» à vista | Nada |
+| **PEND-037-9** | **TC-030**: Salvar e Publicar levam 2,5–3,2 s. ⚠️ **O reteste 2 (`docs/critica/2026-12-10-0549-reteste2-dsa/`) mediu tempos maiores que os de antes do Bloco 21** — Publicar 3,0 s (antes 1,55), Salvar 2,4 s (antes 1,43), Excluir 2,1 s (antes 0,94) —, com **confiança baixa**: a causa provável é a resposta passar a esperar o `refresh` na mesma transição (TC-023), que é o tempo até a tela inteira estar coerente e não o da gravação. Proposta: medir a ação e o `refresh` separados antes de otimizar | Nada |
+| **PEND-037-10** | **TC-031**: o Operador não marca APOINST como realizada — questiona a D-E20 / `PEND-033-10`; **espera decisão** de Bernardo | Decisão |
+| **PEND-037-11** | **TC-032**: *Desativar* em Atividades confirma e só depois recusa, em semana publicada | Nada |
+| **PEND-037-12** | **TC-033**: nenhuma tela diz quem lançou ou alterou; a aba ALT sem autor nem justificativa | Nada |
+| **PEND-037-13** | **TC-034**: a página Avisos sem o DSA — é a `PEND-037-1` | Nada |
+| **PEND-037-14** | **TC-036**: «demais instrutores» em texto livre × o seletor (RD-9, `PEND-014-1`, `PEND-031-1`) | Nada |
+| **PEND-037-15** | **TC-037**: o DSA aceita lançamento depois do término da turma, sem aviso | Nada |
+| **PEND-037-16** | **TC-013 (resto)**: na ficha da turma, tema claro, o axe acusa **12** `color-contrast` — os `<dt>` da grade de dados, `indicadores-da-turma` e `rodape-das-disciplinas`, em `--texto-tenue` (#6b7889 sobre #f4f7fa, **4,17:1**, abaixo de 4,5) a 13 px; 0 no tema noturno. Medido em 10/12/2026 na cópia `remoto-20261210-024530.sql`. Proposta: `--texto-suave` nesses rótulos, ou o token tenue com contraste AA sobre `--superficie-2` | Nada |
 
 ---
 

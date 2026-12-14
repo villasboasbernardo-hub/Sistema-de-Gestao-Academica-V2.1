@@ -159,6 +159,11 @@ export type TurmaNaLista = {
    * *Editar* da linha levaria a um beco — a ficha e a aba Turmas do curso já o escondem (revisão do PR #90).
    */
   readonly cursoEmOferta?: boolean;
+  /**
+   * Bloco 21 (spec 037, TC-007): o selo da semana CORRENTE do DSA, pela trilha (`seloNaLista`). Ausente = não se leu
+   * (a célula diz «—», nunca «Não publicada» por falha de leitura).
+   */
+  readonly seloDaSemana?: { readonly palavra: string; readonly publicada: boolean };
 };
 
 /** As situações que mostram o Saldo (P-4, Bernardo Villas Boas, 17/10/2026); as demais mostram «—». */

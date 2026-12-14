@@ -22,9 +22,14 @@
  */
 import type * as React from "react";
 import { cn } from "cn";
-import { InboxIcon, LockIcon } from "lucide-react";
+import { CircleAlertIcon, InboxIcon, LockIcon } from "lucide-react";
 
-export type MotivoDoVazio = "sem-dado" | "sem-permissao";
+/*
+ * ⚠️ Bloco 21 (spec 037, TC-002): o TERCEIRO vazio — a leitura FALHOU (tempo esgotado, erro do servidor). Ele não é
+ *    «não há» nem «você não vê»: dizer «Você não tem acesso» sobre um tempo esgotado mandava a pessoa pedir permissão
+ *    que ela já tinha.
+ */
+export type MotivoDoVazio = "sem-dado" | "sem-permissao" | "falha-de-leitura";
 
 const TEXTO: Record<MotivoDoVazio, { titulo: string; detalhe: string; Icone: typeof InboxIcon }> = {
   "sem-dado": {
@@ -37,6 +42,12 @@ const TEXTO: Record<MotivoDoVazio, { titulo: string; detalhe: string; Icone: typ
     detalhe:
       "Existe dado aqui — o seu perfil não alcança. Fale com o Admin se precisar deste acesso.",
     Icone: LockIcon,
+  },
+  "falha-de-leitura": {
+    titulo: "Não consegui ler agora",
+    detalhe:
+      "A leitura falhou — não é falta de dado nem de acesso. Recarregue a página; se continuar, avise o suporte.",
+    Icone: CircleAlertIcon,
   },
 };
 

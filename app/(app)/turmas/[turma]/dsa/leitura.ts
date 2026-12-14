@@ -577,7 +577,8 @@ export async function lerPeriodoDoDsa(
           contagemNaPrimeira(f),
         )
         .eq("curso_id", cursoId)
-        /* A ordem do campo «Disciplina» do lançamento é a da página do curso. */
+        /* Só a ordem de ENTRADA (e a estabilidade da paginação): a ordem do campo «Disciplina» sai de
+           `emOrdemNaturalDoCodigo`, mais abaixo (Bloco 21, TC-012). */
         .order("cod_disciplina", { ascending: true })
         .order("codigo")
         .range(f.de, f.ate),
@@ -2027,6 +2028,11 @@ function fatoSemTa(
 
 export type ExtrasDaImpressao = {
   /**
+   * Bloco 21 (spec 037, TC-002): as leituras desta função que falharam — até aqui caíam no `?? []` em silêncio, e a
+   * situação das disciplinas dizia «não tem disciplina com carga horária prevista» com a turma cheia delas.
+   */
+  readonly erros: readonly { readonly lista: string; readonly mensagem: string }[];
+  /**
    * A CH prevista e a cumprida por disciplina — o rodapé corta pelas da semana (`SC-014`), e o
    * painel de situação usa as mesmas linhas (`RF-DSA-05`).
    */
@@ -2210,7 +2216,17 @@ export async function lerExtrasDaImpressao(
     ...((sessoesRes.data ?? []) as { data: string }[]).map((p) => p.data),
   ];
 
-  return { execucao, responsaveis, datasComLancamentoDaTurma: datas };
+  const erros: { lista: string; mensagem: string }[] = [];
+  for (const [res, lista] of [
+    [execRes, "situação das disciplinas"],
+    [respRes, "responsáveis"],
+    [aulasRes, "datas das aulas"],
+    [avalRes, "datas das avaliações"],
+    [sessoesRes, "sessões de aplicação"],
+  ] as const) {
+    if (res.error) erros.push({ lista, mensagem: res.error.message });
+  }
+  return { execucao, responsaveis, datasComLancamentoDaTurma: datas, erros };
 }
 
 /** Spec 023 (FR-001): as linhas de dia inteiro da semana, com o tipo e a abrangência. Só tira coluna de linha. */
