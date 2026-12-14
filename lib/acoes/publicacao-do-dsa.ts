@@ -147,10 +147,11 @@ export async function salvarAlteracaoDoDsa(entrada: unknown): Promise<RespostaDa
   return {
     ok: true,
     mensagem:
-      (n === 0
-        ? "Alteração salva (não havia rascunho)."
-        : "Alteração salva: já conta na CH e no andamento. O papel publicado continua o mesmo até «Publicar alteração».") +
-      r.doRegime,
+      /*
+       * Reteste N6 (13/12/2026): a consequência (conta na CH; o papel continua o publicado) já é dita pela linha fixa
+       * «alteracao-salva» de `NotasDaPublicacao` — repetida aqui, a tela mostrava duas frases quase iguais.
+       */
+      (n === 0 ? "Alteração salva (não havia rascunho)." : "Alteração salva.") + r.doRegime,
   };
 }
 
