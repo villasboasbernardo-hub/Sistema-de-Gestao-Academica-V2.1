@@ -2,10 +2,24 @@
 
     python -m scripts.manutencao.dado_do_remoto
     python -m scripts.manutencao.dado_do_remoto --somente-copia
+    python -m scripts.manutencao.dado_do_remoto --copia-mais-recente
+    python -m scripts.manutencao.dado_do_remoto --da-copia <arquivo.sql>
+    python -m scripts.manutencao.dado_do_remoto --qual-copia [arquivo.sql]
 
-⚠️ **SÃO ESSAS DUAS, E MAIS NENHUMA.** Argumento que o script não conhece é **recusado**, e não
+⚠️ **SÃO ESSAS CINCO, E MAIS NENHUMA.** Argumento que o script não conhece é **recusado**, e não
    ignorado — inclusive `--help`, que ele não implementa. O porquê está em
    `_conferir_argumentos`, e a prova em `provar_porteiro_do_dado.py` (P4).
+
+⚠️ **OS MODOS `--copia-mais-recente` E `--da-copia` NÃO LEEM O REMOTO** *(spec 036, Bloco 20,
+   09/12/2026 — a infraestrutura do testador crítico)*: eles pulam o passo 1 e restauram no local
+   uma cópia que JÁ ESTÁ na pasta `copias-do-remoto` — a mais recente, ou a nomeada. É o que a
+   rodada do agente usa para começar e para encerrar, sem `--linked` nenhum. `--qual-copia` só
+   imprime o caminho da cópia que esses modos usariam, e não toca em nada.
+
+⚠️ **E A CÓPIA PODE SER DE UM ESQUEMA MAIS NOVO QUE O LOCAL** — tirada de um ramo com migrations
+   que a `main` ainda não tem. As seções de tabela (e de sequência) que o esquema local NÃO conhece
+   são **puladas e listadas**, em vez de derrubar a restauração inteira com `relation does not
+   exist`. O que o esquema local conhece entra inteiro; o que ele não conhece não teria onde entrar.
 
 O QUÊ  : lê o remoto (só leitura), guarda o retrato num arquivo **fora do repositório**,
          recria o banco local pelas migrations e restaura ali os dados do remoto.
@@ -57,6 +71,7 @@ COMO   : o stack local de pé (`pnpm db:start`), a CLI autenticada e o projeto v
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 from datetime import datetime
@@ -138,12 +153,73 @@ def _psql(conteiner: str, sql: str) -> str:
 
 
 #: Os únicos argumentos que este script entende. Tudo o mais é recusado — ver `_conferir_argumentos`.
-ARGUMENTOS_CONHECIDOS = frozenset({"--somente-copia"})
+ARGUMENTOS_CONHECIDOS = frozenset({"--somente-copia", "--copia-mais-recente", "--da-copia", "--qual-copia"})
+#: Os que levam um valor (o caminho de uma cópia) logo depois.
+ARGUMENTOS_COM_VALOR = frozenset({"--da-copia", "--qual-copia"})
 
 AJUDA = """
-            Os unicos aceitos sao: --somente-copia
-            SEM BANDEIRA NENHUMA ele roda o MODO COMPLETO, que RECRIA o banco local.
-            Para so guardar a copia datada do remoto, use --somente-copia."""
+            Os unicos aceitos sao: --somente-copia | --copia-mais-recente | --da-copia <arquivo> | --qual-copia [arquivo]
+            SEM BANDEIRA NENHUMA ele roda o MODO COMPLETO, que LE O REMOTO e RECRIA o banco local.
+            Para so guardar a copia datada do remoto, use --somente-copia.
+            Para restaurar no local uma copia JA GUARDADA, sem ler o remoto: --copia-mais-recente ou --da-copia."""
+
+
+def _copias_guardadas(pasta: Path) -> list[Path]:
+    """As cópias datadas, da mais antiga para a mais recente (o nome carrega o carimbo)."""
+    return sorted(pasta.glob("remoto-*.sql"))
+
+
+def _resolver_copia(pasta: Path, nomeada: str | None) -> Path:
+    """A cópia que os modos sem leitura do remoto usam: a nomeada, ou a mais recente da pasta."""
+    if nomeada:
+        caminho = Path(nomeada)
+        if not caminho.is_absolute():
+            caminho = pasta / caminho if not caminho.exists() else caminho
+        if not caminho.exists() or caminho.stat().st_size == 0:
+            raise SystemExit(f"[ABORTADO] a copia {nomeada} nao existe (ou esta vazia).")
+        return caminho
+    copias = _copias_guardadas(pasta)
+    if not copias:
+        raise SystemExit(
+            f"[ABORTADO] nao ha copia remoto-*.sql em {pasta}. Guarde uma antes, com --somente-copia."
+        )
+    return copias[-1]
+
+
+def _filtrar_pelo_esquema_local(copia: Path, conteiner: str) -> tuple[str, list[str]]:
+    """Devolve o texto da cópia SEM as seções de tabela/sequência que o esquema local não tem.
+
+    O dump de dados do pg_dump é dividido em seções com cabeçalho
+    ``-- Data for Name: <tabela>; Type: TABLE DATA; Schema: public`` (e ``Type: SEQUENCE SET`` para
+    as sequências). Cada seção é mantida ou pulada inteira — nunca linha a linha, porque um valor
+    de texto pode conter qualquer coisa.
+    """
+    locais = set(
+        _psql(
+            conteiner,
+            "select tablename from pg_tables where schemaname = 'public' "
+            "union all select relname from pg_class c join pg_namespace n on n.oid = c.relnamespace "
+            "where n.nspname = 'public' and c.relkind = 'S'",
+        ).split("\n")
+    )
+    cabecalho = re.compile(r"^-- (?:Data for )?Name: (\w+); Type: (TABLE DATA|SEQUENCE SET); Schema: public", re.M)
+    texto = copia.read_text(encoding="utf-8")
+    partes: list[str] = []
+    puladas: list[str] = []
+    cortes = [m.start() - 3 for m in cabecalho.finditer(texto)]  # o "--\n" que antecede o cabeçalho
+    cortes = [max(c, 0) for c in cortes]
+    inicio_das_secoes = cortes[0] if cortes else len(texto)
+    partes.append(texto[:inicio_das_secoes])
+    for i, corte in enumerate(cortes):
+        fim = cortes[i + 1] if i + 1 < len(cortes) else len(texto)
+        secao = texto[corte:fim]
+        m = cabecalho.search(secao)
+        nome = m.group(1) if m else ""
+        if nome in locais:
+            partes.append(secao)
+        else:
+            puladas.append(nome)
+    return "".join(partes), puladas
 
 
 def _conferir_argumentos(argumentos: list[str]) -> None:
@@ -162,7 +238,16 @@ def _conferir_argumentos(argumentos: list[str]) -> None:
     ⚠️ **O REMOTO NUNCA ESTEVE EM RISCO** — o porteiro de destino continua valendo, e a leitura
     do remoto é só leitura. O que se perde é o banco local, e é o bastante.
     """
-    desconhecidos = [a for a in argumentos if a not in ARGUMENTOS_CONHECIDOS]
+    desconhecidos: list[str] = []
+    espera_valor = False
+    for a in argumentos:
+        if espera_valor:
+            espera_valor = False
+            continue
+        if a in ARGUMENTOS_COM_VALOR:
+            espera_valor = True
+        elif a not in ARGUMENTOS_CONHECIDOS:
+            desconhecidos.append(a)
     if desconhecidos:
         raise SystemExit(
             "[RECUSADO] argumento(s) que este script nao conhece: " + " ".join(desconhecidos) + AJUDA
@@ -173,6 +258,16 @@ def main(argv: list[str] | None = None) -> int:
     argumentos = argv if argv is not None else sys.argv[1:]
     _conferir_argumentos(argumentos)
     somente_copia = "--somente-copia" in argumentos
+    qual_copia = "--qual-copia" in argumentos
+    da_copia = "--da-copia" in argumentos or "--copia-mais-recente" in argumentos or qual_copia
+    copia_nomeada: str | None = None
+    for bandeira in ("--da-copia", "--qual-copia"):
+        if bandeira in argumentos:
+            i = argumentos.index(bandeira)
+            copia_nomeada = argumentos[i + 1] if i + 1 < len(argumentos) and not argumentos[i + 1].startswith("--") else None
+    if qual_copia:
+        print(_resolver_copia(_pasta_das_copias(), copia_nomeada))
+        return 0
 
     # ---------------------------------------------------------------- o porteiro, primeiro
     # ⚠️ ELE VALE NOS DOIS MODOS, e no `--somente-copia` isso é cinto e suspensório de
@@ -192,23 +287,28 @@ def main(argv: list[str] | None = None) -> int:
     carimbo = datetime.now().strftime("%Y%m%d-%H%M%S")
     copia = pasta / f"remoto-{carimbo}.sql"
 
-    # ---------------------------------------------------------------- 1. ler o remoto
-    print(f"1/6  lendo o remoto (so leitura) -> {copia}")
-    exclusoes: list[str] = []
-    for tabela in FORA_DA_COPIA:
-        exclusoes += ["-x", tabela]
-    r = subprocess.run(
-        ["supabase", "db", "dump", "--linked", "--data-only", "--schema", "public",
-         *exclusoes, "-f", str(copia)],
-        capture_output=True,
-        text=True,
-        shell=True,
-        check=False,
-    )
-    if r.returncode != 0 or not copia.exists() or copia.stat().st_size == 0:
-        print(f"[ABORTADO] o dump do remoto falhou: {(r.stderr or r.stdout).strip()[:400]}")
-        return 4
-    print(f"     copia guardada, {copia.stat().st_size // 1024} KB — fora do git, com dado pessoal")
+    if da_copia:
+        # ------------------------------------------------------------ 1. a copia JA guardada
+        copia = _resolver_copia(pasta, copia_nomeada)
+        print(f"1/6  usando a copia ja guardada {copia} (o remoto NAO e lido)")
+    else:
+        # ------------------------------------------------------------ 1. ler o remoto
+        print(f"1/6  lendo o remoto (so leitura) -> {copia}")
+        exclusoes: list[str] = []
+        for tabela in FORA_DA_COPIA:
+            exclusoes += ["-x", tabela]
+        r = subprocess.run(
+            ["supabase", "db", "dump", "--linked", "--data-only", "--schema", "public",
+             *exclusoes, "-f", str(copia)],
+            capture_output=True,
+            text=True,
+            shell=True,
+            check=False,
+        )
+        if r.returncode != 0 or not copia.exists() or copia.stat().st_size == 0:
+            print(f"[ABORTADO] o dump do remoto falhou: {(r.stderr or r.stdout).strip()[:400]}")
+            return 4
+        print(f"     copia guardada, {copia.stat().st_size // 1024} KB — fora do git, com dado pessoal")
 
     if somente_copia:
         print("\nPRONTO (--somente-copia). O banco local NAO foi tocado.")
@@ -244,16 +344,23 @@ def main(argv: list[str] | None = None) -> int:
 
     # ---------------------------------------------------------------- 4. restaurar
     print("4/6  restaurando os dados do remoto no local")
-    with copia.open("rb") as arquivo:
-        r = subprocess.run(
-            ["docker", "exec", "-i", conteiner, "psql", "-U", "postgres", "-d", "postgres",
-             "-v", "ON_ERROR_STOP=1", "-q"],
-            stdin=arquivo,
-            capture_output=True,
-            text=True,
-            shell=True,
-            check=False,
+    texto, puladas = _filtrar_pelo_esquema_local(copia, conteiner)
+    if puladas:
+        print(
+            f"     ⚠️ {len(puladas)} secao(oes) da copia sao de tabela/sequencia que o esquema local NAO tem "
+            f"e foram puladas: {', '.join(puladas)}"
         )
+    r = subprocess.run(
+        ["docker", "exec", "-i", conteiner, "psql", "-U", "postgres", "-d", "postgres",
+         "-v", "ON_ERROR_STOP=1", "-q"],
+        input=texto.encode("utf-8"),
+        capture_output=True,
+        shell=True,
+        check=False,
+    )
+    if r.returncode != 0:
+        r.stderr = r.stderr.decode("utf-8", errors="replace")
+        r.stdout = r.stdout.decode("utf-8", errors="replace")
     if r.returncode != 0:
         print(f"[ABORTADO] a restauracao falhou: {(r.stderr or r.stdout).strip()[:600]}")
         print(f"           a copia do remoto continua em {copia} — nada se perdeu.")
