@@ -93,7 +93,7 @@ N6 e TC-033 resolvidos, sem recaída nos demais, nenhum achado novo, 0 requisiç
   semanas"*, a semana 53 fora do curso) são de data fixa e não mudam com hoje, e o caso que depende de hoje
   (`bloco-11-dsa`, a semana livre à frente) já move o término sozinho. Mexer nelas sem medir trocaria um risco por
   outro. **E a virada para 2027 é maior**: toda semente é de `ano_letivo` 2026, e o ano padrão das telas é o de hoje
-  (RT-6). Conferir com um CI da `main` depois de 19/12/2026 e antes de 01/01/2027.
+  (RT-6). Conferir com um CI da `main` depois de 19/12/2026 e antes de 01/01/2027. **Medido no CI do PR #119 (run `49209681151`, 14/12/2026):** `dsa-imprimir.spec.ts:365` reprovou porque a semana «duas à frente» de hoje atravessa o ano e a linha traz as datas inteiras (*"28/12/2026 a 01/01/2027"*); consertado neste ramo (o ano depois da segunda-feira passou a ser opcional na asserção). Os demais 668 casos passaram.
 - **PEND-038-5:** «quem mudou o conteúdo» separado de «quem gravou por último» (reteste N2): pede coluna própria, gravada
   só pela edição — migration que acrescenta.
 - **PEND-038-3:** a mesma linha expansível de `app/(app)/cronograma/TabelaDoAno.tsx` (`aria-expanded` em `<tr>`) não é
