@@ -1040,6 +1040,24 @@ TC-010, TC-013 e TC-014 (spec §2); as decisões adotadas por padrão (D-1 a D-7
 | **PEND-039-11** | **TC-025: a impressão da visão por disciplina em A3** corta a coluna Instrutor quando a lista é longa e não traz «CH distribuída» (as semanas e o TOTAL saem). Anterior ao bloco (spec 035). Causa, pelo relatório da 2ª volta do reteste de 15/12/2026: `app/(app)/cronograma/TabelaDoAno.tsx:233` (`whitespace-nowrap` nas colunas finais) com `app/print/cronograma/impressao.css:54`. Sugestão: tratar junto com a `PEND-039-10` | Decisão de Bernardo |
 | **PEND-039-12** | **A impressão em A3 das visões do ano perde o TOTAL quando a tabela passa de 53 semanas.** Duas entradas reais: (1) a turma cujo período entra no ano seguinte ou começa no anterior, que alarga os três modos (anterior ao bloco, spec 035: `semanasDoAnoLetivo`); (2) a aula lançada fora do ano das turmas, que pela D-3 acrescenta uma coluna por semana no Executado e na Comparação (o lançamento fora do período avisa e não recusa, TC-037 da spec 038). Medido em 15/12/2026: cada semana tem 36 px; 53 semanas somam 2.261,5 px e o limite é 2.267,7; com 58, a tabela tem 2.441,5. Na cópia local do remoto, 2026 e 2027 têm 50 semanas: faltam quatro a mais para passar. Na tela, a tabela rola e nada some. Sugestão: tratar com a `PEND-039-10` (dividir em folhas, com o TOTAL na última) | Decisão de Bernardo |
 
+## Bloco 24 — fora do DSA, alerta de faixa, calendário, licença no DSA e cartões (spec 040) — 🟨 NO PORTÃO DO RETESTE
+
+Aberto em 15/12/2026, a pedido de Bernardo Villas Boas, sobre o teste crítico `docs/critica/2026-12-15-1217-dsa-calendario/`.
+Ramo `fix/BLOCO-24-dsa-calendario-e-cartoes`, spec `specs/040-bloco-24-dsa-calendario-e-cartoes/`. **Sem migration.** Entram
+TC-001, TC-002, TC-004 a TC-008 e TC-010 a TC-017 (spec §2), com a `PEND-039-1` e a `PEND-039-2`; as decisões adotadas por padrão
+(D-1 a D-9) estão na §3.
+
+### Pendências nomeadas do Bloco 24
+
+| # | O que fica | Depende de |
+|---|---|---|
+| **PEND-040-1** | **`vw_instrutor_carga_anual` segue sem o TA fora do DSA**: a ficha e a lista de instrutores o somam na aplicação (`lerTaForaDoDsa`). Quem ler a view direto vê o número sem ele. Levar a soma ao banco é migration, e aí a da aplicação sai junto | Decisão de Bernardo |
+| **PEND-040-2** | **TC-003: oito licenças de pagamento do calendário estão sem o tipo certo** e não contam na linha LP: `FER-000002`, `FER-000006`, `FER-000008`, `FER-000012`, `FER-000014`, `FER-000017`, `FER-000028` e `FER-000029`. Passo, para Encarregado ou Admin: Atividades → Calendário → *Editar* na linha → Tipo **LP** → gravar | Operação de Bernardo |
+| **PEND-040-3** | **TC-009: o TA fora do DSA não tem campo próprio de origem** (EAD, transição da planilha…): o aviso usa o texto da observação. Um campo pede migration | Decisão de Bernardo |
+| **PEND-040-4** | **TC-018: o tempo de abertura das telas** não foi remedido neste bloco (ver `PEND-039-4`) | Nada |
+| **PEND-040-5** | **Liberar a gravação geral do calendário para Operador e Ajudante?** Hoje eles param só a turma que alcançam; a linha do calendário e a parada de todas as turmas são de Encarregado e Admin, por policy. Desenho da migration, **não criada**: em `perfil_permissao`, `calendario.criar` e `calendario.editar` para `operador` e `ajudante_administracao_academica` (cobre `feriados`, `feriado_turma` e `dias_parados` sem turma); e `atividades_globais.criar`, se a parada global também puder consumir Tempo Reserva. As policies não mudam. ⚠️ O Operador de escopo estreito passaria a parar turmas que não alcança: se não for o desejado, a policy teria de olhar o escopo | Decisão de Bernardo |
+| **PEND-040-6** | **O alerta de faixa no ano seguinte**: adotado que só o vigente alerta (D-2). Permitir também o próximo ano é trocar uma condição em `semanasAVencer` | Decisão de Bernardo |
+
 ---
 
 ## Fora do plano

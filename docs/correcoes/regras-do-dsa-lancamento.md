@@ -76,3 +76,14 @@ Nenhuma linha acima foi apagada: as emendas valem a partir desta data.)*
 - **Leitura incompleta** *(TC-002, TC-004, TC-005)*: com qualquer leitura da semana falhando, a tela diz quais e
   **fecha** lançar, salvar, gerar a prévia e publicar até a semana ser lida inteira (`leituraDaSemana`); cada bloco diz
   *"não consegui ler"* no lugar da frase de ausência, e a ação de publicar recusa o retrato montado com leitura falha.
+
+## Emendas da spec 040 (Bloco 24, 15/12/2026)
+
+- **A licença e a parada também se lançam pelo cartão**: o botão *Licença ou parada*, ao lado dos tipos, abre o mesmo
+  formulário do *Parar dia* da barra (RD-6, que continua) com o dia e o tempo da célula. Grava pela mesma ação, na hora, fora da
+  minuta. Só os tempos do regime da semana; com lançamento (salvo ou da minuta) ou outra parada no dia, pede confirmação.
+- **O cartão aberto em dia parado avisa no topo.** A recusa continua a da `RN-EVT-04`: só aula.
+- **O cartão tem um pé fixo** com as ações em ícones, no canto inferior esquerdo, a recusa e os avisos; o conteúdo rola.
+- **Cada dado uma vez**: o dia no título; na edição, a disciplina por extenso e quem ministra (Bloco 15, FR-006.3).
+- **Campo raro fica recolhido** — outros instrutores, U.E. abordadas, fiscal, «Cumpre» e o nome livre — e **abre sozinho** com
+  valor gravado ou com a recusa dele. Campo obrigatório nunca vai para o recolhido.
