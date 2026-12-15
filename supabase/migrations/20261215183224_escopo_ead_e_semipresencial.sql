@@ -708,6 +708,48 @@ create policy avaliacoes_curriculo_arbitragens_ler on public.avaliacoes_curricul
               or turma_id = any ((select app.turmas_alcancadas())::uuid[])));
 
 -- =====================================================================================================
+-- PARTE C.1 — as duas leituras da tela que a RLS, sozinha, deixaria erradas para quem é restrito
+-- =====================================================================================================
+
+-- A sala ocupada por turma que a pessoa não vê continua OCUPADA: sem isto a «Disponibilidade das salas» a daria por
+-- livre. Sai só a sala e o período, nunca a turma, como já faz `conflitos_da_semana` (D-6 da spec 041).
+create function public.ocupacao_de_salas_fora_do_alcance(p_ano integer)
+returns table (sala_id uuid, inicio date, fim date)
+language sql stable security definer set search_path to 'pg_catalog', 'public'
+as $$
+  select a.sala_id, a.inicio, a.fim
+    from public.alocacoes_de_sala a
+    join public.turmas t on t.id = a.turma_id
+   where (select app.so_ead())
+     and coalesce((select app.pode('cronograma', 'ler')), false)
+     and t.ano_letivo = p_ano
+     and a.status = 'ativo'
+     and not (a.turma_id = any ((select app.turmas_alcancadas())::uuid[]));
+$$;
+comment on function public.ocupacao_de_salas_fora_do_alcance(integer) is
+  'Sala e período ocupados por turma fora do escopo EAD da pessoa, sem dizer a turma. Vazio para quem não é restrito.';
+
+-- O que a matriz concede ao perfil e `app.pode()` nega pelo escopo: a tela desconta, e não oferece o que falharia.
+create function public.permissoes_negadas_pelo_escopo()
+returns table (recurso text, acao text)
+language sql stable security definer set search_path to 'pg_catalog', 'public'
+as $$
+  select p.recurso, p.acao
+    from public.perfil_permissao p
+   where (select app.so_ead())
+     and p.perfil = (select app.perfil_atual())
+     and p.permitido
+     and app.efeito_fora_da_turma(p.recurso, p.acao);
+$$;
+comment on function public.permissoes_negadas_pelo_escopo() is
+  'Permissões do perfil da sessão que o escopo EAD retira. Vazio para quem não é restrito (Bloco 25, spec 041).';
+
+revoke all on function public.ocupacao_de_salas_fora_do_alcance(integer), public.permissoes_negadas_pelo_escopo()
+  from public, anon;
+grant execute on function public.ocupacao_de_salas_fora_do_alcance(integer), public.permissoes_negadas_pelo_escopo()
+  to authenticated;
+
+-- =====================================================================================================
 -- PARTE D — a matriz dos dois perfis, espelhada da Divisão de Administração Acadêmica
 -- =====================================================================================================
 

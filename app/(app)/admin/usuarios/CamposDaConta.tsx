@@ -22,6 +22,7 @@
  */
 import {
   dicaDoPerfil,
+  escopoAoTrocarDePerfil,
   escopoDaConta,
   type EscopoDeCurso,
   exigeVinculoDeCurso,
@@ -76,7 +77,13 @@ export function CamposDaConta({
     <>
       <SeletorDePerfil
         valor={estado.perfil}
-        aoMudar={(valor) => aoMudar({ ...estado, perfil: valor })}
+        aoMudar={(valor) =>
+          aoMudar({
+            ...estado,
+            perfil: valor,
+            escopo: escopoAoTrocarDePerfil(estado.perfil, valor, estado.escopo),
+          })
+        }
         dica={dicaDoPerfil(perfil)}
       />
 

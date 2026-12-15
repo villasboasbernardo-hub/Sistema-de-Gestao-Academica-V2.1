@@ -98,6 +98,7 @@ export function SeletorDeEscopo({
         onChange={(evento) => aoMudar(evento.target.value)}
         className={CAMPO}
       >
+        {valor === "" ? <option value="">Escolha o escopo</option> : null}
         {Constants.public.Enums.escopo_curso.map((e) => (
           <option key={e} value={e}>
             {ROTULO_DO_ESCOPO[e] ?? e}

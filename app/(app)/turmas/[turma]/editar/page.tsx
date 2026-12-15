@@ -16,6 +16,7 @@ import Link from "next/link";
 
 import { EstadoVazio } from "@/components/ciaara/EstadoVazio";
 import { permissoesDoPerfil, pode } from "@/lib/autorizacao/matriz";
+import { restritoAEad } from "@/lib/dominio/exigencias-do-perfil";
 import { usuarioDaSessao } from "@/lib/autorizacao/sessao";
 import { estadoDoArquivamento } from "@/lib/dominio/arquivamento-da-turma";
 import {
@@ -213,6 +214,7 @@ export default async function EditarTurma({ params }: { params: Promise<{ turma:
 
       <FormularioDeTurma
         modo="edicao"
+        soEad={restritoAEad(usuario?.escopoCurso)}
         cursoId={cursoId}
         codigoAtual={turma.codigo as string}
         inicial={{

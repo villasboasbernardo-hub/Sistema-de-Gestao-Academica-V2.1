@@ -44,6 +44,19 @@ export const PERFIL_COM_ESCOPO_EFETIVO: Perfil = "operador";
 /** O escopo das turmas EAD e semipresenciais — o único que vale para todos os perfis (Bloco 25). */
 export const ESCOPO_SO_EAD = "ead_semipresencial" satisfies EscopoDeCurso;
 
+/** A conta só alcança as turmas EAD e semipresenciais? É o `app.so_ead()` do banco, lido do escopo dela. */
+export function restritoAEad(escopo: string | null | undefined): boolean {
+  return escopo === ESCOPO_SO_EAD;
+}
+
+/**
+ * O escopo que o formulário passa a mostrar quando o perfil muda. Ao SAIR de um perfil da Divisão de EAD, o escopo fixo
+ * dele não fica por inércia nem vira «Geral» sozinho: volta vazio, e quem administra escolhe (TC-003 do Bloco 25).
+ */
+export function escopoAoTrocarDePerfil(de: string, para: string, escopo: string): string {
+  return perfilSoEad(de) && !perfilSoEad(para) && escopo === ESCOPO_SO_EAD ? "" : escopo;
+}
+
 /** Os perfis da Divisão de Ensino a Distância: o escopo deles é fixo, e o banco o exige por `CHECK`. */
 const PERFIS_SO_EAD: readonly Perfil[] = [
   "encarregado_ensino_a_distancia",

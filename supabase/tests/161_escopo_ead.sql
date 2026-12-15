@@ -5,7 +5,7 @@
 -- `tests/invariantes/rls/escopo-ead.test.ts` (DoD 4).
 -- =====================================================================================
 begin;
-select plan(12);
+select plan(14);
 
 select ok(
   enum_range(null::public.perfil_usuario)::text[]
@@ -53,6 +53,11 @@ select lives_ok(
 select is(app.so_ead(), false, 'Bloco 25 · sem sessão, so_ead() é falso');
 select is(app.usuario_ve_turma(gen_random_uuid()), false, 'Bloco 25 · turma inexistente, sem sessão: falso');
 select is(app.usuario_ve_turma(null), false, 'Bloco 25 · turma nula: falso (quem trata o global é alcanca_turma)');
+
+select is_empty($$select * from public.ocupacao_de_salas_fora_do_alcance(2027)$$,
+  'Bloco 25 · sem sessão, a ocupação anônima das salas vem vazia');
+select is_empty($$select * from public.permissoes_negadas_pelo_escopo()$$,
+  'Bloco 25 · sem sessão, nenhuma permissão negada a dizer');
 
 -- ── as funções de dono perguntam pela TURMA, e não só pelo curso ──
 select is_empty(

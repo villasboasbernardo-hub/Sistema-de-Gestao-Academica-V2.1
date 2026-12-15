@@ -25,6 +25,7 @@ import { redirect } from "next/navigation";
 
 import { EstadoVazio } from "@/components/ciaara/EstadoVazio";
 import { permissoesDoPerfil, pode } from "@/lib/autorizacao/matriz";
+import { restritoAEad } from "@/lib/dominio/exigencias-do-perfil";
 import { usuarioDaSessao } from "@/lib/autorizacao/sessao";
 import { idsArquivados } from "@/lib/dominio/arquivamento-da-turma";
 import {
@@ -397,6 +398,7 @@ export default async function EditarCurso({
       {podeEditarCurso ? (
         <FormularioDeCurso
           modo="edicao"
+          soEad={restritoAEad(usuario?.escopoCurso)}
           inicial={{
             codigo,
             nome_curso: curso.nome_curso as string,
@@ -492,8 +494,9 @@ export default async function EditarCurso({
       {curriculo !== null ? (
         <p className="text-texto-suave text-sm" data-slot="aviso-da-correcao">
           Se uma turma que segue este currículo já tem lançamento, mudar o que já tinha valor é
-          correção: só o Admin, o Encarregado e o Ajudante da Administração Acadêmica a fazem, com
-          justificativa, e ela fica registrada. Completar o que estava vazio é livre.
+          correção: só o Admin, o Encarregado e o Ajudante da Administração Acadêmica e o
+          Encarregado da Divisão de Ensino a Distância a fazem, com justificativa, e ela fica
+          registrada. Completar o que estava vazio é livre.
         </p>
       ) : null}
 

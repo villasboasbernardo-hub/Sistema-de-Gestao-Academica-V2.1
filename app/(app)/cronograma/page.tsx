@@ -12,6 +12,7 @@ import { BarraDeAcoes } from "@/components/ciaara/barra-de-acoes";
 import { BotaoDeIcone } from "@/components/ciaara/botao-de-icone";
 import { EstadoVazio } from "@/components/ciaara/EstadoVazio";
 import { permissoesDoPerfil, pode } from "@/lib/autorizacao/matriz";
+import { restritoAEad } from "@/lib/dominio/exigencias-do-perfil";
 import { usuarioDaSessao } from "@/lib/autorizacao/sessao";
 import { hojeNaCiaara } from "@/lib/formato/ano-corrente";
 import { anoEscolhido } from "@/lib/navegacao/ano-da-tela";
@@ -127,7 +128,13 @@ export default async function Cronograma({
             <CalendarioProens turmas={turmas.dados} ano={ano} busca={String(valores.busca ?? "")} />
           ) : null}
           {visao === "salas" ? (
-            <Salas supabase={supabase} turmas={turmas.dados} podeEditar={podeEditar} />
+            <Salas
+              supabase={supabase}
+              turmas={turmas.dados}
+              ano={ano}
+              restritoAEad={restritoAEad(usuario?.escopoCurso)}
+              podeEditar={podeEditar}
+            />
           ) : null}
           {visao === "apoinst" ? (
             <VisaoDeApoinst

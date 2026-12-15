@@ -9,6 +9,8 @@
       reprova 29 dos 31 casos
 - [x] T007 Contagem antes e depois, 17 combinações de perfil e escopo
 - [x] T008 e2e: os dois perfis no cadastro, com o escopo fixo
-- [ ] T009 Portão do crítico
+- [x] T009a Portão do crítico, volta 1: sem turma presencial vazada; 1 bloqueio (sala ocupada saía livre) e 7 achados
+      deste bloco, corrigidos menos o dos avisos de instrutor (D-10, decisão)
+- [ ] T009b Portão do crítico, volta 2
 - [ ] T010 PR, CI e preview
 - [ ] T011 Aplicação no remoto — **só depois do "aprovado" de Bernardo** (portão 9.4)

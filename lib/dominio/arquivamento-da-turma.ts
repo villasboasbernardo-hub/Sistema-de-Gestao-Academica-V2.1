@@ -65,7 +65,8 @@ export function podeDesarquivar(e: {
 }
 
 /** Quem arquiva e desarquiva, por extenso: a mesma frase no aviso, na ficha, no DSA e nas recusas. */
-export const QUEM_DESARQUIVA = "o Admin, o Encarregado e o Ajudante da Administração Acadêmica";
+export const QUEM_DESARQUIVA =
+  "o Admin, o Encarregado e o Ajudante da Administração Acadêmica e o Encarregado da Divisão de Ensino a Distância";
 
 export const AVISO_DE_NAO_CONCLUIDA = `A turma não está concluída. Arquivada, ela sai das listas e ninguém grava nela até ser desarquivada (desarquivam ${QUEM_DESARQUIVA}).`;
 

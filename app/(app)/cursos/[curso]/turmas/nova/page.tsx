@@ -11,6 +11,7 @@
  */
 import { EstadoVazio } from "@/components/ciaara/EstadoVazio";
 import { permissoesDoPerfil, pode } from "@/lib/autorizacao/matriz";
+import { restritoAEad } from "@/lib/dominio/exigencias-do-perfil";
 import { usuarioDaSessao } from "@/lib/autorizacao/sessao";
 import type { TurmaParaLimite } from "@/lib/dominio/limite-de-turmas";
 import type { JanelaDeTurma, VigenciaProtegida } from "@/lib/dominio/protecao-de-vigencia";
@@ -141,6 +142,7 @@ export default async function NovaTurma({ params }: { params: Promise<{ curso: s
 
       <FormularioDeTurma
         modo="novo"
+        soEad={restritoAEad(usuario?.escopoCurso)}
         cursoId={cursoId}
         salas={salas}
         turmasDoCurso={turmasDoCurso}

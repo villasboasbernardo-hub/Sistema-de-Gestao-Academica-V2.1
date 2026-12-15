@@ -6,6 +6,8 @@
  * no outro — e é exatamente aí que a regra erra se for escrita por intuição. Um teste que só olhasse
  * um perfil restrito e um irrestrito passaria com a regra trocada entre os dois.
  */
+import * as exigencias from "@/lib/dominio/exigencias-do-perfil";
+import { modalidadesOferecidas } from "@/lib/dominio/modalidades";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -130,5 +132,24 @@ describe("a dica que a tela mostra antes de alguém errar", () => {
     expect(dicaDoPerfil("encarregado_curso")).toContain("escolha ao menos um");
     expect(dicaDoPerfil("operador")).toContain("restringe");
     expect(dicaDoPerfil("admin")).toContain("todos os cursos");
+  });
+});
+
+describe("Bloco 25 · o escopo ao trocar de perfil, e as modalidades oferecidas", () => {
+  it("sair de um perfil da Divisão de EAD pede a escolha do escopo: nem fica EAD, nem vira Geral sozinho", () => {
+    const { escopoAoTrocarDePerfil: trocar } = exigencias;
+    const ead = "encarregado_ensino_a_distancia";
+    expect(trocar(ead, "ajudante_administracao_academica", "ead_semipresencial")).toBe("");
+    expect(trocar(ead, "operador_ensino_a_distancia", "ead_semipresencial")).toBe(
+      "ead_semipresencial",
+    );
+    // A troca desfeita antes de gravar devolve o escopo que a conta tinha.
+    expect(trocar(ead, "ajudante_administracao_academica", "geral")).toBe("geral");
+    expect(trocar("operador", "admin", "ead_semipresencial")).toBe("ead_semipresencial");
+  });
+
+  it("quem é restrito a EAD não recebe «Presencial»; os demais recebem as três", () => {
+    expect(modalidadesOferecidas(true).map((m) => m.valor)).toEqual(["ead", "semipresencial"]);
+    expect(modalidadesOferecidas(false)).toHaveLength(3);
   });
 });

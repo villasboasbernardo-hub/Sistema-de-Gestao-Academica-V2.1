@@ -60,10 +60,21 @@ que nunca tem esse valor, e **não se via nada**. Nenhuma função de alcance co
 - **D-4** O Encarregado de EAD **não** lê CPF, identidade, telefone nem endereço de instrutor (decisão PII-1: três perfis).
 - **D-5** Feriado geral e atividade geral continuam visíveis: valem para a turma EAD também (`RN-EVT-02`).
 - **D-6** O aviso de conflito de instrutor e de sala continua contando a ocupação por turma presencial, sem dizer qual
-  (`RN-CONF-01`).
+  (`RN-CONF-01`). A Alocação por sala segue o mesmo: a semana sai como «ocupada», sem a turma
+  (`ocupacao_de_salas_fora_do_alcance`).
 - **D-7** A lista de instrutores continua inteira: instrutor não é de turma. O Encarregado de EAD a edita, como o espelho.
 - **D-8** Curso com turma presencial e EAD: ver `FR-006`. Na cópia medida não há nenhum.
 - **D-9** Evento de ApoInst sem turma nenhuma ligada continua visível.
+- **D-10** Os avisos de cadastro de instrutor, no sininho, continuam sendo os do efetivo inteiro, como a lista (D-7).
+- **D-11** Ao tirar uma conta de um perfil da Divisão de EAD, a tela **pede** o escopo: nem mantém EAD por inércia, nem
+  abre para Geral sozinha.
+
+### O que o crítico achou e já existia (fora deste bloco)
+
+- Catorze feriados gerais de 2026 trazem sigla de turma presencial na **descrição**, e três configurações de horário a
+  trazem no **nome**. É texto de cadastro, visível a quem é restrito: corrige-se o dado, não a permissão.
+- O endereço de impressão de turma fora do alcance responde «não é falta de permissão», que é falso; não vaza nada.
+- `usuario_curso` devolve ao Encarregado o vínculo de outras contas, só com identificadores, como no espelho.
 
 ## 6. Critérios de sucesso
 

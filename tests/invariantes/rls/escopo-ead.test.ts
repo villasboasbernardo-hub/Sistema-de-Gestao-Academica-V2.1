@@ -590,6 +590,33 @@ describe("Bloco 25 · ESCRITA — turma fora do escopo é recusada pelo banco", 
     }
   });
 
+  it("a tela sabe o que o escopo retira do perfil, e nada é retirado de quem não é restrito", async () => {
+    const negadas = async (c: Conta) => {
+      const { data, error } = await sessao(c).rpc("permissoes_negadas_pelo_escopo");
+      conferir(`negadas ${c}`, error);
+      return new Set((data as { recurso: string }[]).map((l) => l.recurso));
+    };
+    for (const r of ["calendario", "parametros", "atividades_globais", "auditoria", "cronograma"])
+      expect((await negadas("adminSoEad")).has(r), r).toBe(true);
+    expect((await negadas("ajudante")).size).toBe(0);
+    // Os dois perfis da Divisão já nascem sem isso na matriz.
+    expect((await negadas("encarregadoEad")).size).toBe(0);
+  });
+
+  it("sala ocupada por turma presencial aparece ocupada, só com a sala e o período", async () => {
+    const ler = async (c: Conta) => {
+      const r = await sessao(c).rpc("ocupacao_de_salas_fora_do_alcance", { p_ano: ANO });
+      conferir(`ocupação ${c}`, r.error);
+      return r.data as Record<string, unknown>[];
+    };
+    for (const c of RESTRITAS) {
+      const linhas = await ler(c);
+      expect(linhas, c).toHaveLength(FORA.length);
+      expect(Object.keys(linhas[0]!).sort(), c).toEqual(["fim", "inicio", "sala_id"]);
+    }
+    for (const c of IRRESTRITAS) expect(await ler(c), c).toHaveLength(0);
+  });
+
   it("funções de dono · contagens, impedimentos e exclusão da turma presencial do curso misto são recusados", async () => {
     const s = sessao("encarregadoEad");
     const alvo = { p_turma_id: turma.presencialDoMisto };
