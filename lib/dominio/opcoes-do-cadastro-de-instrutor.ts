@@ -3,16 +3,16 @@
  *
  * ⚠️ **NENHUMA OPÇÃO É NOVA.** São as do pedido de Bernardo Villas Boas na v2.0 (spec herdada `016-ficha-formulario-
  *    instrutores`, `FR-018`, `FR-020` e `FR-023`), com o catálogo de siglas transcrito do código dela
- *    (`ViewInstrutores.html`, `CATALOGO_ESP_HAB_OBS`). Aquela spec fala em 60 siglas «por aproximação»; são 57, e Bernardo acrescentou 5 em
+ *    (`ViewInstrutores.html`, `CATALOGO_ESP_HAB_OBS`). Aquela spec fala em 60 siglas «por aproximação»; são 57, e Bernardo acrescentou 2 em
  *    15/12/2026.
  *
  * > *"Um valor legado de `Esp_Hab_Obs` que não corresponda a nenhuma das 60 siglas do catálogo […] DEVE continuar visível
  * > na edição desse instrutor específico (nunca substituído silenciosamente), com aviso"* — `FR-024` da 016 herdada.
  *
- * ⚠️ **O TEXTO GRAVADO CONTINUA NO FORMATO DA BASE**, e não na sigla nua: praça `-HN`, oficial `(T)`, reserva `(RM1-HN)`. O nome do instrutor
+ * ⚠️ **O TEXTO GRAVADO CONTINUA NO FORMATO DA BASE**, e não na sigla nua: praça `-HN`, oficial `(T)`, reserva `(RM2-T)`. O nome do instrutor
  *    é montado com o texto como está (`nome-instrutor.ts`); gravar `HN` criaria dois formatos na mesma lista.
  */
-import { circuloDoPosto } from "./circulo-hierarquico";
+import { circuloDoPosto, type CirculoHierarquico } from "./circulo-hierarquico";
 import { postoPorExtenso } from "./posto-por-extenso";
 
 export type OpcaoDoCadastro = { readonly valor: string; readonly rotulo: string };
@@ -35,7 +35,7 @@ export const CATEGORIAS: readonly OpcaoDoCadastro[] = [
 const NOME_DA_ESPECIALIDADE: Readonly<Record<string, string>> = {
   AM: "Armamento",
   AV: "Aviação/FN",
-  CA: "Controle Aéreo/Corpo da Armada",
+  CA: "Corpo da Armada (oficial) ou Caldeira (praça)",
   CN: "Comunicações Navais",
   DT: "Direção de Tiro",
   HN: "Hidrografia e Navegação",
@@ -90,20 +90,37 @@ const NOME_DA_ESPECIALIDADE: Readonly<Record<string, string>> = {
   RM2: "Reserva 2ª Classe",
   "RM2-T": "Reserva Quadro Técnico",
   RM3: "Reserva 3ª Classe",
-  /* Acrescentadas por Bernardo Villas Boas em 15/12/2026: *"NS é nível superior"* e *"RM1 é reserva remunerada tipo 1
-   * […] é igual o RM2"* — a reserva com a habilitação numa opção só, no molde de `RM2-T`. */
+  /* Acrescentadas por Bernardo Villas Boas em 15/12/2026: `NS` é nível superior, e a reserva é `RM1`, `RM1-T`, `RM2` e
+   * `RM2-T`. ⚠️ `RM1-ME`, `RM1-MT`, `RM1-FR` e `RM1-HN`, de quatro cadastros, aguardam decisão (`PEND-043-4`). */
   NS: "Nível Superior",
-  "RM1-FR": "Reserva Faroleiro",
-  "RM1-HN": "Reserva Hidrografia e Navegação",
-  "RM1-ME": "Reserva Meteorologia",
-  /* ⚠️ `MT` não está no catálogo nem no projeto: o nome fica por confirmar (`PEND-043-4`), e não se inventa. */
-  "RM1-MT": "Reserva MT",
+  "RM1-T": "Reserva Quadro Técnico",
+};
+
+/**
+ * A sigla que muda de sentido com o círculo (Bernardo Villas Boas, 15/12/2026): `CA` é Corpo da Armada para oficial e
+ * Caldeira para praça.
+ *
+ * ⚠️ A v2.0 dizia *Controle Aéreo* para praça (spec herdada 018, `FR-004`). Vale a palavra mais recente; a relação
+ *    oficial confirma (`PEND-043-6`).
+ */
+const NOME_POR_CIRCULO: Readonly<Record<string, Readonly<Record<CirculoHierarquico, string>>>> = {
+  CA: { oficiais: "Corpo da Armada", pracas: "Caldeira" },
 };
 
 /** As siglas em ordem alfabética, `HN - Hidrografia e Navegação` (spec 018 herdada). */
 export const ESPECIALIDADES: readonly OpcaoDoCadastro[] = Object.entries(NOME_DA_ESPECIALIDADE)
   .map(([sigla, nome]) => ({ valor: sigla, rotulo: `${sigla} - ${nome}` }))
   .sort((a, b) => a.valor.localeCompare(b.valor, "pt-BR"));
+
+/** As mesmas siglas, com o nome que cada uma tem para o posto. Sem oficial nem praça, o rótulo traz os dois sentidos. */
+export function especialidadesDoPosto(posto: string): readonly OpcaoDoCadastro[] {
+  const circulo = circuloDoPosto(posto);
+  if (circulo === null) return ESPECIALIDADES;
+  return ESPECIALIDADES.map((o) => {
+    const nome = NOME_POR_CIRCULO[o.valor]?.[circulo];
+    return nome === undefined ? o : { valor: o.valor, rotulo: `${o.valor} - ${nome}` };
+  });
+}
 
 /** `true` quando há valor gravado e ele não está na lista. */
 export function foraDaLista(valor: string, opcoes: readonly OpcaoDoCadastro[]): boolean {
@@ -148,7 +165,7 @@ export function especialidadeParaGravar({
     return gravada;
   }
   if (!Object.hasOwn(NOME_DA_ESPECIALIDADE, escolhida)) return escolhida;
-  /* A reserva vai entre parênteses em qualquer posto: `SO (RM1-HN)`. `RM` sozinho é Radiologia Médica. */
+  /* A reserva vai entre parênteses em qualquer posto: `SO (RM1)`. `RM` sozinho é Radiologia Médica. */
   if (circulo === "oficiais" || /^RM\d/.test(escolhida)) return `(${escolhida})`;
   if (circulo === "pracas") return `-${escolhida}`;
   return escolhida;

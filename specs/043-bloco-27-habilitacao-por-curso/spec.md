@@ -28,7 +28,7 @@ Nenhuma `RN-*` muda. **Sem migration**, sem pacote novo, nada escrito no remoto.
 | **FR-005** | No cartão de instrutores da turma, *Como dividir a carga horária* só aparece a partir de **dois**; com um, ele leva a carga inteira (`RN-MAT-05`, caso 1), mesmo que se tenha digitado tempos antes de tirar o outro | `PainelDeInstrutores.tsx` |
 | **FR-006** | O *Gravar* desse cartão é só ícone, com nome acessível e dica *Gravar* | `botao-de-icone.tsx` |
 | **FR-007** | Gravar habilitação atualiza, **sem F5**, a lista de habilitados da ficha da turma, do DSA e do cronograma — na mesma aba e em outra aba aberta, sem perder o que está digitado | `lib/acoes/instrutor.ts`, `AtualizarAoHabilitar.tsx` |
-| **FR-008** | No cadastro, **Escolaridade** (5 opções), **Categoria** (4) e **Especialidade/Habilitação** (62 siglas, `HN - Hidrografia e Navegação`: as 57 da v2.0 e 5 de 15/12/2026) são seleção, com as listas que Bernardo já tinha definido na v2.0 (spec herdada 016, `FR-018`, `FR-020`, `FR-023`). O valor antigo fora da lista continua à vista, com aviso, e só muda se alguém trocar | `lib/dominio/opcoes-do-cadastro-de-instrutor.ts`, `FormularioDeInstrutor.tsx` |
+| **FR-008** | No cadastro, **Escolaridade** (5 opções), **Categoria** (4) e **Especialidade/Habilitação** (59 siglas, `HN - Hidrografia e Navegação`: as 57 da v2.0 e 2 de 15/12/2026) são seleção, com as listas que Bernardo já tinha definido na v2.0 (spec herdada 016, `FR-018`, `FR-020`, `FR-023`). O valor antigo fora da lista continua à vista, com aviso, e só muda se alguém trocar | `lib/dominio/opcoes-do-cadastro-de-instrutor.ts`, `FormularioDeInstrutor.tsx` |
 
 ### A causa do F5 (FR-007)
 
@@ -64,9 +64,12 @@ O que muda é quantas linhas um clique grava.
   mão ou com nome novo não herda: `PEND-043-1`.
 - **D-5:** a especialidade continua gravada no formato da base (`-HN` para praça, `(T)` para oficial); a lista mostra a
   sigla com o nome. Gravar sem mexer não muda uma letra.
-- **D-7 (Bernardo, 15/12/2026):** *"NS é nível superior"* e *"RM1 é reserva remunerada tipo 1 […] é igual o RM2"*. Entram
-  `NS`, `RM1-FR`, `RM1-HN`, `RM1-ME` e `RM1-MT`, uma opção por combinação, no molde de `RM2-T`, gravadas entre parênteses
-  em qualquer posto. Os 10 cadastros já estão nesse formato: **nenhum dado é convertido**.
+- **D-7 (Bernardo, 15/12/2026):** *"NS é nível superior"*, e a reserva tem quatro opções: `RM1`, `RM1-T`, `RM2` e `RM2-T`.
+  Entram `NS` e `RM1-T`; as outras três já eram da v2.0. A reserva é gravada entre parênteses em qualquer posto. **Nenhum
+  dado é convertido**: `RM1-ME`, `RM1-MT`, `RM1-FR` e `RM1-HN` ficam como estão, com aviso, até a decisão (`PEND-043-4`).
+- **D-8 (Bernardo, 15/12/2026):** `CA` é *Corpo da Armada* para oficial e *Caldeira* para praça. A caixa mostra o nome
+  conforme o posto escolhido no mesmo formulário; sem oficial nem praça, mostra os dois, rotulados. A v2.0 dizia *Controle
+  Aéreo* para praça (`PEND-043-6`).
 - **D-6:** a lista fica em `lib/dominio/`, não em `config_listas`: passá-la para o banco, editável pelo Admin, pede migration
   (`PEND-043-4`). O servidor não recusa valor fora da lista, senão a ficha com valor antigo deixaria de salvar.
 
@@ -76,7 +79,7 @@ O que muda é quantas linhas um clique grava.
 |---|---|
 | Escolaridade | nenhum (148 sem valor) |
 | Categoria | *Militar* (2) |
-| Especialidade/Habilitação | nenhum depois da D-7 (antes: *NS*, 6, e quatro *RM1* com habilitação); 14 sem valor |
+| Especialidade/Habilitação | *(RM1-ME)*, *(RM1-MT)*, *(RM1-FR)* e *(RM1-HN)* (1 cada); 14 sem valor |
 
 Continuam livres, porque nenhuma lista foi definida para eles: Organização militar, Departamento/Divisão, Área de
 conhecimento, Formação, Última avaliação de desempenho e Órgão emissor (`PEND-043-5`).

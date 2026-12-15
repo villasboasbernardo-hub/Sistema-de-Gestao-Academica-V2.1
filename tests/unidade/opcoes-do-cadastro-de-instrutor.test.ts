@@ -7,6 +7,7 @@ import {
   ESPECIALIDADES,
   especialidadeNaLista,
   especialidadeParaGravar,
+  especialidadesDoPosto,
   foraDaLista,
 } from "@/lib/dominio/opcoes-do-cadastro-de-instrutor";
 
@@ -21,9 +22,24 @@ describe("spec 043, FR-008 · as listas do cadastro de instrutor", () => {
     ]);
     expect(CATEGORIAS.map((o) => o.valor)).toEqual(["Militar da Ativa", "TTC", "SCNS", "MMN"]);
     expect(CATEGORIAS[2]?.rotulo).toBe("SCNS - Servidor Civil");
-    expect(ESPECIALIDADES).toHaveLength(62);
+    expect(ESPECIALIDADES).toHaveLength(59);
     expect(ESPECIALIDADES).toContainEqual({ valor: "NS", rotulo: "NS - Nível Superior" });
     expect(ESPECIALIDADES).toContainEqual({ valor: "HN", rotulo: "HN - Hidrografia e Navegação" });
+  });
+
+  it("toda sigla mostra o nome ao lado", () => {
+    for (const o of ESPECIALIDADES) expect(o.rotulo).toMatch(new RegExp(`^${o.valor} - \\S`));
+  });
+
+  it("CA é Corpo da Armada para oficial e Caldeira para praça; sem círculo, o rótulo traz os dois", () => {
+    const ca = (posto: string) =>
+      especialidadesDoPosto(posto).find((o) => o.valor === "CA")?.rotulo;
+    expect(ca("CC")).toBe("CA - Corpo da Armada");
+    expect(ca("2ºSG")).toBe("CA - Caldeira");
+    expect(ca("")).toBe("CA - Corpo da Armada (oficial) ou Caldeira (praça)");
+    expect(especialidadesDoPosto("2ºSG").map((o) => o.valor)).toEqual(
+      ESPECIALIDADES.map((o) => o.valor),
+    );
   });
 
   it("o valor antigo fora da lista continua como opção, e o vazio não vira opção", () => {
@@ -43,17 +59,15 @@ describe("spec 043, FR-008 · a especialidade gravada e a lista", () => {
     ["(T)", "T"],
     ["(RM2-T)", "RM2-T"],
     ["(RM1)", "RM1"],
-    ["(RM1-ME)", "RM1-ME"],
-    ["(RM1-MT)", "RM1-MT"],
-    ["(RM1-FR)", "RM1-FR"],
-    ["(RM1-HN)", "RM1-HN"],
+    ["(RM1-T)", "RM1-T"],
+    ["(RM2)", "RM2"],
     ["NS", "NS"],
     ["CA", "CA"],
   ])("%s aparece como %s", (gravada, sigla) => {
     expect(especialidadeNaLista(gravada)).toBe(sigla);
   });
 
-  it.each(["(RM2-HN)", "XX", "-", "toString"])(
+  it.each(["(RM1-HN)", "(RM1-MT)", "XX", "-", "toString"])(
     "%s não está no catálogo e fica como está",
     (gravada) => {
       expect(especialidadeNaLista(gravada)).toBe(gravada);
@@ -68,7 +82,7 @@ describe("spec 043, FR-008 · a especialidade gravada e a lista", () => {
     expect(gravar("HN", "1ºSG")).toBe("-HN");
     expect(gravar("T", "CT")).toBe("(T)");
     expect(gravar("NS", "SC")).toBe("NS");
-    expect(gravar("RM1-HN", "SO")).toBe("(RM1-HN)");
+    expect(gravar("RM1", "SO")).toBe("(RM1)");
     expect(gravar("RM2-T", "1ºTen")).toBe("(RM2-T)");
     expect(gravar("RM", "SO")).toBe("-RM");
     expect(gravar("", "CT", "(T)")).toBe("");

@@ -27,6 +27,7 @@ export function CampoDeEscolha({
   vazio,
   obrigatorio = false,
   aviso,
+  aoMudar,
 }: {
   readonly id: string;
   readonly rotulo: string;
@@ -37,6 +38,8 @@ export function CampoDeEscolha({
   readonly obrigatorio?: boolean;
   /** Frase sob o campo, para o valor antigo que a lista não tem. */
   readonly aviso?: string | undefined;
+  /** Para outro campo que depende deste; o valor segue no formulário, sem controle. */
+  readonly aoMudar?: (valor: string) => void;
 }) {
   return (
     <div className="flex flex-col gap-1">
@@ -46,6 +49,7 @@ export function CampoDeEscolha({
         {...(aviso ? { "aria-describedby": `${id}-aviso` } : {})}
         name={id}
         defaultValue={valor}
+        onChange={aoMudar ? (e) => aoMudar(e.target.value) : undefined}
         className={CAMPO}
       >
         <option value="">{vazio}</option>

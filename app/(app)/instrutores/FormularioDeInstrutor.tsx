@@ -69,7 +69,7 @@ import {
   CATEGORIAS,
   comValorAntigo,
   ESCOLARIDADES,
-  ESPECIALIDADES,
+  especialidadesDoPosto,
   especialidadeNaLista,
   especialidadeParaGravar,
   foraDaLista,
@@ -213,6 +213,8 @@ export function FormularioDeInstrutor({
   const formulario = useRef<HTMLFormElement>(null);
   const [mensagem, setMensagem] = useState<{ tom: "erro" | "ok"; texto: string } | null>(null);
   const [enviando, setEnviando] = useState(false);
+  /* Só para o nome da especialidade, que muda com o círculo (`CA`); o campo do posto segue sem controle. */
+  const [posto, setPosto] = useState(iniciais.posto_graduacao);
   const [marcadas, setMarcadas] = useState<ReadonlySet<string>>(() => new Set(habilitadas));
 
   const opcoesDePosto =
@@ -299,6 +301,7 @@ export function FormularioDeInstrutor({
             opcoes={opcoesDePosto.map((p) => ({ valor: p, rotulo: p }))}
             vazio="Selecione"
             obrigatorio
+            aoMudar={setPosto}
           />
         ) : (
           <Campo
@@ -313,7 +316,7 @@ export function FormularioDeInstrutor({
           id="esp_hab_obs"
           rotulo="Especialidade/Habilitação"
           valor={especialidadeNaLista(v.esp_hab_obs)}
-          opcoes={ESPECIALIDADES}
+          opcoes={especialidadesDoPosto(posto)}
           vazio="Não informada"
         />
         <Campo id="nome_completo" rotulo="Nome completo" valor={v.nome_completo} obrigatorio />

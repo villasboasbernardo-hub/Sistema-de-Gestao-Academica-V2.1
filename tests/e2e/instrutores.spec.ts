@@ -1077,6 +1077,15 @@ test.describe("`SC-006` · o alerta de faixa avisa, nomeia a semana e não bloqu
     await expect(especialidade).toHaveValue("(XX-YY)");
     await expect(page.locator("#esp_hab_obs-aviso")).toContainText("fora da lista");
 
+    /* `CA` muda de nome com o círculo, e trocar o posto não perde a especialidade escolhida. */
+    const posto = page.locator('select[name="posto_graduacao"]');
+    const ca = especialidade.locator('option[value="CA"]');
+    await expect(ca).toHaveText("CA - Corpo da Armada");
+    await posto.selectOption("SO");
+    await expect(ca).toHaveText("CA - Caldeira");
+    await expect(especialidade).toHaveValue("(XX-YY)");
+    await posto.selectOption("CMG");
+
     await escolaridade.selectOption("Mestrado");
     await gravar();
     expect(await gravado()).toEqual({ esp_hab_obs: "(XX-YY)", nivel_escolaridade: "Mestrado" });
