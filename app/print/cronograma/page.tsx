@@ -89,7 +89,12 @@ export default async function ImpressaoDoCronograma({
       lerMeta(supabase, turma, semanas),
       modoReal === "previsto" ? Promise.resolve(null) : lerFatos(supabase, [turma.id]),
     ]);
-    const fatosDaTurma = fatos?.get(turma.id) ?? { daTurma: [], porInstrutor: [], erro: null };
+    const fatosDaTurma = fatos?.get(turma.id) ?? {
+      daTurma: [],
+      porInstrutor: [],
+      foraDoDsa: [],
+      erro: null,
+    };
     const montada = montarGradeDaTurma({
       modo: modoReal,
       semanas,

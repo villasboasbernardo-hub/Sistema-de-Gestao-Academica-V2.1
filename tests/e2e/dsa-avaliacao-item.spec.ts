@@ -15,7 +15,12 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 import { apagarConta, chaveLocal, criarConta, emailDeTeste } from "./conta-de-teste";
 import { ANO, limparDsa, SEGUNDA, SEMANA, semearDsa, type DsaSemeado } from "./dsa-de-teste";
-import { escolherDisciplina, irParaASemanaDoDia, salvarASemana } from "./percurso-do-dsa";
+import {
+  abrirRecolhido,
+  escolherDisciplina,
+  irParaASemanaDoDia,
+  salvarASemana,
+} from "./percurso-do-dsa";
 import { irAFichaDaTurma } from "./navegar-turmas";
 
 let EMAIL = "";
@@ -149,6 +154,7 @@ test("US6 e US7 · a PM 1 aponta o item, a vista abre a sessão 1 e a 2, e os pa
   await page.locator("#dsa-tempos").fill("1");
   await page.locator("#dsa-tipo-avaliacao").selectOption({ index: 1 });
   await escolherNoSeletor(page, S.nomeSemHabilitacao);
+  await abrirRecolhido(page);
   await page.locator("#dsa-outros-instrutores").fill("1ºTen Segundo Nome");
   await page.locator("#dsa-ues-abordadas").fill("U.E. 1 a 2");
   await page.locator("#dsa-fiscal-externo").fill("SO Fiscal De Fora");
@@ -187,6 +193,7 @@ test("US6 e US7 · a PM 1 aponta o item, a vista abre a sessão 1 e a 2, e os pa
   await expect(sessao1).toContainText("sessão 1");
   await daVista.selectOption((await sessao1.getAttribute("value")) ?? "");
   await page.locator("#dsa-tempos").fill("1");
+  await abrirRecolhido(page, "nome-livre-recolhido");
   await page.locator("#dsa-conduz-externo").fill("CF Conduz De Fora");
   expect(await lancar(page)).not.toMatch(/^recusou/);
 
@@ -220,6 +227,7 @@ test("US6 e US7 · a PM 1 aponta o item, a vista abre a sessão 1 e a 2, e os pa
   await abrirCelula(page, "0:4");
   await escolherDisciplina(page, S.codDisciplina);
   await page.locator("#dsa-unidade").selectOption({ index: 1 });
+  await abrirRecolhido(page);
   await expect(page.locator("#dsa-outros-instrutores")).toHaveCount(0);
   await page.locator('[data-slot="fechar-formulario"]').click();
 
@@ -228,6 +236,7 @@ test("US6 e US7 · a PM 1 aponta o item, a vista abre a sessão 1 e a 2, e os pa
   await page.locator("#dsa-subtipo").selectOption({ label: "Palestra" });
   await page.locator("#dsa-descricao").fill("Palestra com dois instrutores");
   await page.locator("#dsa-tempos").fill("1");
+  await abrirRecolhido(page);
   await page.locator("#dsa-outros-instrutores").fill("1ºSG Atividade Dois");
   expect(await lancar(page)).not.toMatch(/^recusou/);
 

@@ -31,6 +31,8 @@
  * ⚠️ **AS CAPACITAÇÕES SÃO SEPARADAS POR VÍRGULA**, como a base da v2.0 as escreve
  * (`"C-Exp-TE, C-Esp-DID"`; spec 014 da v2.0, `data-model.md`: *"split por vírgula"*).
  */
+import { semanaIsoDe } from "@/lib/dominio/carga-semanal";
+import { hojeNaCiaara } from "@/lib/formato/ano-corrente";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 import { anoCorrente } from "../../lib/formato/ano-corrente";
@@ -336,12 +338,13 @@ export async function semearInstrutores(
   if (erroSelecao) throw new Error(`falha ao semear seleção: ${erroSelecao.message}`);
 
   if (opcoes.comCargaPrevista) {
-    // A primeira segunda-feira de março do ano corrente, e o domingo quatro semanas depois.
-    const primeiroDeMarco = new Date(Date.UTC(ano, 2, 1));
-    const ateSegunda = (8 - primeiroDeMarco.getUTCDay()) % 7;
-    const inicio = new Date(Date.UTC(ano, 2, 1 + ateSegunda));
-    const termino = new Date(inicio.getTime() + 27 * 86_400_000);
-    const iso = (d: Date) => d.toISOString().slice(0, 10);
+    /*
+     * ⚠️ Spec 040 (item 2): o alerta de faixa só olha da semana corrente em diante. As janelas nascem de HOJE — quatro
+     *    semanas a partir desta — e a «Virada» tem quatro semanas que já passaram e cinco por vir (225 ÷ 9 = 25 h).
+     */
+    const segunda = semanaIsoDe(hojeNaCiaara())!.segunda;
+    const inicio = maisDias(segunda, 0);
+    const termino = maisDias(segunda, 27);
 
     const { data: previstas, error: erroPrevistas } = await admin()
       .from("disciplinas")
@@ -352,8 +355,8 @@ export async function semearInstrutores(
           cod_disciplina: `${p}-14`,
           nome_disciplina: `Prevista de 14 horas ${p}`,
           carga_horaria_tempos: 56,
-          previsao_inicio: iso(inicio),
-          previsao_termino: iso(termino),
+          previsao_inicio: inicio,
+          previsao_termino: termino,
         },
         {
           codigo: `DIS-${p}-P20`,
@@ -361,8 +364,8 @@ export async function semearInstrutores(
           cod_disciplina: `${p}-20`,
           nome_disciplina: `Prevista de 20 horas ${p}`,
           carga_horaria_tempos: 80,
-          previsao_inicio: iso(inicio),
-          previsao_termino: iso(termino),
+          previsao_inicio: inicio,
+          previsao_termino: termino,
         },
         {
           codigo: `DIS-${p}-PV`,
@@ -370,8 +373,8 @@ export async function semearInstrutores(
           cod_disciplina: `${p}-V`,
           nome_disciplina: `Virada de ano ${p}`,
           carga_horaria_tempos: 225,
-          previsao_inicio: `${ano - 1}-12-01`,
-          previsao_termino: `${ano}-01-31`,
+          previsao_inicio: maisDias(segunda, -28),
+          previsao_termino: maisDias(segunda, 34),
         },
         {
           codigo: `DIS-${p}-P4`,
@@ -379,8 +382,8 @@ export async function semearInstrutores(
           cod_disciplina: `${p}-4`,
           nome_disciplina: `Prevista de 4 horas ${p}`,
           carga_horaria_tempos: 16,
-          previsao_inicio: iso(inicio),
-          previsao_termino: iso(termino),
+          previsao_inicio: inicio,
+          previsao_termino: termino,
         },
       ])
       .select("id, codigo");
@@ -451,6 +454,18 @@ export async function semearInstrutores(
   if (erroVinculo) throw new Error(`falha ao vincular a conta: ${erroVinculo.message}`);
 
   return { processo, marcador: p, om, codigos, nomes, emailDaContaVinculada };
+}
+
+const maisDias = (data: string, dias: number): string =>
+  new Date(Date.parse(`${data}T00:00:00Z`) + dias * 86_400_000).toISOString().slice(0, 10);
+
+/** Quantas das `semanas` que começam nesta são do ano vigente — as que o alerta de faixa nomeia (spec 040, item 2). */
+export function semanasAVencerDaAmostra(semanas: number): number {
+  const hoje = hojeNaCiaara();
+  const segunda = semanaIsoDe(hoje)!.segunda;
+  return Array.from({ length: semanas }, (_, i) => semanaIsoDe(maisDias(segunda, 7 * i))!).filter(
+    (s) => s.ano === Number(hoje.slice(0, 4)),
+  ).length;
 }
 
 /**

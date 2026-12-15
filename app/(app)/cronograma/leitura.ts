@@ -18,6 +18,7 @@ import {
   executadoDaTurma,
   fatosDeReserva,
   linhasPadraoDoExecutado,
+  type DiaBloqueadoDaTurma,
   type ExecutadoDaTurma,
   type FatoExecutado,
 } from "@/lib/dominio/cronograma/executado";
@@ -30,6 +31,8 @@ import type { CelulaDoPrevisto, LinhaDoPrevisto } from "@/lib/dominio/cronograma
 import { ligarAsDesignacoes, type LinhaGravada } from "@/lib/dominio/cronograma/designacoes";
 import { lerDesignacoesDasTurmas } from "@/lib/cronograma/ler-designacoes";
 import { lerFatosPorInstrutor } from "@/lib/cronograma/ler-fatos-por-instrutor";
+import { lerTaForaDoDsa } from "@/lib/cronograma/ler-ta-fora-do-dsa";
+import type { LancamentoForaDoDsa } from "@/lib/dominio/ta-fora-do-dsa";
 import type { DisciplinaNomeada } from "@/lib/dominio/cronograma/ministrado";
 import { capacidadeDaSemana, type FeriadoDaSemana } from "@/lib/dominio/dsa/capacidade";
 import { regimeDaSemana } from "@/lib/dominio/dsa/regime-da-semana";
@@ -316,12 +319,11 @@ export type MetaDaTurma = {
   readonly meta: (segunda: string) => number | null;
   /** TA/dia no dia (para o valor em TA do LP e do feriado). */
   readonly temposPorDia: (data: string) => number | null;
-  /** Os dias bloqueados da turma na janela: feriado de dia inteiro e dia parado de dia inteiro, com o tipo. */
-  readonly diasBloqueados: readonly {
-    readonly data: string;
-    readonly tipo: "LP" | "FE";
-    readonly descricao: string;
-  }[];
+  /**
+   * Os dias parados da turma na janela, com o tipo: feriado de dia inteiro e parada, de dia inteiro ou de parte (`parte`).
+   * ⚠️ A parte do dia conta no EXECUTADO com os tempos dela e não reduz a META (spec 040, TC-002).
+   */
+  readonly diasBloqueados: readonly (DiaBloqueadoDaTurma & { readonly descricao: string })[];
 };
 
 export async function lerMeta(
@@ -368,10 +370,13 @@ export async function lerMeta(
         .lte("data", ate),
       supabase
         .from("dias_parados")
-        .select("data, ta_inicial, tipo_parada_id, motivo, turma_id")
+        .select("data, ta_inicial, tempos, tipo_parada_id, motivo, turma_id")
         .eq("status", "ativo")
         .gte("data", de)
-        .lte("data", ate),
+        .lte("data", ate)
+        .order("data")
+        .order("ta_inicial")
+        .order("codigo"),
       supabase.from("config_listas").select("id, valor").eq("lista", "tipos_parada"),
     ]);
   const doCurso =
@@ -380,15 +385,19 @@ export async function lerMeta(
       limite_diario_ead_horas: number | null;
     } | null) ?? null;
   const daTurma = (regimeDaTurma.data as { regime_tempos: number } | null)?.regime_tempos ?? null;
-  const porSemana = new Map<string, { regime: number; origem: "gravado" | "so_esta_semana" }>();
+  const porSemana = new Map<
+    string,
+    { regime: number | null; origem: "gravado" | "so_esta_semana" }
+  >();
   for (const r of (registros.data ?? []) as {
     ano: number;
     semana: number;
     origem: string;
-    regime_tempos: number;
+    regime_tempos: number | null;
   }[]) {
     porSemana.set(`${r.ano}-${r.semana}`, {
-      regime: r.regime_tempos,
+      /* Regime nulo na semana gravada é o DO CURSO (como no DSA e no andamento), e não «sem regime» — spec 040, TC-001. */
+      regime: r.regime_tempos ?? doCurso?.regime_padrao_tempos ?? null,
       origem: r.origem === "so_esta_semana" ? "so_esta_semana" : "gravado",
     });
   }
@@ -404,7 +413,7 @@ export async function lerMeta(
   const tipoPorId = new Map(
     ((tiposDeParada.data ?? []) as { id: string; valor: string }[]).map((t) => [t.id, t.valor]),
   );
-  const diasBloqueados: { data: string; tipo: "LP" | "FE"; descricao: string }[] = [];
+  const diasBloqueados: (DiaBloqueadoDaTurma & { descricao: string })[] = [];
   for (const f of linhasComAbrangencia<{
     id: string;
     data: string;
@@ -424,31 +433,31 @@ export async function lerMeta(
   for (const p of (paradas.data ?? []) as {
     data: string;
     ta_inicial: number | null;
+    tempos: number | null;
     tipo_parada_id: string;
     motivo: string;
     turma_id: string | null;
   }[]) {
-    if (p.ta_inicial !== null) continue; // parte do dia não zera a semana
     if (p.turma_id !== null && p.turma_id !== turma.id) continue;
     const tipo = tipoPorId.get(p.tipo_parada_id);
     diasBloqueados.push({
       data: p.data.slice(0, 10),
       tipo: tipo === "LP" ? "LP" : "FE",
       descricao: p.motivo,
+      parte: p.ta_inicial === null ? null : { taInicial: p.ta_inicial, tempos: p.tempos ?? 0 },
     });
   }
-  const bloqueios: FeriadoDaSemana[] = diasBloqueados.map((d) => ({
-    data: d.data,
-    descricao: d.descricao,
-    impacto: "dia_inteiro",
-  }));
+  /* Só o dia inteiro reduz a META: a parte do dia não zera o dia. */
+  const bloqueios: FeriadoDaSemana[] = diasBloqueados
+    .filter((d) => !d.parte)
+    .map((d) => ({ data: d.data, descricao: d.descricao, impacto: "dia_inteiro" }));
   const semanaDe = new Map(semanas.map((s) => [s.segunda, s]));
 
   const temposDaSemana = (segunda: string): number | null => {
     const s = semanaDe.get(segunda);
     if (!s) return null;
     if (s.fase === "a_distancia") return doCurso?.limite_diario_ead_horas ?? null;
-    const r = regimeDaSemana<number>({
+    const r = regimeDaSemana<number | null>({
       segunda,
       registro: porSemana.get(`${s.iso.ano}-${s.iso.numero}`) ?? null,
       vigenciasDaTurma,
@@ -484,6 +493,8 @@ export async function lerMeta(
 export type FatosDaTurma = {
   readonly daTurma: readonly FatoExecutado[];
   readonly porInstrutor: readonly FatoExecutado[];
+  /** Os TA fora do DSA que já estão nos dois acima, com a origem — só para o aviso (spec 040); nunca somar de novo. */
+  readonly foraDoDsa: readonly LancamentoForaDoDsa[];
   readonly erro: string | null;
 };
 
@@ -509,11 +520,17 @@ export async function lerFatos(
 ): Promise<ReadonlyMap<string, FatosDaTurma>> {
   const mapa = new Map<
     string,
-    { daTurma: FatoExecutado[]; porInstrutor: FatoExecutado[]; erro: string | null }
+    {
+      daTurma: FatoExecutado[];
+      porInstrutor: FatoExecutado[];
+      foraDoDsa: LancamentoForaDoDsa[];
+      erro: string | null;
+    }
   >();
-  for (const id of turmaIds) mapa.set(id, { daTurma: [], porInstrutor: [], erro: null });
+  for (const id of turmaIds)
+    mapa.set(id, { daTurma: [], porInstrutor: [], foraDoDsa: [], erro: null });
   if (turmaIds.length === 0) return mapa;
-  const [chd, atividades, porInstrutor] = await Promise.all([
+  const [chd, atividades, porInstrutor, foraDoDsa] = await Promise.all([
     lerTodasAsPaginas((f) =>
       supabase
         .from("vw_chd_por_fato")
@@ -541,8 +558,11 @@ export async function lerFatos(
         .range(f.de, f.ate),
     ),
     lerFatosPorInstrutor(supabase, turmaIds),
+    lerTaForaDoDsa(supabase, { turmaIds }),
   ]);
-  const erro = chd.error?.message ?? atividades.error?.message ?? porInstrutor.erro ?? null;
+  const erro =
+    chd.error?.message ?? atividades.error?.message ?? porInstrutor.erro ?? foraDoDsa.erro ?? null;
+  for (const l of foraDoDsa.dados) mapa.get(l.turmaId)?.foraDoDsa.push(l);
   for (const r of (chd.data ?? []) as {
     turma_id: string;
     disciplina_id: string | null;

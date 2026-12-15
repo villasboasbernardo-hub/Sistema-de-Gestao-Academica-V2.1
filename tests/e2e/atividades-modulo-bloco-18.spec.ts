@@ -32,7 +32,7 @@ import { apagarConta, chaveLocal, criarConta, emailDeTeste, entrar } from "./con
 import { apagarLinhasDaTurma } from "./dsa-de-teste";
 import { irAFichaDaTurma } from "./navegar-turmas";
 import { abrirPainel, escolherAno } from "./paineis";
-import { irParaASemanaDoDia, salvarASemana } from "./percurso-do-dsa";
+import { abrirRecolhido, irParaASemanaDoDia, salvarASemana } from "./percurso-do-dsa";
 
 test.describe.configure({ mode: "serial" });
 
@@ -697,6 +697,7 @@ test("SC-005 · o «Cumpre» do DSA: a Palestra vinculada é rascunho e não cum
   await expect(page.locator(FORMULARIO)).toBeVisible();
   await page.locator('[data-tipo="AEC"]').click();
   await page.locator("#dsa-subtipo").selectOption({ label: "Palestra" });
+  await abrirRecolhido(page);
   const vinculo = page.locator("#dsa-vinculo");
   const opcao = vinculo.locator(`option[value="prevista:${previstaId}"]`);
   await expect(opcao).toHaveCount(1);
@@ -763,6 +764,7 @@ test("SC-005 · o «Cumpre» do DSA: a Palestra vinculada é rascunho e não cum
   await expect(page.locator(FORMULARIO)).toBeVisible();
   await page.locator('[data-tipo="AEC"]').click();
   await page.locator("#dsa-subtipo").selectOption({ label: "Palestra" });
+  await abrirRecolhido(page);
   await expect(page.locator(`#dsa-vinculo option[value="prevista:${previstaId}"]`)).toContainText(
     "(já cumprida)",
   );

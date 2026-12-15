@@ -642,7 +642,7 @@ test("Bloco 23 · da ficha do instrutor ao cronograma, por clique: o que aparece
       "não o que foi dado",
     );
     await expect(page.locator('[data-slot="estado-vazio"]')).toContainText(
-      "ele deu aula: 3 TA lançados no DSA neste ano",
+      "ele deu aula: 3 TA lançados neste ano, no DSA ou fora dele",
     );
     await page.locator('[data-slot="alternancia-de-modo"] [data-modo="comparacao"]').click();
     await expect(doSubstituto).toBeVisible({ timeout: 20_000 });
@@ -678,6 +678,84 @@ test("Bloco 23 · da ficha do instrutor ao cronograma, por clique: o que aparece
     await expect(page.locator('[data-slot="nota-do-previsto"]')).toBeVisible();
   } finally {
     await banco().from("registros_aula").delete().eq("codigo", codigoDaAula);
+  }
+});
+
+/**
+ * Spec 040 (item 1) — *"os tempos de aula de fora do DSA contando no cronograma e na ficha dos instrutores, desde que com um
+ * aviso dizendo de onde são"*. ⚠️ O CASO QUE DISCRIMINA: quem só tem TA fora do DSA — sem eles, a ficha dizia 0.
+ */
+test("Bloco 24 · o TA fora do DSA conta na lista, na ficha, no cronograma e no papel, sempre com a origem", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const [{ data: quem }, { data: linha }] = await Promise.all([
+    banco().from("instrutores").select("id").eq("nome_completo", S.nomeSemHabilitacao).single(),
+    banco()
+      .from("turma_disciplina")
+      .select("id, disciplina_id")
+      .eq("turma_id", turmaId)
+      .limit(1)
+      .single(),
+  ]);
+  const { id, disciplina_id } = linha as { id: string; disciplina_id: string };
+  const { data: gravado, error } = await banco()
+    .from("ta_fora_do_dsa")
+    .insert({
+      turma_disciplina_id: id,
+      turma_id: turmaId,
+      disciplina_id,
+      data: "2026-04-14",
+      tempos: 25,
+      instrutor_id: (quem as { id: string }).id,
+      observacao: "Conteúdo Ministrado EAD",
+    })
+    .select("id")
+    .single();
+  if (error) throw new Error(`falha ao registrar o TA fora do DSA: ${error.message}`);
+  const AVISO = "25 TA fora do DSA: Conteúdo Ministrado EAD (14/04/2026).";
+  try {
+    await entrar(page, ADMIN, "/inicio");
+    await page
+      .getByRole("navigation", { name: "Navegação principal" })
+      .getByRole("link", { name: "Instrutores", exact: true })
+      .click();
+    await expect.poll(() => new URL(page.url()).pathname).toBe("/instrutores");
+    await abrirPainelDeFiltros(page);
+    await page.getByLabel("Buscar por nome").fill(S.nomeSemHabilitacao);
+    const naLista = page.getByRole("grid", { name: "Instrutores" });
+    await expect(naLista.locator('[data-slot="carga-fora-do-dsa"]')).toHaveText("25 fora do DSA", {
+      timeout: 15_000,
+    });
+    await naLista.getByText(S.nomeSemHabilitacao).click();
+
+    const carga = page.locator('[data-slot="carga-do-instrutor"]');
+    await expect(carga.locator('[data-slot="aviso-fora-do-dsa"]')).toHaveText(AVISO, {
+      timeout: 20_000,
+    });
+    await expect(carga.locator('[data-slot="carga-ministrada"]')).toHaveText("25 TA");
+    await expect(carga.locator('[data-slot="total-ministrado"]')).toHaveText("25");
+
+    await page.locator('[data-slot="abrir-o-cronograma-do-instrutor"]').click();
+    await expect.poll(() => new URL(page.url()).pathname).toBe("/cronograma");
+    await expect(page.locator('[data-slot="aviso-fora-do-dsa"]')).toContainText(AVISO, {
+      timeout: 20_000,
+    });
+    await expect(
+      page
+        .locator('[data-slot="tabela-do-ano"] tr[data-nivel="0"]', {
+          hasText: S.nomeSemHabilitacao,
+        })
+        .locator("td")
+        .last(),
+    ).toHaveText("0/25");
+    await page.goto(`/print/cronograma${new URL(page.url()).search}`);
+    await expect(page.getByText(AVISO)).toBeVisible({ timeout: 20_000 });
+  } finally {
+    await banco()
+      .from("ta_fora_do_dsa")
+      .delete()
+      .eq("id", (gravado as { id: string }).id);
   }
 });
 

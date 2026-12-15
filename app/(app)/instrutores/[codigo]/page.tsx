@@ -35,6 +35,8 @@ import { BarraDeAcoes } from "@/components/ciaara/barra-de-acoes";
 import { BotaoDeIcone } from "@/components/ciaara/botao-de-icone";
 import { EstadoVazio } from "@/components/ciaara/EstadoVazio";
 import { lerFatosPorInstrutor } from "@/lib/cronograma/ler-fatos-por-instrutor";
+import { lerTaForaDoDsa } from "@/lib/cronograma/ler-ta-fora-do-dsa";
+import { avisoForaDoDsa, somaForaDoDsa } from "@/lib/dominio/ta-fora-do-dsa";
 import { cargaPorDisciplina } from "@/lib/dominio/cronograma/carga-do-instrutor";
 import { enderecoDoCronogramaDoInstrutor } from "@/lib/navegacao/endereco-de-turma";
 import { NomeInstrutor } from "@/components/ciaara/nome-instrutor";
@@ -45,12 +47,13 @@ import {
   cargaPorSemana,
   janelaDaCarga,
   semanasAcimaDaFaixa,
-  semanasDoAno,
+  semanasAVencer,
 } from "@/lib/dominio/carga-semanal";
 import { motivoDoImpedimento } from "@/lib/dominio/exclusao-de-instrutor";
 import { DICA_SEM_LEITURA } from "@/lib/dominio/exclusao-permanente";
 import { mediaSemanalDaAtribuicao } from "@/lib/dominio/media-semanal";
 import { disciplinasSoHabilitadas } from "@/lib/dominio/so-habilitado";
+import { hojeNaCiaara } from "@/lib/formato/ano-corrente";
 import { anoEscolhido } from "@/lib/navegacao/ano-da-tela";
 import { lerParametros } from "@/lib/navegacao/esquema";
 import { criarClienteDeServidor } from "@/lib/supabase/server";
@@ -196,7 +199,10 @@ export default async function FichaDoInstrutor({
       }[]
     ).map((t) => [t.id, t]),
   );
-  const fatosRes = await lerFatosPorInstrutor(supabase, [...turmasDoAno.keys()], instrutor.id);
+  const [fatosRes, foraRes] = await Promise.all([
+    lerFatosPorInstrutor(supabase, [...turmasDoAno.keys()], instrutor.id),
+    lerTaForaDoDsa(supabase, { ano, instrutorId: instrutor.id }),
+  ]);
 
   const catalogo = comSigla(
     disciplinasRes.data ?? [],
@@ -233,7 +239,11 @@ export default async function FichaDoInstrutor({
           : [];
       });
   // ⚠️ Falha de leitura é "—", não zero (`RN-DEG-01`): zero afirmaria que não houve aula.
-  const ministrada = cargaRes.error ? null : Number(cargaRes.data?.ta_ministrado_ano ?? 0);
+  /* Spec 040 (item 1): a view anual mais o TA fora do DSA, que ela não conta (PEND-040-1) — com o aviso da origem. */
+  const ministrada =
+    cargaRes.error || foraRes.erro
+      ? null
+      : Number(cargaRes.data?.ta_ministrado_ano ?? 0) + somaForaDoDsa(foraRes.dados);
   const prevista = cargaRes.error ? null : Number(cargaRes.data?.ta_previsto_ano ?? 0);
 
   /*
@@ -314,6 +324,7 @@ export default async function FichaDoInstrutor({
         turma: l.atribuicao?.turma ?? t?.codigo ?? "—",
         atribuicao: l.atribuicao,
         ministrado: ministradoLido ? l.ministrado : null,
+        foraDoDsa: l.foraDoDsa,
         semanasDadas: l.semanas,
       };
     }) ?? null;
@@ -322,7 +333,8 @@ export default async function FichaDoInstrutor({
 
   /*
    * ⚠️ AS SEMANAS ACIMA DA FAIXA (D-29): a faixa do regime vem da view anual; sem ela, ou sem as atribuições, nenhum
-   *    alerta — afirmar "acima" sem a conta seria inventar (`RN-DEG-01`).
+   *    alerta — afirmar "acima" sem a conta seria inventar (`RN-DEG-01`). Só o ano vigente, da semana corrente em
+   *    diante (`semanasAVencer`, spec 040): em outro ano do seletor não há alerta.
    */
   const faixa =
     cargaRes.error ||
@@ -337,7 +349,7 @@ export default async function FichaDoInstrutor({
     ativo && janelasDoAno !== null
       ? alertaAcimaDaFaixa(
           semanasAcimaDaFaixa(
-            semanasDoAno(
+            semanasAVencer(
               cargaPorSemana(
                 comMedia.map((a) => ({
                   inicio: a.janela.inicio,
@@ -345,7 +357,7 @@ export default async function FichaDoInstrutor({
                   mediaSemanal: a.media,
                 })),
               ),
-              ano,
+              { ano, hoje: hojeNaCiaara() },
             ),
             faixa,
           ),
@@ -391,6 +403,7 @@ export default async function FichaDoInstrutor({
         ano={ano}
         ministrada={ministrada}
         prevista={prevista}
+        avisoForaDoDsa={avisoForaDoDsa(foraRes.dados)}
         linhas={linhasDaCarga}
       />
     </>

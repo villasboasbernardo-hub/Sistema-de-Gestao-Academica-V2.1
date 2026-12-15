@@ -106,11 +106,12 @@ import { provasParaSessaoNoDia } from "@/lib/dominio/dsa/sessao-de-aplicacao";
 import type { TempoParaEscolher } from "@/lib/dominio/dsa/tempos-do-dia";
 import type { InstrutorParaExibir } from "@/lib/dominio/nome-instrutor";
 import { regraDoResponsavel } from "@/lib/dominio/responsavel";
-import { dataComDiaDaSemana, dataParaLeitura } from "@/lib/formato/data";
+import { dataParaLeitura } from "@/lib/formato/data";
 
 import { EscolhaSimples, MensagemDeFalta } from "./EscolhaSimples";
 import { DemaisInstrutores } from "./DemaisInstrutores";
 import { InstrutoresAdicionais } from "./InstrutoresAdicionais";
+import { PeDoCartao, Recolhivel } from "./PecasDoCartao";
 import { ResponsavelOuNomeLivre } from "./ResponsavelOuNomeLivre";
 
 /** Uma unidade oferecida, com os **três números** que a operação acompanha (`FR-018`, `P-3`). */
@@ -212,6 +213,10 @@ export type FormularioDeLancamentoProps = {
    * Ausentes, o local é texto livre e não há «Cumpre», como antes.
    */
   readonly opcoesDaAtividade?: OpcoesDaAtividade;
+  /** Spec 040 (TC-014): o dia (ou parte dele) parado, dito ao abrir (`avisoDeDiaParado`). */
+  readonly avisoDoDia?: string | null;
+  /** Spec 040 (TC-004): abre a *Licença ou parada* no dia e no tempo escolhidos. Ausente, o botão não existe. */
+  readonly aoPararDia?: (ta: number) => void;
   readonly lancar: (entrada: unknown) => Promise<ResultadoDaAcao>;
   readonly aoFechar: () => void;
 };
@@ -220,13 +225,25 @@ export type FormularioDeLancamentoProps = {
  * Bloco 22 (spec 038, TC-028): onde a recusa do servidor também aparece — junto do campo que a causou. A frase do pé
  * continua (é o `alert` que o leitor de tela anuncia); a de junto do campo é o que o olho encontra.
  */
-function lugarDaRecusa(campo: string | undefined): string | null {
+export function lugarDaRecusa(campo: string | undefined): string | null {
   if (campo === undefined) return null;
   if (["instrutorId", "responsavelExterno", "responsavelExternoOm"].includes(campo)) {
     return "responsavel";
   }
   if (campo === "tipoAvaliacao") return "tipo";
   if (["atividadePrevistaId", "apoinstId", "apoinstEventoId"].includes(campo)) return "vinculo";
+  /* Spec 040: os outros campos do «Mais opções» — a recusa deles abre o recolhido. */
+  if (
+    [
+      "instrutoresAdicionais",
+      "outrosInstrutores",
+      "fiscalId",
+      "nomeFiscalExterno",
+      "uesAbordadas",
+    ].includes(campo)
+  ) {
+    return "opcoes";
+  }
   return null;
 }
 
@@ -261,7 +278,7 @@ type Tipo =
 const TIPOS: readonly (readonly [Tipo, string])[] = [
   ["aula", "Aula"],
   ["avaliacao", "Avaliação"],
-  ["sessao_aplicacao", "Sessão de aplicação (prova já aplicada)"],
+  ["sessao_aplicacao", "Sessão de aplicação"],
   ["vista_prova", "Vista de prova"],
   ["AEC", "AEC"],
   ["TAD", "TAD"],
@@ -288,9 +305,8 @@ function rotuloDaCategoria(categoria: string): string {
   return foraDaCht(c) ? `${rotulo} (fora da CHT)` : rotulo;
 }
 
-/** O alerta do item 1c, com as palavras do comando de 08/10/2026. */
-export const ALERTA_SEM_UNIDADE =
-  "Sem unidade de ensino escolhida — a CH desta aula não entra no controle por UE. O tópico passa a ser obrigatório.";
+/** O alerta do item 1c (comando de 08/10/2026), encurtado na spec 040: o mesmo aviso, em uma linha. */
+export const ALERTA_SEM_UNIDADE = "Sem UE: não entra no controle por UE. Tópico obrigatório.";
 
 export function FormularioDeLancamento({
   turmaId,
@@ -315,6 +331,8 @@ export function FormularioDeLancamento({
   subtipos,
   podeAtividadeGlobal = false,
   opcoesDaAtividade,
+  avisoDoDia = null,
+  aoPararDia,
   lancar,
   aoFechar,
 }: FormularioDeLancamentoProps) {
@@ -753,35 +771,95 @@ export function FormularioDeLancamento({
   const subtiposDoTipo = subtipos.filter((s) => s.categoria === tipo);
   const tipoEscolhido = subtipos.find((s) => s.id === subtipo);
 
+  /* Spec 040 (item 5): o que vai no «Mais opções» de cada tipo, e se há algo preenchido lá. */
+  const comAdicionais = tipo === "aula" && listaDaAula.length > 0;
+  const comDemais =
+    tipo !== "vista_prova" &&
+    tipo !== "sessao_aplicacao" &&
+    tipo !== "aula" &&
+    tipo !== "Estudo_Individual";
+  const opcoesNoRecolhido = [
+    ...(naoLetivo && temVinculo ? ["o que cumpre"] : []),
+    ...(comAdicionais || comDemais ? ["outros instrutores"] : []),
+    ...(tipo === "avaliacao" ? ["U.E. abordadas", "fiscal"] : []),
+  ];
+  const temOpcaoPreenchida =
+    (naoLetivo && temVinculo && vinculo !== "") ||
+    (comAdicionais && adicionais.length > 0) ||
+    (comDemais && (demais.length > 0 || outros.trim() !== "")) ||
+    (tipo === "avaliacao" &&
+      (uesAbordadas.trim() !== "" || fiscalId !== "" || nomeFiscalExterno.trim() !== ""));
+  const campoDoLocal = (
+    <div className="flex flex-col gap-1">
+      <Label htmlFor="dsa-local">Local</Label>
+      <Input
+        id="dsa-local"
+        value={local}
+        onChange={(e) => {
+          definirLocalEditado(true);
+          definirLocal(e.target.value);
+        }}
+      />
+      {naoLetivo && opcoesDaAtividade?.avisoDasSalas ? (
+        <p className="text-xs text-atrasado-tinta" data-slot="aviso-das-salas">
+          {opcoesDaAtividade.avisoDasSalas}
+        </p>
+      ) : null}
+    </div>
+  );
+
   return (
     <form
       onSubmit={gravar}
       onChange={conferirFaltando}
       noValidate
       data-slot="formulario-de-lancamento"
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-2"
       aria-label={`Lançar em ${dataParaLeitura(dia)}`}
     >
-      {/* O DIA É MOSTRADO, NÃO PEDIDO: ele vem da célula clicada. */}
-      <p className="text-texto-suave text-sm" data-slot="alvo-do-lancamento">
-        Dia <strong className="text-texto">{dataComDiaDaSemana(dia)}</strong>
-      </p>
+      {/* O DIA É MOSTRADO, NÃO PEDIDO: ele vem da célula clicada, e está no título do diálogo (spec 040, TC-016). */}
+      {avisoDoDia !== null ? (
+        <p
+          role="status"
+          data-slot="dia-parado-no-cartao"
+          className="rounded-ciaara border-atrasado-borda bg-atrasado-fundo text-atrasado-tinta border px-2 py-1 text-sm"
+        >
+          {avisoDoDia}
+        </p>
+      ) : null}
 
       {/* a) O TIPO, primeiro. */}
-      <div className="flex flex-wrap gap-1" role="group" aria-label="O que lançar">
-        {TIPOS.map(([valor, rotulo]) => (
+      <div className="flex flex-wrap gap-1">
+        <div className="contents" role="group" aria-label="O que lançar">
+          {TIPOS.map(([valor, rotulo]) => (
+            <Button
+              key={valor}
+              type="button"
+              size="sm"
+              variant={tipo === valor ? "default" : "outline"}
+              aria-pressed={tipo === valor}
+              onClick={() => escolherTipo(valor)}
+              data-tipo={valor}
+            >
+              {rotulo}
+            </Button>
+          ))}
+        </div>
+        {/*
+          Spec 040 (TC-004): a licença se lança de onde a pessoa já está. ⚠️ Não é um TIPO de lançamento, e por isso fica fora do grupo: abre o formulário
+          do *Parar dia*, que grava pela `pararDia`, na hora.
+        */}
+        {aoPararDia ? (
           <Button
-            key={valor}
             type="button"
             size="sm"
-            variant={tipo === valor ? "default" : "outline"}
-            aria-pressed={tipo === valor}
-            onClick={() => escolherTipo(valor)}
-            data-tipo={valor}
+            variant="outline"
+            onClick={() => aoPararDia(Number(ta))}
+            data-slot="licenca-ou-parada"
           >
-            {rotulo}
+            Licença ou parada
           </Button>
-        ))}
+        ) : null}
       </div>
 
       {naoLetivo ? (
@@ -882,31 +960,6 @@ export function FormularioDeLancamento({
         />
       ) : null}
 
-      {/*
-        RA-4 (FR-003.3): o «Cumpre (opcional)» — uma AEC prevista do currículo da turma, com «(já cumprida)», ou uma
-        APOINST planejada da turma. ⚠️ O vazio diz POR QUÊ: não há, não foi possível ler, ou o perfil não as vê.
-      */}
-      {naoLetivo && temVinculo ? (
-        <EscolhaSimples
-          faltando={faltando}
-          id="dsa-vinculo"
-          rotulo="Cumpre (opcional)"
-          textoVazio="Não cumpre atividade prevista (avulsa)"
-          valor={vinculo}
-          aoMudar={escolherVinculo}
-          ajuda={
-            opcoesDaAtividade?.avisoDoVinculo ??
-            (opcoesDoVinculo.length === 0
-              ? "Esta turma não tem AEC prevista no currículo nem APOINST planejada."
-              : "A AEC prevista fica cumprida com os TA lançados; a APOINST, executada.")
-          }
-          opcoes={opcoesDoVinculo}
-        />
-      ) : null}
-      {naoLetivo && temVinculo ? (
-        <RecusaNoCampo lugar="vinculo" ativo={campoDaRecusa} frase={recusa} />
-      ) : null}
-
       {/* c) A UNIDADE DE ENSINO da disciplina — OPCIONAL, com os três números. */}
       {tipo === "aula" && disciplinaId !== "" ? (
         <>
@@ -951,6 +1004,7 @@ export function FormularioDeLancamento({
           }
           valor={avaliacaoId}
           aoMudar={definirAvaliacao}
+          ajudaRecolhida
           ajuda="A vista é uma sessão da mesma avaliação: ela não cria prova nova, e pode ter várias sessões."
           opcoes={avaliacoesDaDisciplina.map((a) => ({
             valor: a.id,
@@ -979,6 +1033,7 @@ export function FormularioDeLancamento({
           }
           valor={avaliacaoId}
           aoMudar={definirAvaliacao}
+          ajudaRecolhida
           ajuda="A sessão de aplicação é a MESMA prova em outro dia: ela não cria avaliação nova, e quem aplica e fiscaliza são os da prova."
           opcoes={provasDaSessao.map((a) => ({
             valor: a.id,
@@ -1000,6 +1055,7 @@ export function FormularioDeLancamento({
           textoVazio="Escolha a avaliação do currículo…"
           valor={itemId}
           aoMudar={escolherItem}
+          ajudaRecolhida
           ajuda="Lançar uma avaliação já aplicada é permitido, com aviso: passa do previsto do currículo."
           opcoes={itensDaDisciplina.map((i) => ({
             valor: i.itemId,
@@ -1011,10 +1067,13 @@ export function FormularioDeLancamento({
       ) : null}
 
       {/*
-        A2 (16/10/2026): o INSTRUMENTO, só na prova SEM item do currículo escolhido, e opcional. Com item, ele é o do
-        item — e a Server Action grava nulo de qualquer jeito.
+        A2 (16/10/2026): o INSTRUMENTO, só na prova SEM item do currículo, e opcional — a disciplina que tem item obriga a
+        escolhê-lo, e aí o instrumento é o dele (spec 040, TC-017). A Server Action grava nulo de qualquer jeito.
       */}
-      {tipo === "avaliacao" && disciplinaId !== "" && itemId === "" && instrumentos.length > 0 ? (
+      {tipo === "avaliacao" &&
+      disciplinaId !== "" &&
+      itensDaDisciplina.length === 0 &&
+      instrumentos.length > 0 ? (
         <EscolhaSimples
           faltando={faltando}
           id="dsa-instrumento"
@@ -1022,7 +1081,6 @@ export function FormularioDeLancamento({
           textoVazio="Sem instrumento"
           valor={instrumentoId}
           aoMudar={definirInstrumento}
-          ajuda="Só na prova sem avaliação do currículo: com item, o instrumento é o dele."
           opcoes={instrumentos.map((i) => ({ valor: i.id, rotulo: i.rotulo }))}
         />
       ) : null}
@@ -1042,41 +1100,43 @@ export function FormularioDeLancamento({
       <RecusaNoCampo lugar="tipo" ativo={campoDaRecusa} frase={recusa} />
 
       {/* d) INÍCIO (Bloco 16, FR-002; era «Em qual tempo começa») — pré-selecionado pela célula clicada, e editável. */}
-      <EscolhaSimples
-        faltando={faltando}
-        id="dsa-ta-inicial"
-        rotulo="Início"
-        obrigatorio
-        valor={ta}
-        aoMudar={definirTa}
-        opcoes={temposDoDia.map((t) => ({ valor: String(t.ta), rotulo: t.rotulo }))}
-      />
-
-      {/* e) QUANTOS TEMPOS. */}
-      <div className="flex flex-col gap-1">
-        <Label htmlFor="dsa-tempos">Quantos tempos</Label>
-        <Input
-          id="dsa-tempos"
-          type="number"
-          min={1}
-          max={12}
-          required
-          value={tempos}
-          onChange={(e) => definirTempos(Number(e.target.value))}
-          className="w-24 tabular-nums"
-          aria-describedby={unidadeEscolhida ? "dsa-tempos-restam" : undefined}
+      <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-2">
+        <EscolhaSimples
+          faltando={faltando}
+          id="dsa-ta-inicial"
+          rotulo="Início"
+          obrigatorio
+          valor={ta}
+          aoMudar={definirTa}
+          opcoes={temposDoDia.map((t) => ({ valor: String(t.ta), rotulo: t.rotulo }))}
         />
-        {/* Bloco 21 (TC-008): o que resta da unidade é DICA, ao lado — nunca troca o número escolhido. */}
-        {unidadeEscolhida && unidadeEscolhida.restante > 0 ? (
-          <p
-            id="dsa-tempos-restam"
-            className="text-texto-suave text-xs"
-            data-slot="restam-da-unidade"
-          >
-            Restam {unidadeEscolhida.restante} TA nesta unidade.
-          </p>
-        ) : null}
+
+        {/* e) QUANTOS TEMPOS. */}
+        <div className="flex flex-col gap-1">
+          <Label htmlFor="dsa-tempos">Quantos tempos</Label>
+          <Input
+            id="dsa-tempos"
+            type="number"
+            min={1}
+            max={12}
+            required
+            value={tempos}
+            onChange={(e) => definirTempos(Number(e.target.value))}
+            className="tabular-nums"
+            aria-describedby={unidadeEscolhida ? "dsa-tempos-restam" : undefined}
+          />
+        </div>
       </div>
+      {/* Bloco 21 (TC-008): o que resta da unidade é DICA, ao lado — nunca troca o número escolhido. */}
+      {unidadeEscolhida && unidadeEscolhida.restante > 0 ? (
+        <p
+          id="dsa-tempos-restam"
+          className="text-texto-suave text-xs"
+          data-slot="restam-da-unidade"
+        >
+          Restam {unidadeEscolhida.restante} TA nesta unidade.
+        </p>
+      ) : null}
 
       {naoLetivo ? (
         /*
@@ -1113,19 +1173,23 @@ export function FormularioDeLancamento({
             />
             <MensagemDeFalta id="dsa-conteudo" rotulo="Tópico" faltando={faltando} />
           </div>
-          {/* Bloco 16 (FR-003): a técnica de ensino é só da AULA. */}
-          {tipo === "aula" ? (
-            <EscolhaSimples
-              faltando={faltando}
-              id="dsa-tecnica"
-              rotulo="Técnica de ensino"
-              textoVazio="—"
-              valor={tecnica}
-              aoMudar={definirTecnica}
-              opcoes={tecnicas.map((t) => ({ valor: t, rotulo: t }))}
-            />
-          ) : null}
         </>
+      ) : null}
+
+      {/* Bloco 16 (FR-003): a técnica de ensino é só da AULA — e divide a linha com o local (spec 040, TC-015). */}
+      {tipo === "aula" ? (
+        <div className="grid gap-2 sm:grid-cols-2">
+          <EscolhaSimples
+            faltando={faltando}
+            id="dsa-tecnica"
+            rotulo="Técnica de ensino"
+            textoVazio="—"
+            valor={tecnica}
+            aoMudar={definirTecnica}
+            opcoes={tecnicas.map((t) => ({ valor: t, rotulo: t }))}
+          />
+          {campoDoLocal}
+        </div>
       ) : null}
 
       {/*
@@ -1148,6 +1212,7 @@ export function FormularioDeLancamento({
           nomeLivre={conduzExterno}
           aoMudarNomeLivre={definirConduzExterno}
           slot="quem-conduz-a-vista"
+          recolher={{ erro: false }}
         />
       ) : tipo ===
         "Estudo_Individual" /* Bloco 16 (FR-004): o Estudo Individual não tem instrutor — nenhum campo de quem responde. */ ? null : tipo ===
@@ -1202,6 +1267,7 @@ export function FormularioDeLancamento({
           nomeLivre={responsavelExterno}
           aoMudarNomeLivre={definirResponsavelExterno}
           slot="responsavel-do-lancamento"
+          recolher={{ erro: campoDaRecusa === "responsavel" }}
           /* RA-4 (FR-003.4): na atividade, o «Responsável / Palestrante» de fora leva nome e OM. */
           {...(naoLetivo
             ? {
@@ -1225,82 +1291,12 @@ export function FormularioDeLancamento({
         </p>
       ) : null}
 
-      {/* RD-9 (Bloco 16): na AULA, os instrutores adicionais do cadastro, habilitados na disciplina. */}
-      {tipo === "aula" && listaDaAula.length > 0 ? (
-        <InstrutoresAdicionais
-          id="dsa-instrutores-adicionais"
-          listaDaAula={listaDaAula}
-          quemMinistra={quemMinistra}
-          escolhidos={adicionais}
-          aoMudar={definirAdicionais}
-          escala={escala}
-          podeLerInstrutores={podeLerInstrutores}
-        />
-      ) : null}
-
-      {tipo === "avaliacao" ? (
-        <div className="flex flex-col gap-1">
-          {/* Spec 014, FR-033: a faixa de UEs abordadas, texto, sem consumir TA de UE. */}
-          <Label htmlFor="dsa-ues-abordadas">U.E. abordadas (opcional)</Label>
-          <Input
-            id="dsa-ues-abordadas"
-            value={uesAbordadas}
-            onChange={(e) => definirUesAbordadas(e.target.value)}
-            placeholder="U.E. 3 a 6"
-          />
-        </div>
-      ) : null}
-
-      {tipo !== "vista_prova" &&
-      tipo !== "sessao_aplicacao" &&
-      tipo !== "aula" &&
-      tipo !== "Estudo_Individual" ? (
-        <div className="flex flex-col gap-1">
-          {/*
-            Spec 014, FR-046: o 2º nome, como no documento; nada vai para observações. Bloco 16: fora da AULA (que tem os
-            adicionais do cadastro, RD-9) e do Estudo Individual (sem instrutor, FR-004). Bloco 22 (TC-036): o seletor do
-            cadastro e o «outro (nome livre)», no lugar do texto livre sozinho.
-          */}
-          <DemaisInstrutores
-            instrutores={instrutores}
-            escala={escala}
-            podeLerInstrutores={podeLerInstrutores}
-            escolhidos={demais}
-            aoMudarEscolhidos={definirDemais}
-            livre={outros}
-            aoMudarLivre={definirOutros}
-          />
-        </div>
-      ) : null}
-
-      {tipo === "avaliacao" ? (
-        /*
-         * `RF-AVAL-06` e `RN-RESP-1`: quem fiscaliza é do cadastro (pelo seletor canônico) OU de nome livre — o fiscal
-         * não é atuação de instrutor (`RN-INST-01`), então não há habilitação a conferir.
-         */
-        <ResponsavelOuNomeLivre
-          regra={regraDoResponsavel({ tipo: "avaliacao", papel: "fiscal" })}
-          instrutores={instrutores}
-          podeLerInstrutores={podeLerInstrutores}
-          escala={escala}
-          legenda="Fiscal (opcional)"
-          rotuloDoCadastro="Fiscal do cadastro"
-          idDoNomeLivre="dsa-fiscal-externo"
-          exemplo="Posto e nome, como no documento"
-          instrutorId={fiscalId}
-          aoMudarInstrutor={definirFiscal}
-          nomeLivre={nomeFiscalExterno}
-          aoMudarNomeLivre={definirFiscalExterno}
-          slot="fiscal-da-avaliacao"
-        />
-      ) : null}
-
       {/*
         RA-4 (FR-003.5): na atividade, o LOCAL é uma sala da lista OU «Outro local» em texto livre — os dois gravam no mesmo
         `local` (texto), e o texto livre continua no `#dsa-local`. Sem a lista (não lida, ou vazia), só o texto, como antes.
       */}
-      {naoLetivo && salasDaLista.length > 0 ? (
-        <>
+      {tipo === "aula" ? null : naoLetivo && salasDaLista.length > 0 ? (
+        <div className="grid gap-2 sm:grid-cols-2">
           <EscolhaSimples
             faltando={faltando}
             id="dsa-sala"
@@ -1323,61 +1319,160 @@ export function FormularioDeLancamento({
               />
             </div>
           ) : null}
-        </>
-      ) : (
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="dsa-local">Local</Label>
-          <Input
-            id="dsa-local"
-            value={local}
-            onChange={(e) => {
-              definirLocalEditado(true);
-              definirLocal(e.target.value);
-            }}
-          />
-          {naoLetivo && opcoesDaAtividade?.avisoDasSalas ? (
-            <p className="text-xs text-atrasado-tinta" data-slot="aviso-das-salas">
-              {opcoesDaAtividade.avisoDasSalas}
-            </p>
-          ) : null}
         </div>
+      ) : (
+        campoDoLocal
       )}
 
-      {recusa ? (
-        <p role="alert" className="text-conflito-tinta text-sm" data-slot="recusa-do-lancamento">
-          {recusa}
-        </p>
+      {/*
+        Spec 040 (item 5, TC-017): o que quase nenhum lançamento usa, recolhido — abre sozinho com valor ou com a recusa dele.
+      */}
+      {opcoesNoRecolhido.length > 0 ? (
+        <Recolhivel
+          key={tipo}
+          rotulo={`Mais opções: ${opcoesNoRecolhido.join(", ")}`}
+          temValor={temOpcaoPreenchida}
+          temErro={campoDaRecusa === "vinculo" || campoDaRecusa === "opcoes"}
+          slot="mais-opcoes"
+        >
+          {/*
+        RA-4 (FR-003.3): o «Cumpre (opcional)» — uma AEC prevista do currículo da turma, com «(já cumprida)», ou uma
+        APOINST planejada da turma. ⚠️ O vazio diz POR QUÊ: não há, não foi possível ler, ou o perfil não as vê.
+      */}
+          {naoLetivo && temVinculo ? (
+            <EscolhaSimples
+              faltando={faltando}
+              id="dsa-vinculo"
+              rotulo="Cumpre (opcional)"
+              textoVazio="Não cumpre atividade prevista (avulsa)"
+              valor={vinculo}
+              aoMudar={escolherVinculo}
+              ajuda={
+                opcoesDaAtividade?.avisoDoVinculo ??
+                (opcoesDoVinculo.length === 0
+                  ? "Esta turma não tem AEC prevista no currículo nem APOINST planejada."
+                  : /* Spec 040 (TC-017): a frase da AEC só na AEC. */
+                    tipo === "AEC"
+                    ? "A AEC prevista fica cumprida com os TA lançados; a APOINST, executada."
+                    : "")
+              }
+              opcoes={opcoesDoVinculo}
+            />
+          ) : null}
+          {naoLetivo && temVinculo ? (
+            <RecusaNoCampo lugar="vinculo" ativo={campoDaRecusa} frase={recusa} />
+          ) : null}
+
+          {/* RD-9 (Bloco 16): na AULA, os instrutores adicionais do cadastro, habilitados na disciplina. */}
+          {comAdicionais ? (
+            <InstrutoresAdicionais
+              id="dsa-instrutores-adicionais"
+              listaDaAula={listaDaAula}
+              quemMinistra={quemMinistra}
+              escolhidos={adicionais}
+              aoMudar={definirAdicionais}
+              escala={escala}
+              podeLerInstrutores={podeLerInstrutores}
+            />
+          ) : null}
+
+          {tipo === "avaliacao" ? (
+            <div className="flex flex-col gap-1">
+              {/* Spec 014, FR-033: a faixa de UEs abordadas, texto, sem consumir TA de UE. */}
+              <Label htmlFor="dsa-ues-abordadas">U.E. abordadas (opcional)</Label>
+              <Input
+                id="dsa-ues-abordadas"
+                value={uesAbordadas}
+                onChange={(e) => definirUesAbordadas(e.target.value)}
+                placeholder="U.E. 3 a 6"
+              />
+            </div>
+          ) : null}
+
+          {comDemais ? (
+            <div className="flex flex-col gap-1">
+              {/*
+            Spec 014, FR-046: o 2º nome, como no documento; nada vai para observações. Bloco 16: fora da AULA (que tem os
+            adicionais do cadastro, RD-9) e do Estudo Individual (sem instrutor, FR-004). Bloco 22 (TC-036): o seletor do
+            cadastro e o «outro (nome livre)», no lugar do texto livre sozinho.
+          */}
+              <DemaisInstrutores
+                instrutores={instrutores}
+                escala={escala}
+                podeLerInstrutores={podeLerInstrutores}
+                escolhidos={demais}
+                aoMudarEscolhidos={definirDemais}
+                livre={outros}
+                aoMudarLivre={definirOutros}
+              />
+            </div>
+          ) : null}
+
+          {tipo === "avaliacao" ? (
+            /*
+             * `RF-AVAL-06` e `RN-RESP-1`: quem fiscaliza é do cadastro (pelo seletor canônico) OU de nome livre — o fiscal
+             * não é atuação de instrutor (`RN-INST-01`), então não há habilitação a conferir.
+             */
+            <ResponsavelOuNomeLivre
+              regra={regraDoResponsavel({ tipo: "avaliacao", papel: "fiscal" })}
+              instrutores={instrutores}
+              podeLerInstrutores={podeLerInstrutores}
+              escala={escala}
+              legenda="Fiscal (opcional)"
+              rotuloDoCadastro="Fiscal do cadastro"
+              idDoNomeLivre="dsa-fiscal-externo"
+              exemplo="Posto e nome, como no documento"
+              instrutorId={fiscalId}
+              aoMudarInstrutor={definirFiscal}
+              nomeLivre={nomeFiscalExterno}
+              aoMudarNomeLivre={definirFiscalExterno}
+              slot="fiscal-da-avaliacao"
+            />
+          ) : null}
+        </Recolhivel>
       ) : null}
 
-      {/*
+      <PeDoCartao
+        rotulo="Ações do formulário"
+        slot="acoes-do-formulario"
+        mensagens={
+          <>
+            {recusa ? (
+              <p
+                role="alert"
+                className="text-conflito-tinta text-sm"
+                data-slot="recusa-do-lancamento"
+              >
+                {recusa}
+              </p>
+            ) : null}
+
+            {/*
         ⚠️ **OS AVISOS NÃO BLOQUEIAM** (`RN-DEG-02`): o lançamento JÁ foi gravado quando eles aparecem.
            Os bloqueios — o dia bloqueado no calendário (`RN-EVT-04`) e o dia fora da etapa presencial
            (`D-DSA-2`) — chegam como recusa, ANTES de gravar, e não aqui. ⚠️ O teto de TFM saiu desta
            lista em 27/10/2026 (emenda da `RN-DIST-03` (a), spec 029 `FR-001`): nenhum teto recusa, e o
            TFM acima de 25 TA chega aqui como o alerta do recomendado de qualquer disciplina.
       */}
-      {avisos.length > 0 ? (
-        <div role="status" data-slot="avisos-do-lancamento" className="flex flex-col gap-1">
-          <p className="text-atrasado-tinta text-sm font-medium">
-            Lançado, com {avisos.length} aviso(s):
-          </p>
-          <ul className="text-atrasado-tinta list-disc pl-5 text-sm">
-            {avisos.map((a) => (
-              <li key={a.codigo}>{a.texto}</li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+            {avisos.length > 0 ? (
+              <div role="status" data-slot="avisos-do-lancamento" className="flex flex-col gap-1">
+                <p className="text-atrasado-tinta text-sm font-medium">
+                  Lançado, com {avisos.length} aviso(s):
+                </p>
+                <ul className="text-atrasado-tinta list-disc pl-5 text-sm">
+                  {avisos.map((a) => (
+                    <li key={a.codigo}>{a.texto}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
 
-      {/*
+            {/*
         Bloco 16 (`FR-001`, RT-1): *Lançar* e *Cancelar* SÓ EM ÍCONES, juntos no canto inferior esquerdo — como o cartão de
         edição. Gravado com aviso, o lançamento já está feito: o *Cancelar* vira *Fechar* (era o botão *Entendi*, D-1).
       */}
-      <div
-        role="group"
-        aria-label="Ações do formulário"
-        className="border-borda flex flex-wrap items-center justify-start gap-2 border-t pt-2"
-        data-slot="acoes-do-formulario"
+          </>
+        }
       >
         {avisos.length === 0 ? (
           <BotaoDeIcone
@@ -1397,7 +1492,7 @@ export function FormularioDeLancamento({
           onClick={aoFechar}
           data-slot="fechar-formulario"
         />
-      </div>
+      </PeDoCartao>
     </form>
   );
 }

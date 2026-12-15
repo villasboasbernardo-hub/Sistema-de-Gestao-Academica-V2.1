@@ -151,6 +151,10 @@ const FOLHAS_DE_CLIENTE: Readonly<Record<string, string>> = {
   "app/(app)/atividades/EscolhaDeTurmas.tsx": "spec 023: as turmas escolhidas, por marcação",
   "app/(app)/atividades/PararDiaDoCalendario.tsx":
     "spec 023: «Parar dia» de todas as turmas, em diálogo",
+  "app/(app)/turmas/[turma]/dsa/FormularioDeParada.tsx":
+    "spec 040: a licença e a parada, o mesmo formulário na barra e no cartão — escolhas e confirmação são interação",
+  "app/(app)/turmas/[turma]/dsa/PecasDoCartao.tsx":
+    "spec 040: o «Mais opções» recolhe e abre, e o pé do cartão — folhas dos formulários do DSA",
   "app/(app)/turmas/[turma]/dsa/ControleDeParadas.tsx":
     "«Parar dia» e «Desfazer»: formulário e confirmação são interação; as ações chegam por propriedade",
 

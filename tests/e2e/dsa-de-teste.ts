@@ -1152,6 +1152,7 @@ export async function limparDsa(semeado: DsaSemeado | undefined): Promise<void> 
     await admin().from("registros_aula").delete().eq("turma_id", id);
     await apagarAvaliacoes((q) => q.eq("turma_id", id));
     await admin().from("atividades_nao_letivas").delete().eq("turma_id", id);
+    await admin().from("dias_parados").delete().eq("turma_id", id);
     await apagarLinhasDaTurma(id);
     /*
      * Bloco 11 (RD-3): o regime gravado das semanas e o «desde» da turma referenciam a turma (`restrict`). São amostra

@@ -321,7 +321,7 @@ test("SC-002 · a semana publicada: o alerta cita turma e semana; excluído, o D
   );
 });
 
-test("SC-003 · o Encarregado desativa e não vê o Excluir; o Operador não vê a aba", async ({
+test("SC-003 · o Encarregado desativa e não vê o Excluir; o Operador vê a aba, sem o Excluir", async ({
   page,
 }) => {
   test.setTimeout(180_000);
@@ -345,7 +345,9 @@ test("SC-003 · o Encarregado desativa e não vê o Excluir; o Operador não vê
     .getByRole("link", { name: "Atividades", exact: true })
     .click();
   await expect(page.locator('[data-slot="lista-de-atividades"]')).toBeVisible();
-  await expect(page.locator('[data-aba="calendario"]')).toHaveCount(0);
+  /* Spec 040 (item 3): a aba passou a existir para o Operador — e o Excluir continua só do Admin. */
+  await page.locator('[data-aba="calendario"]').click();
+  await expect(page.locator('[data-slot="calendario"]')).toBeVisible();
   await expect(page.locator('[data-slot="excluir-linha"]')).toHaveCount(0);
 
   /* Controle positivo: o Admin vê o Excluir na mesma linha. */

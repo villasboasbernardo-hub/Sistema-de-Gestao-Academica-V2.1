@@ -54,7 +54,7 @@ export function textoSemTempos(entrada: {
   if (lancado > 0)
     return {
       titulo,
-      detalhe: `Mas ele deu aula: ${lancado === 1 ? "1 TA lançado" : `${lancado} TA lançados`} no DSA neste ano. Veja em Executado.`,
+      detalhe: `Mas ele deu aula: ${lancado === 1 ? "1 TA lançado" : `${lancado} TA lançados`} neste ano, no DSA ou fora dele. Veja em Executado.`,
     };
   return {
     titulo,

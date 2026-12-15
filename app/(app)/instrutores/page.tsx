@@ -32,6 +32,7 @@ import {
   ProvedorDePaineis,
 } from "@/components/ciaara/paineis-da-pagina";
 import { SePodeVer } from "@/components/ciaara/SePodeVer";
+import { lerTaForaDoDsa } from "@/lib/cronograma/ler-ta-fora-do-dsa";
 import { permissoesDoPerfil, pode } from "@/lib/autorizacao/matriz";
 import { escalaDeLinhas } from "@/lib/dominio/antiguidade";
 import { capacitacaoDoCadastro } from "@/lib/dominio/capacitacao-didatica";
@@ -120,6 +121,7 @@ export default async function Instrutores({
     opcoesRes,
     designacoesRes,
     habilitacoesRes,
+    foraRes,
   ] = await Promise.all([
     usuarioDaSessao(),
     montarConsultaDeInstrutores(
@@ -181,6 +183,8 @@ export default async function Instrutores({
             .order("id")
             .range(f.de, f.ate),
         ),
+    /* Spec 040 (item 1): o TA fora do DSA, que a view anual não conta — somado à coluna, com a indicação. */
+    lerTaForaDoDsa(supabase, { ano }),
   ]);
   const escala = escalaDeLinhas(
     (escalaRes.data ?? []).map((e) => ({
@@ -204,7 +208,12 @@ export default async function Instrutores({
    * ⚠️ A CARGA QUE FALHA NÃO DERRUBA A LISTA (`RN-DEG-01`). Sem ela, a coluna mostra "—" e um aviso
    * diz por quê; zero seria mentira — afirmaria que ninguém deu aula.
    */
-  const cargaDisponivel = !cargaRes.error;
+  const cargaDisponivel = !cargaRes.error && !foraRes.erro;
+  const foraPorInstrutor = new Map<string, number>();
+  for (const l of foraRes.dados) {
+    if (l.instrutorId)
+      foraPorInstrutor.set(l.instrutorId, (foraPorInstrutor.get(l.instrutorId) ?? 0) + l.tempos);
+  }
   const cargaPorInstrutor = new Map<string, number>();
   for (const c of cargaRes.data ?? []) {
     if (c.instrutor_id) cargaPorInstrutor.set(c.instrutor_id, Number(c.ta_ministrado_ano ?? 0));
@@ -250,7 +259,10 @@ export default async function Instrutores({
     om: i.om as string,
     regime: i.regime_trabalho,
     ordemAntiguidade: i.ordem_antiguidade as number,
-    cargaNoAno: cargaDisponivel ? (cargaPorInstrutor.get(i.id as string) ?? 0) : null,
+    cargaNoAno: cargaDisponivel
+      ? (cargaPorInstrutor.get(i.id as string) ?? 0) + (foraPorInstrutor.get(i.id as string) ?? 0)
+      : null,
+    foraDoDsaNoAno: foraPorInstrutor.get(i.id as string) ?? 0,
   }));
 
   /*

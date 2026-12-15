@@ -92,3 +92,19 @@ export async function salvarASemana(page: Page): Promise<void> {
   await expect(page.locator('[data-slot="resposta-da-publicacao"]')).toContainText("Semana salva");
   await expect(page.locator('[data-slot="nao-salvos"]')).toHaveCount(0);
 }
+
+/**
+ * Abre um recolhido do cartão do DSA (spec 040, item 5) — *Mais opções* ou o *nome livre* do responsável. Idempotente: com
+ * valor, ou com a recusa dele, o recolhido já abre sozinho, e um segundo clique o fecharia.
+ */
+export async function abrirRecolhido(
+  page: Page,
+  slot: "mais-opcoes" | "nome-livre-recolhido" = "mais-opcoes",
+): Promise<void> {
+  const recolhido = page.locator(`[data-slot="${slot}"]`);
+  await expect(recolhido).toBeVisible();
+  if ((await recolhido.getAttribute("data-state")) === "closed") {
+    await recolhido.getByRole("button").first().click();
+  }
+  await expect(recolhido).toHaveAttribute("data-state", "open");
+}

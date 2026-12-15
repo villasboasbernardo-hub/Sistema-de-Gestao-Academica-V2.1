@@ -28,6 +28,14 @@ import { traduzirRecusa, type ErroDoBanco } from "@/lib/acoes/traducao-de-recusa
 import { ROTA_DA_FICHA_DA_TURMA, ROTA_DO_DSA } from "@/lib/navegacao/endereco-de-turma";
 import { recusaSeTurmaArquivada } from "@/lib/acoes/turma-arquivada";
 import { temposDoDiaDaTurmaNoServidor } from "@/lib/acoes/regime-do-dia";
+import { COLUNAS_DA_ABRANGENCIA, linhasComAbrangencia } from "@/lib/calendario/abrangencia";
+import { alcancaTurma } from "@/lib/dominio/calendario";
+import {
+  descricaoDaParada,
+  paradasSobrepostas,
+  recusaDeTempoForaDoRegime,
+  type ParadaDoDia,
+} from "@/lib/dominio/dsa/dia-bloqueado";
 import { criarClienteDeServidor } from "@/lib/supabase/server";
 import { esquemaDeDesfazerParada, esquemaDePararDia } from "@/lib/validacao/dia-parado";
 
@@ -35,7 +43,13 @@ export type DestinoDaParada = "feriado" | "dia_parado" | "atividade";
 
 export type ResultadoDaParada =
   | { readonly ok: true; readonly destino: DestinoDaParada; readonly codigo: string }
-  | { readonly ok: false; readonly erro: "confirmar"; readonly lancamentosNoDia: number }
+  | {
+      readonly ok: false;
+      readonly erro: "confirmar";
+      readonly lancamentosNoDia: number;
+      /** As paradas que já cobrem o mesmo dia ou tempo, por extenso (spec 040, TC-012). */
+      readonly paradasNoDia: readonly string[];
+    }
   | { readonly ok: false; readonly erro: string };
 
 const SEM_PERMISSAO_GLOBAL =
@@ -48,6 +62,112 @@ function revalidar(): void {
   revalidatePath("/turmas");
   revalidatePath(ROTA_DA_FICHA_DA_TURMA, "page");
   revalidatePath("/inicio");
+  /* Spec 040: a licença conta na linha LP do cronograma, e a parada pode deixar lançamento em dia bloqueado (Avisos). */
+  revalidatePath("/cronograma");
+  revalidatePath("/avisos");
+}
+
+/** O que já está no dia: os lançamentos (salvos **e** da minuta) e as paradas que alcançam o alvo. */
+async function oQueJaHaNoDia(
+  supabase: Awaited<ReturnType<typeof criarClienteDeServidor>>,
+  alvo: {
+    readonly data: string;
+    readonly turmaId: string | null;
+    readonly taInicial: number | null;
+    readonly tempos: number | null;
+  },
+): Promise<
+  | { readonly lancamentos: number; readonly paradas: readonly string[] }
+  | { readonly falha: ErroDoBanco }
+> {
+  /* ⚠️ `vw_ocupacao_do_dsa`, e não `vw_ocupacao_ta`: a segunda não traz a minuta, e a aula não salva passava sem aviso. */
+  let ocupacao = supabase.from("vw_ocupacao_do_dsa").select("fato_id").eq("data", alvo.data);
+  let parados = supabase
+    .from("dias_parados")
+    .select("turma_id, ta_inicial, tempos, motivo, tipo:config_listas(valor)")
+    .eq("status", "ativo")
+    .eq("data", alvo.data);
+  let bloqueantes = supabase
+    .from("atividades_nao_letivas")
+    .select("id, turma_id, ta_inicial, tempos_consumidos, descricao")
+    .eq("status", "ativo")
+    .eq("salvo", true)
+    .eq("bloqueia_aula", true)
+    .eq("data", alvo.data);
+  if (alvo.turmaId !== null) {
+    const daTurmaOuDeTodas = `turma_id.eq.${alvo.turmaId},turma_id.is.null`;
+    ocupacao = ocupacao.eq("turma_id", alvo.turmaId);
+    parados = parados.or(daTurmaOuDeTodas);
+    bloqueantes = bloqueantes.or(daTurmaOuDeTodas);
+  }
+  const [ocupacaoRes, feriadosRes, paradosRes, bloqueantesRes] = await Promise.all([
+    ocupacao,
+    supabase
+      .from("feriados")
+      .select(`id, descricao, impacto, ${COLUNAS_DA_ABRANGENCIA}`)
+      .eq("status", "ativo")
+      .eq("impacto", "dia_inteiro")
+      .eq("data", alvo.data),
+    parados,
+    bloqueantes,
+  ]);
+  const falha =
+    ocupacaoRes.error ?? feriadosRes.error ?? paradosRes.error ?? bloqueantesRes.error ?? null;
+  if (falha) return { falha: falha as ErroDoBanco };
+  const trs = (bloqueantesRes.data ?? []) as {
+    id: string;
+    turma_id: string | null;
+    ta_inicial: number | null;
+    tempos_consumidos: number | null;
+    descricao: string | null;
+  }[];
+  const paradas: ParadaDoDia[] = [
+    ...linhasComAbrangencia<{ id: string; descricao: string; impacto: string }>(feriadosRes.data)
+      .filter((f) => alvo.turmaId === null || alcancaTurma(f.turmas, alvo.turmaId))
+      .map((f) => ({
+        data: alvo.data,
+        turmaId: null,
+        taInicial: null,
+        tempos: null,
+        tipo: "",
+        motivo: f.descricao,
+      })),
+    ...(
+      (paradosRes.data ?? []) as unknown as {
+        turma_id: string | null;
+        ta_inicial: number | null;
+        tempos: number | null;
+        motivo: string;
+        tipo: { valor: string } | null;
+      }[]
+    ).map((p) => ({
+      data: alvo.data,
+      turmaId: p.turma_id,
+      taInicial: p.ta_inicial,
+      tempos: p.tempos,
+      tipo: p.tipo?.valor ?? "",
+      motivo: p.motivo,
+    })),
+    ...trs.map((t) => ({
+      data: alvo.data,
+      turmaId: t.turma_id,
+      taInicial: t.ta_inicial,
+      tempos: t.tempos_consumidos,
+      tipo: "TR",
+      motivo: t.descricao ?? "",
+    })),
+  ];
+  /* O TR bloqueante é parada: já sai na lista de paradas, e não conta também como lançamento. */
+  const idsDosTrs = new Set(trs.map((t) => t.id));
+  const fatos = new Set(
+    ((ocupacaoRes.data ?? []) as { fato_id: string | null }[]).flatMap((o) =>
+      o.fato_id && !idsDosTrs.has(o.fato_id) ? [o.fato_id] : [],
+    ),
+  );
+  return {
+    lancamentos: fatos.size,
+    paradas: [...new Set(paradasSobrepostas(paradas, alvo).map(descricaoDaParada))],
+  };
 }
 
 export async function pararDia(entrada: unknown): Promise<ResultadoDaParada> {
@@ -101,6 +221,20 @@ export async function pararDia(entrada: unknown): Promise<ResultadoDaParada> {
   }
   if (p.turmaId !== null && !turma) return { ok: false, erro: "Não encontrei a turma." };
 
+  /* Spec 040 (TC-012): a parte do dia só nos tempos que a turma tem no regime DAQUELA semana. */
+  if (!global && turma && !p.diaInteiro && p.taInicial !== null && p.tempos !== null) {
+    const recusa = recusaDeTempoForaDoRegime({
+      taInicial: p.taInicial,
+      tempos: p.tempos,
+      temposDoRegime: await temposDoDiaDaTurmaNoServidor(supabase, {
+        turmaId: turma.id as string,
+        cursoId: turma.curso_id as string,
+        data: p.data,
+      }),
+    });
+    if (recusa !== null) return { ok: false, erro: recusa };
+  }
+
   // Os tempos da parada: os informados, ou o dia inteiro do regime quando o TR precisa contar tempos.
   let taInicial = p.diaInteiro ? null : p.taInicial;
   let tempos = p.diaInteiro ? null : p.tempos;
@@ -117,13 +251,21 @@ export async function pararDia(entrada: unknown): Promise<ResultadoDaParada> {
   }
 
   if (!p.confirmado) {
-    let consulta = supabase
-      .from("vw_ocupacao_ta")
-      .select("fato_id", { count: "exact", head: true })
-      .eq("data", p.data);
-    if (!global && p.turmaId !== null) consulta = consulta.eq("turma_id", p.turmaId);
-    const { count } = await consulta;
-    if ((count ?? 0) > 0) return { ok: false, erro: "confirmar", lancamentosNoDia: count ?? 0 };
+    const jaHa = await oQueJaHaNoDia(supabase, {
+      data: p.data,
+      turmaId: global ? null : p.turmaId,
+      taInicial,
+      tempos,
+    });
+    /* Sem conseguir ler o dia não há o que confirmar: recusar é melhor que gravar calado (`RN-DEG-01`). */
+    if ("falha" in jaHa) return { ok: false, erro: traduzirRecusa(jaHa.falha) };
+    if (jaHa.lancamentos > 0 || jaHa.paradas.length > 0)
+      return {
+        ok: false,
+        erro: "confirmar",
+        lancamentosNoDia: jaHa.lancamentos,
+        paradasNoDia: jaHa.paradas,
+      };
   }
 
   const sigla = tipo.valor as string;

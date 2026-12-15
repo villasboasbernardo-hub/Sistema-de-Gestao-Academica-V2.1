@@ -51,6 +51,7 @@ import type {
   AtribuicaoPorDisciplina,
   AtribuicaoPorUnidade,
 } from "@/lib/dominio/dsa/pre-preenchimento";
+import { avisoDeDiaParado } from "@/lib/dominio/dsa/dia-bloqueado";
 import { temposParaEscolher } from "@/lib/dominio/dsa/tempos-do-dia";
 import type { InstrutorParaExibir } from "@/lib/dominio/nome-instrutor";
 import { dataComDiaDaSemana } from "@/lib/formato/data";
@@ -58,6 +59,8 @@ import { dataComDiaDaSemana } from "@/lib/formato/data";
 import { AcoesDoBloco, type FatoEscolhido } from "./AcoesDoBloco";
 import type { AutoriaDaSemana } from "./autoria";
 import { AutoriaNoCartao } from "./AutoriaNoCartao";
+import { FormularioDeParada, type ParadasDoDsa } from "./FormularioDeParada";
+import { CLASSE_DO_CARTAO } from "./PecasDoCartao";
 import {
   FormularioDeLancamento,
   type AvaliacaoOferecida,
@@ -122,6 +125,8 @@ export type PainelDeLancamentoProps = {
   readonly podeAtividadeGlobal?: boolean;
   /** RA-4 (Bloco 18): as salas do «Local» e o «Cumpre» da atividade — o formulário e o cartão. */
   readonly opcoesDaAtividade?: OpcoesDaAtividade;
+  /** Spec 040 (TC-004): a *Licença ou parada* do cartão — o mesmo objeto do *Parar dia* da barra. `null` = sem o botão. */
+  readonly paradas?: ParadasDoDsa | null;
   readonly lancar: (entrada: unknown) => Promise<ResultadoDaAcao>;
   /** As três do PR 4 — ausentes, a grade fica só de leitura. */
   readonly mover?: (entrada: unknown) => Promise<ResultadoDaAcao>;
@@ -217,14 +222,23 @@ export function PainelDeLancamento({
   idsDeEstudoIndividual = [],
   podeAtividadeGlobal = false,
   opcoesDaAtividade,
+  paradas = null,
   lancar,
   mover,
   atualizar,
   excluir,
 }: PainelDeLancamentoProps) {
-  const [celula, definirCelula] = React.useState<{ dia: string; ta: number } | null>(null);
+  const [celula, definirCelula] = React.useState<{
+    dia: string;
+    ta: number;
+    /** Spec 040 (TC-004): o cartão mostra a *Licença ou parada* no lugar do lançamento. */
+    parada?: boolean;
+  } | null>(null);
   const [fatoId, definirFato] = React.useState<string | null>(null);
   const [respostaDoArraste, definirRespostaDoArraste] = React.useState<string | null>(null);
+
+  const [respostaDaParada, definirRespostaDaParada] = React.useState<string | null>(null);
+  const diaDaCelula = celula === null ? undefined : semana.dias.find((d) => d.data === celula.dia);
 
   const podeMexer =
     podeLancar && mover !== undefined && atualizar !== undefined && excluir !== undefined;
@@ -286,6 +300,13 @@ export function PainelDeLancamento({
       {respostaDoArraste ? (
         <p role="status" className="text-sm text-texto" data-slot="resposta-do-movimento">
           {respostaDoArraste}
+        </p>
+      ) : null}
+
+      {/* ⚠️ Slot próprio: o da barra (`resposta-da-parada`) pode estar na tela ao mesmo tempo. */}
+      {respostaDaParada ? (
+        <p role="status" className="text-sm text-texto" data-slot="resposta-da-parada-do-cartao">
+          {respostaDaParada}
         </p>
       ) : null}
 
@@ -386,12 +407,15 @@ export function PainelDeLancamento({
            * opção mais longa de um `<select>` alargava a coluna e o conteúdo passava da borda (`scrollWidth` 691 × 574).
            * Sem `overflow-x-hidden`: esconder o excesso fazia o foco deslizar e cortar os rótulos.
            */
-          className="max-h-[90vh] min-w-0 grid-cols-[minmax(0,1fr)] overflow-y-auto sm:max-w-xl"
+          className={CLASSE_DO_CARTAO}
           onCloseAutoFocus={devolverOFoco}
         >
           <DialogHeader>
             <DialogTitle>Lançamento</DialogTitle>
-            <DialogDescription>Edite tudo de uma vez e grave, ou exclua.</DialogDescription>
+            {/* Spec 040 (TC-016): a instrução só para o leitor de tela — os campos e os ícones já a dizem a quem vê. */}
+            <DialogDescription className="sr-only">
+              Os campos do lançamento, para gravar ou excluir.
+            </DialogDescription>
           </DialogHeader>
           {leituraIncompleta !== null ? (
             <LeituraIncompletaNoDialogo motivo={leituraIncompleta} />
@@ -431,17 +455,32 @@ export function PainelDeLancamento({
            * opção mais longa de um `<select>` alargava a coluna e o conteúdo passava da borda (`scrollWidth` 691 × 574).
            * Sem `overflow-x-hidden`: esconder o excesso fazia o foco deslizar e cortar os rótulos.
            */
-          className="max-h-[90vh] min-w-0 grid-cols-[minmax(0,1fr)] overflow-y-auto sm:max-w-xl"
+          className={CLASSE_DO_CARTAO}
           onCloseAutoFocus={devolverOFoco}
         >
           <DialogHeader>
-            <DialogTitle>Lançar</DialogTitle>
-            <DialogDescription>
-              {celula ? `No dia ${dataComDiaDaSemana(celula.dia)}.` : ""}
+            {/* Spec 040 (TC-016): o dia UMA vez, no título. */}
+            <DialogTitle data-slot="alvo-do-lancamento">
+              {celula
+                ? `${celula.parada === true ? "Licença ou parada" : "Lançar"} em ${dataComDiaDaSemana(celula.dia)}`
+                : ""}
+            </DialogTitle>
+            <DialogDescription className="sr-only">
+              {celula?.parada === true
+                ? "O dia ou os tempos em que a turma para, e o motivo."
+                : "Escolha o que lançar e preencha os campos."}
             </DialogDescription>
           </DialogHeader>
           {leituraIncompleta !== null ? (
             <LeituraIncompletaNoDialogo motivo={leituraIncompleta} />
+          ) : celula?.parada === true && paradas !== null ? (
+            <FormularioDeParada
+              turmaId={turmaId}
+              paradas={paradas}
+              inicial={{ data: celula.dia, ta: celula.ta }}
+              aoGravar={definirRespostaDaParada}
+              aoFechar={() => definirCelula(null)}
+            />
           ) : celula ? (
             <FormularioDeLancamento
               turmaId={turmaId}
@@ -449,10 +488,7 @@ export function PainelDeLancamento({
               salaDaTurma={salaDaTurma}
               dia={celula.dia}
               taInicial={celula.ta}
-              temposDoDia={temposParaEscolher(
-                semana.dias.find((d) => d.data === celula.dia),
-                semana.linhas,
-              )}
+              temposDoDia={temposParaEscolher(diaDaCelula, semana.linhas)}
               unidades={unidades}
               atribuicoesPorUe={atribuicoesPorUe}
               atribuicoesPorDisciplina={atribuicoesPorDisciplina}
@@ -469,6 +505,13 @@ export function PainelDeLancamento({
               subtipos={subtipos}
               podeAtividadeGlobal={podeAtividadeGlobal}
               {...(opcoesDaAtividade ? { opcoesDaAtividade } : {})}
+              avisoDoDia={diaDaCelula === undefined ? null : avisoDeDiaParado(diaDaCelula)}
+              {...(paradas !== null
+                ? {
+                    aoPararDia: (ta: number) =>
+                      definirCelula({ dia: celula.dia, ta, parada: true }),
+                  }
+                : {})}
               lancar={lancar}
               aoFechar={() => definirCelula(null)}
             />

@@ -7,9 +7,10 @@
  *    contrato cai para o padrão.
  * ⚠️ **"NÃO HÁ" × "VOCÊ NÃO VÊ"** (gotcha 4): a RLS nega em silêncio, e a frase do vazio distingue.
  * ⚠️ SEM MARCADOR DE CLIENTE. Só os filtros, as abas e o painel do calendário são folha.
- * ⚠️ **A ABA CALENDÁRIO** (spec 023, Bloco 8, FR-005 a FR-014) só existe para quem tem `calendario.criar` ou
- *    `calendario.editar`; para os demais a página é a de antes, sem abas, e `?aba=calendario` cai na lista. Só a aba
- *    aberta é lida no servidor.
+ * ⚠️ **A ABA CALENDÁRIO** (spec 023, Bloco 8, FR-005 a FR-014; spec 040, item 3) existe para quem grava no calendário
+ *    (`calendario.criar` ou `calendario.editar`) **e para quem lança a parada de uma turma** (`atividades_nao_letivas.criar`:
+ *    Operador e Ajudante), que a vê inteira e grava só nas turmas que alcança. Para os demais, `?aba=calendario` cai na
+ *    lista. Só a aba aberta é lida no servidor.
  * ⚠️ **O *EXCLUIR* DO CALENDÁRIO É SÓ DO ADMIN E NUNCA BLOQUEADO** (D-COR-7, spec 027): exclusão lógica, depois do alerta
  *    com o impacto calculado na hora.
  * ⚠️ **AS ABAS SEGUEM O ANO ESCOLHIDO** (RT-6 do Bloco 10, spec 025, D-26): a lista mostra só as atividades do ano
@@ -52,7 +53,10 @@ export default async function Atividades({
   const permissoes = await permissoesDoPerfil(usuario?.perfil ?? null);
   const podeCriarNoCalendario = pode(permissoes, "calendario", "criar");
   const podeEditarCalendario = pode(permissoes, "calendario", "editar");
-  const temCalendario = podeCriarNoCalendario || podeEditarCalendario;
+  /* Spec 040 (item 3): parar o dia de UMA turma é de quem lança atividade — o que a RLS de `dias_parados` já permite. */
+  const podePararTurma = pode(permissoes, "atividades_nao_letivas", "criar");
+  const podeDesfazerDaTurma = pode(permissoes, "atividades_nao_letivas", "editar");
+  const temCalendario = podeCriarNoCalendario || podeEditarCalendario || podePararTurma;
   const aba =
     valores.aba === "palestras" || valores.aba === "apoinst"
       ? valores.aba
@@ -89,15 +93,21 @@ export default async function Atividades({
           <div className="flex flex-col gap-1">
             <h1 className="text-texto text-xl font-semibold">Atividades</h1>
             <p className="text-texto-suave text-sm">
-              Feriados, licenças e paradas de todas as turmas. Linha de dia inteiro bloqueia aula
-              nova e desconta capacidade do saldo das turmas que alcança.
+              Feriados, licenças e paradas, de todas as turmas ou de uma. O dia inteiro bloqueia
+              aula nova e desconta capacidade do saldo das turmas que alcança.
+              {podeCriarNoCalendario
+                ? ""
+                : " O seu perfil para o dia das turmas que alcança; o de todas as turmas é da Administração Acadêmica."}
             </p>
           </div>
         </header>
         <AbasDeAtividades comCalendario={temCalendario}>
           <PainelDoCalendario
             ano={ano}
+            hoje={hoje}
             dados={dados}
+            podePararTurma={podePararTurma}
+            podeDesfazerDaTurma={podeDesfazerDaTurma}
             podeCriar={podeCriarNoCalendario}
             podeEditar={podeEditarCalendario}
             gravar={gravarLinhaDoCalendario}

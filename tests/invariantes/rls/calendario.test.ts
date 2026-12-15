@@ -30,6 +30,7 @@ const servico = createClient(URL_SUPABASE, CHAVE_SERVICO, {
 const CONTAS = {
   encarregado: "encarregado_administracao_academica",
   operador: "operador",
+  ajudante: "ajudante_administracao_academica",
   visualizacao: "visualizacao",
 } as const;
 type Conta = keyof typeof CONTAS;
@@ -56,6 +57,10 @@ async function limpar(): Promise<void> {
     await servico.from("feriado_turma").delete().in("feriado_id", ids);
     await servico.from("feriados").delete().in("id", ids);
   }
+  conferir(
+    "paradas",
+    (await servico.from("dias_parados").delete().like("motivo", `${PREFIXO}%`)).error,
+  );
   if (CURSO_ID) await servico.from("turmas").delete().eq("curso_id", CURSO_ID);
   conferir("usuarios", (await servico.from("usuarios").delete().like("codigo", "USR-B8-%")).error);
   for (let pagina = 1; pagina <= 20; pagina += 1) {
@@ -276,5 +281,73 @@ describe("SC-003 · o calendário é de quem tem permissão de calendário", () 
       .select("id", { count: "exact", head: true })
       .eq("feriado_id", feriadoId);
     expect(count).toBe(1);
+  });
+});
+
+/**
+ * Spec 040 (Bloco 24, item 3) — a aba Calendário aparece para Operador e Ajudante. O que o BANCO deixa: a parada da turma que
+ * alcançam, gravar e desfazer. O que recusa: a de todas as turmas e a linha do calendário. Nenhuma policy mudou.
+ */
+describe.each(["operador", "ajudante"] as const)("spec 040 · %s: a parada é da turma", (conta) => {
+  const parada = (turma_id: string | null, qual: string, parte = false) => ({
+    id: crypto.randomUUID(),
+    turma_id,
+    data: "2046-04-16",
+    ta_inicial: parte ? 6 : null,
+    tempos: parte ? 3 : null,
+    tipo_parada_id: TIPO_LA,
+    motivo: `${PREFIXO} ${conta} ${qual}`,
+    prevista: true,
+  });
+
+  it("para o dia da turma, inteiro e em parte, lê e desfaz — a linha fica inativa", async () => {
+    const linhas = [parada(TURMA_ID, "inteiro"), parada(TURMA_ID, "parte", true)];
+    const { error } = await sessao(conta)
+      .from("dias_parados")
+      .insert(linhas as never);
+    expect(error).toBeNull();
+    const ids = linhas.map((l) => l.id);
+    const { data: lidas } = await sessao(conta).from("dias_parados").select("id").in("id", ids);
+    expect(lidas).toHaveLength(2);
+    const { data: desfeitas, error: erroAoDesfazer } = await sessao(conta)
+      .from("dias_parados")
+      .update({ status: "inativo" } as never)
+      .in("id", ids)
+      .select("id");
+    expect(erroAoDesfazer).toBeNull();
+    expect(desfeitas).toHaveLength(2);
+    const { data: noBanco } = await servico.from("dias_parados").select("status").in("id", ids);
+    expect((noBanco ?? []).map((l) => (l as { status: string }).status)).toEqual([
+      "inativo",
+      "inativo",
+    ]);
+  });
+
+  it("NÃO para todas as turmas (42501), nem cadastra no calendário (42501)", async () => {
+    const global = await sessao(conta)
+      .from("dias_parados")
+      .insert(parada(null, "todas", true) as never);
+    expect(global.error?.code).toBe("42501");
+    const linha = await sessao(conta)
+      .from("feriados")
+      .insert(linhaCompleta(`${conta} b24`) as never);
+    expect(linha.error?.code).toBe("42501");
+  });
+
+  it("NÃO desfaz a parada de todas as turmas: 0 linhas, e ela continua ativa", async () => {
+    const global = parada(null, "todas do serviço", true);
+    conferir("parada", (await servico.from("dias_parados").insert(global as never)).error);
+    const { data } = await sessao(conta)
+      .from("dias_parados")
+      .update({ status: "inativo" } as never)
+      .eq("id", global.id)
+      .select("id");
+    expect(data ?? []).toHaveLength(0);
+    const { data: noBanco } = await servico
+      .from("dias_parados")
+      .select("status")
+      .eq("id", global.id)
+      .single();
+    expect((noBanco as { status: string }).status).toBe("ativo");
   });
 });

@@ -74,6 +74,7 @@ import {
 } from "@/lib/dominio/dsa/publicacao";
 import { semanaSalva } from "@/lib/dominio/dsa/regime-da-semana";
 import { abasDeVersao, versaoEscolhida } from "@/lib/dominio/dsa/versao-escolhida";
+import { temposParaEscolher } from "@/lib/dominio/dsa/tempos-do-dia";
 import { hojeNaCiaara } from "@/lib/formato/ano-corrente";
 import { diasForaDoPeriodo } from "@/lib/dominio/dsa/periodo-da-turma";
 import { dataComDiaDaSemana, dataParaLeitura, intervaloDeDatas } from "@/lib/formato/data";
@@ -110,7 +111,8 @@ import { BotaoImprimir, EdicaoDasAssinaturasNaTela } from "./AssinaturasEditavei
 import { RodapeDaSemana } from "./DocumentoNaTela";
 import { NavegacaoDaSemana } from "./NavegacaoDaSemana";
 import { podeBaixarPlanilhaDeContingencia } from "./planilha/acesso";
-import { ParadasDaSemana, type ParadaNaSemana, type TipoDeParada } from "./ControleDeParadas";
+import { ParadasDaSemana, type ParadaNaSemana } from "./ControleDeParadas";
+import type { ParadasDoDsa, TipoDeParada } from "./FormularioDeParada";
 import { PainelDeLancamento } from "./PainelDeLancamento";
 import { BarraDoDsa } from "./BarraDoDsa";
 import { AbasDeVersao } from "./AbasDeVersao";
@@ -402,6 +404,29 @@ export default async function SemanaDoDsa({
       aceitaTr: m.aceita_tr === true,
     };
   });
+  /*
+   * Spec 040 (item 4): o *Parar dia* da barra e a *Licença ou parada* do cartão recebem o MESMO objeto. Os tempos são os do
+   * regime da semana (não os da grade, que cresce com o lançamento fora dele); sem regime, os 12 que o banco aceita.
+   */
+  const diasDaParada = lida.semana.dias.map((d) => d.data);
+  const paradasDoDsa: ParadasDoDsa | null =
+    tiposDeParada.length === 0
+      ? null
+      : {
+          dias: diasDaParada,
+          tipos: tiposDeParada,
+          temposPorDia: Object.fromEntries(
+            lida.semana.dias.map((d) => [
+              d.data,
+              temposParaEscolher(d, lida.regimeDaSemana.tempos ?? 12).map(({ ta, rotulo }) => ({
+                ta,
+                rotulo,
+              })),
+            ]),
+          ),
+          podeGlobal: pode(permissoes, "calendario", "criar"),
+          pararDia,
+        };
   /* Bloco 22 (spec 038, TC-037): os dias da grade fora do período da turma (o sábado só quando a grade o tem). */
   const foraDoPeriodo = diasForaDoPeriodo(
     {
@@ -599,16 +624,8 @@ export default async function SemanaDoDsa({
             tiposDeEvento: publicacao.eventos.map((e) => e.tipo),
             temLancamentoSalvo: lida.temLancamentoSalvo,
           })}
-          paradas={
-            tiposDeParada.length > 0
-              ? {
-                  dias: lida.semana.dias.map((d) => d.data),
-                  tipos: tiposDeParada,
-                  podeGlobal: pode(permissoes, "calendario", "criar"),
-                  pararDia,
-                }
-              : null
-          }
+          paradas={paradasDoDsa}
+          diaDaParada={diasDaParada.includes(hoje) ? hoje : (diasDaParada[0] ?? "")}
           planilha={
             podeBaixarPlanilhaDeContingencia(permissoes, turma.modalidade as string | null) ? (
               <BotaoDeIcone
@@ -893,6 +910,7 @@ export default async function SemanaDoDsa({
               idsDeEstudoIndividual={[...lida.idsDeEstudoIndividual]}
               podeAtividadeGlobal={pode(permissoes, "atividades_globais", "criar")}
               {...(opcoesDaAtividade ? { opcoesDaAtividade } : {})}
+              paradas={paradasDoDsa}
               lancar={lancar}
               mover={mover}
               atualizar={atualizar}

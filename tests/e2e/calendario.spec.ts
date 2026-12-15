@@ -5,7 +5,8 @@
  *      INATIVA no banco (não some) → lançar aula no mesmo dia.
  *   2. A aba Calendário em Atividades: cadastrar uma linha de TURMAS ESCOLHIDAS → ela bloqueia a turma escolhida e não a
  *      outra (o caso que discrimina) → inativar → reativar; uma linha só no banco.
- *   3. O Operador não vê a aba Calendário nem o «Desfazer» do feriado.
+ *   3. O Operador vê a aba Calendário (spec 040, item 3) e não grava no que é de todas as turmas; nem no DSA o feriado dele tem
+ *      «Desfazer». O que ele grava — a parada da turma — está em `dsa-licenca-no-cartao.spec.ts`.
  *
  * ⚠️ `goto` só no login. ⚠️ **A SEMANA É A 8 (16 a 20/02/2026), QUE NENHUM OUTRO ARQUIVO USA**: a parada de todas as
  *    turmas é global, e na semana da semente (15) ela bloquearia os casos dos outros processos. E fevereiro já passou:
@@ -265,7 +266,7 @@ test("SC-002/SC-004 · a aba Calendário: cadastrar para turmas escolhidas, inat
   expect(count, "nada foi apagado nem duplicado: a mesma linha").toBe(1);
 });
 
-test("SC-003 · o Operador não vê a aba Calendário nem o «Desfazer» do feriado", async ({
+test("SC-003 · o Operador vê o calendário, e nele não cadastra, não edita nem desfaz o que é de todas as turmas", async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -287,8 +288,12 @@ test("SC-003 · o Operador não vê a aba Calendário nem o «Desfazer» do feri
   expect(error).toBeNull();
 
   await abrirOCalendario(page, OPERADOR);
-  await expect(page.locator('[data-slot="lista-de-atividades"]')).toBeVisible();
-  await expect(page.locator('[data-aba="calendario"]')).toHaveCount(0);
+  await page.locator('[data-aba="calendario"]').click();
+  const naLista = page.locator("[data-linha]", { hasText: nomeDoServico() });
+  await expect(naLista).toBeVisible();
+  await expect(naLista.getByRole("button")).toHaveCount(0);
+  await expect(page.locator('[data-slot="cadastrar-linha"]')).toHaveCount(0);
+  await expect(page.locator('[data-slot="parar-dia-calendario"]')).toBeVisible();
 
   await page.context().clearCookies();
   await abrirASemana(page, OPERADOR, S.turmaComRelogio);
