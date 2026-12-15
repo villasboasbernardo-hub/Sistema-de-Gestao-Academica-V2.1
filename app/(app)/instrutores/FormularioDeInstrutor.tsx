@@ -288,7 +288,12 @@ export function FormularioDeInstrutor({
   return (
     <form
       ref={formulario}
-      action={enviar}
+      /* ⚠️ `onSubmit`, e não `action`: com `action` o React 19 limpa o formulário ao fim do envio, e toda seleção voltava ao
+         valor de antes — a gravação seguinte desfazia a primeira, e a recusa apagava o que foi digitado (spec 043). */
+      onSubmit={(evento) => {
+        evento.preventDefault();
+        void enviar(new FormData(evento.currentTarget));
+      }}
       data-slot="formulario-de-instrutor"
       className="flex flex-col gap-4"
     >

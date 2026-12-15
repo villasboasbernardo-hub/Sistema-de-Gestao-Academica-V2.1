@@ -89,6 +89,7 @@ conhecimento, Formação, Última avaliação de desempenho e Órgão emissor (`
 - **SC-1:** disciplina em dois currículos do mesmo curso: uma linha; marcar e gravar deixa os dois vínculos ativos.
 - **SC-2:** com um instrutor o cartão não pergunta a divisão e grava a carga inteira; com dois, pergunta.
 - **SC-3:** com a turma aberta numa aba e a habilitação gravada em outra, a lista do cartão muda sem recarregar.
+- **SC-5:** depois de gravar, cada seleção mostra o que foi gravado; depois de uma recusa, nada do que foi preenchido some.
 - **SC-4:** a ficha com especialidade fora da lista grava outro campo sem perdê-la.
 
 ## 6. Fora do bloco

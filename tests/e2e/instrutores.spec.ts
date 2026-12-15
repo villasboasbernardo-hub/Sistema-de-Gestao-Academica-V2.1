@@ -147,6 +147,11 @@ test.describe("`RN-INST-03` delimitado · especialidade de militar em cadastro n
     await expect(
       page.locator('[data-slot="formulario-de-instrutor"]').getByRole("alert"),
     ).toHaveText("Informe a especialidade/habilitação: ela é obrigatória no cadastro de militar.");
+    /* A recusa não apaga o que foi preenchido (spec 043). */
+    await expect(page.locator('select[name="categoria"]')).toHaveValue("Militar da Ativa");
+    await expect(page.locator('input[name="nome_completo"]')).toHaveValue(
+      `Militar Sem Especialidade ${PROCESSO}`,
+    );
     const { count } = await servico()
       .from("instrutores")
       .select("id", { count: "exact", head: true })
