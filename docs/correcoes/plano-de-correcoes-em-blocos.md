@@ -1039,7 +1039,7 @@ TC-010, TC-013 e TC-014 (spec §2); as decisões adotadas por padrão (D-1 a D-7
 Aberto em 15/12/2026, a pedido de Bernardo Villas Boas. Ramo `fix/BLOCO-25-perfis-ead-e-escopo`, spec
 `specs/041-bloco-25-perfis-ead-e-escopo/`. **Duas migrations**, `20261215183223` e `20261215183224`: a segunda muda policy e
 função de alcance (**portão 9.4**) e só vai ao remoto depois do "aprovado" de Bernardo. As leituras adotadas como mais
-restritivas (D-1 a D-9) estão na §5 da spec e dependem da confirmação dele.
+restritivas (D-1 a D-11) estão na §5 da spec e dependem da confirmação dele.
 
 ---
 

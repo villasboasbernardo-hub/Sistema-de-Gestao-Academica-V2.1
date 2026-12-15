@@ -120,3 +120,9 @@ export function perfisPorDivisao(): ReadonlyArray<{
 export function perfisDeclarados(): ReadonlyArray<Perfil> {
   return Object.keys(PERFIS) as Perfil[];
 }
+
+/**
+ * Os perfis que corrigem currículo em uso e arquivam turma, por extenso e num lugar só: são as mesmas linhas da matriz.
+ */
+export const QUEM_CORRIGE_E_ARQUIVA =
+  "o Admin, o Encarregado e o Ajudante da Administração Acadêmica e o Encarregado da Divisão de Ensino a Distância";

@@ -11,6 +11,6 @@
 - [x] T008 e2e: os dois perfis no cadastro, com o escopo fixo
 - [x] T009a Portão do crítico, volta 1: sem turma presencial vazada; 1 bloqueio (sala ocupada saía livre) e 7 achados
       deste bloco, corrigidos menos o dos avisos de instrutor (D-10, decisão)
-- [ ] T009b Portão do crítico, volta 2
+- [x] T009b Portão do crítico, volta 2: os sete achados corrigidos, nenhum novo
 - [ ] T010 PR, CI e preview
 - [ ] T011 Aplicação no remoto — **só depois do "aprovado" de Bernardo** (portão 9.4)
