@@ -45,7 +45,7 @@ Os números do executado conferiram; 12 achados resolvidos. Os novos:
 - **D-2 (TC-001/002):** nas visões **do ano**, a disciplina lançada que não tem linha no previsto ganha linha no Executado
   e na Comparação (nada é gravado); na visão **por turma**, a grade não ganha linha, e o aviso a nomeia.
 - **D-3 (TC-009):** a aula lançada fora do ano das turmas ganha a coluna da semana dela nas visões do ano; na visão por
-  turma, é nomeada no aviso.
+  turma, é nomeada no aviso. Cada semana dessas alarga a tabela; acima de 53 semanas, o A3 perde o TOTAL (`PEND-039-12`).
 - **D-4 (TC-008):** a coluna Instrutor, na Comparação, mostra `nome (previsto/executado)`, com designados e ministrantes.
 - **D-5:** as partes «em sala»/«Prática» mostram «—» na coluna Instrutor do Executado: o lançamento não diz a parte.
 - **D-6 (TC-010):** a aula migrada sem unidade de ensino aparece como *Aula sem disciplina* — some na soma seria pior.
@@ -61,4 +61,4 @@ Os números do executado conferiram; 12 achados resolvidos. Os novos:
 
 ## 5. Fora do bloco
 
-Registrado no plano, Bloco 23 (`PEND-039-1` a `PEND-039-11`).
+Registrado no plano, Bloco 23 (`PEND-039-1` a `PEND-039-12`).

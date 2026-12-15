@@ -25,4 +25,8 @@
 - [x] T011.2 Verificação (base limpa): tipos, lint, formatação e build 0; unidade 3.530 passados, 40 pulados; ponta a ponta com 1
   processo: `cronograma` 14/14, `instrutores` e `bloco-10` 45/45. Nada de banco mudou: pgTAP e RLS não repetidos
 - [ ] T011.3 Portão do reteste, volta 2
+- [x] T011.4 O caso do A3 reprovou no CI do PR 121 (2.441,5 e 2.765,5 px contra 2.267,7). Causa medida no local (15/12/2026): turma
+  de outros arquivos da suíte que termina em hoje + 60 (58 semanas, 2.441,5 px) ou em hoje + 120 dias (67 semanas, 2.765,5 px);
+  isolado, 50 semanas e 2.153,5 px. O caso passou a fazer a conta de um ano de 53 semanas com as larguras medidas (2.261,5 px).
+  O risco em uso real é a `PEND-039-12`
 - [ ] T012 Push, PR, CI, preview e entrega

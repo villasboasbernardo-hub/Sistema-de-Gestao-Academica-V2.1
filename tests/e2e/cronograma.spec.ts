@@ -836,7 +836,12 @@ test("US8 · a impressão A4 abre com o cabeçalho e a grade da turma", async ({
  * ⚠️ O CASO QUE DISCRIMINA É O NOME LONGO: com a coluna numa linha só, ele empurrava dezembro e o TOTAL para fora. E a folha não
  * é o limite exato: ao imprimir, o Chromium encolhe o conteúdo até 1,5 vez (medido em 15/12/2026 por `page.pdf`, A3 paisagem:
  * 2.260 px cabem, 2.280 já passam da margem e 2.400 somem). Acima disso, corta sem avisar.
+ *
+ * ⚠️ A CONTA É A DE UM ANO INTEIRO (53 semanas ISO, o máximo), com as larguras MEDIDAS, e não a da tabela como está: a visão do
+ * ano vai do menor início ao maior término das turmas do ano, e outros arquivos da suíte deixam turma que termina em hoje + 60 ou
+ * + 120 dias, no ano seguinte. No CI isso somava 8 e 17 colunas ao caso. A tabela com mais de 53 semanas é a `PEND-039-12`.
  */
+const SEMANAS_DO_ANO = 53;
 test("Bloco 23 · o Executado por instrutor em A3 traz o TOTAL dentro da folha, com nome longo de disciplina (TC-020)", async ({
   page,
 }) => {
@@ -874,9 +879,26 @@ test("Bloco 23 · o Executado por instrutor em A3 traz o TOTAL dentro da folha, 
     const folha = (400 / 25.4) * 96;
     await papel.setViewportSize({ width: Math.floor(folha), height: 1050 });
     await papel.emulateMedia({ media: "print" });
+    const m = await tabela.evaluate((t) => {
+      const largura = (e: Element | undefined) => e?.getBoundingClientRect().width ?? Number.NaN;
+      const [nomes] = t.querySelectorAll("thead tr:first-child th");
+      const total = [...t.querySelectorAll("thead tr:first-child th")].at(-1);
+      const semanas = [...t.querySelectorAll("thead tr:nth-child(2) th")].map(largura);
+      return {
+        esquerda: t.getBoundingClientRect().left,
+        tabela: largura(t),
+        nomes: largura(nomes),
+        semanas: semanas.length,
+        semana: Math.max(...semanas),
+        total: largura(total),
+      };
+    });
+    const largura = (semanas: number) => m.nomes + semanas * m.semana + m.total;
+    /* As três partes explicam a tabela inteira: sem isto, uma coluna nova passaria fora da conta do ano. */
+    expect(Math.abs(m.tabela - largura(m.semanas)), JSON.stringify(m)).toBeLessThanOrEqual(2);
     expect(
-      await tabela.evaluate((t) => t.getBoundingClientRect().right),
-      "a tabela passa da folha A3 mesmo encolhida",
+      m.esquerda + largura(SEMANAS_DO_ANO),
+      `a tabela de um ano inteiro passa da folha A3 mesmo encolhida: ${JSON.stringify(m)}`,
     ).toBeLessThanOrEqual(folha * 1.5);
   } finally {
     await rotular(longo, ROTULO_DA_DISCIPLINA);
