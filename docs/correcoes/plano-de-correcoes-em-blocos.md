@@ -1011,6 +1011,26 @@ as decisões adotadas por padrão (D-1 a D-8), na §3. Situação: portão do cr
 | **PEND-038-4** | **As sementes de ponta a ponta com término em dezembro de 2026 e a virada para 2027.** A «turma corrente» de `cursos-de-teste.ts` (que derrubou o CI da `main` de 14/12/2026, run `49188496969`) foi consertada neste bloco; as de `2026-12-11` já venceram e passaram (não dependem de hoje); as de `2026-12-15` e `2026-12-18` só se provam depois de vencerem; e toda semente é de 2026, contra o ano padrão das telas (RT-6). **Medido no CI do PR #119 (run `49209681151`, 14/12/2026):** `dsa-imprimir.spec.ts:365` reprovou porque a semana «duas à frente» de hoje atravessa o ano e a linha traz as datas inteiras (*"28/12/2026 a 01/01/2027"*); consertado neste ramo (o ano depois da segunda-feira passou a ser opcional na asserção). Os demais 668 casos passaram. | Um CI da `main` entre 19/12/2026 e 01/01/2027 |
 | **PEND-038-3** | **`app/(app)/cronograma/TabelaDoAno.tsx` tem o mesmo `aria-expanded` em `<tr>`** que o TC-025 apontou na tabela densa; não é a tabela densa e não foi tocada | Nada |
 
+## Bloco 23 — o executado vem só do DSA (spec 039)
+
+Aberto em 15/12/2026, a pedido de Bernardo Villas Boas, sobre o teste crítico `docs/critica/2026-12-15-0728-cronograma/`.
+Ramo `fix/BLOCO-23-executado-so-do-dsa`, spec `specs/039-bloco-23-executado-so-do-dsa/`. **Sem migration.** Entram TC-001 a
+TC-010, TC-013 e TC-014 (spec §2); as decisões adotadas por padrão (D-1 a D-7) estão na §3. Situação: no portão do reteste.
+
+### Pendências nomeadas do Bloco 23
+
+| # | O que fica | Depende de |
+|---|---|---|
+| **PEND-039-1** | **TC-011:** o alerta de faixa acusa semanas já passadas em que a aula não foi dada (ele usa o previsto — D-29) | Decisão de Bernardo |
+| **PEND-039-2** | **TC-012:** o TA **fora do DSA** entra no cronograma do instrutor e não entra em «Ministrada no ano» da ficha — a C-12/FR-001.8 da spec 017 e o FR-005 da spec 035 dizem coisas diferentes. É a única diferença que resta entre os dois totais; medida na cópia local do remoto em 15/12/2026, nos instrutores 19, 86, 89 e 173 | Decisão de Bernardo |
+| **PEND-039-3** | **TC-015:** nome de disciplina cortado no cadastro (*"LEVANTAMENTO HIDROGRÁFICO DE  DE CURSO"*) | Correção de cadastro |
+| **PEND-039-4** | **TC-016:** cronograma e ficha levam mais de 2 s até ficarem usáveis. A ficha ganhou duas leituras neste bloco; o tempo não foi remedido | Nada |
+| **PEND-039-5** | **TC-017:** «CH 2026 (TA)» na lista de instrutores não diz que é a ministrada | Nada |
+| **PEND-039-6** | **TC-018:** tabela rolável sem foco de teclado e rótulos divergentes (ver também `PEND-038-3`) | Nada |
+| **PEND-039-7** | **Designar na ficha da turma quem já deu aula** sem estar designado (14, 15, 55, 84 e 118, entre outros): o executado já os mostra; o previsto, não | Operação de Bernardo |
+| **PEND-039-8** | **A XIII (prática de fim de curso) não está no previsto da C-Ap-FR 2026**: os 27 TA lançados saem no aviso | Decisão de Bernardo |
+| **PEND-039-9** | **O designado que não deu aula continua no Executado, com 0**: manter ou tirar | Decisão de Bernardo |
+
 ---
 
 ## Fora do plano
