@@ -22,6 +22,13 @@ import { traduzirRecusa, type ErroDoBanco } from "@/lib/acoes/traducao-de-recusa
 import { recusaSeTurmaArquivada } from "@/lib/acoes/turma-arquivada";
 import { COLUNAS_DA_ABRANGENCIA, linhasComAbrangencia } from "@/lib/calendario/abrangencia";
 import { lerDesignacoesDasTurmas } from "@/lib/cronograma/ler-designacoes";
+import {
+  disciplinaDaLinha,
+  gravarRealce,
+  lerLigacaoDaTurma,
+  levarPeriodosParaAFicha,
+  realceDoPeriodo,
+} from "@/lib/cronograma/periodos-da-turma";
 import { alcancaTurma } from "@/lib/dominio/calendario";
 import {
   copiarDeOutraTurma,
@@ -37,9 +44,11 @@ import {
   type InstrutorParaAFicha,
   type LinhaGravada,
 } from "@/lib/dominio/cronograma/designacoes";
+import { semanasSemAula } from "@/lib/dominio/cronograma/periodos";
 import { segundasDaJanela } from "@/lib/dominio/cronograma/semanas";
 import { ehSubitemPorInstrutor, type LinhaDoPrevisto } from "@/lib/dominio/cronograma/tipos";
 import { dataParaLeitura } from "@/lib/formato/data";
+import { ROTA_DA_FICHA_DA_TURMA, ROTA_DO_DSA } from "@/lib/navegacao/endereco-de-turma";
 import { criarClienteDeServidor } from "@/lib/supabase/server";
 import {
   esquemaDaAlocacao,
@@ -77,6 +86,32 @@ function revalidar(): void {
 
 type Cliente = Awaited<ReturnType<typeof criarClienteDeServidor>>;
 
+/**
+ * Spec 042: depois de mudar semanas do previsto, o período da disciplina na ficha acompanha. Devolve a frase a somar à
+ * mensagem. ⚠️ A célula já está gravada: se o período não grava, a resposta diz, e o aviso do editor
+ * («levar para a página da turma») continua oferecendo a correção.
+ */
+async function acompanharPeriodo(
+  supabase: Cliente,
+  turmaId: string,
+  disciplinaId?: string | null,
+): Promise<string> {
+  if (disciplinaId === null) return "";
+  const r = await levarPeriodosParaAFicha(supabase, turmaId, disciplinaId);
+  if (r.gravados.length > 0) {
+    revalidatePath(ROTA_DA_FICHA_DA_TURMA, "page");
+    revalidatePath(ROTA_DO_DSA, "page");
+    revalidatePath("/instrutores/[codigo]", "page");
+  }
+  const unico = r.gravados.length === 1 ? r.gravados[0] : undefined;
+  const feito = unico
+    ? ` Período de «${unico.nome}» na página da turma: ${dataParaLeitura(unico.para.inicio)} a ${dataParaLeitura(unico.para.termino)}.`
+    : r.gravados.length > 1
+      ? ` ${r.gravados.length} períodos atualizados na página da turma.`
+      : "";
+  return r.erro === null ? feito : `${feito} Atenção: ${r.erro}`;
+}
+
 /** FR-004: uma célula do previsto — valor novo na mesma célula; vazio inativa; sem célula e vazio, nada a fazer. */
 export async function gravarCelulaDoPrevisto(entrada: unknown): Promise<RespostaDoCronograma> {
   const conferido = esquemaDaCelula.safeParse(entrada);
@@ -105,8 +140,13 @@ export async function gravarCelulaDoPrevisto(entrada: unknown): Promise<Resposta
       .select("id");
     if (error) return recusa(error as ErroDoBanco);
     if (!data || data.length === 0) return { ok: false, erro: SEM_PERMISSAO };
+    const periodo = await acompanharPeriodo(
+      supabase,
+      turmaId,
+      await disciplinaDaLinha(supabase, linhaId),
+    );
     revalidar();
-    return { ok: true, mensagem: "Célula apagada." };
+    return { ok: true, mensagem: `Semana sem aula.${periodo}` };
   }
   if (atual) {
     if (atual.ta === ta) return { ok: true, mensagem: "Sem mudança." };
@@ -124,8 +164,15 @@ export async function gravarCelulaDoPrevisto(entrada: unknown): Promise<Resposta
       .insert({ id, linha_id: linhaId, turma_id: turmaId, semana, ta });
     if (error) return recusa(error as ErroDoBanco);
   }
+  // Trocar o número de uma semana já realçada não muda o período.
+  const periodo = atual
+    ? ""
+    : await acompanharPeriodo(supabase, turmaId, await disciplinaDaLinha(supabase, linhaId));
   revalidar();
-  return { ok: true, mensagem: `Gravado: ${ta} TA na semana de ${dataParaLeitura(semana)}.` };
+  return {
+    ok: true,
+    mensagem: `Gravado: ${ta} TA na semana de ${dataParaLeitura(semana)}.${periodo}`,
+  };
 }
 
 /** Uma linha do previsto criada ou editada na grade (RT-3: em diálogo). */
@@ -166,6 +213,10 @@ export async function gravarLinhaDoPrevisto(entrada: unknown): Promise<RespostaD
     if (error) return recusa(error as ErroDoBanco);
   }
   let mensagem = l.id ? "Linha gravada." : "Linha criada.";
+  if (!l.id && l.tipo === "disciplina" && l.disciplinaId !== null) {
+    const realce = await realcarPelaFicha(supabase, l.turmaId, l.disciplinaId);
+    if (realce) mensagem = `${mensagem} ${realce}`;
+  }
   if (l.instrutorId !== undefined) {
     const r = await designarPelaLinha(supabase, l.turmaId, id, l.instrutorId);
     if (!r.ok) {
@@ -176,6 +227,28 @@ export async function gravarLinhaDoPrevisto(entrada: unknown): Promise<RespostaD
   }
   revalidar();
   return { ok: true, mensagem, id };
+}
+
+/** A linha de disciplina que nasce com o período já na ficha ganha as semanas dele, com 0 (spec 042). */
+async function realcarPelaFicha(
+  supabase: Cliente,
+  turmaId: string,
+  disciplinaId: string,
+): Promise<string | null> {
+  const lida = await lerLigacaoDaTurma(supabase, turmaId);
+  if ("erro" in lida) return `Atenção: ${lida.erro}`;
+  const periodo = lida.ficha.find((f) => f.disciplinaId === disciplinaId);
+  if (!periodo) return null;
+  const { criar } = realceDoPeriodo(lida, disciplinaId, periodo);
+  if (criar.length === 0) return null;
+  const erro = await gravarRealce(supabase, turmaId, {
+    criar,
+    retirarVazias: [],
+    retirarComTempos: [],
+  });
+  return erro === null
+    ? `${criar.length} semanas realçadas pelo período da página da turma.`
+    : `Atenção: ${erro}`;
 }
 
 /* ------------------------------------------------------------------ a ficha da turma (D-E11) */
@@ -470,10 +543,15 @@ export async function mudarSituacaoDaLinha(entrada: unknown): Promise<RespostaDo
   // Os subitens seguem a mãe.
   const s = await supabase.from("cronograma_linhas").update({ status }).eq("linha_mae_id", linhaId);
   if (s.error) return recusa(s.error as ErroDoBanco);
+  const periodo = await acompanharPeriodo(
+    supabase,
+    turmaId,
+    await disciplinaDaLinha(supabase, linhaId),
+  );
   revalidar();
   return {
     ok: true,
-    mensagem: status === "inativo" ? "Linha retirada do previsto." : "Linha devolvida ao previsto.",
+    mensagem: `${status === "inativo" ? "Linha retirada do previsto." : "Linha devolvida ao previsto."}${periodo}`,
   };
 }
 
@@ -753,7 +831,18 @@ export async function criarCronograma(entrada: unknown): Promise<RespostaDoCrono
         ok: false,
         erro: "O currículo da turma não tem disciplina ativa para montar a grade.",
       };
-    linhas = previstoDoCurriculo(destino);
+    const ficha = await lerLigacaoDaTurma(supabase, turma.id);
+    if ("erro" in ficha) return { ok: false, erro: `Não foi possível criar: ${ficha.erro}` };
+    // Spec 042: a disciplina com período na ficha já nasce com as semanas realçadas.
+    const semAula = semanasSemAula(ficha.linhas, ficha.celulas);
+    linhas = previstoDoCurriculo(destino).map((l) => {
+      const periodo = ficha.ficha.find((f) => f.disciplinaId === l.disciplinaId);
+      const segundas = periodo ? segundasDaJanela(periodo.inicio, periodo.termino) : [];
+      return {
+        ...l,
+        celulas: Object.fromEntries(segundas.filter((s) => !semAula.has(s)).map((s) => [s, 0])),
+      };
+    });
   } else {
     const origemTurma = await lerTurma(supabase, c.turmaDeOrigemId as string);
     if (origemTurma === null) return { ok: false, erro: "A turma de origem não existe mais." };
@@ -830,15 +919,32 @@ export async function criarCronograma(entrada: unknown): Promise<RespostaDoCrono
     p_linhas: loteDaRpc(linhas) as never,
   });
   if (error) return recusa(error as ErroDoBanco);
+  const periodos = c.origem === "copia" ? await acompanharPeriodo(supabase, turma.id) : "";
   revalidar();
   return {
     ok: true,
     mensagem:
       c.origem === "curriculo"
         ? `Cronograma criado a partir do currículo: ${linhas.length} linhas, sem carga — preencha na grade.`
-        : `Cronograma copiado: ${linhas.length} linhas.`,
+        : `Cronograma copiado: ${linhas.length} linhas.${periodos}`,
     avisos,
   };
+}
+
+/** Spec 042: leva para a página da turma o período de toda disciplina que não bate com as semanas do cronograma. */
+export async function levarPeriodosDoCronograma(entrada: unknown): Promise<RespostaDoCronograma> {
+  const conferido = esquemaDaTurmaDoCronograma.safeParse(entrada);
+  if (!conferido.success)
+    return { ok: false, erro: conferido.error.issues[0]?.message ?? "Dados inválidos." };
+  const { turmaId } = conferido.data;
+  const supabase = await criarClienteDeServidor();
+  const arquivada = await recusaSeTurmaArquivada(supabase, turmaId);
+  if (arquivada) return { ok: false, erro: arquivada };
+  const mensagem = (await acompanharPeriodo(supabase, turmaId)).trim();
+  revalidar();
+  return mensagem.includes("Atenção:")
+    ? { ok: false, erro: mensagem }
+    : { ok: true, mensagem: mensagem || "Os períodos já batem com o cronograma." };
 }
 
 /** US9: excluir o cronograma da turma — EXCLUSÃO LÓGICA (regra 4): linhas e células inativas, a trilha guarda tudo. */
@@ -1035,7 +1141,8 @@ export async function juntarSubitens(entrada: unknown): Promise<RespostaDoCronog
       .in("id", sair);
     if (error) return recusa(error as ErroDoBanco);
   }
-  const entrar = Object.entries(soma).filter(([, ta]) => ta > 0);
+  // A semana com 0 fica: ela está realçada, só não tem tempos digitados (spec 042).
+  const entrar = Object.entries(soma);
   if (entrar.length > 0) {
     const { error } = await supabase
       .from("cronograma_celulas")

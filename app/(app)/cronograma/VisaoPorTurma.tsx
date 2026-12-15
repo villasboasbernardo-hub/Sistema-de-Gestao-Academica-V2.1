@@ -6,6 +6,8 @@ import { EstadoVazio } from "@/components/ciaara/EstadoVazio";
 import { gravarCelulaDoPrevisto } from "@/lib/acoes/cronograma";
 import type { Permissoes } from "@/lib/autorizacao/matriz";
 import { pode } from "@/lib/autorizacao/matriz";
+import { lerPeriodosDaFicha } from "@/lib/cronograma/periodos-da-turma";
+import { periodosADivergir } from "@/lib/dominio/cronograma/periodos";
 import { compararTurmas } from "@/lib/dominio/ordem-de-cursos";
 
 import { AlternanciaDeModo } from "./AlternanciaDeModo";
@@ -114,7 +116,7 @@ export async function VisaoPorTurma({
   const semanas = semanasDaGrade(turma, previsto);
   const podeEditar = pode(permissoes, "cronograma", "editar") && !turma.arquivada;
   const editavel = modo === "previsto" && podeEditar;
-  const [escala, candidatas, habilitados] = await Promise.all([
+  const [escala, candidatas, habilitados, ficha] = await Promise.all([
     editavel ? lerEscala(supabase) : Promise.resolve({}),
     semPrevisto && podeEditar
       ? lerTurmasComPrevistoDoCurso(supabase, turma.cursoId, turma.id)
@@ -125,7 +127,14 @@ export async function VisaoPorTurma({
           (previsto?.linhas ?? []).flatMap((l) => (l.disciplinaId ? [l.disciplinaId] : [])),
         )
       : Promise.resolve({}),
+    editavel ? lerPeriodosDaFicha(supabase, turma.id) : Promise.resolve(null),
   ]);
+  const divergentes = periodosADivergir({
+    linhas: previsto?.linhas ?? [],
+    celulas: previsto?.celulas ?? [],
+    turma: { inicio: turma.dataInicio, termino: turma.dataTermino },
+    ficha: ficha ?? [],
+  });
   const criar =
     semPrevisto && podeEditar ? (
       <CriarCronograma turmaId={turma.id} turmaCodigo={turma.codigo} candidatas={candidatas} />
@@ -238,6 +247,7 @@ export async function VisaoPorTurma({
             }))}
           habilitados={habilitados}
           escala={escala}
+          divergentes={divergentes}
         />
       ) : (
         <GradeDoCronograma

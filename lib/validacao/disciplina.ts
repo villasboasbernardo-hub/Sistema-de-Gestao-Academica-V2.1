@@ -104,6 +104,8 @@ export const esquemaDePeriodoDaTurma = z.object({
   turmaDisciplinaId: z.uuid({ error: "Grade da turma inválida." }),
   previsaoInicio: dataOpcional,
   previsaoTermino: dataOpcional,
+  /** Spec 042: a pessoa já viu que há semanas com tempos fora do período novo e mandou tirá-las do cronograma. */
+  retirarSemanasComTempos: z.boolean().default(false),
 });
 
 export type DisciplinaParaGravar = z.infer<typeof esquemaDeDisciplina>;

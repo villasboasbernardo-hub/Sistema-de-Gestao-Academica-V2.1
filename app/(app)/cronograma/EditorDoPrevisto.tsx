@@ -16,14 +16,18 @@ import { BarraDeAcoes } from "@/components/ciaara/barra-de-acoes";
 import { BotaoDeIcone } from "@/components/ciaara/botao-de-icone";
 import { DialogoConfirmacao } from "@/components/ciaara/dialogo-confirmacao";
 import { DialogoDeFormulario } from "@/components/ciaara/dialogo-de-formulario";
+import { Button } from "@/components/ui/button";
 import {
   excluirCronograma,
   juntarSubitens,
+  levarPeriodosDoCronograma,
   mudarSituacaoDaLinha,
   type RespostaDoCronograma,
 } from "@/lib/acoes/cronograma";
 import type { EscalaDeAntiguidade } from "@/lib/dominio/antiguidade";
+import type { MudancaDePeriodo } from "@/lib/dominio/cronograma/periodos";
 import type { CelulaDoPrevisto, LinhaDoPrevisto } from "@/lib/dominio/cronograma/tipos";
+import { dataParaLeitura } from "@/lib/formato/data";
 
 import type { Modo } from "./consulta";
 import { FormularioDaDivisao, FormularioDaLinha, type InstrutorDoEditor } from "./DialogoDaLinha";
@@ -52,7 +56,14 @@ type Props = {
   /** `disciplinaId` → os habilitados nela — a lista que a ficha da turma oferece (D-E11). */
   readonly habilitados: Readonly<Record<string, readonly string[]>>;
   readonly escala: EscalaDeAntiguidade;
+  /** Spec 042: as disciplinas cujo período na página da turma não bate com as semanas daqui. */
+  readonly divergentes: readonly MudancaDePeriodo[];
 };
+
+const emTexto = (inicio: string | null, termino: string | null): string =>
+  inicio === null
+    ? "não informado"
+    : `${dataParaLeitura(inicio)} a ${termino === null ? "—" : dataParaLeitura(termino)}`;
 
 export function EditorDoPrevisto(props: Props) {
   const router = useRouter();
@@ -153,6 +164,47 @@ export function EditorDoPrevisto(props: Props) {
           </DialogoConfirmacao>
         </BarraDeAcoes>
       </div>
+
+      {props.divergentes.length > 0 ? (
+        <div
+          className="border-borda bg-superficie-2 flex flex-wrap items-start justify-between gap-2 rounded-md border p-2 text-sm"
+          data-slot="periodos-divergentes"
+        >
+          <details className="min-w-0">
+            <summary className="text-atrasado-tinta cursor-pointer">
+              {props.divergentes.length === 1
+                ? "1 disciplina tem, na página da turma, período diferente das semanas daqui."
+                : `${props.divergentes.length} disciplinas têm, na página da turma, período diferente das semanas daqui.`}
+            </summary>
+            <ul className="text-texto-suave mt-1 text-xs">
+              {props.divergentes.map((d) => (
+                <li key={d.turmaDisciplinaId}>
+                  {d.nome}: {emTexto(d.de.inicio, d.de.termino)} →{" "}
+                  {emTexto(d.para.inicio, d.para.termino)}
+                </li>
+              ))}
+            </ul>
+          </details>
+          <DialogoConfirmacao
+            titulo="Levar os períodos para a página da turma?"
+            consequencia={`O início e o término de ${props.divergentes.length} disciplina(s) da ${props.turmaCodigo} passam a ser os das semanas realçadas aqui. O cronograma não muda.`}
+            rotuloConfirmar="Levar os períodos"
+            aoConfirmar={() =>
+              executar(() => levarPeriodosDoCronograma({ turmaId: props.turmaId }))
+            }
+          >
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={ocupado}
+              data-slot="levar-periodos"
+            >
+              Levar para a página da turma
+            </Button>
+          </DialogoConfirmacao>
+        </div>
+      ) : null}
 
       {linha ? (
         <div

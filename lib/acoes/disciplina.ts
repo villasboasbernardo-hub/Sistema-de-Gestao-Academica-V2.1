@@ -30,7 +30,17 @@ import {
   type ErroDoBanco,
 } from "@/lib/acoes/traducao-de-recusas";
 import { comJustificativa, pedeJustificativa } from "@/lib/acoes/justificativa";
-import { ROTA_DA_FICHA_DA_TURMA } from "@/lib/navegacao/endereco-de-turma";
+import { permissoesDoPerfil, pode } from "@/lib/autorizacao/matriz";
+import { usuarioDaSessao } from "@/lib/autorizacao/sessao";
+import {
+  gravarRealce,
+  lerLigacaoDaTurma,
+  realceDoPeriodo,
+  temLinhaNoCronograma,
+} from "@/lib/cronograma/periodos-da-turma";
+import type { PlanoDoRealce } from "@/lib/dominio/cronograma/periodos";
+import { dataParaLeitura } from "@/lib/formato/data";
+import { ROTA_DA_FICHA_DA_TURMA, ROTA_DO_DSA } from "@/lib/navegacao/endereco-de-turma";
 import { recusaSeTurmaArquivadaPelaLinha } from "@/lib/acoes/turma-arquivada";
 import { criarClienteDeServidor } from "@/lib/supabase/server";
 import {
@@ -238,19 +248,68 @@ export async function excluirDisciplina(entrada: unknown): Promise<ResultadoDeDi
  * `herdado_grade | manual | nao_informado` — medido em 29/09/2026; **não existe `tela`**, e a
  * primeira escrita desta ação mandava exatamente isso.
  */
-export async function definirPeriodoDaTurma(entrada: unknown): Promise<ResultadoDeDisciplina> {
+export type ResultadoDoPeriodo =
+  | { readonly ok: true; readonly mensagem: string }
+  | {
+      readonly ok: false;
+      readonly erro: string;
+      /** Há semanas com tempos fora do período novo: a tela mostra a frase e, com o sim da pessoa, manda de novo. */
+      readonly pedeConfirmacao?: string;
+    };
+
+/*
+ * ⚠️ **O PERÍODO E AS SEMANAS DO CRONOGRAMA ANDAM JUNTOS** (spec 042): gravado o período, as semanas dele ficam realçadas
+ * no previsto com 0, e as de fora saem. Semana com tempos digitados só sai com confirmação, pedida ANTES de gravar
+ * qualquer coisa. Quem não edita o cronograma (só o Admin edita) grava o período e recebe o aviso.
+ */
+export async function definirPeriodoDaTurma(entrada: unknown): Promise<ResultadoDoPeriodo> {
   const conferido = esquemaDePeriodoDaTurma.safeParse(entrada);
-  if (!conferido.success) return falha(primeiraMensagem(conferido.error.issues));
+  if (!conferido.success) return { ok: false, erro: primeiraMensagem(conferido.error.issues) };
 
   const p = conferido.data;
   const supabase = await criarClienteDeServidor();
   /* D-COR-5: a turma arquivada é somente leitura (spec 017, FR-004.4). */
   const arquivada = await recusaSeTurmaArquivadaPelaLinha(supabase, p.turmaDisciplinaId);
-  if (arquivada) return falha(arquivada);
+  if (arquivada) return { ok: false, erro: arquivada };
 
   // Limpar as duas datas é voltar ao estado "não informado"; informar o início é decisão manual.
   const origem = p.previsaoInicio === null ? "nao_informado" : "manual";
   const termino = p.previsaoInicio === null ? null : p.previsaoTermino;
+
+  const [{ data: linha }, usuario] = await Promise.all([
+    supabase
+      .from("turma_disciplina")
+      .select("turma_id, disciplina_id")
+      .eq("id", p.turmaDisciplinaId)
+      .maybeSingle(),
+    usuarioDaSessao(),
+  ]);
+
+  // O que muda nas semanas do cronograma — medido ANTES de gravar, para a confirmação não deixar nada pela metade.
+  const periodo = { inicio: p.previsaoInicio, termino };
+  let plano: PlanoDoRealce | null = null;
+  let editaCronograma = false;
+  let temLinha = false;
+  if (linha && periodo.inicio !== null && periodo.termino !== null) {
+    const [lida, permissoes] = await Promise.all([
+      lerLigacaoDaTurma(supabase, linha.turma_id),
+      permissoesDoPerfil(usuario?.perfil ?? null),
+    ]);
+    if ("erro" in lida) return { ok: false, erro: `O período não foi gravado: ${lida.erro}` };
+    temLinha = temLinhaNoCronograma(lida, linha.disciplina_id);
+    plano = realceDoPeriodo(lida, linha.disciplina_id, periodo);
+    editaCronograma = pode(permissoes, "cronograma", "editar");
+    if (editaCronograma && plano.retirarComTempos.length > 0 && !p.retirarSemanasComTempos) {
+      const semanas = [...new Set(plano.retirarComTempos.map((c) => c.semana))].sort();
+      const tempos = plano.retirarComTempos.reduce((a, c) => a + c.ta, 0);
+      const quais = semanas.map((s) => dataParaLeitura(s)).join(", ");
+      return {
+        ok: false,
+        erro: "O período ainda não foi gravado.",
+        pedeConfirmacao: `O cronograma tem ${tempos} TA fora deste período, nas semanas de ${quais}. Se gravar, essas semanas saem do cronograma (ficam no histórico).`,
+      };
+    }
+  }
 
   const { error, count } = await supabase
     .from("turma_disciplina")
@@ -264,9 +323,32 @@ export async function definirPeriodoDaTurma(entrada: unknown): Promise<Resultado
     )
     .eq("id", p.turmaDisciplinaId);
 
-  if (error) return falha(traduzirRecusa(error as ErroDoBanco));
-  if (count === 0) return falha(recusaPorAlcance());
+  if (error) return { ok: false, erro: traduzirRecusa(error as ErroDoBanco) };
+  if (count === 0) return { ok: false, erro: recusaPorAlcance() };
+
+  const gravado = "Período gravado nesta turma.";
+  let mensagem = gravado;
+  if (linha && plano && temLinha) {
+    const novas = new Set(plano.criar.map((c) => c.semana)).size;
+    const fora = new Set([...plano.retirarVazias, ...plano.retirarComTempos].map((c) => c.semana))
+      .size;
+    if (novas + fora > 0 && !editaCronograma) {
+      mensagem = `${gravado} As semanas do cronograma não mudaram: o seu perfil não edita o cronograma. Peça ao administrador.`;
+    } else if (novas + fora > 0) {
+      const falhou = await gravarRealce(supabase, linha.turma_id, plano);
+      mensagem =
+        falhou === null
+          ? `${gravado} No cronograma: ${novas} semana(s) realçada(s) com 0 tempos e ${fora} retirada(s).`
+          : `${gravado} Atenção: ${falhou}`;
+    }
+  } else if (periodo.inicio === null || periodo.termino === null) {
+    mensagem = `${gravado} Sem as duas datas, as semanas do cronograma ficam como estão.`;
+  }
 
   revalidar();
-  return { ok: true };
+  revalidatePath("/cronograma");
+  revalidatePath("/print/cronograma");
+  revalidatePath(ROTA_DO_DSA, "page");
+  revalidatePath("/instrutores/[codigo]", "page");
+  return { ok: true, mensagem };
 }
