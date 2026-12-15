@@ -2,8 +2,8 @@
  * O catálogo de disciplinas da ficha e do cadastro do instrutor com dois currículos — spec 021, Bloco 6, RC-12.
  *
  * ⚠️ COM UM CURRÍCULO SÓ, NADA MUDA: a sigla é a do curso, como sempre — é o que mantém as telas de hoje idênticas.
- * ⚠️ COM DOIS, a mesma disciplina aparece duas vezes (uma por currículo), e sem o currículo no rótulo a pessoa
- *    habilitaria o instrutor no currículo errado sem ter como saber.
+ * ⚠️ COM DOIS, a disciplina existe uma vez em cada currículo, e o catálogo diz de qual é cada uma. Desde a spec 043 a tela
+ *    as mostra numa linha só (`habilitacao-por-curso`), com os currículos ao lado.
  */
 import { describe, expect, it } from "vitest";
 
@@ -24,6 +24,7 @@ describe("RC-12 · o currículo no rótulo da disciplina do instrutor", () => {
   it("com um currículo só, a sigla é a do curso — como antes", () => {
     const [d] = comSigla([disciplina("d1", "k1")], [CAHO], [C1]);
     expect(d?.sigla).toBe("CAHO");
+    expect(d?.curriculo).toBeNull();
   });
 
   it("sem a lista de currículos, a sigla é a do curso (quem não a passa não muda)", () => {
@@ -33,9 +34,18 @@ describe("RC-12 · o currículo no rótulo da disciplina do instrutor", () => {
 
   it("com dois currículos, cada disciplina diz de qual é — «Currículo N», com o ano da vigência", () => {
     const lista = comSigla([disciplina("d1", "k1"), disciplina("d2", "k2")], [CAHO], [C1, C2]);
-    expect(lista.map((d) => d.sigla)).toEqual([
-      "CAHO · Currículo 1 (vigência 2026)",
-      "CAHO · Currículo 2 (vigência 2027)",
+    expect(lista.map((d) => d.sigla)).toEqual(["CAHO", "CAHO"]);
+    expect(lista.map((d) => d.curriculo?.rotulo)).toEqual([
+      "Currículo 1 (vigência 2026)",
+      "Currículo 2 (vigência 2027)",
+    ]);
+  });
+
+  it("a disciplina de currículo desativado (fora da lista lida) diz isso, e a outra diz o dela", () => {
+    const lista = comSigla([disciplina("d1", "k1"), disciplina("d9", "k9")], [CAHO], [C1]);
+    expect(lista.map((d) => d.curriculo?.rotulo)).toEqual([
+      "Currículo 1 (vigência 2026)",
+      "currículo desativado",
     ]);
   });
 });

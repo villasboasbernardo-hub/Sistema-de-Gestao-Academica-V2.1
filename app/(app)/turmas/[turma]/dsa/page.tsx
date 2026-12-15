@@ -95,6 +95,7 @@ import {
 import { montarDocumentoDoDsa, type DadosDoDocumento } from "../../../../print/dsa/documento";
 import { conteudoDaSemana, montarRetratoDaSemana } from "../../../../print/dsa/retrato";
 import { alcanceDoPerfil } from "../../../cursos/consulta";
+import { AtualizarAoHabilitar } from "../../../instrutores/AtualizarAoHabilitar";
 import { codigoDaFicha, mensagemDeTurmaNaoEncontrada } from "../consulta";
 import {
   COLUNAS_DA_TURMA_DO_DSA,
@@ -567,6 +568,7 @@ export default async function SemanaDoDsa({
       key={`${escolha.ano}-${escolha.numero}`}
       className="flex min-w-0 flex-col gap-3"
     >
+      <AtualizarAoHabilitar />
       {/*
         ⚠️ **RD-6 (Bloco 11) E O BLOCO 15: A BARRA À DIREITA, sem cartão separado, e a SEMANA UMA VEZ SÓ.** Sob o título,
            uma linha — o código da turma (o link da ficha) · *Semana N de T* · as datas (`FR-009`): saíram o *Voltar à

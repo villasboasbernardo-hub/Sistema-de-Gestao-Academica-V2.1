@@ -53,8 +53,11 @@ export function FichaEmLeitura({
   /** Disciplinas com vínculo ativo; `null` quando a leitura falhou (`RN-DEG-01`). */
   readonly habilitadas:
     | readonly {
+        readonly chave: string;
         readonly nome: string;
         readonly sigla: string;
+        /** Em quais currículos, quando o curso tem mais de um (spec 043). */
+        readonly curriculos: string | null;
         /** Sem atribuição que conte no ano mostrado (FR-013.4 da spec 016; NQ-4). */
         readonly soHabilitado?: boolean;
       }[]
@@ -162,8 +165,16 @@ export function FichaEmLeitura({
         ) : (
           <ul className="text-texto flex flex-col gap-0.5">
             {habilitadas.map((d) => (
-              <li key={`${d.sigla}-${d.nome}`}>
+              <li key={d.chave}>
                 {d.nome} ({d.sigla})
+                {d.curriculos ? (
+                  <span
+                    className="text-texto-suave ml-2 text-xs"
+                    data-slot="curriculos-da-disciplina"
+                  >
+                    {d.curriculos}
+                  </span>
+                ) : null}
                 {/* FR-013.4 · NQ-4: a habilitação sem atribuição no ano, por disciplina. */}
                 {d.soHabilitado ? (
                   <span className="text-texto-suave ml-2 text-xs" data-slot="so-habilitado">

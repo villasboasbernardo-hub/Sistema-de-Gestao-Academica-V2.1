@@ -9,6 +9,10 @@
  * ⚠️ O RÓTULO É "DISCIPLINA (SIGLA)", E A SIGLA É O `codigo` DO CURSO (spec 019, `FR-002`; spec 021:
  * *"`cursos.ID_Curso` já É a sigla"*). O nome do curso por extenso nunca aparece aqui.
  *
+ * ⚠️ UMA LINHA POR CURSO E NOME, E NÃO POR CURRÍCULO (spec 043, pedido de Bernardo Villas Boas, 15/12/2026): a disciplina
+ * que existe em dois currículos aparece uma vez, com os currículos ao lado, e marcar a linha marca todas as versões. O
+ * que o painel devolve continua sendo o conjunto de disciplinas (uma por currículo), que é o que o banco grava.
+ *
  * ⚠️ A BUSCA COMPARA NOME E SIGLA, SEM DIFERENCIAR MAIÚSCULA (spec 019, `FR-003`), e é estado efêmero:
  * o texto digitado antes de marcar não faz sentido num link.
  *
@@ -22,11 +26,15 @@
 
 import { useState } from "react";
 
-export type DisciplinaDoPainel = {
-  readonly id: string;
-  readonly nome: string;
-  readonly sigla: string;
-};
+import {
+  agruparPorCursoENome,
+  alternarGrupo,
+  marcaDoGrupo,
+  resumoDasVersoes,
+  type VersaoDaDisciplina,
+} from "@/lib/dominio/habilitacao-por-curso";
+
+export type DisciplinaDoPainel = VersaoDaDisciplina;
 
 const CAMPO =
   "border-borda-forte bg-superficie text-texto rounded-ciaara focus-visible:ring-marca w-full border px-2 py-1 text-sm focus-visible:ring-2 focus-visible:outline-none";
@@ -42,21 +50,15 @@ export function PainelDeDisciplinas({
 }) {
   const [busca, setBusca] = useState("");
   const alvo = busca.trim().toLocaleLowerCase("pt-BR");
+  const grupos = agruparPorCursoENome(disciplinas);
   const visiveis =
     alvo === ""
-      ? disciplinas
-      : disciplinas.filter(
+      ? grupos
+      : grupos.filter(
           (d) =>
             d.nome.toLocaleLowerCase("pt-BR").includes(alvo) ||
             d.sigla.toLocaleLowerCase("pt-BR").includes(alvo),
         );
-
-  const alternar = (id: string) => {
-    const proximas = new Set(marcadas);
-    if (proximas.has(id)) proximas.delete(id);
-    else proximas.add(id);
-    aoMudar(proximas);
-  };
 
   return (
     <fieldset
@@ -77,7 +79,7 @@ export function PainelDeDisciplinas({
         />
       </div>
       <p className="text-texto-suave text-xs" data-slot="contagem-de-marcadas">
-        {marcadas.size} marcada(s)
+        {grupos.filter((g) => marcaDoGrupo(g, marcadas) !== "nenhuma").length} marcada(s)
       </p>
       {visiveis.length === 0 ? (
         <p className="text-texto-suave text-sm" role="status">
@@ -86,19 +88,41 @@ export function PainelDeDisciplinas({
       ) : (
         <ul className="flex max-h-72 flex-col gap-1 overflow-y-auto">
           {visiveis.map((d) => {
-            const id = `disciplina-${d.id}`;
+            const id = `disciplina-${d.versoes[0]?.id}`;
+            const marca = marcaDoGrupo(d, marcadas);
+            const curriculos = resumoDasVersoes(d.versoes);
+            const soEm =
+              marca === "parte"
+                ? resumoDasVersoes(d.versoes.filter((v) => marcadas.has(v.id)))
+                : null;
             return (
-              <li key={d.id} className="flex items-center gap-2 text-sm">
+              <li key={d.chave} className="flex items-start gap-2 text-sm">
                 <input
                   id={id}
                   type="checkbox"
-                  checked={marcadas.has(d.id)}
-                  onChange={() => alternar(d.id)}
-                  className="accent-marca size-4"
+                  checked={marca === "todas"}
+                  /* O estado "em parte" não tem atributo no HTML: só a propriedade do elemento. */
+                  ref={(caixa) => {
+                    if (caixa) caixa.indeterminate = marca === "parte";
+                  }}
+                  onChange={() => aoMudar(alternarGrupo(d, marcadas))}
+                  aria-describedby={curriculos ? `${id}-curriculos` : undefined}
+                  className="accent-marca mt-0.5 size-4 shrink-0"
                 />
-                <label htmlFor={id} className="text-texto">
-                  {d.nome} ({d.sigla})
-                </label>
+                <div className="flex flex-col">
+                  <label htmlFor={id} className="text-texto">
+                    {d.nome} ({d.sigla})
+                  </label>
+                  {curriculos ? (
+                    <span
+                      id={`${id}-curriculos`}
+                      className="text-texto-suave text-xs"
+                      data-slot="curriculos-da-disciplina"
+                    >
+                      {soEm ? `${curriculos} — habilitado só em: ${soEm}` : curriculos}
+                    </span>
+                  ) : null}
+                </div>
               </li>
             );
           })}

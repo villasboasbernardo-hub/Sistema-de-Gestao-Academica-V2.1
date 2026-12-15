@@ -66,6 +66,7 @@ import {
 } from "@/lib/formato/mascaras";
 import { Constants } from "@/lib/tipos/database";
 
+import { anunciarHabilitacao } from "./AtualizarAoHabilitar";
 import { CampoDeEscolha } from "./CampoDeEscolha";
 import { PainelDeDisciplinas, type DisciplinaDoPainel } from "./PainelDeDisciplinas";
 import {
@@ -214,6 +215,7 @@ export function FormularioDeInstrutor({
       if (modo === "novo") router.push(`/instrutores/${resultado.codigo}`);
       return;
     }
+    anunciarHabilitacao();
 
     setEnviando(false);
     if (modo === "novo") {

@@ -203,12 +203,19 @@ function EditorDeInstrutores({
   );
   const [tempos, setTempos] = React.useState<Readonly<Record<string, string>>>({});
   const [donoDaUnidade, setDonoDaUnidade] = React.useState<Readonly<Record<string, string>>>({});
-  const [modo, setModo] = React.useState<ModoDaTela>("automatico");
+  const [modoEscolhido, setModo] = React.useState<ModoDaTela>("automatico");
   const [erro, setErro] = React.useState<string | null>(null);
   const [gravando, setGravando] = React.useState(false);
 
   /** ⚠️ A ordem é a da lista de habilitados, que chega **ordenada pelo banco** por antiguidade. */
   const emOrdem = habilitados.filter((h) => marcados.includes(h.instrutorId));
+  /*
+   * ⚠️ **SÓ HÁ O QUE DIVIDIR A PARTIR DE DOIS** (spec 043, pedido de Bernardo Villas Boas, 15/12/2026). Com um, a pergunta
+   *    some e o modo volta ao automático — que dá a ele a carga inteira (`RN-MAT-05`, caso 1). Sem isso, quem escolhesse
+   *    «Informar os tempos» com dois e tirasse um gravaria os tempos digitados, sem ver mais a pergunta.
+   */
+  const divide = emOrdem.length > 1;
+  const modo: ModoDaTela = divide ? modoEscolhido : "automatico";
 
   /** O que o `SeletorInstrutor` precisa — ele reordena o que recebe, e por isso recebe os campos. */
   const paraOSeletor = (lista: readonly HabilitadoDaLinha[]) =>
@@ -337,7 +344,7 @@ function EditorDeInstrutores({
           ) : null}
 
           {/* ── o modo do rateio ─────────────────────────────────────────────────────────────── */}
-          {podeEditar ? (
+          {podeEditar && divide ? (
             <fieldset className="flex flex-col gap-1" data-slot="modo-do-rateio">
               {/* veste: rótulo do grupo de opções */}
               <legend className="text-texto-suave text-xs">Como dividir a carga horária</legend>
@@ -419,15 +426,14 @@ function EditorDeInstrutores({
           Cancelar
         </Button>
         {podeEditar ? (
-          <Button
-            type="button"
-            size="sm"
+          <BotaoDeIcone
+            acao="gravar"
+            rotulo="Gravar"
+            variante="padrao"
             onClick={gravar}
-            disabled={gravando}
+            ocupado={gravando}
             data-slot="gravar-instrutores"
-          >
-            {gravando ? "Gravando…" : "Gravar instrutores"}
-          </Button>
+          />
         ) : null}
       </DialogFooter>
     </div>

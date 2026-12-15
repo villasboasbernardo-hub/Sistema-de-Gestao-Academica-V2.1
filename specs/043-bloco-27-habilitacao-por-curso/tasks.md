@@ -1,0 +1,12 @@
+# Tarefas — Spec 043 (Bloco 27)
+
+- [x] T001 Domínio `habilitacao-por-curso` (teste vermelho → verde, 10 casos)
+- [x] T002 Painel de disciplinas e ficha agrupados por curso e nome
+- [x] T003 Cartão de instrutores: pergunta a partir de dois; *Gravar* em ícone
+- [x] T004 Habilitação sem F5: revalidação e aviso entre abas
+- [x] T005 Defeitos deliberados, vermelhos e desfeitos: agrupar sem a regra do ponto (4 casos reprovam); a pergunta com um
+  instrutor só (3 casos reprovam)
+- [ ] T006 Verificação local
+- [ ] T007 Ponta a ponta dos arquivos afetados, com 1 processo
+- [ ] T008 Portão do reteste
+- [ ] T009 Push, PR, CI, preview e entrega

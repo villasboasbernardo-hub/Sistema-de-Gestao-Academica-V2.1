@@ -170,6 +170,65 @@ describe("PainelDeInstrutores: a lista de habilitados da linha da turma", () => 
   });
 });
 
+describe("PainelDeInstrutores · o cartão só pergunta como dividir a partir de DOIS (spec 043)", () => {
+  const pessoa = (id: string, nome: string) => ({
+    instrutorId: id,
+    nome,
+    pg: "CT",
+    especialidade: null,
+    nomeCompleto: nome,
+    nomeDeGuerra: null,
+  });
+  const desenhar = (quantos: number, modoDaDisciplina = "dividido") => {
+    const habilitados = [pessoa("i-1", "Ana"), pessoa("i-2", "Bia")];
+    return renderToStaticMarkup(
+      createElement(PainelDeInstrutores, {
+        turmaDisciplinaId: "td-1",
+        cargaHorariaTempos: 41,
+        modoDaDisciplina,
+        atribuidos: habilitados.slice(0, quantos),
+        habilitados,
+        unidades: [],
+        escala: ESCALA,
+        podeEditar: true,
+        podeLerInstrutores: true,
+        habilitadosLidos: true,
+      } as unknown as Parameters<typeof PainelDeInstrutores>[0]),
+    );
+  };
+  const PERGUNTA = "Como dividir a carga horária";
+
+  it("com um instrutor, sem a pergunta, e a carga inteira é dele", () => {
+    const html = desenhar(1);
+    expect(html).toContain('data-slot="editor-de-instrutores"');
+    expect(html).not.toContain(PERGUNTA);
+    expect(html).toMatch(/data-slot="parcela">41 tempos/);
+  });
+
+  it("com um instrutor em disciplina simultânea, idem", () => {
+    expect(desenhar(1, "simultaneo")).not.toContain(PERGUNTA);
+  });
+
+  it("com nenhum, também não há o que dividir", () => {
+    expect(desenhar(0)).not.toContain(PERGUNTA);
+  });
+
+  it("controle: com dois, a pergunta aparece e a divisão é a de sempre (21 e 20)", () => {
+    const html = desenhar(2);
+    expect(html).toContain(PERGUNTA);
+    expect(html).toMatch(/data-slot="parcela">21 tempos/);
+    expect(html).toMatch(/data-slot="parcela">20 tempos/);
+  });
+
+  it("o Gravar é só o ícone, com o nome acessível", () => {
+    const html = desenhar(1);
+    const botao = /<button[^>]*data-slot="gravar-instrutores"[^>]*>(.*?)<\/button>/.exec(html);
+    expect(botao?.[0]).toContain('aria-label="Gravar"');
+    expect(botao?.[1]).toMatch(/^<svg/);
+    expect(botao?.[1]?.replace(/<[^>]+>/g, "")).toBe("");
+  });
+});
+
 describe("DSA · lançamento novo: o ramo da AULA (quem ministra)", () => {
   /* Abre como aula, sem disciplina: a lista da aula é vazia, e é o ramo da RD-1 que se desenha. */
   const desenhar = (podeLerInstrutores: boolean) =>

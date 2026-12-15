@@ -73,6 +73,7 @@ import { criarClienteDeServidor } from "@/lib/supabase/server";
 
 import { alcanceDoPerfil } from "../../cursos/consulta";
 import { lerGradeDeDisciplinas } from "../../disciplinas/consulta";
+import { AtualizarAoHabilitar } from "../../instrutores/AtualizarAoHabilitar";
 import { lerContagemPresencial } from "../contagem-presencial";
 import { lerRegimesDasSemanas } from "../regimes-das-semanas";
 import { AvisoDoRegimeNaoLido } from "../AvisoDoRegimeNaoLido";
@@ -525,6 +526,7 @@ export default async function FichaDaTurma({
 
   return (
     <section className="flex flex-col gap-5">
+      <AtualizarAoHabilitar />
       {arquivada ? (
         <div
           role="status"
