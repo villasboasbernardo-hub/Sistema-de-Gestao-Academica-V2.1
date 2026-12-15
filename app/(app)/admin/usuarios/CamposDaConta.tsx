@@ -22,8 +22,11 @@
  */
 import {
   dicaDoPerfil,
-  escopoRestringe,
+  escopoDaConta,
+  type EscopoDeCurso,
   exigeVinculoDeCurso,
+  notaDoEscopo,
+  perfilSoEad,
 } from "@/lib/dominio/exigencias-do-perfil";
 import type { Perfil } from "@/lib/dominio/perfis";
 
@@ -58,6 +61,7 @@ export function CamposDaConta({
   readonly cursos: readonly CursoParaVincular[];
 }) {
   const perfil = estado.perfil as Perfil;
+  const escopo = escopoDaConta(perfil, estado.escopo as EscopoDeCurso);
   const precisaDeCursos = exigeVinculoDeCurso(perfil);
 
   function alternarCurso(id: string) {
@@ -77,16 +81,17 @@ export function CamposDaConta({
       />
 
       <SeletorDeEscopo
-        valor={estado.escopo}
+        valor={escopo}
         aoMudar={(valor) => aoMudar({ ...estado, escopo: valor })}
-        restringe={escopoRestringe(perfil)}
+        fixo={perfilSoEad(perfil)}
+        nota={notaDoEscopo(perfil, escopo)}
       />
 
       {/*
         ⚠️ **A LISTA DE CURSOS APARECE SÓ PARA O PERFIL QUE A EXIGE** *(decisão de Bernardo Villas
            Boas, 03/10/2026)*. A escrita anterior a mostrava sempre, com a exigência dita em texto —
            o argumento era que esconder faz a tela mudar de forma ao trocar o perfil. **Ele decidiu o
-           contrário, e a razão é mais forte:** para oito dos nove perfis o vínculo **não muda nada**
+           contrário, e a razão é mais forte:** para os demais perfis o vínculo **não muda nada**
            do que a pessoa vê (medido em `app.cursos_do_usuario()`), e um campo que não faz efeito é
            um campo que convida a preencher à toa.
         ⚠️ **O estado NÃO é limpo ao esconder, de propósito:** quem trocar de perfil sem querer e

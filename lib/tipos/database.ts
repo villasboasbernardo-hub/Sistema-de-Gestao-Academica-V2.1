@@ -7770,6 +7770,8 @@ export type Database = {
         | "operador"
         | "encarregado_curso"
         | "visualizacao"
+        | "encarregado_ensino_a_distancia"
+        | "operador_ensino_a_distancia"
       periodo_dia: "manha" | "tarde"
       regime_trabalho_docente: "20h" | "40h" | "dedicacao_exclusiva"
       situacao_pendencia_cronograma: "aberta" | "resolvida" | "sem_objeto"
@@ -7996,6 +7998,8 @@ export const Constants = {
         "operador",
         "encarregado_curso",
         "visualizacao",
+        "encarregado_ensino_a_distancia",
+        "operador_ensino_a_distancia",
       ],
       periodo_dia: ["manha", "tarde"],
       regime_trabalho_docente: ["20h", "40h", "dedicacao_exclusiva"],

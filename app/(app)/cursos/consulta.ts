@@ -14,6 +14,7 @@
  * domínio é `classificacoes-de-curso.ts` e `indicadores-do-catalogo.ts`, que não sabem que existe
  * banco.
  */
+import { ESCOPO_SO_EAD } from "@/lib/dominio/exigencias-do-perfil";
 import { CONTRATO } from "@/lib/navegacao/contrato";
 
 /**
@@ -104,13 +105,15 @@ const PERFIS_DE_ALCANCE_TOTAL: readonly string[] = [
  * existe"*.
  *
  * ⚠️ `operador` COM ESCOPO `geral` ALCANÇA TUDO; com qualquer outro escopo, só a classificação dele.
- * `encarregado_curso` alcança **os cursos pelos quais responde**, e nunca o catálogo inteiro.
+ * `encarregado_curso` alcança **os cursos pelos quais responde**, e nunca o catálogo inteiro. E o escopo
+ * `ead_semipresencial` recorta **qualquer** perfil (Bloco 25, spec 041).
  */
 export function alcanceDoPerfil(
   perfil: string | null | undefined,
   escopoCurso: string | null | undefined,
 ): "todos" | "recortado" {
   if (!perfil) return "recortado";
+  if (escopoCurso === ESCOPO_SO_EAD) return "recortado";
   if (PERFIS_DE_ALCANCE_TOTAL.includes(perfil)) return "todos";
   if (perfil === "operador" && escopoCurso === "geral") return "todos";
   return "recortado";

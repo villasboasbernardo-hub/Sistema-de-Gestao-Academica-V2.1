@@ -577,6 +577,13 @@ Todas em `docs/sql-referencia/04_views_e_funcoes.sql` e `docs/sql-referencia/05_
 | `app.alcanca_curso(id)` | recorte direto por curso |
 | `app.alcanca_turma(id)` | propaga turma → curso |
 | `app.alcanca_disciplina(id)` | propaga disciplina → curso |
+| `app.so_ead()` | a conta está restrita a EAD/semipresencial? *(Bloco 25, spec 041)* |
+| `app.usuario_ve_turma(id)` | alcança o curso **e** a modalidade da turma cabe no escopo *(idem)* |
+
+> **Emenda de 15/12/2026 (Bloco 25, spec 041).** O escopo `ead_semipresencial` vale em **qualquer** perfil e é da
+> **modalidade da turma**, não da classificação do curso. Para quem o tem, `app.alcanca_curso()` — a pergunta da
+> **escrita** no curso — nega o curso que tem turma presencial; a leitura usa `app.cursos_alcancados()`. Tabela nova com
+> `turma_id` lê por `turmas_alcancadas()` (guarda no pgTAP `161`). Esta emenda está só no `.md`.
 
 **Os três qualificadores são deliberados, e cada um resolve um problema específico:**
 

@@ -1,5 +1,5 @@
 /**
- * Os NOVE perfis em português, agrupados por divisão (`FR-005`, `FR-040.1`).
+ * Os ONZE perfis em português, agrupados por divisão (`FR-005`, `FR-040.1`; eram nove até o Bloco 25, spec 041).
  *
  * ⚠️ **O sistema mostra `encarregado_administracao_academica` hoje**, no cabeçalho de toda tela
  * autenticada — o valor cru do enum, com sublinhado. É a primeira coisa que qualquer pessoa lê ao
@@ -25,6 +25,7 @@ export const DIVISOES = [
   "CIAARA-10 · Departamento de Ensino",
   "CIAARA-11 · Administração Acadêmica",
   "CIAARA-12 · Orientação Pedagógica",
+  "CIAARA-13 · Ensino a Distância",
   "Operação",
   "Técnico",
 ] as const;
@@ -59,6 +60,14 @@ const PERFIS: Readonly<Record<Perfil, Descricao>> = {
   ajudante_orientacao_pedagogica: {
     rotulo: "Ajudante da Orientação Pedagógica",
     divisao: "CIAARA-12 · Orientação Pedagógica",
+  },
+  encarregado_ensino_a_distancia: {
+    rotulo: "Encarregado da Divisão de Ensino a Distância",
+    divisao: "CIAARA-13 · Ensino a Distância",
+  },
+  operador_ensino_a_distancia: {
+    rotulo: "Operador da Divisão de Ensino a Distância",
+    divisao: "CIAARA-13 · Ensino a Distância",
   },
   encarregado_curso: { rotulo: "Encarregado de Curso", divisao: "Operação" },
   operador: { rotulo: "Operador", divisao: "Operação" },

@@ -46,12 +46,14 @@ select ok(
   exists (select 1 from public.perfil_permissao where recurso = 'correcao_de_curriculo' and acao = 'editar')
   and (select array_agg(perfil::text order by perfil::text) from public.perfil_permissao
         where recurso = 'correcao_de_curriculo' and permitido)
-      = array['admin', 'ajudante_administracao_academica', 'encarregado_administracao_academica', 'operador'],
+      = array['admin', 'ajudante_administracao_academica', 'encarregado_administracao_academica',
+              'encarregado_ensino_a_distancia', 'operador', 'operador_ensino_a_distancia'],
   'RC-6 emendada (D-E22) · corrigir currículo em uso: o trio E o Operador');
 select ok(
   (select array_agg(perfil::text order by perfil::text) from public.perfil_permissao
     where recurso = 'arquivamento_de_curriculo' and permitido)
-  = array['admin', 'ajudante_administracao_academica', 'encarregado_administracao_academica'],
+  = array['admin', 'ajudante_administracao_academica', 'encarregado_administracao_academica',
+        'encarregado_ensino_a_distancia'],
   'RC-10 · arquivar currículo: o trio, e só ele');
 select ok(
   not has_table_privilege('authenticated', 'public.correcoes_de_curriculo', 'INSERT')

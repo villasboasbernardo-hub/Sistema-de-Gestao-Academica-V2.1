@@ -62,7 +62,8 @@ select ok(
 select is(
   (select array_agg(perfil::text order by perfil::text) from public.perfil_permissao
     where recurso = 'avaliacoes_curriculo_arbitrado' and acao = 'editar' and permitido),
-  array['admin', 'encarregado_administracao_academica'],
+  array['admin', 'encarregado_administracao_academica',
+        'encarregado_ensino_a_distancia'],
   'FR-031.7 · o arbitrado é do Admin e do Encarregado');
 select ok(
   'substituida_pela_planilha' = any (enum_range(null::public.status_avaliacao)::text[]),
