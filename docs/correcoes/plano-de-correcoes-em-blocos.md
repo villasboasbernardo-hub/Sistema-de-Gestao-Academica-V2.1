@@ -1011,18 +1011,24 @@ as decisões adotadas por padrão (D-1 a D-8), na §3. Situação: portão do cr
 | **PEND-038-4** | **As sementes de ponta a ponta com término em dezembro de 2026 e a virada para 2027.** A «turma corrente» de `cursos-de-teste.ts` (que derrubou o CI da `main` de 14/12/2026, run `49188496969`) foi consertada neste bloco; as de `2026-12-11` já venceram e passaram (não dependem de hoje); as de `2026-12-15` e `2026-12-18` só se provam depois de vencerem; e toda semente é de 2026, contra o ano padrão das telas (RT-6). **Medido no CI do PR #119 (run `49209681151`, 14/12/2026):** `dsa-imprimir.spec.ts:365` reprovou porque a semana «duas à frente» de hoje atravessa o ano e a linha traz as datas inteiras (*"28/12/2026 a 01/01/2027"*); consertado neste ramo (o ano depois da segunda-feira passou a ser opcional na asserção). Os demais 668 casos passaram. | Um CI da `main` entre 19/12/2026 e 01/01/2027 |
 | **PEND-038-3** | **`app/(app)/cronograma/TabelaDoAno.tsx` tem o mesmo `aria-expanded` em `<tr>`** que o TC-025 apontou na tabela densa; não é a tabela densa e não foi tocada | Nada |
 
-## Bloco 23 — o executado vem só do DSA (spec 039)
+## Bloco 23 — o executado vem só do DSA (spec 039) — ✅ ENCERRADO
+
+_**Encerrado em 15/12/2026**: APROVADO por Bernardo Villas Boas e MESCLADO na `main` por squash em `385c383` (PR #121,
+ponta `e6f1786`). **Sem migration — nada no remoto.** CI da `main` sobre `385c383`: run `49572096452` — `qualidade`,
+`build` e `banco` **verdes**. Deployment de Production no commit do merge: `8571457332`, `success`. Ramo apagado (local e
+remoto). As pendências `PEND-039-1` e `PEND-039-2` foram **decididas por Bernardo em 15/12/2026** e são feitas no Bloco 24;
+seguem abertas `PEND-039-3` a `PEND-039-12`._
 
 Aberto em 15/12/2026, a pedido de Bernardo Villas Boas, sobre o teste crítico `docs/critica/2026-12-15-0728-cronograma/`.
 Ramo `fix/BLOCO-23-executado-so-do-dsa`, spec `specs/039-bloco-23-executado-so-do-dsa/`. **Sem migration.** Entram TC-001 a
-TC-010, TC-013 e TC-014 (spec §2); as decisões adotadas por padrão (D-1 a D-7) estão na §3. Situação: no portão do reteste.
+TC-010, TC-013 e TC-014 (spec §2); as decisões adotadas por padrão (D-1 a D-7) estão na §3. Situação: mesclado em `385c383`.
 
 ### Pendências nomeadas do Bloco 23
 
 | # | O que fica | Depende de |
 |---|---|---|
-| **PEND-039-1** | **TC-011:** o alerta de faixa acusa semanas já passadas em que a aula não foi dada (ele usa o previsto — D-29) | Decisão de Bernardo |
-| **PEND-039-2** | **TC-012:** o TA **fora do DSA** entra no cronograma do instrutor e não entra em «Ministrada no ano» da ficha — a C-12/FR-001.8 da spec 017 e o FR-005 da spec 035 dizem coisas diferentes. É a única diferença que resta entre os dois totais; medida na cópia local do remoto em 15/12/2026, nos instrutores 19, 86, 89 e 173 | Decisão de Bernardo |
+| **PEND-039-1** | **TC-011:** o alerta de faixa acusa semanas já passadas em que a aula não foi dada (ele usa o previsto — D-29) | **Decidida por Bernardo em 15/12/2026: só o ano vigente, do que ainda será executado.** Feita no Bloco 24 |
+| **PEND-039-2** | **TC-012:** o TA **fora do DSA** entra no cronograma do instrutor e não entra em «Ministrada no ano» da ficha — a C-12/FR-001.8 da spec 017 e o FR-005 da spec 035 dizem coisas diferentes. É a única diferença que resta entre os dois totais; medida na cópia local do remoto em 15/12/2026, nos instrutores 19, 86, 89 e 173 | **Decidida por Bernardo em 15/12/2026: conta nos dois, com aviso da origem.** Feita no Bloco 24 |
 | **PEND-039-3** | **TC-015:** nome de disciplina cortado no cadastro (*"LEVANTAMENTO HIDROGRÁFICO DE  DE CURSO"*) | Correção de cadastro |
 | **PEND-039-4** | **TC-016:** cronograma e ficha levam mais de 2 s até ficarem usáveis. A ficha ganhou duas leituras neste bloco; o tempo não foi remedido | Nada |
 | **PEND-039-5** | **TC-017:** «CH 2026 (TA)» na lista de instrutores não diz que é a ministrada | Nada |
