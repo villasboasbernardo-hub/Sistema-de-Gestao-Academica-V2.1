@@ -6,8 +6,8 @@
  * ⚠️ **AS PARADAS ENTRAM, SÓ AS ATIVAS** (D-9): a de todas as turmas e, desde a spec 040 (item 3), a de UMA turma — com a
  *    turma e os tempos, a do «Parar dia» comum e a que consome Tempo Reserva. A RLS recorta pelas turmas alcançadas.
  * ⚠️ **O TIPO DA LINHA ANTIGA SAI DA SIGLA DO NOME** (`tipoDaLinha`, D-2) — sem migration de dado.
- * ⚠️ Nenhum `await` em laço: uma rodada de leituras independentes, e uma segunda só para a contagem de lançamentos nas
- *    datas das linhas (que depende da primeira).
+ * ⚠️ Nenhum `await` em laço: uma rodada de leituras independentes, e uma segunda que depende da primeira — a contagem de
+ *    lançamentos nas datas das linhas e as semanas publicadas das turmas com parada.
  */
 import { COLUNAS_DA_ABRANGENCIA, linhasComAbrangencia } from "@/lib/calendario/abrangencia";
 import { idsArquivados } from "@/lib/dominio/arquivamento-da-turma";
@@ -16,6 +16,8 @@ import {
   rotuloDaAbrangencia,
   tipoDaLinha,
 } from "@/lib/dominio/calendario";
+import { semanaIsoDe } from "@/lib/dominio/carga-semanal";
+import { situacaoDaSemana, type EventoDaSemana } from "@/lib/dominio/dsa/publicacao";
 import { emOrdemDeTurma } from "@/lib/dominio/ordem-de-cursos";
 import { contagemNaPrimeira, lerTodasAsPaginas } from "@/lib/supabase/paginacao";
 import type { criarClienteDeServidor } from "@/lib/supabase/server";
@@ -36,6 +38,9 @@ export type LinhaDoCalendario = {
   /** Na parada: a turma dela (nulo = todas as turmas) e onde está gravada, para o *Desfazer*. */
   readonly turmaId: string | null;
   readonly destino: "feriado" | "dia_parado" | "atividade";
+  /** Na parada de uma turma: o que faz o servidor recusar o *Desfazer* (TC-020 e TC-021). */
+  readonly turmaArquivada: boolean;
+  readonly semanaPublicada: boolean;
   readonly id: string;
   readonly codigo: string;
   readonly data: string;
@@ -73,9 +78,67 @@ type ParadaLida = {
   motivo: string | null;
   tempos: number | null;
   tipo: { valor: string; rotulo_exibicao: string | null } | null;
+  /** O código vem da própria linha: a turma da parada pode ser de outro ano letivo. */
+  turma: { codigo: string } | null;
 };
 
 const IMPACTOS = new Set(["dia_inteiro", "parcial", "informativo"]);
+
+const chaveDaSemana = (turmaId: string, ano: number, semana: number) =>
+  `${turmaId}|${ano}|${semana}`;
+
+/**
+ * As semanas PUBLICADAS E TRAVADAS das turmas com parada, pela mesma regra do DSA (`situacaoDaSemana`): com alteração aberta a
+ * semana não entra. Decide só o que a tela oferece; quem recusa é `desfazerParada`.
+ */
+async function lerSemanasPublicadas(
+  supabase: Cliente,
+  paradas: readonly { readonly turma_id: string | null; readonly data: string }[],
+): Promise<{ readonly travadas: ReadonlySet<string>; readonly error: unknown }> {
+  const turmas = [...new Set(paradas.flatMap((p) => (p.turma_id === null ? [] : [p.turma_id])))];
+  const semanas = paradas.flatMap((p) => semanaIsoDe(p.data) ?? []);
+  if (turmas.length === 0) return { travadas: new Set(), error: null };
+  const res = await lerTodasAsPaginas((f) =>
+    supabase
+      .from("dsa_eventos_da_semana")
+      .select("id, turma_id, ano, semana, tipo, numero, ocorrido_em", contagemNaPrimeira(f))
+      .in("turma_id", turmas)
+      .in("ano", [...new Set(semanas.map((s) => s.ano))])
+      .in("semana", [...new Set(semanas.map((s) => s.numero))])
+      .in("tipo", ["publicado", "alteracao_publicada", "alteracao_iniciada"])
+      .order("ocorrido_em")
+      .order("id")
+      .range(f.de, f.ate),
+  );
+  const porSemana = new Map<string, EventoDaSemana[]>();
+  for (const e of (res.data ?? []) as unknown as {
+    turma_id: string;
+    ano: number;
+    semana: number;
+    tipo: EventoDaSemana["tipo"];
+    numero: number | null;
+    ocorrido_em: string;
+  }[]) {
+    const chave = chaveDaSemana(e.turma_id, e.ano, e.semana);
+    const evento = {
+      tipo: e.tipo,
+      ocorridoEm: e.ocorrido_em,
+      numero: e.numero,
+      autor: null,
+      justificativa: null,
+      hoje: null,
+    };
+    porSemana.set(chave, [...(porSemana.get(chave) ?? []), evento]);
+  }
+  return {
+    travadas: new Set(
+      [...porSemana].flatMap(([chave, eventos]) =>
+        situacaoDaSemana(eventos, 0, false).travada ? [chave] : [],
+      ),
+    ),
+    error: res.error,
+  };
+}
 
 export async function lerCalendario(supabase: Cliente, ano: number): Promise<DadosDoCalendario> {
   const de = `${ano}-01-01`;
@@ -98,7 +161,7 @@ export async function lerCalendario(supabase: Cliente, ano: number): Promise<Dad
         supabase
           .from("dias_parados")
           .select(
-            "id, codigo, data, turma_id, ta_inicial, tempos, motivo, tipo:config_listas(valor, rotulo_exibicao)",
+            "id, codigo, data, turma_id, ta_inicial, tempos, motivo, turma:turmas(codigo), tipo:config_listas(valor, rotulo_exibicao)",
             contagemNaPrimeira(f),
           )
           .eq("status", "ativo")
@@ -113,7 +176,7 @@ export async function lerCalendario(supabase: Cliente, ano: number): Promise<Dad
         supabase
           .from("atividades_nao_letivas")
           .select(
-            "id, codigo, data, turma_id, ta_inicial, tempos:tempos_consumidos, motivo:descricao, tipo:config_listas!tipo_parada_id(valor, rotulo_exibicao)",
+            "id, codigo, data, turma_id, ta_inicial, tempos:tempos_consumidos, motivo:descricao, turma:turmas(codigo), tipo:config_listas!tipo_parada_id(valor, rotulo_exibicao)",
             contagemNaPrimeira(f),
           )
           .eq("status", "ativo")
@@ -187,10 +250,22 @@ export async function lerCalendario(supabase: Cliente, ano: number): Promise<Dad
   const datas = [
     ...new Set(feriados.filter((f) => f.impacto === "dia_inteiro").map((f) => f.data)),
   ];
-  const ocupacaoRes =
+  const paradasLidas = (paradasRes.data ?? []) as unknown as ParadaLida[];
+  const reservasLidas = (reservasRes.data ?? []) as unknown as ParadaLida[];
+  const [ocupacaoRes, publicadasRes] = await Promise.all([
     datas.length === 0
       ? { data: [], error: null }
-      : await supabase.from("vw_ocupacao_ta").select("data, turma_id").in("data", datas);
+      : supabase.from("vw_ocupacao_ta").select("data, turma_id").in("data", datas),
+    lerSemanasPublicadas(supabase, [...paradasLidas, ...reservasLidas]),
+  ]);
+  const semanaPublicada = (p: ParadaLida): boolean => {
+    const semana = semanaIsoDe(p.data);
+    return (
+      p.turma_id !== null &&
+      semana !== null &&
+      publicadasRes.travadas.has(chaveDaSemana(p.turma_id, semana.ano, semana.numero))
+    );
+  };
   const contagem = new Map(
     diasBloqueadosComLancamento(feriados, (ocupacaoRes.data ?? []) as never).map((d) => [
       d.codigo,
@@ -204,6 +279,8 @@ export async function lerCalendario(supabase: Cliente, ano: number): Promise<Dad
       origem: "feriado",
       turmaId: null,
       destino: "feriado",
+      turmaArquivada: false,
+      semanaPublicada: false,
       id: f.id,
       codigo: f.codigo,
       data: f.data,
@@ -231,6 +308,8 @@ export async function lerCalendario(supabase: Cliente, ano: number): Promise<Dad
     origem: "parada",
     turmaId: p.turma_id,
     destino,
+    turmaArquivada: p.turma_id !== null && arquivadas.has(p.turma_id),
+    semanaPublicada: semanaPublicada(p),
     id: p.id,
     codigo: p.codigo,
     data: p.data,
@@ -243,7 +322,7 @@ export async function lerCalendario(supabase: Cliente, ano: number): Promise<Dad
     abrangencia:
       p.turma_id === null
         ? "Todas as turmas"
-        : (codigoDaTurma.get(p.turma_id) ?? "turma de outro ano"),
+        : (p.turma?.codigo ?? codigoDaTurma.get(p.turma_id) ?? "turma de outro ano"),
     situacao: "ativo",
     tempos:
       p.ta_inicial === null
@@ -252,12 +331,8 @@ export async function lerCalendario(supabase: Cliente, ano: number): Promise<Dad
     lancamentosNoDia: 0,
   });
   const linhasDeParada = [
-    ...((paradasRes.data ?? []) as unknown as ParadaLida[]).map((p) =>
-      linhaDaParada(p, "dia_parado"),
-    ),
-    ...((reservasRes.data ?? []) as unknown as ParadaLida[]).map((p) =>
-      linhaDaParada(p, "atividade"),
-    ),
+    ...paradasLidas.map((p) => linhaDaParada(p, "dia_parado")),
+    ...reservasLidas.map((p) => linhaDaParada(p, "atividade")),
   ];
 
   const paraEscolher = (t: (typeof todosOsTipos)[number]): TipoDoCalendario => ({
@@ -265,7 +340,15 @@ export async function lerCalendario(supabase: Cliente, ano: number): Promise<Dad
     sigla: t.valor,
     rotulo: t.rotulo_exibicao ?? t.valor,
   });
-  const erros = [feriadosRes, paradasRes, reservasRes, tiposRes, turmasRes].filter((r) => r.error);
+  const erros = [
+    feriadosRes,
+    paradasRes,
+    reservasRes,
+    tiposRes,
+    turmasRes,
+    arquivadasRes,
+    publicadasRes,
+  ].filter((r) => r.error);
   return {
     linhas: [...linhasDeFeriado, ...linhasDeParada].sort(
       (a, b) => a.data.localeCompare(b.data) || a.codigo.localeCompare(b.codigo),

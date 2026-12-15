@@ -56,6 +56,26 @@ const SEM_PERMISSAO_GLOBAL =
   "O seu perfil não para todas as turmas: isso é do calendário (Encarregado e Admin).";
 const SEM_PERMISSAO_TURMA = "O seu perfil não pode parar o dia desta turma.";
 
+const SEMANA_PUBLICADA =
+  "Esta semana do DSA está publicada. Para mudar, use «Fazer alteração» no DSA da turma (a alteração pede justificativa).";
+
+/**
+ * A trava da semana publicada (spec 024, D-4), a MESMA para parar e para desfazer (TC-020): a frase da recusa, ou `null`.
+ * Com alteração aberta a semana não está travada, e as duas gravam. ⚠️ A falha de leitura não libera.
+ */
+async function recusaSeSemanaPublicada(
+  supabase: Awaited<ReturnType<typeof criarClienteDeServidor>>,
+  turmaId: string,
+  data: string,
+): Promise<string | null> {
+  const { data: travada, error } = await supabase.rpc("dsa_travado_na_data", {
+    p_turma: turmaId,
+    p_data: data,
+  });
+  if (error) return "Não foi possível conferir se a semana está publicada. Tente de novo.";
+  return travada === true ? SEMANA_PUBLICADA : null;
+}
+
 function revalidar(): void {
   revalidatePath(ROTA_DO_DSA, "page");
   revalidatePath("/atividades");
@@ -186,16 +206,8 @@ export async function pararDia(entrada: unknown): Promise<ResultadoDaParada> {
     const arquivada = await recusaSeTurmaArquivada(supabase, p.turmaId);
     if (arquivada) return { ok: false, erro: arquivada };
     /* Spec 024 (D-4): a semana publicada também recusa parar o dia DA TURMA — use «Fazer alteração». */
-    const { data: travada } = await supabase.rpc("dsa_travado_na_data", {
-      p_turma: p.turmaId,
-      p_data: p.data,
-    });
-    if (travada === true) {
-      return {
-        ok: false,
-        erro: "Esta semana do DSA está publicada. Para mudar, use «Fazer alteração» (a alteração pede justificativa).",
-      };
-    }
+    const publicada = await recusaSeSemanaPublicada(supabase, p.turmaId, p.data);
+    if (publicada !== null) return { ok: false, erro: publicada };
   }
 
   const [{ data: tipo }, { data: turma }] = await Promise.all([
@@ -362,14 +374,17 @@ export async function desfazerParada(
   if (destino !== "feriado") {
     const { data: alvo, error: erroDoAlvo } = await supabase
       .from(TABELA_DO_DESTINO[destino] as "dias_parados")
-      .select("turma_id")
+      .select("turma_id, data")
       .eq("codigo", codigo)
       .maybeSingle();
     if (erroDoAlvo) return { ok: false, erro: traduzirRecusa(erroDoAlvo as ErroDoBanco) };
-    const turmaDoAlvo = (alvo as { turma_id: string | null } | null)?.turma_id ?? null;
-    if (turmaDoAlvo !== null) {
-      const arquivada = await recusaSeTurmaArquivada(supabase, turmaDoAlvo);
+    const lido = alvo as { turma_id: string | null; data: string } | null;
+    if (lido !== null && lido.turma_id !== null) {
+      const arquivada = await recusaSeTurmaArquivada(supabase, lido.turma_id);
       if (arquivada) return { ok: false, erro: arquivada };
+      /* TC-020: a parada DA TURMA em semana publicada não se desfaz, como não se grava. */
+      const publicada = await recusaSeSemanaPublicada(supabase, lido.turma_id, lido.data);
+      if (publicada !== null) return { ok: false, erro: publicada };
     }
   }
   const { data, error } = await supabase

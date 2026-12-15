@@ -17,9 +17,15 @@ import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
-/** O conteúdo do diálogo dos cartões: rola por dentro, e o campo em foco nunca para atrás do pé. */
+/**
+ * O conteúdo do diálogo dos cartões: rola por dentro, e o campo em foco nunca para atrás do pé.
+ *
+ * ⚠️ **COM O PÉ, O DIÁLOGO NÃO TEM RESPIRO EMBAIXO** (TC-019): o respiro é o do pé. A margem negativa que o compensava
+ *    encolhia o formulário, e o pé grudado subia por cima do último campo, com uma faixa vazia abaixo dele. Sem o pé
+ *    (a *Licença ou parada*, a leitura incompleta), o respiro é o de sempre.
+ */
 export const CLASSE_DO_CARTAO =
-  "max-h-[90vh] min-w-0 grid-cols-[minmax(0,1fr)] gap-2 overflow-y-auto scroll-pb-20 p-5 sm:max-w-2xl";
+  "max-h-[90vh] min-w-0 grid-cols-[minmax(0,1fr)] gap-2 overflow-y-auto scroll-pb-20 p-5 has-[[data-slot=pe-do-cartao]]:pb-0 sm:max-w-2xl";
 
 export function Recolhivel({
   rotulo,
@@ -75,7 +81,10 @@ export function PeDoCartao({
   readonly children: React.ReactNode;
 }) {
   return (
-    <div className="bg-superficie border-borda sticky bottom-0 z-10 -mx-5 -mb-5 flex flex-col gap-2 border-t px-5 py-2">
+    <div
+      className="bg-superficie border-borda sticky bottom-0 z-10 -mx-5 flex flex-col gap-2 border-t px-5 py-2"
+      data-slot="pe-do-cartao"
+    >
       <div className="flex max-h-40 flex-col gap-1 overflow-y-auto empty:hidden">{mensagens}</div>
       <div
         role="group"

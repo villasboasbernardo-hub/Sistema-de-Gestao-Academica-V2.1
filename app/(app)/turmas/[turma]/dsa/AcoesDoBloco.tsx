@@ -359,9 +359,16 @@ export function AcoesDoBloco({
       const novoLivre = novoInstrutor === null ? texto(nomeLivre) : null;
       if (novoInstrutor !== g.instrutorId) m["instrutorId"] = novoInstrutor;
       if (novoLivre !== (g.responsavelExterno ?? null)) m["responsavelExterno"] = novoLivre;
-      /* RA-4: a OM anda com o nome de fora — sem nome, ela vai nula. */
-      const novaOm = novoLivre === null ? null : texto(omDoExterno);
+      /*
+       * RA-4: a OM anda com o nome de fora. Apagar o nome gravado continua apagando a OM gravada com ele; a OM ESCRITA sem
+       * nome vai com o nome nulo, para a ação recusá-la com a frase (TC-022) — antes era descartada calada.
+       */
+      const omEscrita = novoInstrutor === null ? texto(omDoExterno) : null;
+      const omSemNome =
+        novoLivre === null && omEscrita !== null && omEscrita !== (g.responsavelExternoOm ?? null);
+      const novaOm = novoLivre === null && !omSemNome ? null : omEscrita;
       if (novaOm !== (g.responsavelExternoOm ?? null)) m["responsavelExternoOm"] = novaOm;
+      if (omSemNome) m["responsavelExterno"] = null;
       /* RA-4: o «Conta como», a disciplina que ele pede e o vínculo — só o que mudou. */
       if (categoriaDoTipo !== null) {
         /* Só o que a pessoa MEXEU: a escolha gravada igual ao padrão novo do tipo não vira «padrão» em silêncio. */

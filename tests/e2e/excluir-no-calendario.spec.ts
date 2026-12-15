@@ -31,7 +31,7 @@ import { limparDsa, semearDsa, type DsaSemeado } from "./dsa-de-teste";
 import { irAFichaDaTurma } from "./navegar-turmas";
 import { escolherAno } from "./paineis";
 import { limparPanorama, semearPanorama, type PanoramaSemeado } from "./panorama-de-teste";
-import { irParaASemanaDoDia } from "./percurso-do-dsa";
+import { destravarASemana, publicarASemana, irParaASemanaDoDia } from "./percurso-do-dsa";
 import { semanaIsoDe } from "@/lib/dominio/carga-semanal";
 import { hojeNaCiaara } from "@/lib/formato/ano-corrente";
 
@@ -269,17 +269,6 @@ test("SC-002 · a semana publicada: o alerta cita turma e semana; excluído, o D
   await irAFichaDaTurma(page, ADMIN, S.turmaComRelogio);
   await page.locator('[data-slot="abrir-o-dsa"]').click();
   await irParaASemanaDoDia(page, QUARTA_PUBLICADA, SEMANA_PUBLICADA, ANO_PUBLICADO);
-  await expect(page.locator("[data-feriado]", { hasText: nomePublicado() })).toBeVisible();
-  const situacao = page.locator('[data-slot="publicacao-do-dsa"]');
-  await expect(situacao).toHaveAttribute("data-situacao", "registrado");
-  await page.locator('[data-slot="publicar-semana"]').click();
-  await page
-    .locator('[data-slot="dialogo-confirmacao"]')
-    .getByRole("button", { name: "Publicar" })
-    .click();
-  await expect(situacao).toHaveAttribute("data-situacao", "publicado");
-  await expect(page.locator('[data-slot="alterado-desde-a-publicacao"]')).toHaveCount(0);
-
   const lerPublicacoes = async () =>
     (
       await banco()
@@ -291,8 +280,19 @@ test("SC-002 · a semana publicada: o alerta cita turma e semana; excluído, o D
         .in("tipo", ["publicado", "alteracao_publicada"])
         .order("numero")
     ).data;
+  /*
+   * ⚠️ Numa base já usada, a semana desta turma pode estar publicada (a trilha é imutável, e a turma fica): o percurso abre
+   *    uma alteração e publica a ALT seguinte. Na base limpa é a original, como sempre.
+   */
+  const versoesDeAntes = (await lerPublicacoes())?.length ?? 0;
+  await destravarASemana(page);
+  await expect(page.locator("[data-feriado]", { hasText: nomePublicado() })).toBeVisible();
+  await publicarASemana(page);
+  await expect(page.locator('[data-slot="alterado-desde-a-publicacao"]')).toHaveCount(0);
+
   const antes = await lerPublicacoes();
-  expect(antes).toHaveLength(1);
+  expect(antes).toHaveLength(versoesDeAntes + 1);
+  const versao = versoesDeAntes === 0 ? "original" : `ALT ${versoesDeAntes}`;
 
   /* O alerta cita a turma e a semana; exclui. */
   await abrirOCalendario(page, ADMIN, ANO_PUBLICADO);
@@ -301,7 +301,7 @@ test("SC-002 · a semana publicada: o alerta cita turma e semana; excluído, o D
   const publicadas = dialogo.locator('[data-slot="impacto-publicadas"]');
   await expect(publicadas).toContainText(S.turmaComRelogio);
   await expect(publicadas).toContainText("08/06/2026 a 12/06/2026");
-  await expect(publicadas).toContainText("original");
+  await expect(publicadas).toContainText(versao);
   await expect(publicadas).toContainText("alterado desde a publicação");
   await dialogo.getByRole("button", { name: "Excluir mesmo assim" }).click();
   await expect(page.locator('[data-slot="resposta-do-calendario"]')).toContainText(

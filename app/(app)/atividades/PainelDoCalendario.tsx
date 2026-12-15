@@ -5,6 +5,7 @@
  *    a permissão, o botão não é desenhado — e o banco recusaria de qualquer forma.
  * ⚠️ **A PARADA DE UMA TURMA É DE QUEM LANÇA ATIVIDADE** (spec 040, item 3): `podePararTurma` e `podeDesfazerDaTurma`. Com
  *    elas e sem as do calendário (Operador e Ajudante), a pessoa vê tudo e grava só nas turmas que alcança.
+ * ⚠️ **SEM *DESFAZER* ONDE O SERVIDOR RECUSARIA** (TC-020, TC-021): turma arquivada e semana do DSA publicada.
  * ⚠️ **A RESPOSTA DE TODA AÇÃO FICA ACIMA DA LISTA** (FR-014): a linha que muda de situação não leva a mensagem com
  *    ela (a lição do `AvisoDaLista`, spec 011).
  * ⚠️ **DESATIVAR, REATIVAR E DESFAZER PEDEM CONFIRMAÇÃO; NADA É APAGADO** (regra 4). O reativar de dia inteiro diz
@@ -24,6 +25,7 @@ import * as React from "react";
 import { BotaoDeIcone } from "@/components/ciaara/botao-de-icone";
 import { DialogoConfirmacao } from "@/components/ciaara/dialogo-confirmacao";
 import { EstadoVazio } from "@/components/ciaara/EstadoVazio";
+import { ofereceDesfazerParada, rotuloDeDesfazerParada } from "@/lib/dominio/calendario";
 import type { ResumoDoImpacto } from "@/lib/dominio/exclusao-no-calendario";
 import { dataParaLeitura } from "@/lib/formato/data";
 
@@ -201,7 +203,8 @@ export function PainelDoCalendario({
           }
         />
       ) : (
-        <div className="overflow-x-auto">
+        /* ⚠️ `relative` (TC-024): o «Ações» só do leitor de tela é `absolute`; sem âncora aqui, ele alargava a PÁGINA. */
+        <div className="relative overflow-x-auto">
           <table className="text-texto w-full text-sm" data-slot="tabela-do-calendario">
             <thead className="text-texto-suave text-left text-xs">
               <tr className="border-borda border-b">
@@ -289,7 +292,10 @@ export function PainelDoCalendario({
                             )}
                           </>
                         ) : l.origem === "feriado" ||
-                          !(l.turmaId === null ? podeEditar : podeDesfazerDaTurma) ? null : (
+                          !ofereceDesfazerParada(l, {
+                            deTodas: podeEditar,
+                            daTurma: podeDesfazerDaTurma,
+                          }) ? null : (
                           <DialogoConfirmacao
                             titulo={`Desfazer a parada de ${dataParaLeitura(l.data)}?`}
                             consequencia={consequenciaDeDesfazer(l)}
@@ -298,7 +304,11 @@ export function PainelDoCalendario({
                           >
                             <BotaoDeIcone
                               acao="desfazer"
-                              rotulo={`Desfazer a parada de ${dataParaLeitura(l.data)}`}
+                              rotulo={rotuloDeDesfazerParada({
+                                data: dataParaLeitura(l.data),
+                                tempos: l.tempos,
+                                turma: l.turmaId === null ? null : l.abrangencia,
+                              })}
                               variante="fantasma"
                               className="size-7"
                               disabled={gravando}

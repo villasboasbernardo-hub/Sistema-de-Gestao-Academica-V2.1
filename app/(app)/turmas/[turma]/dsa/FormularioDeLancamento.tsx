@@ -705,8 +705,12 @@ export function FormularioDeLancamento({
       instrutorId: tipo === "Estudo_Individual" ? null : nulo(quemMinistra),
       /* `RN-RESP-1`: com instrutor do cadastro, o nome livre não viaja (`ativ_responsavel_exclusivo`). */
       responsavelExterno: nomeDeFora,
-      /* RA-4 (FR-003.4): a OM só com o nome de fora (`ativ_om_so_do_externo`). */
-      responsavelExternoOm: nomeDeFora === null ? null : texto(omDoExterno),
+      /*
+       * RA-4 (FR-003.4): a OM só com o nome de fora (`ativ_om_so_do_externo`). ⚠️ Escrita sem o nome, ela VIAJA, e a
+       * validação a recusa com a frase (TC-022): anulá-la aqui a descartava calada.
+       */
+      responsavelExternoOm:
+        tipo === "Estudo_Individual" || quemMinistra !== "" ? null : texto(omDoExterno),
       /* A disciplina opcional da AEC (item 1b) ou a obrigatória do «TA da disciplina» (RA-4); nunca na global. */
       disciplinaId: disciplinaDaAtividade === "nenhuma" ? null : nulo(disciplinaId),
       /* RA-4 (FR-003.2): nulo é o padrão do tipo — só a troca de verdade viaja. */

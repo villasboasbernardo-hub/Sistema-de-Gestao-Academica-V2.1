@@ -87,3 +87,37 @@ export function diasBloqueadosComLancamento(
       : [];
   });
 }
+
+/**
+ * A linha de parada oferece o *Desfazer*? (TC-020 e TC-021, spec 040)
+ *
+ * A de todas as turmas é de quem edita o calendário. A de UMA turma é de quem edita atividade, e some quando o servidor
+ * recusaria: turma arquivada (D-COR-5) ou semana do DSA publicada (D-4 da spec 024 — com alteração aberta, volta).
+ */
+export function ofereceDesfazerParada(
+  parada: {
+    readonly turmaId: string | null;
+    readonly turmaArquivada: boolean;
+    readonly semanaPublicada: boolean;
+  },
+  permissao: { readonly deTodas: boolean; readonly daTurma: boolean },
+): boolean {
+  if (parada.turmaId === null) return permissao.deTodas;
+  return permissao.daTurma && !parada.turmaArquivada && !parada.semanaPublicada;
+}
+
+/** O nome do botão *Desfazer*: a data, os tempos (se for parte do dia) e a turma — dois botões não têm o mesmo nome. */
+export function rotuloDeDesfazerParada(parada: {
+  /** Já para leitura, `DD/MM/AAAA`. */
+  readonly data: string;
+  readonly tempos: { readonly inicio: number; readonly fim: number } | null;
+  /** O código da turma, ou `null` para todas. */
+  readonly turma: string | null;
+}): string {
+  const t = parada.tempos;
+  const quando =
+    t === null
+      ? parada.data
+      : `${parada.data} (${t.inicio === t.fim ? `tempo ${t.inicio}` : `tempos ${t.inicio} a ${t.fim}`})`;
+  return `Desfazer a parada de ${quando} ${parada.turma === null ? "de todas as turmas" : `da turma ${parada.turma}`}`;
+}
