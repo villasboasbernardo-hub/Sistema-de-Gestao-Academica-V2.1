@@ -21,7 +21,8 @@ const CHAVE_SERVICO = chaveLocal("SECRET_KEY", "SUPABASE_SERVICE_ROLE_KEY_TESTE"
 
 const DOMINIO = "ciaara.testeb25";
 const SENHA = "senha-de-teste-com-12+";
-const ANO = 2047;
+/** Ano só desta amostra: as turmas dela ficam no banco, e outra suíte conta as turmas do ano dela. */
+const ANO = 2057;
 const DIA = `${ANO}-03-12`;
 
 const servico = createClient(URL_SUPABASE, CHAVE_SERVICO, {
