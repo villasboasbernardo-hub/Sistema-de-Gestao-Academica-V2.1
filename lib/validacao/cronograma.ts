@@ -121,9 +121,11 @@ export const esquemaDaTurmaDoCronograma = z.object({
   turmaId: z.uuid({ error: "Turma inválida." }),
 });
 
-/** Spec 042: sem a disciplina, leva o período de todas as que divergem. */
+/** Spec 042: as disciplinas que a pessoa viu na tela; nenhuma outra muda, mesmo que tenha passado a divergir depois. */
 export const esquemaDeLevarPeriodos = esquemaDaTurmaDoCronograma.extend({
-  disciplinaId: z.uuid({ error: "Disciplina inválida." }).optional(),
+  disciplinas: z
+    .array(z.uuid({ error: "Disciplina inválida." }))
+    .min(1, "Escolha ao menos uma disciplina."),
 });
 
 /**

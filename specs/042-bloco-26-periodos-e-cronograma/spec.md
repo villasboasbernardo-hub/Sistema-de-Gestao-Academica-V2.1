@@ -48,7 +48,8 @@ Server Actions de `lib/acoes/cronograma.ts` e `lib/acoes/disciplina.ts`.
 - **D-7:** mudar as datas **da turma** não refaz os períodos sozinho; a diferença aparece no aviso do FR-006.
 - **D-8:** quem edita o período e não edita o cronograma grava o período, e a tela avisa que as semanas não mudaram.
 - **D-9:** a edição no cronograma só muda a ponta do período que ela mudou; a data digitada por outra pessoa não é apagada
-  por uma edição no meio (TC-001).
+  por uma edição no meio (TC-001). A ponta que já não batia só muda quando a semana nova cai fora do período da ficha: a
+  primeira célula de uma disciplina sem semanas não encolhe o período (TC-014).
 - **D-10:** a semana vazia entre duas realçadas é «sem aula» e não é preenchida ao gravar o período (TC-002). O período que
   termina ou começa numa semana «---» não conta como diferença (TC-003).
 
@@ -77,6 +78,13 @@ preenchida), **TC-003** (semana «---»), **TC-004** (cópia sem aviso), **TC-00
 período era recusado; anterior ao ramo), **TC-008** (texto da §5), **TC-009** (datas invertidas; anterior), **TC-011** (pedia
 confirmação para período que o banco recusa) e **TC-012** (criar do currículo não dizia o que realçou). Ficam como pendência,
 anteriores ao ramo: **TC-006** e **TC-010**. A **TC-013** é a Q-1.
+
+## 5.2 Volta 2 do portão (15/12/2026, sobre `5071836`)
+
+Reprovou com um bloqueio. Corrigidos: **TC-014** (a primeira célula encolhia o período da ficha), **TC-015** (a lista
+«Confira» da criação sumia em cerca de um segundo; o mecanismo é anterior ao ramo, e a TC-004 e a TC-012 dependiam dele) e
+**TC-016** («Levar todos» levava também o que passou a divergir depois de a tela abrir). Ficam como pendência: **TC-017** e
+**TC-018**.
 
 ## 6. Critérios de sucesso
 

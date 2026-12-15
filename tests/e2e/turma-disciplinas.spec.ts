@@ -504,6 +504,67 @@ test.describe("spec 042 · o período da ficha ↔ as semanas do cronograma", ()
     expect(await periodo()).toEqual(["2026-04-06", "2026-04-15"]);
   });
 
+  test("criar do currículo realça o período e a lista fica; a 1ª célula não encolhe a ficha", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const banco = servico();
+    const naFicha = async () => {
+      const g = await lerGradeDaTurma(amostra.turmaUmId, amostra.disciplinaComUeId);
+      return [g.previsaoInicio, g.previsaoTermino];
+    };
+    await banco
+      .from("turma_disciplina")
+      .update({
+        previsao_inicio: "2026-04-06",
+        previsao_termino: "2026-04-24",
+        origem_periodo: "manual",
+      })
+      .eq("turma_id", amostra.turmaUmId)
+      .eq("disciplina_id", amostra.disciplinaComUeId);
+    await banco
+      .from("cronograma_linhas")
+      .update({ status: "inativo" })
+      .eq("turma_id", amostra.turmaUmId);
+
+    await irASecaoDaTurma(page, CODIGO_DA_TURMA_UM);
+    await page.locator('[data-slot="abrir-o-cronograma"]').first().click();
+    await page.locator('[data-slot="criar-cronograma"]').click();
+    await page.locator('[data-slot="confirmar-criacao"]').click();
+
+    /* TC-015: a grade aparece e a lista CONTINUA na tela até a pessoa fechar. */
+    const confira = page.locator('[data-slot="avisos-da-criacao"]');
+    await expect(page.locator('[data-slot="grade-do-cronograma"]')).toHaveAttribute(
+      "data-modo",
+      "previsto",
+      { timeout: 20_000 },
+    );
+    await page.waitForTimeout(4_000);
+    // O cronograma grava o nome da disciplina em maiúsculas.
+    await expect(confira).toContainText(DISCIPLINA_COM_UE.nome, { ignoreCase: true });
+    await page.locator('[data-slot="fechar-avisos-da-criacao"]').click();
+    await expect(confira).toHaveCount(0);
+
+    /* TC-014: disciplina sem nenhuma semana; a primeira célula não encolhe o período que a ficha já tinha. */
+    const { error } = await banco
+      .from("cronograma_celulas")
+      .update({ status: "inativo" })
+      .eq("turma_id", amostra.turmaUmId);
+    expect(error).toBeNull();
+    await page.reload();
+    const celula = page
+      .locator('[data-slot="grade-do-cronograma"] tr[data-tipo="disciplina"]', {
+        hasText: DISCIPLINA_COM_UE.nome,
+      })
+      .locator('td[data-semana="2026-04-06"]');
+    await celula.click();
+    await page.keyboard.type("4");
+    await page.keyboard.press("Enter");
+    await expect(page.locator('[data-slot="aviso-da-grade"]')).toContainText("Gravado: 4 TA");
+    expect(await naFicha()).toEqual(["2026-04-06", "2026-04-24"]);
+    await expect(page.locator('[data-slot="periodos-divergentes"]')).toBeVisible();
+  });
+
   test("quem não edita o cronograma grava o período, e as semanas ficam como estavam", async ({
     page,
   }) => {

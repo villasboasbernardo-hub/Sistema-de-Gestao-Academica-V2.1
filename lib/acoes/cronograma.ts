@@ -96,21 +96,21 @@ type Cliente = Awaited<ReturnType<typeof criarClienteDeServidor>>;
 async function acompanharPeriodo(
   supabase: Cliente,
   turmaId: string,
-  disciplinaId?: string | null,
+  disciplinas?: readonly string[] | null,
   antes?: LigacaoDaTurma | null,
 ): Promise<{
   readonly texto: string;
   readonly trocas: readonly string[];
   readonly falhou: boolean;
 }> {
-  if (disciplinaId === null) return { texto: "", trocas: [], falhou: false };
+  if (disciplinas === null) return { texto: "", trocas: [], falhou: false };
   if (antes === null)
     return {
       texto: " Atenção: o período na página da turma não foi conferido.",
       trocas: [],
       falhou: true,
     };
-  const r = await levarPeriodosParaAFicha(supabase, turmaId, disciplinaId, antes);
+  const r = await levarPeriodosParaAFicha(supabase, turmaId, disciplinas, antes);
   if (r.gravados.length > 0) {
     revalidatePath(ROTA_DA_FICHA_DA_TURMA, "page");
     revalidatePath(ROTA_DO_DSA, "page");
@@ -174,7 +174,12 @@ export async function gravarCelulaDoPrevisto(entrada: unknown): Promise<Resposta
       .select("id");
     if (error) return recusa(error as ErroDoBanco);
     if (!data || data.length === 0) return { ok: false, erro: SEM_PERMISSAO };
-    const periodo = await acompanharPeriodo(supabase, turmaId, disciplina, antes);
+    const periodo = await acompanharPeriodo(
+      supabase,
+      turmaId,
+      disciplina === null ? null : [disciplina],
+      antes,
+    );
     revalidar();
     return { ok: true, mensagem: `Semana sem aula.${periodo.texto}` };
   }
@@ -194,7 +199,12 @@ export async function gravarCelulaDoPrevisto(entrada: unknown): Promise<Resposta
       .insert({ id, linha_id: linhaId, turma_id: turmaId, semana, ta });
     if (error) return recusa(error as ErroDoBanco);
   }
-  const periodo = await acompanharPeriodo(supabase, turmaId, disciplina, antes);
+  const periodo = await acompanharPeriodo(
+    supabase,
+    turmaId,
+    disciplina === null ? null : [disciplina],
+    antes,
+  );
   revalidar();
   return {
     ok: true,
@@ -545,8 +555,9 @@ export async function mudarSituacaoDaLinha(entrada: unknown): Promise<RespostaDo
   // Os subitens seguem a mãe.
   const s = await supabase.from("cronograma_linhas").update({ status }).eq("linha_mae_id", linhaId);
   if (s.error) return recusa(s.error as ErroDoBanco);
+  const disciplina = await disciplinaDaLinha(supabase, linhaId);
   const periodo = (
-    await acompanharPeriodo(supabase, turmaId, await disciplinaDaLinha(supabase, linhaId), antes)
+    await acompanharPeriodo(supabase, turmaId, disciplina === null ? null : [disciplina], antes)
   ).texto;
   revalidar();
   return {
@@ -943,16 +954,16 @@ export async function criarCronograma(entrada: unknown): Promise<RespostaDoCrono
   };
 }
 
-/** Spec 042: leva para a página da turma o período que não bate com as semanas daqui — de uma disciplina, ou de todas. */
+/** Spec 042: leva para a página da turma o período que não bate com as semanas daqui — só das disciplinas que a tela mostrou. */
 export async function levarPeriodosDoCronograma(entrada: unknown): Promise<RespostaDoCronograma> {
   const conferido = esquemaDeLevarPeriodos.safeParse(entrada);
   if (!conferido.success)
     return { ok: false, erro: conferido.error.issues[0]?.message ?? "Dados inválidos." };
-  const { turmaId, disciplinaId } = conferido.data;
+  const { turmaId, disciplinas } = conferido.data;
   const supabase = await criarClienteDeServidor();
   const arquivada = await recusaSeTurmaArquivada(supabase, turmaId);
   if (arquivada) return { ok: false, erro: arquivada };
-  const r = await acompanharPeriodo(supabase, turmaId, disciplinaId);
+  const r = await acompanharPeriodo(supabase, turmaId, disciplinas);
   const mensagem = r.texto.trim();
   revalidar();
   return r.falhou

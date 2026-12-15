@@ -115,7 +115,8 @@ export function periodoAGravar(
 /**
  * O período depois de UMA edição no cronograma. ⚠️ **SÓ MUDA A PONTA QUE A EDIÇÃO MUDOU** (D-9): apagar ou realçar uma
  * semana do meio não mexe na data que outra pessoa digitou na ficha, mesmo que ela já estivesse diferente — essa diferença
- * é do aviso do editor, onde alguém decide. A ficha sem as duas datas não tem o que proteger: recebe o período inteiro.
+ * é do aviso do editor, onde alguém decide. E a ponta que já não batia só muda quando a semana nova cai FORA do período da
+ * ficha: começar a preencher uma disciplina sem semanas não encolhe o período à primeira célula. A ficha sem as duas datas não tem o que proteger: recebe o período inteiro.
  */
 export function periodoAposEdicao(
   atual: PeriodoDaFicha,
@@ -127,11 +128,20 @@ export function periodoAposEdicao(
   const semanas = [...depois];
   const alvo = periodoAGravar(atual, semanas, turma, semAula);
   if (alvo === null || atual.inicio === null || atual.termino === null) return alvo;
-  const era = periodoDasSemanas(antes, turma);
+  const semanasDeAntes = [...antes];
+  const era = periodoDasSemanas(semanasDeAntes, turma);
   const ficou = periodoDasSemanas(semanas, turma);
-  if (era === null || ficou === null) return alvo;
-  const inicio = era.inicio === ficou.inicio ? atual.inicio : alvo.inicio;
-  const termino = era.termino === ficou.termino ? atual.termino : alvo.termino;
+  if (ficou === null) return null;
+  // O que a ficha teria se batesse com o cronograma de antes; sem semana nenhuma antes, nada batia.
+  const batia = era && (periodoAGravar(atual, semanasDeAntes, turma, semAula) ?? atual);
+  const mudaInicio =
+    batia?.inicio === atual.inicio ||
+    (ficou.inicio < atual.inicio && (era === null || ficou.inicio < era.inicio));
+  const mudaTermino =
+    batia?.termino === atual.termino ||
+    (ficou.termino > atual.termino && (era === null || ficou.termino > era.termino));
+  const inicio = mudaInicio ? alvo.inicio : atual.inicio;
+  const termino = mudaTermino ? alvo.termino : atual.termino;
   if (inicio === atual.inicio && termino === atual.termino) return null;
   return inicio <= termino ? { inicio, termino } : ficou;
 }

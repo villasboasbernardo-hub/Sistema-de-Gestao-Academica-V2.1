@@ -64,7 +64,7 @@ export function AvisoDosPeriodos({
                     aria-label={`Levar o período de ${d.nome}`}
                     onClick={() =>
                       executar(() =>
-                        levarPeriodosDoCronograma({ turmaId, disciplinaId: d.disciplinaId }),
+                        levarPeriodosDoCronograma({ turmaId, disciplinas: [d.disciplinaId] }),
                       )
                     }
                     data-slot="levar-periodo"
@@ -79,7 +79,14 @@ export function AvisoDosPeriodos({
             titulo="Levar todos os períodos para a página da turma?"
             consequencia={`O início e o término de ${quantas(divergentes.length)} da ${turmaCodigo} passam a ser os das semanas realçadas aqui, inclusive onde alguém digitou outra data. O cronograma não muda.`}
             rotuloConfirmar="Levar os períodos"
-            aoConfirmar={() => executar(() => levarPeriodosDoCronograma({ turmaId }))}
+            aoConfirmar={() =>
+              executar(() =>
+                levarPeriodosDoCronograma({
+                  turmaId,
+                  disciplinas: divergentes.map((d) => d.disciplinaId),
+                }),
+              )
+            }
           >
             <Button
               type="button"

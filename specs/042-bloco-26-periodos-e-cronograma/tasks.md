@@ -14,5 +14,7 @@
   14 de 14. **Causa da falha não encontrada.** pgTAP e RLS inteiros ficam com o CI: nada de banco mudou
 - [x] T009 Portão do crítico, volta 1 (15/12/2026, sobre `ad359a6`): reprovou, com dois bloqueios (spec §5.1)
 - [x] T009.1 Correções da volta 1, com testes
-- [ ] T009.2 Portão do crítico, volta 2
+- [x] T009.2 Portão do crítico, volta 2 (sobre `5071836`): reprovou, com um bloqueio (spec §5.2)
+- [x] T009.3 Correções da volta 2, com testes
+- [ ] T009.4 Conferência do crítico sobre as correções da volta 2
 - [ ] T010 Push, PR, CI e preview — **parar aí**; merge só com o «aprovado» de Bernardo

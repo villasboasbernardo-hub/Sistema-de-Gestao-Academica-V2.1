@@ -137,10 +137,15 @@ export async function VisaoPorTurma({
   };
   const divergentes = periodosADivergir(ligacao);
   const semSemanas = periodosSemSemanas(ligacao);
-  const criar =
-    semPrevisto && podeEditar ? (
-      <CriarCronograma turmaId={turma.id} turmaCodigo={turma.codigo} candidatas={candidatas} />
-    ) : null;
+  const criar = podeEditar ? (
+    <CriarCronograma
+      key={turma.id}
+      turmaId={turma.id}
+      turmaCodigo={turma.codigo}
+      candidatas={candidatas}
+      semPrevisto={semPrevisto}
+    />
+  ) : null;
 
   if (semanas.length === 0) {
     return (
@@ -211,13 +216,11 @@ export async function VisaoPorTurma({
         ) : null}
       </div>
       {semPrevisto ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <p role="status" className="text-atrasado-tinta text-sm" data-slot="aviso-sem-previsto">
-            {AVISO_SEM_PREVISTO}
-          </p>
-          {criar}
-        </div>
+        <p role="status" className="text-atrasado-tinta text-sm" data-slot="aviso-sem-previsto">
+          {AVISO_SEM_PREVISTO}
+        </p>
       ) : null}
+      {criar ? <div className="empty:hidden">{criar}</div> : null}
       {fatosDaTurma.erro ? (
         <p role="alert" className="text-conflito-tinta text-sm">
           Não foi possível ler o executado: {fatosDaTurma.erro}

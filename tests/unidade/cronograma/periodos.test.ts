@@ -261,6 +261,27 @@ describe("a edição só muda a ponta que ela mudou (TC-001)", () => {
       termino: "2027-06-04",
     });
   });
+  it("começar a preencher uma disciplina sem semanas não encolhe o período (TC-014)", () => {
+    const ficha = { inicio: "2027-05-10", termino: "2027-06-18" };
+    expect(periodoAposEdicao(ficha, [], ["2027-05-10"], TURMA)).toBeNull();
+    expect(periodoAposEdicao(ficha, ["2027-05-10"], ANTES.slice(0, 2), TURMA)).toBeNull();
+    expect(periodoAposEdicao(ficha, [], ["2027-05-24"], TURMA)).toBeNull();
+    // A semana nova fora do período da ficha estende só aquela ponta.
+    expect(periodoAposEdicao(ficha, [], ["2027-06-21"], TURMA)).toEqual({
+      inicio: "2027-05-10",
+      termino: "2027-06-24",
+    });
+    expect(periodoAposEdicao(ficha, ["2027-05-17"], ["2027-05-05", "2027-05-17"], TURMA)).toEqual({
+      inicio: "2027-05-05",
+      termino: "2027-06-18",
+    });
+  });
+  it("encurtar o cronograma não estende nem mexe na ponta que já não batia", () => {
+    expect(periodoAposEdicao(FICHA, ANTES, ANTES.slice(0, 3), TURMA)).toBeNull();
+  });
+  it("retirar a última semana realçada não apaga o período da ficha", () => {
+    expect(periodoAposEdicao(FICHA, ["2027-05-10"], [], TURMA)).toBeNull();
+  });
   it("a ficha sem período recebe as duas datas, mesmo numa semana do meio", () => {
     const vazia = { inicio: null, termino: null };
     expect(
