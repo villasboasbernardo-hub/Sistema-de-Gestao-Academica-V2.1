@@ -27,6 +27,18 @@ Nenhuma `RN-*` muda. **Sem migration**, sem pacote novo, nada escrito no remoto.
 | **TC-013** | O link da ficha perdia o ano | Leva `?ano=` | `endereco-de-turma.ts` |
 | **TC-014** | «Disciplinas sem instrutor» incluía disciplina que teve instrutor no DSA | No Executado, só entra a que não teve designado nem lançamento | `visaoPorInstrutor` |
 
+## 2.1 Volta 1 do portão (reteste de 15/12/2026, `docs/critica/2026-12-15-0848-cronograma-reteste/`, sobre `8fc790e`)
+
+Os números do executado conferiram; 12 achados resolvidos. Os novos:
+
+| Achado | O que estava errado (medido pelo crítico) | O que muda |
+|---|---|---|
+| **TC-020, TC-022** | A coluna de nomes, numa linha só, media 717 px na Comparação de um instrutor: em A3 o Executado perdia dezembro e o TOTAL; em 390 px ela cobria as semanas | Largura fixa com quebra de linha, a mesma nos três modos, na tela e no papel (`TabelaDoAno.tsx`) |
+| **TC-021** | Sem tempos no Previsto, a tela dizia que o instrutor não aparece em turma nenhuma; 12 deles deram aula | A frase é de cada modo; no Previsto, diz quantos TA ele tem lançados no DSA e aponta o Executado (`sem-tempos.ts`) |
+| **TC-023** | Na ficha, em 390 px, «Ministrado no DSA» ficava fora da tela | Previsto e Ministrado logo depois da disciplina; a legenda sai da caixa que rola |
+| **TC-024** | Por disciplina, o ano vazio falava só do previsto | A frase acompanha o modo, a mesma da visão por instrutor |
+| **TC-019** | A impressão em **A4** corta a tabela entre julho e setembro, sem avisar | **Fora**, anterior ao ramo (spec 035): `PEND-039-10` |
+
 ## 3. Decisões tomadas por padrão *(adotadas pela recomendação — Bernardo confere no fim)*
 
 - **D-1 (TC-005):** o padrão geral da tela continua **Previsto**; só o link da ficha abre em Comparação.
@@ -49,4 +61,4 @@ Nenhuma `RN-*` muda. **Sem migration**, sem pacote novo, nada escrito no remoto.
 
 ## 5. Fora do bloco
 
-Registrado no plano, Bloco 23 (`PEND-039-1` a `PEND-039-9`).
+Registrado no plano, Bloco 23 (`PEND-039-1` a `PEND-039-10`).

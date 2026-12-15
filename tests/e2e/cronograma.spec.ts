@@ -21,6 +21,7 @@ import { apagarConta, chaveLocal, criarConta, emailDeTeste, entrar } from "./con
 import { limparDsa, semearDsa, type DsaSemeado } from "./dsa-de-teste";
 import { abrirPainelDeFiltros } from "./filtros";
 import { irAFichaDaTurma } from "./navegar-turmas";
+import { escolherAno } from "./paineis";
 
 test.describe.configure({ mode: "serial" });
 
@@ -587,6 +588,17 @@ test("Bloco 23 · da ficha do instrutor ao cronograma, por clique: o que aparece
     await expect(linhaDaCarga.locator('[data-slot="ministrado-da-disciplina"]')).toHaveText("3");
     await expect(linhaDaCarga.locator('[data-slot="semanas-dadas"]')).toContainText("13/04");
 
+    /* TC-023: no celular, Previsto e Ministrado se leem sem rolar a tabela. */
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(
+      await linhaDaCarga.locator('[data-slot="ministrado-da-disciplina"]').evaluate((celula) => {
+        const caixa = celula.closest("table")!.parentElement!.getBoundingClientRect();
+        return Math.round(caixa.right - celula.getBoundingClientRect().right);
+      }),
+      "«Ministrado no DSA» ficou fora da caixa da tabela em 390 px",
+    ).toBeGreaterThanOrEqual(0);
+    await page.setViewportSize({ width: 1366, height: 900 });
+
     /* TC-013 e TC-005: o link leva o instrutor, o ano e a Comparação. */
     await page.locator('[data-slot="abrir-o-cronograma-do-instrutor"]').click();
     await expect.poll(() => new URL(page.url()).pathname).toBe("/cronograma");
@@ -601,7 +613,27 @@ test("Bloco 23 · da ficha do instrutor ao cronograma, por clique: o que aparece
     await expect(doSubstituto.locator('td[aria-label*="13–17"]').first()).toHaveText("0/3");
     await expect(doSubstituto.locator("td").last()).toHaveText("0/3");
 
-    /* TC-007: sem tempo previsto, a tela diz de quem, e o seletor e os modos ficam. */
+    /* TC-020 e TC-022: a coluna de nomes quebra a linha; no celular sobram ao menos três semanas ao lado dela. */
+    const medir = () =>
+      tabela.locator("table").evaluate((t) => {
+        const caixa = t.parentElement!.getBoundingClientRect();
+        const semanas = [...t.querySelectorAll("tbody tr:first-child td")].filter(
+          (d) => d.getBoundingClientRect().right <= caixa.right,
+        );
+        return {
+          nomes: Math.round(t.querySelector("thead th")!.getBoundingClientRect().width),
+          semanasAVista: semanas.length,
+        };
+      });
+    const naComparacao = await medir();
+    expect(naComparacao.nomes).toBeLessThanOrEqual(310);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const noCelular = await medir();
+    expect(noCelular.nomes).toBeLessThanOrEqual(150);
+    expect(noCelular.semanasAVista).toBeGreaterThanOrEqual(3);
+    await page.setViewportSize({ width: 1366, height: 900 });
+
+    /* TC-007: sem tempo previsto, a tela diz de quem, e o seletor e os modos ficam. TC-021: e diz que ele deu aula. */
     await page.locator('[data-slot="alternancia-de-modo"] [data-modo="previsto"]').click();
     await expect(page.getByText("nenhum tempo previsto neste ano")).toBeVisible({
       timeout: 20_000,
@@ -609,11 +641,18 @@ test("Bloco 23 · da ficha do instrutor ao cronograma, por clique: o que aparece
     await expect(page.locator('[data-slot="nota-do-previsto"]')).toContainText(
       "não o que foi dado",
     );
+    await expect(page.locator('[data-slot="estado-vazio"]')).toContainText(
+      "ele deu aula: 3 TA lançados no DSA neste ano",
+    );
     await page.locator('[data-slot="alternancia-de-modo"] [data-modo="comparacao"]').click();
     await expect(doSubstituto).toBeVisible({ timeout: 20_000 });
 
     /* TC-006: o designado que não deu aula na semana 2 mostra «previsto/0», e não a célula do previsto. */
     await page.locator('[data-slot="visao-geral"]').click();
+    await expect(page.locator('[data-slot="visao-geral"]')).toHaveCount(0, { timeout: 20_000 });
+    expect((await medir()).nomes, "a coluna muda de largura entre as visões").toBe(
+      naComparacao.nomes,
+    );
     const doDesignado = tabela.locator('tr[data-nivel="0"]', { hasText: S.nomeHabilitado });
     await expect(doDesignado.locator('td[aria-label*="13–17"]').first()).toHaveText("10/0", {
       timeout: 20_000,
@@ -791,6 +830,74 @@ test("US8 · a impressão A4 abre com o cabeçalho e a grade da turma", async ({
   await expect(papel.locator('[data-slot="grade-do-cronograma"]')).toBeVisible();
   await expect(papel.locator('[data-slot="nota-do-previsto"]')).toBeVisible();
   await expect(papel.locator('[data-slot="faixa-de-ambiente"]')).toBeHidden();
+});
+
+/**
+ * ⚠️ O CASO QUE DISCRIMINA É O NOME LONGO: com a coluna numa linha só, ele empurrava dezembro e o TOTAL para fora. E a folha não
+ * é o limite exato: ao imprimir, o Chromium encolhe o conteúdo até 1,5 vez (medido em 15/12/2026 por `page.pdf`, A3 paisagem:
+ * 2.260 px cabem, 2.280 já passam da margem e 2.400 somem). Acima disso, corta sem avisar.
+ */
+test("Bloco 23 · o Executado por instrutor em A3 traz o TOTAL dentro da folha, com nome longo de disciplina (TC-020)", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const rotular = async (de: string, para: string) => {
+    const { data, error } = await banco()
+      .from("cronograma_linhas")
+      .update({ rotulo: para })
+      .eq("turma_id", turmaId)
+      .eq("status", "ativo")
+      .eq("rotulo", de)
+      .select("id");
+    if (error || data.length !== 1) throw new Error(`rótulo: ${error?.message ?? data?.length}`);
+  };
+  const longo = `${ROTULO_DA_DISCIPLINA} ${"COM UM NOME MUITO COMPRIDO ".repeat(4)}NO CADASTRO`;
+  await rotular(ROTULO_DA_DISCIPLINA, longo);
+  try {
+    await irAoCronograma(page, ADMIN);
+    await page.getByRole("tab", { name: "Por instrutor" }).click();
+    await page.locator('[data-slot="alternancia-de-modo"] [data-modo="executado"]').click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("modo")).toBe("executado");
+    await expect(page.locator('[data-slot="tabela-do-ano"]')).toBeVisible({ timeout: 20_000 });
+    const [aberta] = await Promise.all([
+      page
+        .context()
+        .waitForEvent("page", { timeout: 10_000 })
+        .catch(() => null),
+      page.locator('[data-slot="imprimir-a3"]').click(),
+    ]);
+    const papel = aberta ?? page;
+    const tabela = papel.locator('[data-slot="tabela-do-ano"] table');
+    await expect(tabela).toContainText("NO CADASTRO", { timeout: 20_000 });
+    await expect(tabela.locator("thead")).toContainText("TOTAL");
+    /* A área útil: A3 paisagem, 420 mm menos 10 mm de cada lado, a 96 px por polegada. */
+    const folha = (400 / 25.4) * 96;
+    await papel.setViewportSize({ width: Math.floor(folha), height: 1050 });
+    await papel.emulateMedia({ media: "print" });
+    expect(
+      await tabela.evaluate((t) => t.getBoundingClientRect().right),
+      "a tabela passa da folha A3 mesmo encolhida",
+    ).toBeLessThanOrEqual(folha * 1.5);
+  } finally {
+    await rotular(longo, ROTULO_DA_DISCIPLINA);
+  }
+});
+
+test("TC-024 · por disciplina, num ano sem nada, a frase acompanha o modo", async ({ page }) => {
+  test.setTimeout(120_000);
+  await irAoCronograma(page, ADMIN);
+  await escolherAno(page, 2020);
+  await page.getByRole("tab", { name: "Por disciplina" }).click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("visao")).toBe("disciplina");
+  const vazio = page.locator('[data-slot="estado-vazio"]');
+  await expect(vazio).toContainText("Nenhum cronograma previsto neste ano", { timeout: 20_000 });
+  /* ⚠️ Sem opção nenhuma, esta visão não mostra a alternância: o modo vem da visão ao lado, como a pessoa faria. */
+  await page.getByRole("tab", { name: "Por instrutor" }).click();
+  await page.locator('[data-slot="alternancia-de-modo"] [data-modo="executado"]').click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("modo")).toBe("executado");
+  await page.getByRole("tab", { name: "Por disciplina" }).click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("visao")).toBe("disciplina");
+  await expect(vazio).toContainText("Nenhum tempo lançado no DSA neste ano", { timeout: 20_000 });
 });
 
 test("US9 · excluir o cronograma: exclusão LÓGICA — as linhas ficam inativas, e o botão de criar volta", async ({

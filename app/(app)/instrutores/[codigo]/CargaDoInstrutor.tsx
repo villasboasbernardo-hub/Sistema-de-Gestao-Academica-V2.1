@@ -106,121 +106,126 @@ export function CargaDoInstrutor({
           Nenhuma atribuição ativa nem tempo lançado no ano.
         </p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-sm" data-slot="atribuicoes-previstas">
-            <caption className="text-texto-suave mb-1 text-left text-xs">
-              Por disciplina e turma: o previsto da atribuição e o que foi ministrado, lançado no
-              DSA (aula, atividade que conta como CHD, prova e vista)
-            </caption>
-            <thead>
-              <tr className="text-texto-suave text-left">
-                <th className="border-borda border-b px-2 py-1 font-medium">Disciplina</th>
-                <th className="border-borda border-b px-2 py-1 font-medium">Turma</th>
-                <th className="border-borda border-b px-2 py-1 font-medium">Janela prevista</th>
-                <th className="border-borda border-b px-2 py-1 text-right font-medium">
-                  Previsto (TA)
-                </th>
-                <th className="border-borda border-b px-2 py-1 text-right font-medium">
-                  Ministrado no DSA (TA)
-                </th>
-                <th className="border-borda border-b px-2 py-1 text-right font-medium">
-                  Semanas previstas
-                </th>
-                <th className="border-borda border-b px-2 py-1 text-right font-medium">
-                  Semanas dadas
-                </th>
-                <th className="border-borda border-b px-2 py-1 text-right font-medium">
-                  Média semanal prevista
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {linhas.map((l) => (
-                <tr key={l.chave} className="border-borda border-b" data-slot="linha-da-carga">
-                  <td className="text-texto px-2 py-1">
-                    {l.disciplina} ({l.curso})
-                    {l.atribuicao === null ? (
-                      <span className="text-texto-suave ml-1 text-xs" data-slot="sem-designacao">
-                        (sem designação na ficha da turma)
-                      </span>
-                    ) : null}
-                  </td>
-                  <td className="text-texto px-2 py-1">{l.turma}</td>
-                  <td className="text-texto px-2 py-1">
-                    {l.atribuicao
-                      ? `${dataParaLeitura(l.atribuicao.inicio)} a ${dataParaLeitura(l.atribuicao.termino)}`
-                      : "—"}
-                  </td>
-                  <td
-                    className="text-texto px-2 py-1 text-right tabular-nums"
-                    data-slot="previsto-da-disciplina"
-                  >
-                    {l.atribuicao ? numero(l.atribuicao.tempos) : "—"}
-                  </td>
-                  <td
-                    className="text-texto px-2 py-1 text-right font-semibold tabular-nums"
-                    data-slot="ministrado-da-disciplina"
-                  >
-                    {l.ministrado === null ? "—" : numero(l.ministrado)}
-                  </td>
-                  <td className="text-texto px-2 py-1 text-right tabular-nums">
-                    {l.atribuicao?.semanas ?? "—"}
-                  </td>
-                  <td
-                    className="text-texto px-2 py-1 text-right tabular-nums"
-                    data-slot="semanas-dadas"
-                  >
-                    {l.ministrado === null ? "—" : l.semanasDadas.length}
-                    {l.semanasDadas.length > 0 ? (
-                      <span className="text-texto-suave block text-xs">
-                        {semanasEmTexto(l.semanasDadas)}
-                      </span>
-                    ) : null}
-                  </td>
-                  <td
-                    className="text-texto px-2 py-1 text-right tabular-nums"
-                    data-slot="media-semanal"
-                  >
-                    {l.atribuicao?.mediaSemanal == null ? "—" : numero(l.atribuicao.mediaSemanal)}
-                    {l.atribuicao?.mediaDaJanela ? (
-                      <span
-                        className="text-texto-suave ml-1 text-xs"
-                        title="Sem semanas cadastradas na disciplina: a carga dividida pelas semanas da janela (RN-DIST-02)."
-                      >
-                        (pela janela)
-                      </span>
-                    ) : null}
-                  </td>
+        <div className="flex flex-col gap-1">
+          {/* Fora da caixa que rola: em tela estreita a legenda quebra em vez de ser cortada (TC-023). */}
+          <p id="legenda-da-carga" className="text-texto-suave text-xs">
+            Por disciplina e turma: o previsto da atribuição e o que foi ministrado, lançado no DSA
+            (aula, atividade que conta como CHD, prova e vista)
+          </p>
+          <div className="overflow-x-auto">
+            <table
+              className="w-full border-collapse text-sm"
+              data-slot="atribuicoes-previstas"
+              aria-labelledby="legenda-da-carga"
+            >
+              <thead>
+                <tr className="text-texto-suave text-left">
+                  <th className="border-borda border-b px-2 py-1 font-medium">Disciplina</th>
+                  <th className="border-borda border-b px-2 py-1 text-right font-medium">
+                    Previsto (TA)
+                  </th>
+                  <th className="border-borda border-b px-2 py-1 text-right font-medium">
+                    Ministrado no DSA (TA)
+                  </th>
+                  <th className="border-borda border-b px-2 py-1 font-medium">Turma</th>
+                  <th className="border-borda border-b px-2 py-1 font-medium">Janela prevista</th>
+                  <th className="border-borda border-b px-2 py-1 text-right font-medium">
+                    Semanas previstas
+                  </th>
+                  <th className="border-borda border-b px-2 py-1 text-right font-medium">
+                    Semanas dadas
+                  </th>
+                  <th className="border-borda border-b px-2 py-1 text-right font-medium">
+                    Média semanal prevista
+                  </th>
                 </tr>
-              ))}
-              {/* ⚠️ A soma tem de fechar com «Ministrada no ano»; se não fechar, a diferença aparece, nunca some. */}
-              {naoDetalhado !== 0 ? (
-                <tr className="border-borda border-b" data-slot="ministrado-nao-detalhado">
-                  <td className="text-atrasado-tinta px-2 py-1" colSpan={4}>
-                    Contado em «Ministrada no ano» e não encontrado por disciplina
+              </thead>
+              <tbody>
+                {linhas.map((l) => (
+                  <tr key={l.chave} className="border-borda border-b" data-slot="linha-da-carga">
+                    <td className="text-texto px-2 py-1">
+                      {l.disciplina} ({l.curso})
+                      {l.atribuicao === null ? (
+                        <span className="text-texto-suave ml-1 text-xs" data-slot="sem-designacao">
+                          (sem designação na ficha da turma)
+                        </span>
+                      ) : null}
+                    </td>
+                    <td
+                      className="text-texto px-2 py-1 text-right tabular-nums"
+                      data-slot="previsto-da-disciplina"
+                    >
+                      {l.atribuicao ? numero(l.atribuicao.tempos) : "—"}
+                    </td>
+                    <td
+                      className="text-texto px-2 py-1 text-right font-semibold tabular-nums"
+                      data-slot="ministrado-da-disciplina"
+                    >
+                      {l.ministrado === null ? "—" : numero(l.ministrado)}
+                    </td>
+                    <td className="text-texto px-2 py-1">{l.turma}</td>
+                    <td className="text-texto px-2 py-1">
+                      {l.atribuicao
+                        ? `${dataParaLeitura(l.atribuicao.inicio)} a ${dataParaLeitura(l.atribuicao.termino)}`
+                        : "—"}
+                    </td>
+                    <td className="text-texto px-2 py-1 text-right tabular-nums">
+                      {l.atribuicao?.semanas ?? "—"}
+                    </td>
+                    <td
+                      className="text-texto px-2 py-1 text-right tabular-nums"
+                      data-slot="semanas-dadas"
+                    >
+                      {l.ministrado === null ? "—" : l.semanasDadas.length}
+                      {l.semanasDadas.length > 0 ? (
+                        <span className="text-texto-suave block min-w-48 text-xs">
+                          {semanasEmTexto(l.semanasDadas)}
+                        </span>
+                      ) : null}
+                    </td>
+                    <td
+                      className="text-texto px-2 py-1 text-right tabular-nums"
+                      data-slot="media-semanal"
+                    >
+                      {l.atribuicao?.mediaSemanal == null ? "—" : numero(l.atribuicao.mediaSemanal)}
+                      {l.atribuicao?.mediaDaJanela ? (
+                        <span
+                          className="text-texto-suave ml-1 text-xs"
+                          title="Sem semanas cadastradas na disciplina: a carga dividida pelas semanas da janela (RN-DIST-02)."
+                        >
+                          (pela janela)
+                        </span>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+                {/* ⚠️ A soma tem de fechar com «Ministrada no ano»; se não fechar, a diferença aparece, nunca some. */}
+                {naoDetalhado !== 0 ? (
+                  <tr className="border-borda border-b" data-slot="ministrado-nao-detalhado">
+                    <td className="text-atrasado-tinta px-2 py-1" colSpan={2}>
+                      Contado em «Ministrada no ano» e não encontrado por disciplina
+                    </td>
+                    <td className="text-atrasado-tinta px-2 py-1 text-right tabular-nums">
+                      {numero(naoDetalhado)}
+                    </td>
+                    <td colSpan={5} />
+                  </tr>
+                ) : null}
+              </tbody>
+              <tfoot>
+                <tr className="text-texto font-semibold" data-slot="total-da-carga">
+                  <td className="px-2 py-1">Total do ano</td>
+                  <td className="px-2 py-1 text-right tabular-nums" data-slot="total-previsto">
+                    {numero(somaPrevista)}
                   </td>
-                  <td className="text-atrasado-tinta px-2 py-1 text-right tabular-nums">
-                    {numero(naoDetalhado)}
+                  <td className="px-2 py-1 text-right tabular-nums" data-slot="total-ministrado">
+                    {somaMinistrada === null ? "—" : numero(somaMinistrada + naoDetalhado)}
                   </td>
-                  <td colSpan={3} />
+                  <td colSpan={5} />
                 </tr>
-              ) : null}
-            </tbody>
-            <tfoot>
-              <tr className="text-texto font-semibold" data-slot="total-da-carga">
-                <td className="px-2 py-1" colSpan={3}>
-                  Total do ano
-                </td>
-                <td className="px-2 py-1 text-right tabular-nums" data-slot="total-previsto">
-                  {numero(somaPrevista)}
-                </td>
-                <td className="px-2 py-1 text-right tabular-nums" data-slot="total-ministrado">
-                  {somaMinistrada === null ? "—" : numero(somaMinistrada + naoDetalhado)}
-                </td>
-                <td colSpan={3} />
-              </tr>
-            </tfoot>
-          </table>
+              </tfoot>
+            </table>
+          </div>
         </div>
       )}
 

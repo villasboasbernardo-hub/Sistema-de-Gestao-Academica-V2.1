@@ -3,6 +3,7 @@
  * «↳ disciplina – curso», faixas, coletivos no fim, «sem instrutor») e, com `?instrutor=`, o cronograma de um instrutor.
  */
 import { EstadoVazio } from "@/components/ciaara/EstadoVazio";
+import { lerFatosPorInstrutor } from "@/lib/cronograma/ler-fatos-por-instrutor";
 import {
   compararPorInstrutor,
   legendaDasFaixas,
@@ -13,6 +14,11 @@ import {
   type ParteComparada,
 } from "@/lib/dominio/cronograma/por-instrutor";
 import { TOKEN_DA_FAIXA } from "@/lib/dominio/cronograma/cores";
+import {
+  lancadoAteAgora,
+  textoDoAnoVazio,
+  textoSemTempos,
+} from "@/lib/dominio/cronograma/sem-tempos";
 
 import { AlternanciaDeModo } from "./AlternanciaDeModo";
 import { AvisosDoExecutado, NotaDoPrevisto } from "./AvisosDoExecutado";
@@ -21,13 +27,6 @@ import { EscolhaDoInstrutor } from "./EscolhaDoInstrutor";
 import { lerEscala, lerInstrutores, lerLimiteSemanal, type Cliente } from "./leitura";
 import { montarTurmasDoAno, valorDoModo } from "./montagem-do-ano";
 import { TabelaDoAno, type LinhaDaTabelaDoAno } from "./TabelaDoAno";
-
-/** A causa da tabela vazia do instrutor escolhido, por modo (TC-007). */
-const SEM_TEMPOS: Readonly<Record<Modo, string>> = {
-  previsto: "nenhum tempo previsto neste ano",
-  executado: "nenhum tempo lançado no DSA neste ano",
-  comparacao: "nenhum tempo previsto nem lançado neste ano",
-};
 
 const CLASSE_DA_FAIXA: Readonly<Record<string, string>> = {
   planejado: "bg-planejado-fundo",
@@ -145,6 +144,22 @@ export async function VisaoPorInstrutor({
     t.avisos(escolhido ? { instrutorId: escolhido.id } : undefined),
   );
   const vazio = linhas.length === 0 && !ano.erro;
+  /* TC-021: sem previsto não quer dizer sem aula. O modo Previsto não lê o DSA; aqui lê-se só o deste instrutor. */
+  const fatosDele =
+    vazio && escolhido && modo === "previsto"
+      ? await lerFatosPorInstrutor(
+          supabase,
+          turmas.map((t) => t.id),
+          escolhido.id,
+        )
+      : null;
+  const textoDoVazio = escolhido
+    ? textoSemTempos({
+        modo,
+        nome: rotuloDoInstrutor(escolhido),
+        lancado: fatosDele && !fatosDele.erro ? lancadoAteAgora(fatosDele.dados, hoje) : null,
+      })
+    : textoDoAnoVazio(modo);
 
   return (
     <div className="flex flex-col gap-4" data-slot="visao-por-instrutor">
@@ -181,18 +196,8 @@ export async function VisaoPorInstrutor({
       {vazio ? (
         <EstadoVazio
           motivo="sem-dado"
-          titulo={
-            escolhido
-              ? `${rotuloDoInstrutor(escolhido)}: ${SEM_TEMPOS[modo]}`
-              : modo === "previsto"
-                ? "Nenhum cronograma previsto neste ano"
-                : "Nenhum tempo previsto nem lançado neste ano"
-          }
-          detalhe={
-            escolhido
-              ? "Não é falta de acesso: ele não aparece em nenhuma turma que você vê neste ano. Troque o modo, o ano ou o instrutor."
-              : "A visão por instrutor soma as turmas do ano. O previsto é criado em cada turma, na visão Por turma; o executado vem do DSA."
-          }
+          titulo={textoDoVazio.titulo}
+          detalhe={textoDoVazio.detalhe}
         />
       ) : (
         <>

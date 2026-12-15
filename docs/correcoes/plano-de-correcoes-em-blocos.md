@@ -1030,6 +1030,7 @@ TC-010, TC-013 e TC-014 (spec §2); as decisões adotadas por padrão (D-1 a D-7
 | **PEND-039-7** | **Designar na ficha da turma quem já deu aula** sem estar designado (14, 15, 55, 84 e 118, entre outros): o executado já os mostra; o previsto, não | Operação de Bernardo |
 | **PEND-039-8** | **A XIII (prática de fim de curso) não está no previsto da C-Ap-FR 2026**: os 27 TA lançados saem no aviso | Decisão de Bernardo |
 | **PEND-039-9** | **O designado que não deu aula continua no Executado, com 0**: manter ou tirar | Decisão de Bernardo |
+| **PEND-039-10** | **TC-019: a impressão do cronograma em A4 corta a tabela** entre julho e setembro, sem dezembro, sem TOTAL e sem aviso; a turma CAHO perde o TOTAL também em A3. Anterior ao bloco (spec 035). Causa, pelo relatório do reteste de 15/12/2026: `app/print/cronograma/impressao.css:54-56` (`overflow: visible`, sem quebra nem redução) com a largura da tabela (2.401 px numa folha de 1.045 px). A largura da coluna de nomes foi reduzida neste bloco, o que não resolve o A4. Sugestão do relatório: dividir o ano em duas folhas, repetindo a coluna de nomes, com o TOTAL na última | Decisão de Bernardo |
 
 ---
 

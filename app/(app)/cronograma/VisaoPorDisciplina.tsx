@@ -7,6 +7,7 @@ import { compararCelula } from "@/lib/dominio/cronograma/comparacao";
 import { textoDosInstrutores } from "@/lib/dominio/cronograma/ministrado";
 import { opcoesDeDisciplina, visaoPorDisciplina } from "@/lib/dominio/cronograma/por-disciplina";
 import { rotuloDoInstrutor } from "@/lib/dominio/cronograma/por-instrutor";
+import { textoDoAnoVazio } from "@/lib/dominio/cronograma/sem-tempos";
 import { segundaDe } from "@/lib/dominio/cronograma/semanas";
 import { chaveDeDisciplina } from "@/lib/dominio/cronograma/texto";
 import type { LinhaDoPrevisto } from "@/lib/dominio/cronograma/tipos";
@@ -44,8 +45,8 @@ export async function VisaoPorDisciplina({
     return (
       <EstadoVazio
         motivo="sem-dado"
-        titulo="Nenhum cronograma previsto neste ano"
-        detalhe="A visão por disciplina lê o previsto das turmas do ano. Crie o cronograma de cada turma na visão Por turma."
+        titulo={textoDoAnoVazio(modo).titulo}
+        detalhe={textoDoAnoVazio(modo).detalhe}
       />
     );
   }

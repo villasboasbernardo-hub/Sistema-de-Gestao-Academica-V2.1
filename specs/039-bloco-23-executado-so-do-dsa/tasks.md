@@ -17,5 +17,12 @@
   banco conferidos; unidade 3.523 passados, 40 pulados; pgTAP 80 arquivos, 1.309 asserções, PASS; RLS 526 passados, 1
   pulado (na primeira volta sobre a base recém-recriada, `ajustes-de-avaliacao.test.ts` reprovou — a `PEND-037-4`, ordem dos
   arquivos); ponta a ponta com 1 processo: `cronograma` 12/12, `instrutores` e `bloco-10` 45/45
-- [ ] T011 Portão do reteste
+- [x] T011 Portão do reteste, volta 1 (15/12/2026, sobre `8fc790e`): números certos; TC-020 a TC-024 voltaram
+- [x] T011.1 TC-020 a TC-024 consertados (spec §2.1); TC-019 registrado como `PEND-039-10`. Na cópia local do remoto: a coluna de
+  nomes mede 297 px nos três modos (137 px em 390 px de tela, com 4 a 6 semanas à vista); o PDF em A3 do instrutor 18, do 162 e
+  da visão geral, nos três modos, traz DEZ e TOTAL dentro da margem. Defeito deliberado (a coluna numa linha só): o caso do A3
+  reprova, 2.783 px contra o limite de 2.268
+- [x] T011.2 Verificação (base limpa): tipos, lint, formatação e build 0; unidade 3.530 passados, 40 pulados; ponta a ponta com 1
+  processo: `cronograma` 14/14, `instrutores` e `bloco-10` 45/45. Nada de banco mudou: pgTAP e RLS não repetidos
+- [ ] T011.3 Portão do reteste, volta 2
 - [ ] T012 Push, PR, CI, preview e entrega
