@@ -33,6 +33,18 @@ Nenhuma `RN-*` muda. **Sem migration**, sem pacote novo, nada escrito no remoto.
 | | TC-016 | O mesmo dado saía duas ou três vezes | O dia uma vez, no título; na edição da aula, a disciplina por extenso no lugar do título curto; em todo tipo, sem repetir dia e tempo | `PainelDeLancamento.tsx`, `AcoesDoBloco.tsx` |
 | | TC-017 | Campos raros e textos de ajuda no meio do percurso | **Mais opções** recolhe outros instrutores, U.E. abordadas, fiscal e «Cumpre»; o nome livre tem o seu próprio recolhido. Abre sozinho com valor ou com a recusa do campo. Nenhum campo sumiu. O Instrumento só aparece na disciplina sem avaliação no currículo | os mesmos |
 
+### 2.1 A 1ª volta do portão (15/12/2026) — o reteste deu PASSA, com correções antes do push
+
+| Achado | O que estava errado | O que mudou | Onde |
+|---|---|---|---|
+| TC-019 | O pé do cartão cobria o fim do último campo e deixava uma faixa vazia embaixo, por onde passavam pedaços de campo: a margem negativa do pé encolhia o formulário em que ele gruda | O respiro de baixo é o do pé, e não o do diálogo: 0 px entre o pé e a borda, e nenhum campo coberto, nos nove tipos e na edição, em 1366 e 375 px | `PecasDoCartao.tsx` |
+| TC-020 | `desfazerParada` não conferia a semana publicada, e `pararDia` conferia | A mesma trava nas duas (`recusaSeSemanaPublicada`, sobre `dsa_travado_na_data`), com a frase que manda usar «Fazer alteração» no DSA da turma; com alteração aberta, as duas gravam. Só a parada **de uma turma**: a linha de feriado e a parada de todas não mudam. O Calendário não oferece o botão na semana travada | `lib/acoes/dia-parado.ts`, `calendario.ts`, `ofereceDesfazerParada` (`lib/dominio/calendario.ts`) |
+| TC-021 | *Desfazer* oferecido em turma arquivada, e seis botões com o mesmo nome | Sem botão na arquivada; o nome traz a data, os tempos e a turma. A turma de outro ano letivo sai pelo código | `rotuloDeDesfazerParada`, `PainelDoCalendario.tsx` |
+| TC-022 | A OM escrita sem o nome do responsável era anulada na tela, e o lançamento gravava sem dizer | A tela manda a OM, e a validação que já existia a recusa, com a frase no campo. Apagar o nome gravado continua apagando a OM gravada com ele | `FormularioDeLancamento.tsx`, `AcoesDoBloco.tsx` |
+| TC-024 | Em 375 px a página rolava para o lado: o «Ações» só do leitor de tela, `absolute`, escapava da caixa que rola | A caixa da tabela ancora o texto; só a tabela rola | `PainelDoCalendario.tsx` |
+
+O TC-023 (confirmação ao desfazer pela faixa do DSA) fica como `PEND-040-7`.
+
 ## 3. Decisões tomadas por padrão *(adotadas pela recomendação — Bernardo confere no fim)*
 
 - **D-1 (item 1):** o aviso é um texto com a data; a célula da semana não ganha marca própria.
@@ -62,6 +74,9 @@ Nenhuma `RN-*` muda. **Sem migration**, sem pacote novo, nada escrito no remoto.
 - **SC-5:** «Lançar» à vista ao abrir qualquer dos nove tipos, em 1366 e em 390 px; a Aula com disciplina escolhida cabe no
   cartão em 1366 × 768 sem rolar.
 
+- **SC-6:** o *Desfazer* da parada de turma segue a trava do *Parar dia*: recusado no servidor com a semana publicada, aceito com
+  alteração aberta — `tests/e2e/dsa-parada-e-cartao-reteste.spec.ts`, que também mede o pé, a OM e a largura do Calendário.
+
 ## 5. Fora do bloco
 
-Registrado no plano, Bloco 24 (`PEND-040-1` a `PEND-040-6`).
+Registrado no plano, Bloco 24 (`PEND-040-1` a `PEND-040-7`).

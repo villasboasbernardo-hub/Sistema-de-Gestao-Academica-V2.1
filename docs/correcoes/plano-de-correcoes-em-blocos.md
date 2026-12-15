@@ -1047,6 +1047,9 @@ Ramo `fix/BLOCO-24-dsa-calendario-e-cartoes`, spec `specs/040-bloco-24-dsa-calen
 TC-001, TC-002, TC-004 a TC-008 e TC-010 a TC-017 (spec §2), com a `PEND-039-1` e a `PEND-039-2`; as decisões adotadas por padrão
 (D-1 a D-9) estão na §3.
 
+**1ª volta do portão (15/12/2026):** o reteste deu PASSA, e voltaram TC-019, TC-020, TC-021, TC-022 e TC-024, corrigidos (spec 040 §2.1);
+o TC-023 ficou registrado como pendência.
+
 ### Pendências nomeadas do Bloco 24
 
 | # | O que fica | Depende de |
@@ -1057,6 +1060,7 @@ TC-001, TC-002, TC-004 a TC-008 e TC-010 a TC-017 (spec §2), com a `PEND-039-1`
 | **PEND-040-4** | **TC-018: o tempo de abertura das telas** não foi remedido neste bloco (ver `PEND-039-4`) | Nada |
 | **PEND-040-5** | **Liberar a gravação geral do calendário para Operador e Ajudante?** Hoje eles param só a turma que alcançam; a linha do calendário e a parada de todas as turmas são de Encarregado e Admin, por policy. Desenho da migration, **não criada**: em `perfil_permissao`, `calendario.criar` e `calendario.editar` para `operador` e `ajudante_administracao_academica` (cobre `feriados`, `feriado_turma` e `dias_parados` sem turma); e `atividades_globais.criar`, se a parada global também puder consumir Tempo Reserva. As policies não mudam. ⚠️ O Operador de escopo estreito passaria a parar turmas que não alcança: se não for o desejado, a policy teria de olhar o escopo | Decisão de Bernardo |
 | **PEND-040-6** | **O alerta de faixa no ano seguinte**: adotado que só o vigente alerta (D-2). Permitir também o próximo ano é trocar uma condição em `semanasAVencer` | Decisão de Bernardo |
+| **PEND-040-7** | **TC-023: desfazer a parada pede confirmação no Calendário e não pede na faixa do DSA** (comportamento anterior ao bloco). Igualar é pôr a mesma confirmação em `ControleDeParadas.tsx` | Decisão de Bernardo |
 
 ---
 

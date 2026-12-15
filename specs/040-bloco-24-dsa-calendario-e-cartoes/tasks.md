@@ -26,5 +26,23 @@
     `DSA7-*`). O bloco não toca em `supabase/`
   - RLS: 531 passados, 1 pulado, 1 falha (`exclusao-no-calendario`: a turma `CUR-ATM-0 T1 2047`, deixada pela suíte de ponta a
     ponta, entra no impacto). Na base limpa, antes: 529 passados, 4 pulados e só `executado-do-instrutor` reprovado, consertado
-- [ ] T012 Portão do reteste
-- [ ] T013 Push, PR, CI, preview e entrega
+  - **o pgTAP e a RLS em base limpa serão medidos pelo CI do PR**, que recria a base
+- [x] T012 Portão do reteste: PASSA em 15/12/2026, com correções antes do push (spec §2.1)
+- [x] T013 1ª volta: TC-019, TC-020, TC-021, TC-022 e TC-024 corrigidos; TC-023 registrado (`PEND-040-7`); `excluir-no-calendario`
+  SC-002 idempotente (passa com a semana já publicada: abre a alteração e publica o ALT seguinte)
+- [x] T014 Defeitos deliberados da volta, todos vermelhos e desfeitos:
+  - unidade (1 falha cada): *Desfazer* em turma arquivada; em semana publicada; nome do botão sem a turma
+  - ponta a ponta, com build próprio: pé com a margem antiga (12 px cobertos, 20 px vazios); `desfazerParada` sem a trava («Parada
+    desfeita»); a caixa da tabela sem âncora (a página transborda 203 px); a OM sem nome anulada ao criar (nenhuma recusa no campo)
+    e ao editar («Nada mudou»)
+- [x] T015 Verificação local da volta: tipos, lint (`--max-warnings=0`), formatação e build 0. Unidade: 3.546 passados, 40 pulados e 2
+  casos de lint que estouraram 30 s com a máquina cheia; os 2 passaram isolados (prazo geral de 120 s nessa execução)
+- [x] T016 Ponta a ponta da volta, 1 processo, prazos ampliados (máquina em 100%), sobre uma base local com cópia dos dados reais:
+  194 casos, 173 passados, 9 reprovados, 8 não rodados em cadeia e 4 pulados (`dsa-layout-v4`)
+  - 8 dos 9 lançam ou contam em dia que o calendário real bloqueia (02/03, 06/04, 20/04 e 28/09/2026): `bloco-11` RD-4/5/6, `bloco-16`
+    FR-006/008, `dsa-conflito` (1), `dsa-imprimir` (2), `dsa-lancar` (2) e `publicacao-do-dsa` SC-002. `calendario` SC-001 reprova pelo
+    mesmo motivo (18/02). **Ficam para o CI do PR**, que roda em base limpa, com os 8 não rodados
+  - o 9º era corrida do teste novo (TC-019 e TC-022), consertada e verde
+  - build final, prazos normais: `bloco-15`, `bloco-22-dsa` e `excluir-no-calendario` verdes (14). Nessa execução o teste novo reprovou
+    em 2 dos 3 casos, porque os três dividiam a mesma semana; com uma semana por caso, 3 de 3 em duas execuções seguidas na mesma base
+- [ ] T017 Push, PR, CI, preview e entrega
