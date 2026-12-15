@@ -20,8 +20,10 @@
 import { ordenarPorAntiguidade, type EscalaDeAntiguidade } from "@/lib/dominio/antiguidade";
 import { nomeEmTexto } from "@/lib/dominio/nome-instrutor";
 
-import type { SemanaDaGrade } from "./semanas";
+import { compararCelula, type CelulaComparada } from "./comparacao";
 import { repartirNaSemana } from "./designacoes";
+import { ministradoPorDisciplina, SEM_DISCIPLINA, type Ministrado } from "./ministrado";
+import { segundaDe, type SemanaDaGrade } from "./semanas";
 import type { LinhaDoPrevisto } from "./tipos";
 
 export type InstrutorDaVisao = {
@@ -43,17 +45,15 @@ export type TurmaDaVisao = {
   /** `linhaId|segunda` → TA (previsto gravado ou executado da turma, conforme o modo). */
   readonly valor: (linhaId: string, segunda: string) => number | null;
   /**
-   * No EXECUTADO: o que AQUELE instrutor deu na linha na semana (os lançamentos dizem quem ministrou). Sem ele (previsto),
-   * o TA da linha é repartido entre os designados na proporção da ficha.
+   * No EXECUTADO: quem ministrou (`porInstrutorEDisciplina` de `executadoDaTurma`). Com ele, as linhas saem do que foi
+   * LANÇADO — designado ou não —, uma por disciplina; sem ele (previsto), a semana é repartida entre os designados.
    */
-  readonly valorDoInstrutor?: (
-    linhaId: string,
-    instrutorId: string,
-    segunda: string,
-  ) => number | null;
+  readonly ministrado?: Ministrado;
 };
 
 export type SubitemDoInstrutor = {
+  /** `turmaId:disciplinaId` — a mesma no previsto e no executado, para a comparação casar pela disciplina, não pela posição. */
+  readonly chave: string;
   /** «↳ MATEMÁTICA – C-Ap-HN». */
   readonly rotulo: string;
   /** A linha do previsto de onde veio. */
@@ -135,8 +135,67 @@ function somarEm(mapa: Map<string, number>, chave: string, ta: number) {
 }
 
 /**
- * Monta a visão: por instrutor, as células de TODAS as turmas do ano em que ele é designado na ficha para a linha. No
- * executado, quem chama passa `valorDoInstrutor` (o que cada um ministrou); no previsto, a semana é repartida pela ficha.
+ * O EXECUTADO de uma turma, por instrutor (`RN-CRONOS-01`): para cada disciplina, quem a ministrou no DSA — esteja ou não
+ * designado — e, com 0, o designado que não deu aula. ⚠️ UMA linha por disciplina e instrutor: a disciplina em partes («em
+ * sala», «Prática») não conta a mesma aula duas vezes, porque a soma é da disciplina, nunca da linha da grade.
+ */
+function executadoPorInstrutor(
+  turma: TurmaDaVisao & { readonly ministrado: Ministrado },
+  nomeDe: (l: LinhaDoPrevisto) => string,
+): { subitens: [string, SubitemDoInstrutor][]; semInstrutor: DisciplinaSemInstrutor[] } {
+  const ministrado = ministradoPorDisciplina(turma.ministrado);
+  const porId = new Map(turma.linhas.map((l) => [l.id, l]));
+  const disciplinas = new Map<
+    string,
+    { linha: LinhaDoPrevisto; nome: string; ch: number | null; designados: Set<string> }
+  >();
+  const comSubitens = new Set(turma.linhas.flatMap((l) => (l.linhaMaeId ? [l.linhaMaeId] : [])));
+  for (const l of turma.linhas) {
+    if (l.tipo !== "disciplina" && l.tipo !== "subitem") continue;
+    const mae = l.linhaMaeId ? porId.get(l.linhaMaeId) : undefined;
+    const id = mae?.disciplinaId ?? l.disciplinaId ?? `linha:${l.id}`;
+    const atual = disciplinas.get(id) ?? {
+      linha: mae ?? l,
+      nome: nomeDe(l),
+      ch: (mae ?? l).chPrevista,
+      designados: new Set<string>(),
+    };
+    /* A mãe com subitens não designa: quem está na visão é quem está nos subitens, como no previsto. */
+    if (!comSubitens.has(l.id)) for (const i of l.instrutores) atual.designados.add(i.instrutorId);
+    disciplinas.set(id, atual);
+  }
+  const subitens: [string, SubitemDoInstrutor][] = [];
+  const semInstrutor: DisciplinaSemInstrutor[] = [];
+  for (const [id, d] of disciplinas) {
+    const deu = ministrado.get(id);
+    const ids = new Set([...d.designados, ...(deu?.keys() ?? [])]);
+    if (ids.size === 0) {
+      semInstrutor.push({ turmaCodigo: turma.codigo, rotulo: d.nome, chPrevista: d.ch });
+      continue;
+    }
+    for (const i of ids) {
+      const porSemana = deu?.get(i) ?? new Map<string, number>();
+      subitens.push([
+        i,
+        {
+          chave: `${turma.id}:${id}`,
+          rotulo: `↳ ${d.nome} – ${turma.cursoCodigo}`,
+          linhaId: d.linha.id,
+          turmaId: turma.id,
+          turmaCodigo: turma.codigo,
+          disciplinaId: id === SEM_DISCIPLINA ? null : id,
+          porSemana,
+          total: [...porSemana.values()].reduce((x, y) => x + y, 0),
+        },
+      ]);
+    }
+  }
+  return { subitens, semInstrutor };
+}
+
+/**
+ * Monta a visão: por instrutor, as células de TODAS as turmas do ano. No previsto, as linhas em que ele é designado na ficha,
+ * com a semana repartida por ela; no executado (`ministrado`), as disciplinas que ele deu no DSA.
  */
 export function visaoPorInstrutor(entrada: {
   readonly semanas: readonly SemanaDaGrade[];
@@ -157,11 +216,21 @@ export function visaoPorInstrutor(entrada: {
         .filter((l) => l.tipo === "subitem" && l.linhaMaeId)
         .map((l) => l.linhaMaeId as string),
     );
+    const nomeDe = (l: LinhaDoPrevisto) =>
+      ((l.linhaMaeId ? maes.get(l.linhaMaeId)?.rotulo : undefined) ?? l.rotulo)
+        .replace(/^↳\s*/, "")
+        .toUpperCase();
+    if (turma.ministrado) {
+      const ex = executadoPorInstrutor({ ...turma, ministrado: turma.ministrado }, nomeDe);
+      for (const [id, x] of ex.subitens) subitensPor.set(id, [...(subitensPor.get(id) ?? []), x]);
+      semInstrutor.push(...ex.semInstrutor);
+      continue;
+    }
     for (const l of turma.linhas) {
       if (l.tipo !== "disciplina" && l.tipo !== "subitem") continue;
       if (l.tipo === "disciplina" && comSubitens.has(l.id)) continue; // a mãe com subitens é a soma deles
       const mae = l.tipo === "subitem" && l.linhaMaeId ? maes.get(l.linhaMaeId) : undefined;
-      const nomeDaDisciplina = (mae?.rotulo ?? l.rotulo).replace(/^↳\s*/, "").toUpperCase();
+      const nomeDaDisciplina = nomeDe(l);
       const rotulo = `↳ ${nomeDaDisciplina} – ${turma.cursoCodigo}`;
       if (l.instrutores.length === 0) {
         semInstrutor.push({
@@ -173,12 +242,7 @@ export function visaoPorInstrutor(entrada: {
       }
       const porInstrutor = new Map<string, Map<string, number>>();
       for (const seg of segundas) {
-        const doInstrutor = turma.valorDoInstrutor;
-        const parcelas = doInstrutor
-          ? new Map(
-              l.instrutores.map((i) => [i.instrutorId, doInstrutor(l.id, i.instrutorId, seg) ?? 0]),
-            )
-          : repartirNaSemana(turma.valor(l.id, seg) ?? 0, l.instrutores, l.simultaneo);
+        const parcelas = repartirNaSemana(turma.valor(l.id, seg) ?? 0, l.instrutores, l.simultaneo);
         for (const [id, ta] of parcelas) {
           if (ta === 0) continue;
           const m = porInstrutor.get(id) ?? new Map<string, number>();
@@ -194,6 +258,7 @@ export function visaoPorInstrutor(entrada: {
         subitensPor.set(i.instrutorId, [
           ...(subitensPor.get(i.instrutorId) ?? []),
           {
+            chave: `${turma.id}:${mae?.disciplinaId ?? l.disciplinaId ?? `linha:${l.id}`}`,
             rotulo,
             linhaId: l.id,
             turmaId: turma.id,
@@ -249,4 +314,94 @@ export function visaoPorInstrutor(entrada: {
     return linhaDe(o.id, i ? rotuloDoInstrutor(i) : o.nomeCompleto, o.id, i ? !i.ativo : false);
   });
   return { semanas: entrada.semanas, linhas, semInstrutor, limite: entrada.limite, avisos };
+}
+
+export type ParteComparada = {
+  readonly chave: string;
+  readonly rotulo: string;
+  /** Só as semanas com previsto ou executado. */
+  readonly celulas: ReadonlyMap<string, CelulaComparada>;
+  readonly executado: number;
+  /** «200/64». */
+  readonly totalTexto: string;
+};
+
+export type LinhaComparadaDoInstrutor = ParteComparada & {
+  readonly instrutorId: string | null;
+  readonly inativo: boolean;
+  readonly subitens: readonly ParteComparada[];
+};
+
+/**
+ * A COMPARAÇÃO por instrutor (`RN-CRONOS-03`: *"a granularidade semanal da comparação é a regra"*): em cada semana prevista OU
+ * dada, «previsto/executado»; a prevista que passou e não foi dada sai «p/0», e a que não chegou, «p/—». O total também.
+ *
+ * ⚠️ O executado tem todo instrutor do previsto (o designado sem aula entra com 0), e por isso é ele que dá as linhas; a união
+ *    é feita assim mesmo, para que um previsto sem par nunca desapareça.
+ */
+export function compararPorInstrutor(entrada: {
+  readonly prevista: VisaoPorInstrutor;
+  readonly executada: VisaoPorInstrutor;
+  readonly hoje: string;
+}): readonly LinhaComparadaDoInstrutor[] {
+  const hojeSegunda = segundaDe(entrada.hoje);
+  const vazio: ReadonlyMap<string, number> = new Map();
+  const parte = (
+    chave: string,
+    rotulo: string,
+    p: ReadonlyMap<string, number>,
+    e: ReadonlyMap<string, number>,
+  ): ParteComparada => {
+    const celulas = new Map<string, CelulaComparada>();
+    for (const segunda of [...new Set([...p.keys(), ...e.keys()])].sort())
+      celulas.set(
+        segunda,
+        compararCelula({
+          segunda,
+          previsto: p.get(segunda) ?? 0,
+          executado: e.get(segunda) ?? 0,
+          hojeSegunda,
+        }),
+      );
+    const soma = (m: ReadonlyMap<string, number>) => [...m.values()].reduce((a, b) => a + b, 0);
+    return { chave, rotulo, celulas, executado: soma(e), totalTexto: `${soma(p)}/${soma(e)}` };
+  };
+  /** Os subitens somados pela chave (a disciplina em partes tem dois no previsto). */
+  const porChave = (l: LinhaDoInstrutor | undefined) => {
+    const mapa = new Map<string, { rotulo: string; porSemana: Map<string, number> }>();
+    for (const s of l?.subitens ?? []) {
+      const atual = mapa.get(s.chave) ?? { rotulo: s.rotulo, porSemana: new Map() };
+      for (const [seg, ta] of s.porSemana) somarEm(atual.porSemana, seg, ta);
+      mapa.set(s.chave, atual);
+    }
+    return mapa;
+  };
+  const previstas = new Map(entrada.prevista.linhas.map((l) => [l.chave, l]));
+  const executadas = new Set(entrada.executada.linhas.map((l) => l.chave));
+  const todas = [
+    ...entrada.executada.linhas,
+    ...entrada.prevista.linhas.filter((l) => !executadas.has(l.chave)),
+  ];
+  return todas.map((l) => {
+    const p = porChave(previstas.get(l.chave));
+    const e = porChave(executadas.has(l.chave) ? l : undefined);
+    return {
+      ...parte(
+        l.chave,
+        l.rotulo,
+        previstas.get(l.chave)?.porSemana ?? vazio,
+        executadas.has(l.chave) ? l.porSemana : vazio,
+      ),
+      instrutorId: l.instrutorId,
+      inativo: l.inativo,
+      subitens: [...new Set([...e.keys(), ...p.keys()])].map((chave) =>
+        parte(
+          chave,
+          (e.get(chave) ?? p.get(chave))!.rotulo,
+          p.get(chave)?.porSemana ?? vazio,
+          e.get(chave)?.porSemana ?? vazio,
+        ),
+      ),
+    };
+  });
 }

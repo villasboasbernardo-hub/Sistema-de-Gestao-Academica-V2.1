@@ -4,6 +4,13 @@
  */
 import { compararLinha, type CelulaComparada } from "@/lib/dominio/cronograma/comparacao";
 import { valorDoExecutado } from "@/lib/dominio/cronograma/executado";
+import {
+  avisosDoExecutado,
+  textoDosInstrutores,
+  type AvisoDoExecutado,
+  type DisciplinaNomeada,
+  type Ministrado,
+} from "@/lib/dominio/cronograma/ministrado";
 import { montarGrade, valorDasCelulas, type GradePorTurma } from "@/lib/dominio/cronograma/grade";
 import { rotuloDoInstrutor, type InstrutorDaVisao } from "@/lib/dominio/cronograma/por-instrutor";
 import { comSemanasForaDoPeriodo, type SemanaDaGrade } from "@/lib/dominio/cronograma/semanas";
@@ -29,8 +36,8 @@ export type GradeMontada = {
   >;
   /** O Estudo Individual por semana (fora das linhas), no executado e na comparação. */
   readonly estudoIndividual: ReadonlyMap<string, number>;
-  /** TA de disciplina sem linha na grade (`RN-DEG-01`: informado, nunca perdido). */
-  readonly semLinha: number;
+  /** O que foi lançado e não cabe na grade — disciplina sem linha, semana fora do período —, nomeado (TC-009). */
+  readonly avisos: readonly AvisoDoExecutado[];
 };
 
 export function montarGradeDaTurma(entrada: {
@@ -41,6 +48,8 @@ export function montarGradeDaTurma(entrada: {
   readonly fatos: FatosDaTurma;
   readonly meta: MetaDaTurma;
   readonly instrutores: ReadonlyMap<string, InstrutorDaVisao>;
+  /** Os nomes das disciplinas lançadas, para o aviso (`lerNomesDasDisciplinas`). */
+  readonly disciplinas: ReadonlyMap<string, DisciplinaNomeada>;
   readonly hoje: string;
   readonly editavel: boolean;
 }): GradeMontada {
@@ -51,44 +60,62 @@ export function montarGradeDaTurma(entrada: {
     entrada.celulas.filter((c) => c.ta !== 0).map((c) => c.semana),
   );
   const porId = new Map(linhas.map((l) => [l.id, l]));
-  /** D-E11: os designados na ficha da turma, com a CH de cada um; `null` = ninguém («a definir»). */
-  const instrutorDaLinha = (chave: string): string | null => {
-    const l = porId.get(chave);
-    if (!l || l.instrutores.length === 0) return null;
-    const nomes = l.instrutores.map((d) => {
-      const i = entrada.instrutores.get(d.instrutorId);
-      const nome = i ? rotuloDoInstrutor(i) : "instrutor fora do cadastro";
-      return l.instrutores.length > 1 || l.tipo === "disciplina" ? `${nome} (${d.tempos})` : nome;
-    });
-    return nomes.join(" · ");
+  const rotulo = (id: string) => {
+    const i = entrada.instrutores.get(id);
+    return i ? rotuloDoInstrutor(i) : "instrutor fora do cadastro";
   };
+  /** D-E11 no Previsto (os designados na ficha); no Executado, quem ministrou no DSA (TC-008). `null` = «a definir». */
+  const colunaInstrutor =
+    (ministrado: Ministrado) =>
+    (chave: string): string | null => {
+      const l = porId.get(chave);
+      return l
+        ? textoDosInstrutores({
+            modo,
+            linha: { ...l, disciplinaId: disciplinaDe(l) },
+            ministrado,
+            ordem: [...entrada.instrutores.keys()],
+            rotulo,
+          })
+        : null;
+    };
+  /** O subitem pode não guardar a disciplina: vale a da mãe. */
+  const disciplinaDe = (l: LinhaDoPrevisto): string | null =>
+    l.disciplinaId ?? (l.linhaMaeId ? (porId.get(l.linhaMaeId)?.disciplinaId ?? null) : null);
   const meta = entrada.meta.meta;
   const previsto = valorDasCelulas(entrada.celulas);
 
   if (modo === "previsto") {
     return {
       grade: montarGrade({ semanas, linhas, valor: previsto, meta, editavel: entrada.editavel }),
-      instrutorDaLinha,
+      instrutorDaLinha: colunaInstrutor(new Map()),
       estudoIndividual: new Map(),
-      semLinha: 0,
+      avisos: [],
     };
   }
 
   const ex = executadoPronto({ semanas, linhas, fatos: entrada.fatos, meta: entrada.meta, hoje });
   const daTurma = valorDoExecutado(ex.daTurma, hoje);
+  const instrutorDaLinha = colunaInstrutor(ex.porInstrutor.porInstrutorEDisciplina);
   const porInstrutor = (linhaId: string, segunda: string): number | null => {
     const l = porId.get(linhaId);
-    if (!l || l.tipo !== "subitem" || !l.disciplinaId) return daTurma(linhaId, segunda);
+    const disciplina = l ? disciplinaDe(l) : null;
+    if (!l || l.tipo !== "subitem" || !disciplina) return daTurma(linhaId, segunda);
     if (segunda > hoje.slice(0, 10)) return null;
     const instrutor = instrutorDoSubitem(l);
     if (instrutor)
       return (
-        ex.porInstrutor.porInstrutorEDisciplina.get(`${instrutor}|${l.disciplinaId}|${segunda}`) ??
-        0
+        ex.porInstrutor.porInstrutorEDisciplina.get(`${instrutor}|${disciplina}|${segunda}`) ?? 0
       );
     return 0;
   };
-  const semLinha = [...ex.daTurma.semLinha.values()].reduce((a, b) => a + b, 0);
+  const avisos = avisosDoExecutado({
+    semanas,
+    linhas,
+    fatos: entrada.fatos.daTurma,
+    disciplinas: entrada.disciplinas,
+    hoje,
+  });
 
   if (modo === "executado") {
     return {
@@ -102,7 +129,7 @@ export function montarGradeDaTurma(entrada: {
       }),
       instrutorDaLinha,
       estudoIndividual: ex.daTurma.estudoIndividual,
-      semLinha,
+      avisos,
     };
   }
 
@@ -144,6 +171,6 @@ export function montarGradeDaTurma(entrada: {
     instrutorDaLinha,
     comparacao,
     estudoIndividual: ex.daTurma.estudoIndividual,
-    semLinha,
+    avisos,
   };
 }

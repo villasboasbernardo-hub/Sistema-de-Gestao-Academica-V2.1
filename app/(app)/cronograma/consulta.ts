@@ -62,6 +62,9 @@ export function rotuloDaTurma(t: Pick<TurmaDoCronograma, "codigo" | "arquivada">
 
 export const AVISO_SEM_PREVISTO =
   "Esta turma não tem cronograma previsto. O que aparece é só o executado.";
+/** A nota do modo Previsto (spec 039, TC-005), na tela e na impressão: quem lê só a tabela não confunde plano com aula dada. */
+export const NOTA_DO_PREVISTO =
+  "Previsto é o planejado, não o que foi dado. O que foi dado, lançado no DSA, está em Executado e em Comparação.";
 export const AVISO_SEM_PERIODO =
   "A turma não tem data de início ou de término: não há semanas para a grade.";
 

@@ -1,41 +1,54 @@
 /**
  * A montagem das visões do ANO — por instrutor e por disciplina —, compartilhada pela tela e pela impressão (spec 035).
- * Lê todas as turmas do ano e devolve, por turma, as linhas e o `valor(linhaId, segunda)` do modo pedido.
+ * Lê todas as turmas do ano e devolve, por turma, as linhas, o previsto e o executado.
+ *
+ * ⚠️ **O EXECUTADO SÃO DUAS CONTAS, DE DUAS FONTES (spec 039, TC-003)**: o da disciplina vem de `vw_chd_por_fato`, a fonte da
+ *    visão por turma e da ficha, em que a aula com N instrutores conta UMA vez; o de quem ministrou vem dos fatos por
+ *    instrutor, em que ela conta inteira em cada um. Antes a disciplina era somada dos fatos por instrutor, e a aula a seis
+ *    contava seis vezes.
  */
-import { executadoDaTurma, linhasPadraoDoExecutado } from "@/lib/dominio/cronograma/executado";
+import { executadoDaTurma } from "@/lib/dominio/cronograma/executado";
 import { valorDasCelulas } from "@/lib/dominio/cronograma/grade";
 import {
-  semanasDaTurma,
+  avisosDoExecutado,
+  linhasDasDisciplinasSemLinha,
+  type AvisoDoExecutado,
+  type Ministrado,
+} from "@/lib/dominio/cronograma/ministrado";
+import {
+  comSemanasForaDoPeriodo,
+  segundaDe,
   semanasDoAnoLetivo,
   type SemanaDaGrade,
 } from "@/lib/dominio/cronograma/semanas";
-import { instrutorDoSubitem, type LinhaDoPrevisto } from "@/lib/dominio/cronograma/tipos";
+import type { LinhaDoPrevisto } from "@/lib/dominio/cronograma/tipos";
 
-import type { Modo, TurmaDoCronograma } from "./consulta";
+import { rotuloDaTurma, type Modo, type TurmaDoCronograma } from "./consulta";
 import {
+  disciplinasDosFatos,
   lerDisciplinasDasTurmas,
   lerFatos,
+  lerNomesDasDisciplinas,
   lerPrevisto,
+  linhasDaGrade,
+  semanasDaGrade,
   type Cliente,
   type DisciplinaDaTurma,
-  type PrevistoDaTurma,
 } from "./leitura";
 
 export type TurmaMontada = {
   readonly turma: TurmaDoCronograma;
   readonly linhas: readonly LinhaDoPrevisto[];
   readonly previsto: (linhaId: string, segunda: string) => number | null;
+  /** O executado da TURMA na linha: a aula uma vez. */
   readonly executado: (linhaId: string, segunda: string) => number | null;
-  /**
-   * O executado de UM instrutor numa linha (visão por instrutor): o que ele ministrou na disciplina da linha. ⚠️ Conta
-   * uma vez por disciplina — só na primeira linha em que ele aparece —, senão a parte «em sala» e a «Prática», que
-   * listam os mesmos designados, somariam a mesma aula duas vezes.
-   */
-  readonly executadoDoInstrutor: (
-    linhaId: string,
-    instrutorId: string,
-    segunda: string,
-  ) => number | null;
+  /** Quem ministrou o quê (`instrutor|disciplina|segunda` → TA): a aula inteira em cada instrutor. */
+  readonly ministrado: Ministrado;
+  /** O que foi lançado e não cabe na grade da turma, nomeado; só do instrutor ou só da disciplina, quando pedido. */
+  readonly avisos: (so?: {
+    readonly instrutorId?: string;
+    readonly disciplinaIds?: ReadonlySet<string>;
+  }) => readonly AvisoDoExecutado[];
 };
 
 export async function montarTurmasDoAno(entrada: {
@@ -48,85 +61,93 @@ export async function montarTurmasDoAno(entrada: {
   readonly montadas: readonly TurmaMontada[];
   readonly erro: string | null;
 }> {
-  const semanas = semanasDoAnoLetivo(entrada.turmas);
-  if (entrada.turmas.length === 0 || semanas.length === 0)
-    return { semanas, montadas: [], erro: null };
+  const semanasDoAno = semanasDoAnoLetivo(entrada.turmas);
+  if (entrada.turmas.length === 0 || semanasDoAno.length === 0)
+    return { semanas: semanasDoAno, montadas: [], erro: null };
   const ids = entrada.turmas.map((t) => t.id);
-  const de = semanas[0]!.segunda;
-  const ate = semanas.at(-1)!.dias.at(-1)!;
   const [previstos, fatos, disciplinas] = await Promise.all([
     lerPrevisto(entrada.supabase, ids),
-    entrada.modo === "previsto" ? Promise.resolve(null) : lerFatos(entrada.supabase, ids, de, ate),
+    entrada.modo === "previsto" ? Promise.resolve(null) : lerFatos(entrada.supabase, ids),
     /* D-E18: no executado e na comparação, a turma SEM previsto entra com as linhas padrão (uma por disciplina). */
     entrada.modo === "previsto"
       ? Promise.resolve(new Map<string, readonly DisciplinaDaTurma[]>())
       : lerDisciplinasDasTurmas(entrada.supabase, ids),
   ]);
+  const nomes = await lerNomesDasDisciplinas(entrada.supabase, [
+    ...new Set([...(fatos?.values() ?? [])].flatMap(disciplinasDosFatos)),
+  ]);
+
+  const hojeSegunda = segundaDe(entrada.hoje);
+  const jaFoi = (data: string) => {
+    const s = segundaDe(data);
+    return s !== null && (hojeSegunda === null || s <= hojeSegunda);
+  };
+  /* A aula dada numa semana fora do ano das turmas ainda é aula dada: a semana entra na tabela, em ordem. */
+  const semanas = comSemanasForaDoPeriodo(
+    semanasDoAno,
+    [...(fatos?.values() ?? [])].flatMap((f) =>
+      [...f.daTurma, ...f.porInstrutor].flatMap((x) =>
+        x.categoria === "CHD" && jaFoi(x.data) ? [segundaDe(x.data) as string] : [],
+      ),
+    ),
+  );
+
   const montadas: TurmaMontada[] = [];
   for (const turma of entrada.turmas) {
     const p = previstos.dados.get(turma.id);
-    const semPrevisto = !p || !p.temPrevisto;
-    if (semPrevisto && entrada.modo === "previsto") continue; // o previsto do ano é do que tem previsto
-    const padrao = semPrevisto
-      ? linhasPadraoDoExecutado(
-          [...(disciplinas.get(turma.id) ?? [])].sort((a, b) =>
-            a.codigo.localeCompare(b.codigo, "pt-BR", { numeric: true }),
-          ),
-        )
-      : [];
-    if (semPrevisto && padrao.length === 0) continue; // sem grade na ficha, nada a mostrar
-    const linhas = semPrevisto ? padrao : (p as PrevistoDaTurma).linhas;
-    const previsto = valorDasCelulas(semPrevisto ? [] : (p as PrevistoDaTurma).celulas);
-    let executado: TurmaMontada["executado"] = () => null;
-    let executadoDoInstrutor: TurmaMontada["executadoDoInstrutor"] = () => null;
+    const temPrevisto = p?.temPrevisto === true;
+    if (!temPrevisto && entrada.modo === "previsto") continue; // o previsto do ano é do que tem previsto
+    const daGrade = linhasDaGrade(p, disciplinas.get(turma.id) ?? []);
+    const previsto = valorDasCelulas(temPrevisto ? p.celulas : []);
     const f = fatos?.get(turma.id);
-    if (f) {
-      const semanasDaTurmaAtual = semanasDaTurma({
-        turma: {
-          modalidade: turma.modalidade,
-          inicioEtapaPresencial: turma.inicioEtapaPresencial,
-          terminoEtapaPresencial: turma.terminoEtapaPresencial,
-          dataInicio: turma.dataInicio,
-          dataTermino: turma.dataTermino,
-        },
-        especiais: semPrevisto ? [] : (p as PrevistoDaTurma).especiais,
+    if (!f) {
+      montadas.push({
+        turma,
+        linhas: daGrade,
+        previsto,
+        executado: () => null,
+        ministrado: new Map(),
+        avisos: () => [],
       });
-      const ex = executadoDaTurma({
-        semanas: semanasDaTurmaAtual,
-        linhas,
-        fatos: f.porInstrutor,
-        hoje: entrada.hoje,
-      });
-      const porId = new Map(linhas.map((l) => [l.id, l]));
-      const hojeSegunda = entrada.hoje.slice(0, 10);
-      executado = (linhaId, segunda) => {
-        const l = porId.get(linhaId);
-        if (!l || segunda > hojeSegunda) return null;
-        const instrutor = instrutorDoSubitem(l);
-        const disciplina = disciplinaDe(l);
-        if (instrutor && disciplina)
-          return ex.porInstrutorEDisciplina.get(`${instrutor}|${disciplina}|${segunda}`) ?? 0;
-        return ex.porLinha.get(`${linhaId}|${segunda}`) ?? 0;
-      };
-      const disciplinaDe = (l: LinhaDoPrevisto): string | null =>
-        l.disciplinaId ?? (l.linhaMaeId ? (porId.get(l.linhaMaeId)?.disciplinaId ?? null) : null);
-      const primeira = new Map<string, string>();
-      const maes = new Set(linhas.flatMap((l) => (l.linhaMaeId ? [l.linhaMaeId] : [])));
-      for (const l of [...linhas].sort((a, b) => a.ordem - b.ordem)) {
-        const d = disciplinaDe(l);
-        if (d === null || maes.has(l.id)) continue; // a mãe com subitens não entra na visão por instrutor
-        for (const i of l.instrutores)
-          if (!primeira.has(`${i.instrutorId}|${d}`)) primeira.set(`${i.instrutorId}|${d}`, l.id);
-      }
-      executadoDoInstrutor = (linhaId, instrutorId, segunda) => {
-        const l = porId.get(linhaId);
-        if (!l || segunda > hojeSegunda) return null;
-        const d = disciplinaDe(l);
-        if (d === null || primeira.get(`${instrutorId}|${d}`) !== linhaId) return 0;
-        return ex.porInstrutorEDisciplina.get(`${instrutorId}|${d}|${segunda}`) ?? 0;
-      };
+      continue;
     }
-    montadas.push({ turma, linhas, previsto, executado, executadoDoInstrutor });
+    const linhas = [
+      ...daGrade,
+      ...linhasDasDisciplinasSemLinha(
+        daGrade,
+        [...f.daTurma, ...f.porInstrutor].filter((x) => jaFoi(x.data)),
+        nomes,
+      ),
+    ];
+    const comum = { semanas, linhas, hoje: entrada.hoje };
+    const daTurma = executadoDaTurma({ ...comum, fatos: f.daTurma });
+    const porInstrutor = executadoDaTurma({ ...comum, fatos: f.porInstrutor });
+    montadas.push({
+      turma,
+      linhas,
+      previsto,
+      executado: (linhaId, segunda) =>
+        hojeSegunda !== null && segunda > hojeSegunda
+          ? null
+          : (daTurma.porLinha.get(`${linhaId}|${segunda}`) ?? 0),
+      ministrado: porInstrutor.porInstrutorEDisciplina,
+      avisos: (so) =>
+        avisosDoExecutado({
+          semanas: semanasDaGrade(turma, p),
+          linhas: daGrade,
+          fatos: (so?.instrutorId
+            ? f.porInstrutor.filter((x) => x.instrutorIds.includes(so.instrutorId as string))
+            : f.daTurma
+          ).filter(
+            (x) =>
+              !so?.disciplinaIds ||
+              (x.disciplinaId !== null && so.disciplinaIds.has(x.disciplinaId)),
+          ),
+          disciplinas: nomes,
+          hoje: entrada.hoje,
+          onde: "na grade da turma",
+        }).map((a) => ({ ...a, texto: `${rotuloDaTurma(turma)}: ${a.texto}` })),
+    });
   }
   const erro = previstos.erro ?? [...(fatos?.values() ?? [])].find((f) => f.erro)?.erro ?? null;
   return { semanas, montadas, erro };

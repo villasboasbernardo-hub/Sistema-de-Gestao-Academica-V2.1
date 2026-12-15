@@ -20,6 +20,8 @@ export type TurmaParaDisciplina = {
   readonly valor: (linhaId: string, segunda: string) => number | null;
   /** O rótulo dos designados de cada linha na ficha da turma, resolvido por quem chama (D-E11); `null` = «a definir». */
   readonly instrutorDaLinha: (linha: LinhaDoPrevisto) => string | null;
+  /** No executado e na comparação: quem ministrou a disciplina (spec 039, TC-008) — vence a lista dos subitens. */
+  readonly instrutoresDaDisciplina?: (mae: LinhaDoPrevisto) => string | null;
 };
 
 export type OpcaoDeDisciplina = {
@@ -85,8 +87,9 @@ export function visaoPorDisciplina(entrada: {
         turmaCodigo: t.codigo,
         cursoCodigo: t.cursoCodigo,
         rotulo: mae.rotulo,
-        instrutor:
-          subitens.length > 0
+        instrutor: t.instrutoresDaDisciplina
+          ? t.instrutoresDaDisciplina(mae)
+          : subitens.length > 0
             ? subitens.map((s) => t.instrutorDaLinha(s) ?? "a definir").join(" · ")
             : t.instrutorDaLinha(mae),
         porSemana,

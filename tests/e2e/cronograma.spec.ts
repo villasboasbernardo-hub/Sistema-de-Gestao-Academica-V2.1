@@ -19,7 +19,9 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 import { apagarConta, chaveLocal, criarConta, emailDeTeste, entrar } from "./conta-de-teste";
 import { limparDsa, semearDsa, type DsaSemeado } from "./dsa-de-teste";
+import { abrirPainelDeFiltros } from "./filtros";
 import { irAFichaDaTurma } from "./navegar-turmas";
+import { escolherAno } from "./paineis";
 
 test.describe.configure({ mode: "serial" });
 
@@ -506,6 +508,179 @@ test("US3 · por instrutor: a linha-mãe soma as turmas e o «↳ disciplina –
   );
 });
 
+/**
+ * Spec 039 (Bloco 23) — o EXECUTADO vem só do DSA. ⚠️ O CASO QUE DISCRIMINA: quem deu a aula da semana 2 (3 TA) NÃO está
+ * designado, e o designado (10 TA previstos naquela semana) não deu aula nenhuma nela. Antes, o executado só olhava os
+ * designados: quem deu não aparecia, e a célula de quem não deu repetia o previsto.
+ */
+test("Bloco 23 · da ficha do instrutor ao cronograma, por clique: o que aparece como dado é só o que está no DSA", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const { data: modelo } = await banco()
+    .from("registros_aula")
+    .select("curso_id, unidade_ensino_id")
+    .eq("turma_id", turmaId)
+    .not("unidade_ensino_id", "is", null)
+    .limit(1)
+    .single();
+  const { data: sem } = await banco()
+    .from("instrutores")
+    .select("id, codigo")
+    .eq("nome_completo", S.nomeSemHabilitacao)
+    .single();
+  const substituto = sem as { id: string; codigo: string };
+  const codigoDaAula = `DSA-E2D${P}-BLOCO23`;
+  const { error } = await banco()
+    .from("registros_aula")
+    .insert({
+      ...(modelo as { curso_id: string; unidade_ensino_id: string }),
+      codigo: codigoDaAula,
+      data: "2026-04-14",
+      turma_id: turmaId,
+      instrutor_id: substituto.id,
+      ta_inicial: 1,
+      tempos_consumidos: 3,
+      conteudo_resumo: "Aula dada por quem não está designado",
+      local: S.sala,
+    });
+  if (error) throw new Error(`falha ao lançar a aula do substituto: ${error.message}`);
+
+  const abrirAFicha = async (nome: string) => {
+    await page
+      .getByRole("navigation", { name: "Navegação principal" })
+      .getByRole("link", { name: "Instrutores", exact: true })
+      .click();
+    await expect.poll(() => new URL(page.url()).pathname).toBe("/instrutores");
+    await abrirPainelDeFiltros(page);
+    await page.getByLabel("Buscar por nome").fill(nome);
+    await page
+      .getByRole("grid", { name: "Instrutores" })
+      .getByText(nome)
+      .click({ timeout: 15_000 });
+    await expect(page.locator('[data-slot="carga-do-instrutor"]')).toBeVisible({ timeout: 20_000 });
+  };
+  const carga = page.locator('[data-slot="carga-do-instrutor"]');
+  const linhaDaCarga = carga.locator('[data-slot="linha-da-carga"]', {
+    hasText: S.turmaComRelogio,
+  });
+  try {
+    await entrar(page, ADMIN, "/inicio");
+
+    /* TC-010: o designado tem Previsto e Ministrado lado a lado, e a coluna fecha com «Ministrada no ano». */
+    await abrirAFicha(S.nomeHabilitado);
+    await expect(
+      linhaDaCarga.filter({ has: page.locator('[data-slot="sem-designacao"]') }).first(),
+      "a aula migrada sem disciplina aparece, sem designação",
+    ).toBeVisible();
+    const ministradaNoAno = (
+      await carga.locator('[data-slot="carga-ministrada"]').innerText()
+    ).replace(" TA", "");
+    expect(Number(ministradaNoAno)).toBeGreaterThan(0);
+    await expect(carga.locator('[data-slot="total-ministrado"]')).toHaveText(ministradaNoAno);
+    await expect(carga.locator('[data-slot="ministrado-nao-detalhado"]')).toHaveCount(0);
+
+    /* Quem deu sem estar designado: a disciplina aparece, com 3 TA em UMA semana. */
+    await abrirAFicha(S.nomeSemHabilitacao);
+    await expect(linhaDaCarga).toHaveCount(1);
+    await expect(linhaDaCarga.locator('[data-slot="sem-designacao"]')).toBeVisible();
+    await expect(linhaDaCarga.locator('[data-slot="previsto-da-disciplina"]')).toHaveText("—");
+    await expect(linhaDaCarga.locator('[data-slot="ministrado-da-disciplina"]')).toHaveText("3");
+    await expect(linhaDaCarga.locator('[data-slot="semanas-dadas"]')).toContainText("13/04");
+
+    /* TC-023: no celular, Previsto e Ministrado se leem sem rolar a tabela. */
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(
+      await linhaDaCarga.locator('[data-slot="ministrado-da-disciplina"]').evaluate((celula) => {
+        const caixa = celula.closest("table")!.parentElement!.getBoundingClientRect();
+        return Math.round(caixa.right - celula.getBoundingClientRect().right);
+      }),
+      "«Ministrado no DSA» ficou fora da caixa da tabela em 390 px",
+    ).toBeGreaterThanOrEqual(0);
+    await page.setViewportSize({ width: 1366, height: 900 });
+
+    /* TC-013 e TC-005: o link leva o instrutor, o ano e a Comparação. */
+    await page.locator('[data-slot="abrir-o-cronograma-do-instrutor"]').click();
+    await expect.poll(() => new URL(page.url()).pathname).toBe("/cronograma");
+    const url = new URL(page.url()).searchParams;
+    expect([url.get("instrutor"), url.get("ano"), url.get("modo")]).toEqual([
+      substituto.codigo,
+      "2026",
+      "comparacao",
+    ]);
+    const tabela = page.locator('[data-slot="tabela-do-ano"]');
+    const doSubstituto = tabela.locator('tr[data-nivel="0"]', { hasText: S.nomeSemHabilitacao });
+    await expect(doSubstituto.locator('td[aria-label*="13–17"]').first()).toHaveText("0/3");
+    await expect(doSubstituto.locator("td").last()).toHaveText("0/3");
+
+    /* TC-020 e TC-022: a coluna de nomes quebra a linha; no celular sobram ao menos três semanas ao lado dela. */
+    const medir = () =>
+      tabela.locator("table").evaluate((t) => {
+        const caixa = t.parentElement!.getBoundingClientRect();
+        const semanas = [...t.querySelectorAll("tbody tr:first-child td")].filter(
+          (d) => d.getBoundingClientRect().right <= caixa.right,
+        );
+        return {
+          nomes: Math.round(t.querySelector("thead th")!.getBoundingClientRect().width),
+          semanasAVista: semanas.length,
+        };
+      });
+    const naComparacao = await medir();
+    expect(naComparacao.nomes).toBeLessThanOrEqual(310);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const noCelular = await medir();
+    expect(noCelular.nomes).toBeLessThanOrEqual(150);
+    expect(noCelular.semanasAVista).toBeGreaterThanOrEqual(3);
+    await page.setViewportSize({ width: 1366, height: 900 });
+
+    /* TC-007: sem tempo previsto, a tela diz de quem, e o seletor e os modos ficam. TC-021: e diz que ele deu aula. */
+    await page.locator('[data-slot="alternancia-de-modo"] [data-modo="previsto"]').click();
+    await expect(page.getByText("nenhum tempo previsto neste ano")).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(page.locator('[data-slot="nota-do-previsto"]')).toContainText(
+      "não o que foi dado",
+    );
+    await expect(page.locator('[data-slot="estado-vazio"]')).toContainText(
+      "ele deu aula: 3 TA lançados no DSA neste ano",
+    );
+    await page.locator('[data-slot="alternancia-de-modo"] [data-modo="comparacao"]').click();
+    await expect(doSubstituto).toBeVisible({ timeout: 20_000 });
+
+    /* TC-006: o designado que não deu aula na semana 2 mostra «previsto/0», e não a célula do previsto. */
+    await page.locator('[data-slot="visao-geral"]').click();
+    await expect(page.locator('[data-slot="visao-geral"]')).toHaveCount(0, { timeout: 20_000 });
+    expect((await medir()).nomes, "a coluna muda de largura entre as visões").toBe(
+      naComparacao.nomes,
+    );
+    const doDesignado = tabela.locator('tr[data-nivel="0"]', { hasText: S.nomeHabilitado });
+    await expect(doDesignado.locator('td[aria-label*="13–17"]').first()).toHaveText("10/0", {
+      timeout: 20_000,
+    });
+    await expect(doDesignado.locator("td").last()).toHaveText(/^26\/\d+$/);
+
+    /* TC-008: a coluna Instrutor da turma — no Executado, quem deu; no Previsto, os designados. */
+    await page.getByRole("tab", { name: "Por turma" }).click();
+    await escolherTurma(page);
+    await page.locator('[data-slot="alternancia-de-modo"] [data-modo="executado"]').click();
+    await expect(linhaDaDisciplina(page)).toContainText("SEM VINCULO", {
+      ignoreCase: true,
+      timeout: 20_000,
+    });
+    await expect(linhaDaDisciplina(page).locator(`td[data-semana="${SEMANAS[1]}"]`)).toHaveText(
+      "3",
+    );
+    await page.locator('[data-slot="alternancia-de-modo"] [data-modo="previsto"]').click();
+    await expect(linhaDaDisciplina(page)).not.toContainText("SEM VINCULO", {
+      ignoreCase: true,
+      timeout: 20_000,
+    });
+    await expect(page.locator('[data-slot="nota-do-previsto"]')).toBeVisible();
+  } finally {
+    await banco().from("registros_aula").delete().eq("codigo", codigoDaAula);
+  }
+});
+
 test("US5 · o Calendário PROENS mostra a turma no grupo da classificação, com a barra", async ({
   page,
 }) => {
@@ -653,7 +828,98 @@ test("US8 · a impressão A4 abre com o cabeçalho e a grade da turma", async ({
   );
   await expect(papel.locator("h1")).toContainText(S.turmaComRelogio);
   await expect(papel.locator('[data-slot="grade-do-cronograma"]')).toBeVisible();
+  await expect(papel.locator('[data-slot="nota-do-previsto"]')).toBeVisible();
   await expect(papel.locator('[data-slot="faixa-de-ambiente"]')).toBeHidden();
+});
+
+/**
+ * ⚠️ O CASO QUE DISCRIMINA É O NOME LONGO: com a coluna numa linha só, ele empurrava dezembro e o TOTAL para fora. E a folha não
+ * é o limite exato: ao imprimir, o Chromium encolhe o conteúdo até 1,5 vez (medido em 15/12/2026 por `page.pdf`, A3 paisagem:
+ * 2.260 px cabem, 2.280 já passam da margem e 2.400 somem). Acima disso, corta sem avisar.
+ *
+ * ⚠️ A CONTA É A DE UM ANO INTEIRO (53 semanas ISO, o máximo), com as larguras MEDIDAS, e não a da tabela como está: a visão do
+ * ano vai do menor início ao maior término das turmas do ano, e outros arquivos da suíte deixam turma que termina em hoje + 60 ou
+ * + 120 dias, no ano seguinte. No CI isso somava 8 e 17 colunas ao caso. A tabela com mais de 53 semanas é a `PEND-039-12`.
+ */
+const SEMANAS_DO_ANO = 53;
+test("Bloco 23 · o Executado por instrutor em A3 traz o TOTAL dentro da folha, com nome longo de disciplina (TC-020)", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const rotular = async (de: string, para: string) => {
+    const { data, error } = await banco()
+      .from("cronograma_linhas")
+      .update({ rotulo: para })
+      .eq("turma_id", turmaId)
+      .eq("status", "ativo")
+      .eq("rotulo", de)
+      .select("id");
+    if (error || data.length !== 1) throw new Error(`rótulo: ${error?.message ?? data?.length}`);
+  };
+  const longo = `${ROTULO_DA_DISCIPLINA} ${"COM UM NOME MUITO COMPRIDO ".repeat(4)}NO CADASTRO`;
+  await rotular(ROTULO_DA_DISCIPLINA, longo);
+  try {
+    await irAoCronograma(page, ADMIN);
+    await page.getByRole("tab", { name: "Por instrutor" }).click();
+    await page.locator('[data-slot="alternancia-de-modo"] [data-modo="executado"]').click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("modo")).toBe("executado");
+    await expect(page.locator('[data-slot="tabela-do-ano"]')).toBeVisible({ timeout: 20_000 });
+    const [aberta] = await Promise.all([
+      page
+        .context()
+        .waitForEvent("page", { timeout: 10_000 })
+        .catch(() => null),
+      page.locator('[data-slot="imprimir-a3"]').click(),
+    ]);
+    const papel = aberta ?? page;
+    const tabela = papel.locator('[data-slot="tabela-do-ano"] table');
+    await expect(tabela).toContainText("NO CADASTRO", { timeout: 20_000 });
+    await expect(tabela.locator("thead")).toContainText("TOTAL");
+    /* A área útil: A3 paisagem, 420 mm menos 10 mm de cada lado, a 96 px por polegada. */
+    const folha = (400 / 25.4) * 96;
+    await papel.setViewportSize({ width: Math.floor(folha), height: 1050 });
+    await papel.emulateMedia({ media: "print" });
+    const m = await tabela.evaluate((t) => {
+      const largura = (e: Element | undefined) => e?.getBoundingClientRect().width ?? Number.NaN;
+      const [nomes] = t.querySelectorAll("thead tr:first-child th");
+      const total = [...t.querySelectorAll("thead tr:first-child th")].at(-1);
+      const semanas = [...t.querySelectorAll("thead tr:nth-child(2) th")].map(largura);
+      return {
+        esquerda: t.getBoundingClientRect().left,
+        tabela: largura(t),
+        nomes: largura(nomes),
+        semanas: semanas.length,
+        semana: Math.max(...semanas),
+        total: largura(total),
+      };
+    });
+    const largura = (semanas: number) => m.nomes + semanas * m.semana + m.total;
+    /* As três partes explicam a tabela inteira: sem isto, uma coluna nova passaria fora da conta do ano. */
+    expect(Math.abs(m.tabela - largura(m.semanas)), JSON.stringify(m)).toBeLessThanOrEqual(2);
+    expect(
+      m.esquerda + largura(SEMANAS_DO_ANO),
+      `a tabela de um ano inteiro passa da folha A3 mesmo encolhida: ${JSON.stringify(m)}`,
+    ).toBeLessThanOrEqual(folha * 1.5);
+  } finally {
+    await rotular(longo, ROTULO_DA_DISCIPLINA);
+  }
+});
+
+test("TC-024 · por disciplina, num ano sem nada, a frase acompanha o modo", async ({ page }) => {
+  test.setTimeout(120_000);
+  await irAoCronograma(page, ADMIN);
+  await escolherAno(page, 2020);
+  await page.getByRole("tab", { name: "Por disciplina" }).click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("visao")).toBe("disciplina");
+  const vazio = page.locator('[data-slot="estado-vazio"]');
+  await expect(vazio).toContainText("Nenhum cronograma previsto neste ano", { timeout: 20_000 });
+  /* ⚠️ Sem opção nenhuma, esta visão não mostra a alternância: o modo vem da visão ao lado, como a pessoa faria. */
+  await page.getByRole("tab", { name: "Por instrutor" }).click();
+  await page.locator('[data-slot="alternancia-de-modo"] [data-modo="executado"]').click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("modo")).toBe("executado");
+  await page.getByRole("tab", { name: "Por disciplina" }).click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("visao")).toBe("disciplina");
+  await expect(vazio).toContainText("Nenhum tempo lançado no DSA neste ano", { timeout: 20_000 });
 });
 
 test("US9 · excluir o cronograma: exclusão LÓGICA — as linhas ficam inativas, e o botão de criar volta", async ({

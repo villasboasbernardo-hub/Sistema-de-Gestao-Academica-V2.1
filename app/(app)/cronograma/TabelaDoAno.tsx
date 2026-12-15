@@ -31,6 +31,13 @@ export type LinhaDaTabelaDoAno = {
   readonly extras?: readonly string[];
 };
 
+/**
+ * A largura da coluna de nomes (spec 039 §2.1, TC-020 e TC-022): FIXA, com quebra de linha, a mesma nos três modos, na tela e
+ * no papel. ⚠️ Ela fica presa à esquerda: com o nome numa linha só, no celular cobria as semanas, e em A3 empurrava dezembro
+ * e o TOTAL para fora da folha. A largura vai num bloco DENTRO da célula — `max-width` em célula de tabela é indefinido no CSS.
+ */
+const COLUNA_DE_NOMES = "w-32 break-words whitespace-normal sm:w-72";
+
 const CLASSE_DA_FAIXA: Readonly<Record<string, string>> = {
   planejado: "bg-planejado-fundo text-planejado-tinta",
   executado: "bg-executado-fundo text-executado-tinta",
@@ -113,9 +120,9 @@ export function TabelaDoAno({
                   <th
                     rowSpan={2}
                     scope="col"
-                    className="border-borda bg-superficie-2 sticky top-0 left-0 z-20 min-w-64 border-r border-b p-1 text-left align-bottom font-medium"
+                    className="border-borda bg-superficie-2 sticky top-0 left-0 z-20 border-r border-b p-1 text-left align-bottom font-medium"
                   >
-                    {rotulo}
+                    <div className={COLUNA_DE_NOMES}>{rotulo}</div>
                   </th>
                 ) : null}
                 {linha === "mes"
@@ -175,27 +182,29 @@ export function TabelaDoAno({
                   <th
                     scope="row"
                     className={cn(
-                      "border-borda bg-superficie sticky left-0 z-10 border-r border-b p-1 text-left font-medium whitespace-nowrap",
-                      l.nivel === 1 && "pl-5 font-normal",
+                      "border-borda bg-superficie sticky left-0 z-10 border-r border-b p-1 text-left font-medium",
+                      l.nivel === 1 && "font-normal",
                     )}
                   >
-                    {temFilhos && comExpansao ? (
-                      <button
-                        type="button"
-                        aria-expanded={abertas.has(l.chave)}
-                        aria-label={`${abertas.has(l.chave) ? "Recolher" : "Expandir"} ${l.rotulo}`}
-                        onClick={() => alternar(l.chave)}
-                        className="text-marca mr-1 inline-block w-4"
-                        data-slot="alternar-subitens"
-                      >
-                        {abertas.has(l.chave) ? "−" : "+"}
-                      </button>
-                    ) : null}
-                    {l.rotulo}
-                    {/* veste: a dica «inativo» ao lado do rótulo — texto fixo, nunca valor */}
-                    {l.inativo ? (
-                      <span className="text-texto-tenue ml-1 text-[10px]">inativo</span>
-                    ) : null}
+                    <div className={cn(COLUNA_DE_NOMES, l.nivel === 1 && "pl-4")}>
+                      {temFilhos && comExpansao ? (
+                        <button
+                          type="button"
+                          aria-expanded={abertas.has(l.chave)}
+                          aria-label={`${abertas.has(l.chave) ? "Recolher" : "Expandir"} ${l.rotulo}`}
+                          onClick={() => alternar(l.chave)}
+                          className="text-marca mr-1 inline-block w-4"
+                          data-slot="alternar-subitens"
+                        >
+                          {abertas.has(l.chave) ? "−" : "+"}
+                        </button>
+                      ) : null}
+                      {l.rotulo}
+                      {/* veste: a dica «inativo» ao lado do rótulo — texto fixo, nunca valor */}
+                      {l.inativo ? (
+                        <span className="text-texto-tenue ml-1 text-[10px]">inativo</span>
+                      ) : null}
+                    </div>
                   </th>
                   {semanas.map((s) => {
                     const texto = l.porSemana[s.segunda] ?? "";

@@ -71,7 +71,8 @@ export function paraTela(
         sigla: l.sigla,
         rotulo: l.rotulo,
         instrutor: instrutorDaLinha(l.chave),
-        aDefinir: l.aDefinir,
+        /* «a definir» é do Previsto: no Executado a coluna diz quem deu, designado ou não (spec 039, TC-008). */
+        aDefinir: l.aDefinir && instrutorDaLinha(l.chave) === null,
         celulas: l.celulas.map((c, i) => {
           const comp = comparada?.celulas[i];
           return {

@@ -3,15 +3,25 @@
  * «↳ disciplina – curso», faixas, coletivos no fim, «sem instrutor») e, com `?instrutor=`, o cronograma de um instrutor.
  */
 import { EstadoVazio } from "@/components/ciaara/EstadoVazio";
+import { lerFatosPorInstrutor } from "@/lib/cronograma/ler-fatos-por-instrutor";
 import {
+  compararPorInstrutor,
   legendaDasFaixas,
   rotuloDoInstrutor,
   visaoPorInstrutor,
+  type LinhaComparadaDoInstrutor,
   type LinhaDoInstrutor,
+  type ParteComparada,
 } from "@/lib/dominio/cronograma/por-instrutor";
 import { TOKEN_DA_FAIXA } from "@/lib/dominio/cronograma/cores";
+import {
+  lancadoAteAgora,
+  textoDoAnoVazio,
+  textoSemTempos,
+} from "@/lib/dominio/cronograma/sem-tempos";
 
 import { AlternanciaDeModo } from "./AlternanciaDeModo";
+import { AvisosDoExecutado, NotaDoPrevisto } from "./AvisosDoExecutado";
 import { rotuloDaTurma, type Modo, type TurmaDoCronograma } from "./consulta";
 import { EscolhaDoInstrutor } from "./EscolhaDoInstrutor";
 import { lerEscala, lerInstrutores, lerLimiteSemanal, type Cliente } from "./leitura";
@@ -26,40 +36,52 @@ const CLASSE_DA_FAIXA: Readonly<Record<string, string>> = {
   conflito: "bg-conflito-fundo",
 };
 
-function linhasDaTabela(
-  linhas: readonly LinhaDoInstrutor[],
-  texto: (chave: string, segunda: string, ta: number) => string,
-): LinhaDaTabelaDoAno[] {
-  const saida: LinhaDaTabelaDoAno[] = [];
-  for (const l of linhas) {
-    saida.push({
+/** Uma linha da tabela — do modo simples (só o TA) ou da comparação («previsto/executado», com a faixa pelo executado). */
+function linhasDaTabela(linhas: readonly LinhaDoInstrutor[]): LinhaDaTabelaDoAno[] {
+  const celulas = (m: ReadonlyMap<string, number>) => ({
+    porSemana: Object.fromEntries([...m].map(([s, ta]) => [s, String(ta)])),
+    porSemanaTa: Object.fromEntries(m),
+  });
+  return linhas.flatMap((l) => [
+    {
       chave: l.chave,
       rotulo: l.rotulo,
-      nivel: 0,
+      nivel: 0 as const,
       chaveDaMae: null,
-      porSemana: Object.fromEntries([...l.porSemana].map(([s, ta]) => [s, texto(l.chave, s, ta)])),
-      porSemanaTa: Object.fromEntries(l.porSemana),
+      ...celulas(l.porSemana),
       total: l.total,
       totalTexto: String(l.total),
       inativo: l.inativo,
-    });
-    l.subitens.forEach((s, i) => {
-      const chave = `${l.chave}:${i}`;
-      saida.push({
-        chave,
-        rotulo: s.rotulo,
-        nivel: 1,
-        chaveDaMae: l.chave,
-        porSemana: Object.fromEntries(
-          [...s.porSemana].map(([seg, ta]) => [seg, texto(chave, seg, ta)]),
-        ),
-        porSemanaTa: Object.fromEntries(s.porSemana),
-        total: s.total,
-        totalTexto: String(s.total),
-      });
-    });
-  }
-  return saida;
+    },
+    ...l.subitens.map((s, i) => ({
+      chave: `${l.chave}:${i}`,
+      rotulo: s.rotulo,
+      nivel: 1 as const,
+      chaveDaMae: l.chave,
+      ...celulas(s.porSemana),
+      total: s.total,
+      totalTexto: String(s.total),
+    })),
+  ]);
+}
+
+function linhasDaComparacao(linhas: readonly LinhaComparadaDoInstrutor[]): LinhaDaTabelaDoAno[] {
+  const parte = (p: ParteComparada) => ({
+    rotulo: p.rotulo,
+    porSemana: Object.fromEntries([...p.celulas].map(([s, c]) => [s, c.texto])),
+    porSemanaTa: Object.fromEntries([...p.celulas].map(([s, c]) => [s, c.executado ?? 0])),
+    total: p.executado,
+    totalTexto: p.totalTexto,
+  });
+  return linhas.flatMap((l) => [
+    { chave: l.chave, nivel: 0 as const, chaveDaMae: null, ...parte(l), inativo: l.inativo },
+    ...l.subitens.map((s, i) => ({
+      chave: `${l.chave}:${i}`,
+      nivel: 1 as const,
+      chaveDaMae: l.chave,
+      ...parte(s),
+    })),
+  ]);
 }
 
 export async function VisaoPorInstrutor({
@@ -85,15 +107,6 @@ export async function VisaoPorInstrutor({
     lerLimiteSemanal(supabase),
     montarTurmasDoAno({ supabase, turmas, modo, hoje }),
   ]);
-  if (ano.montadas.length === 0) {
-    return (
-      <EstadoVazio
-        motivo="sem-dado"
-        titulo="Nenhum cronograma previsto neste ano"
-        detalhe="A visão por instrutor soma o previsto das turmas do ano. Crie o cronograma de cada turma na visão Por turma."
-      />
-    );
-  }
   const paraVisao = (m: Modo) =>
     visaoPorInstrutor({
       semanas: ano.semanas,
@@ -103,35 +116,50 @@ export async function VisaoPorInstrutor({
         cursoCodigo: t.turma.arquivada ? `${t.turma.cursoCodigo} (arquivada)` : t.turma.cursoCodigo,
         linhas: t.linhas,
         valor: valorDoModo(t, m),
-        ...(m === "previsto" ? {} : { valorDoInstrutor: t.executadoDoInstrutor }),
+        ...(m === "previsto" ? {} : { ministrado: t.ministrado }),
       })),
       instrutores: instrutores.dados,
       escala,
       limite,
     });
   const visao = paraVisao(modo === "comparacao" ? "executado" : modo);
-  const prevista = modo === "comparacao" ? paraVisao("previsto") : null;
-  const previstoDe = new Map<string, Map<string, number>>();
-  if (prevista) {
-    for (const l of prevista.linhas) {
-      previstoDe.set(l.chave, new Map(l.porSemana));
-      l.subitens.forEach((s, i) => previstoDe.set(`${l.chave}:${i}`, new Map(s.porSemana)));
-    }
-  }
-  const texto = (chave: string, segunda: string, ta: number): string => {
-    if (modo !== "comparacao") return String(ta);
-    const p = previstoDe.get(chave)?.get(segunda) ?? 0;
-    return `${p}/${ta}`;
-  };
-
   const escolhido = codigoDoInstrutor
     ? (instrutores.dados.find((i) => i.codigo === codigoDoInstrutor) ?? null)
     : null;
-  const linhasDaVisao = escolhido
-    ? visao.linhas.filter((l) => l.instrutorId === escolhido.id)
-    : visao.linhas;
-  const linhas = linhasDaTabela(linhasDaVisao, texto);
-  const opcoes = instrutores.dados.filter((i) => visao.linhas.some((l) => l.instrutorId === i.id));
+  const doEscolhido = <L extends { readonly instrutorId: string | null }>(l: L) =>
+    !escolhido || l.instrutorId === escolhido.id;
+  const linhas =
+    modo === "comparacao"
+      ? linhasDaComparacao(
+          compararPorInstrutor({ prevista: paraVisao("previsto"), executada: visao, hoje }).filter(
+            doEscolhido,
+          ),
+        )
+      : linhasDaTabela(visao.linhas.filter(doEscolhido));
+  /* O escolhido fica no seletor mesmo sem tempo nenhum (TC-007): «não há» tem de dizer de quem. */
+  const opcoes = instrutores.dados.filter(
+    (i) => i.id === escolhido?.id || visao.linhas.some((l) => l.instrutorId === i.id),
+  );
+  const avisos = ano.montadas.flatMap((t) =>
+    t.avisos(escolhido ? { instrutorId: escolhido.id } : undefined),
+  );
+  const vazio = linhas.length === 0 && !ano.erro;
+  /* TC-021: sem previsto não quer dizer sem aula. O modo Previsto não lê o DSA; aqui lê-se só o deste instrutor. */
+  const fatosDele =
+    vazio && escolhido && modo === "previsto"
+      ? await lerFatosPorInstrutor(
+          supabase,
+          turmas.map((t) => t.id),
+          escolhido.id,
+        )
+      : null;
+  const textoDoVazio = escolhido
+    ? textoSemTempos({
+        modo,
+        nome: rotuloDoInstrutor(escolhido),
+        lancado: fatosDele && !fatosDele.erro ? lancadoAteAgora(fatosDele.dados, hoje) : null,
+      })
+    : textoDoAnoVazio(modo);
 
   return (
     <div className="flex flex-col gap-4" data-slot="visao-por-instrutor">
@@ -158,41 +186,53 @@ export async function VisaoPorInstrutor({
           {ano.erro}
         </p>
       ) : null}
+      <NotaDoPrevisto modo={modo} />
+      <AvisosDoExecutado avisos={avisos} />
       {visao.avisos.map((a) => (
         <p key={a} role="status" className="text-atrasado-tinta text-sm">
           {a}
         </p>
       ))}
-      <TabelaDoAno
-        semanas={ano.semanas}
-        linhas={linhas}
-        limite={limite}
-        rotulo={
-          escolhido
-            ? `${rotuloDoInstrutor(escolhido)} — todas as disciplinas, todas as turmas`
-            : "INSTRUTOR · ↳ disciplina – curso"
-        }
-        expandirInicial={
-          escolhido || impressao ? "todos" : expandir === "todos" ? "todos" : "nenhum"
-        }
-        comExpansao={!escolhido && !impressao}
-      />
-      <ul
-        className="text-texto-suave flex flex-wrap gap-x-4 gap-y-1 text-[11px]"
-        aria-label="Legenda das faixas"
-        data-slot="legenda-das-faixas"
-      >
-        {legendaDasFaixas(limite).map((f) => (
-          <li key={f.faixa} className="flex items-center gap-1">
-            <span
-              aria-hidden
-              className={`border-borda inline-block h-3 w-5 rounded-sm border ${CLASSE_DA_FAIXA[TOKEN_DA_FAIXA[f.faixa]] ?? ""}`}
-            />
-            {f.texto}
-          </li>
-        ))}
-        {modo === "comparacao" ? <li>Célula «previsto/executado».</li> : null}
-      </ul>
+      {vazio ? (
+        <EstadoVazio
+          motivo="sem-dado"
+          titulo={textoDoVazio.titulo}
+          detalhe={textoDoVazio.detalhe}
+        />
+      ) : (
+        <>
+          <TabelaDoAno
+            semanas={ano.semanas}
+            linhas={linhas}
+            limite={limite}
+            rotulo={
+              escolhido
+                ? `${rotuloDoInstrutor(escolhido)} — todas as disciplinas, todas as turmas`
+                : "INSTRUTOR · ↳ disciplina – curso"
+            }
+            expandirInicial={
+              escolhido || impressao ? "todos" : expandir === "todos" ? "todos" : "nenhum"
+            }
+            comExpansao={!escolhido && !impressao}
+          />
+          <ul
+            className="text-texto-suave flex flex-wrap gap-x-4 gap-y-1 text-[11px]"
+            aria-label="Legenda das faixas"
+            data-slot="legenda-das-faixas"
+          >
+            {legendaDasFaixas(limite).map((f) => (
+              <li key={f.faixa} className="flex items-center gap-1">
+                <span
+                  aria-hidden
+                  className={`border-borda inline-block h-3 w-5 rounded-sm border ${CLASSE_DA_FAIXA[TOKEN_DA_FAIXA[f.faixa]] ?? ""}`}
+                />
+                {f.texto}
+              </li>
+            ))}
+            {modo === "comparacao" ? <li>Célula «previsto/executado».</li> : null}
+          </ul>
+        </>
+      )}
       {!escolhido && visao.semInstrutor.length > 0 ? (
         <section className="flex flex-col gap-1" data-slot="sem-instrutor">
           <h2 className="text-texto text-sm font-semibold">

@@ -165,7 +165,13 @@ describe("D-E11 · a semana repartida na proporção da ficha (visão por instru
     const executado = visaoPorInstrutor({
       semanas,
       turmas: [
-        { ...base, valorDoInstrutor: (_l, i, seg) => (seg === s ? (i === "ia" ? 3 : 5) : 0) },
+        {
+          ...base,
+          ministrado: new Map([
+            [`ia|d1|${s}`, 3],
+            [`ib|d1|${s}`, 5],
+          ]),
+        },
       ],
       instrutores,
       escala: {},

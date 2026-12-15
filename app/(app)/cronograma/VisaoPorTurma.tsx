@@ -9,6 +9,7 @@ import { pode } from "@/lib/autorizacao/matriz";
 import { compararTurmas } from "@/lib/dominio/ordem-de-cursos";
 
 import { AlternanciaDeModo } from "./AlternanciaDeModo";
+import { AvisosDoExecutado, NotaDoPrevisto } from "./AvisosDoExecutado";
 import { AVISO_DE_TURMA_EAD } from "@/lib/dominio/dsa/ead-puro";
 
 import {
@@ -24,12 +25,14 @@ import { EscolhaDaTurma } from "./EscolhaDaTurma";
 import { GradeDoCronograma } from "./GradeDoCronograma";
 import { paraTela } from "./grade-para-tela";
 import {
+  disciplinasDosFatos,
   lerDisciplinasDasTurmas,
   lerEscala,
   lerFatos,
   lerInstrutores,
   lerTurmasComPrevistoDoCurso,
   lerMeta,
+  lerNomesDasDisciplinas,
   lerHabilitados,
   lerPrevisto,
   linhasDaGrade,
@@ -138,14 +141,13 @@ export async function VisaoPorTurma({
     );
   }
 
-  const de = semanas[0]!.segunda;
-  const ate = semanas.at(-1)!.dias.at(-1)!;
   const linhas = linhasDaGrade(previsto, disciplinas.get(turma.id) ?? []);
   const [meta, fatos] = await Promise.all([
     lerMeta(supabase, turma, semanas),
-    modo === "previsto" ? Promise.resolve(null) : lerFatos(supabase, [turma.id], de, ate),
+    modo === "previsto" ? Promise.resolve(null) : lerFatos(supabase, [turma.id]),
   ]);
   const fatosDaTurma = fatos?.get(turma.id) ?? { daTurma: [], porInstrutor: [], erro: null };
+  const nomes = await lerNomesDasDisciplinas(supabase, disciplinasDosFatos(fatosDaTurma));
   const porId = new Map(instrutores.dados.map((i) => [i.id, i]));
   const montada = montarGradeDaTurma({
     modo,
@@ -155,6 +157,7 @@ export async function VisaoPorTurma({
     fatos: fatosDaTurma,
     meta,
     instrutores: porId,
+    disciplinas: nomes,
     hoje,
     editavel,
   });
@@ -209,11 +212,8 @@ export async function VisaoPorTurma({
           Não foi possível ler o executado: {fatosDaTurma.erro}
         </p>
       ) : null}
-      {modo !== "previsto" && montada.semLinha > 0 ? (
-        <p role="status" className="text-atrasado-tinta text-sm" data-slot="aviso-sem-linha">
-          {montada.semLinha} TA lançados em disciplina que não tem linha nesta grade.
-        </p>
-      ) : null}
+      <NotaDoPrevisto modo={modo} />
+      <AvisosDoExecutado avisos={montada.avisos} />
       {editavel ? (
         <EditorDoPrevisto
           turmaId={turma.id}
