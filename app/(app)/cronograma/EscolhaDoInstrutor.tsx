@@ -45,7 +45,10 @@ export function EscolhaDoInstrutor({
         escala={escala}
         {...(escolhido ? { valor: escolhido.id } : {})}
         aoMudar={(id) => void definir(porId.get(id) ?? null)}
-        vazio={{ motivo: "sem-dado", detalhe: "Nenhum instrutor tem linha no previsto deste ano." }}
+        vazio={{
+          motivo: "sem-dado",
+          detalhe: "Nenhum instrutor tem tempo previsto nem lançado neste ano.",
+        }}
         className="min-w-72"
       />
       {escolhido ? (

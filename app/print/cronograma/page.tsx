@@ -17,6 +17,7 @@ import { anoEscolhido } from "@/lib/navegacao/ano-da-tela";
 import { lerParametros } from "@/lib/navegacao/esquema";
 import { criarClienteDeServidor } from "@/lib/supabase/server";
 
+import { AvisosDoExecutado, NotaDoPrevisto } from "../../(app)/cronograma/AvisosDoExecutado";
 import { CalendarioProens } from "../../(app)/cronograma/CalendarioProens";
 import {
   modoValido,
@@ -27,10 +28,12 @@ import {
 import { GradeDoCronograma } from "../../(app)/cronograma/GradeDoCronograma";
 import { paraTela } from "../../(app)/cronograma/grade-para-tela";
 import {
+  disciplinasDosFatos,
   lerDisciplinasDasTurmas,
   lerFatos,
   lerInstrutores,
   lerMeta,
+  lerNomesDasDisciplinas,
   lerPrevisto,
   lerTurmasDoAno,
   linhasDaGrade,
@@ -84,16 +87,16 @@ export default async function ImpressaoDoCronograma({
     const linhas = linhasDaGrade(previsto, disciplinas.get(turma.id) ?? []);
     const [meta, fatos] = await Promise.all([
       lerMeta(supabase, turma, semanas),
-      modoReal === "previsto"
-        ? Promise.resolve(null)
-        : lerFatos(supabase, [turma.id], semanas[0]!.segunda, semanas.at(-1)!.dias.at(-1)!),
+      modoReal === "previsto" ? Promise.resolve(null) : lerFatos(supabase, [turma.id]),
     ]);
+    const fatosDaTurma = fatos?.get(turma.id) ?? { daTurma: [], porInstrutor: [], erro: null };
     const montada = montarGradeDaTurma({
       modo: modoReal,
       semanas,
       linhas,
       celulas: previsto?.celulas ?? [],
-      fatos: fatos?.get(turma.id) ?? { daTurma: [], porInstrutor: [], erro: null },
+      fatos: fatosDaTurma,
+      disciplinas: await lerNomesDasDisciplinas(supabase, disciplinasDosFatos(fatosDaTurma)),
       meta,
       instrutores: new Map(instrutores.dados.map((i) => [i.id, i])),
       hoje,
@@ -101,11 +104,20 @@ export default async function ImpressaoDoCronograma({
     });
     recorte += ` · ${ROTULO_DO_MODO[modoReal]}`;
     corpo = (
-      <GradeDoCronograma
-        grade={paraTela(montada.grade, montada.instrutorDaLinha, montada.comparacao)}
-        modo={modoReal}
-        rotulo={`Cronograma da ${turma.codigo}`}
-      />
+      <div className="flex flex-col gap-2">
+        <NotaDoPrevisto modo={modoReal} />
+        {fatosDaTurma.erro ? (
+          <p role="alert" className="text-conflito-tinta text-sm">
+            Não foi possível ler o executado: {fatosDaTurma.erro}
+          </p>
+        ) : null}
+        <AvisosDoExecutado avisos={montada.avisos} />
+        <GradeDoCronograma
+          grade={paraTela(montada.grade, montada.instrutorDaLinha, montada.comparacao)}
+          modo={modoReal}
+          rotulo={`Cronograma da ${turma.codigo}`}
+        />
+      </div>
     );
   } else if (visao === "instrutor") {
     recorte = String(valores.instrutor ?? "")

@@ -3,11 +3,16 @@
  * com o cabeçalho do ano; o seletor agrupa as linhagens pelo nome.
  */
 import { EstadoVazio } from "@/components/ciaara/EstadoVazio";
+import { compararCelula } from "@/lib/dominio/cronograma/comparacao";
+import { textoDosInstrutores } from "@/lib/dominio/cronograma/ministrado";
 import { opcoesDeDisciplina, visaoPorDisciplina } from "@/lib/dominio/cronograma/por-disciplina";
 import { rotuloDoInstrutor } from "@/lib/dominio/cronograma/por-instrutor";
+import { segundaDe } from "@/lib/dominio/cronograma/semanas";
+import { chaveDeDisciplina } from "@/lib/dominio/cronograma/texto";
 import type { LinhaDoPrevisto } from "@/lib/dominio/cronograma/tipos";
 
 import { AlternanciaDeModo } from "./AlternanciaDeModo";
+import { AvisosDoExecutado, NotaDoPrevisto } from "./AvisosDoExecutado";
 import { rotuloDaTurma, type Modo, type TurmaDoCronograma } from "./consulta";
 import { EscolhaDaDisciplina } from "./EscolhaDaDisciplina";
 import { lerInstrutores, lerLimiteSemanal, type Cliente } from "./leitura";
@@ -48,12 +53,12 @@ export async function VisaoPorDisciplina({
   /** D-E11: os designados na ficha da turma; `null` = «a definir». */
   const instrutorDaLinha = (l: LinhaDoPrevisto): string | null => {
     if (l.instrutores.length === 0) return null;
-    return l.instrutores
-      .map((d) => {
-        const i = porId.get(d.instrutorId);
-        return i ? rotuloDoInstrutor(i) : "fora do cadastro";
-      })
-      .join(" · ");
+    return l.instrutores.map((d) => rotulo(d.instrutorId)).join(" · ");
+  };
+  const ordem = instrutores.dados.map((i) => i.id);
+  const rotulo = (id: string) => {
+    const i = porId.get(id);
+    return i ? rotuloDoInstrutor(i) : "fora do cadastro";
   };
   const paraTurmas = (m: Modo) =>
     ano.montadas.map((t) => ({
@@ -63,6 +68,13 @@ export async function VisaoPorDisciplina({
       linhas: t.linhas,
       valor: valorDoModo(t, m),
       instrutorDaLinha,
+      /* TC-008: no Executado, quem ministrou no DSA; na Comparação, os dois. No Previsto, os designados (D-E11). */
+      ...(modo === "previsto"
+        ? {}
+        : {
+            instrutoresDaDisciplina: (mae: LinhaDoPrevisto) =>
+              textoDosInstrutores({ modo, linha: mae, ministrado: t.ministrado, ordem, rotulo }),
+          }),
     }));
   const escolhida = opcoes.find((o) => o.chave === chave) ?? null;
   const seletor = <EscolhaDaDisciplina opcoes={opcoes} valor={escolhida?.chave ?? ""} />;
@@ -92,6 +104,16 @@ export async function VisaoPorDisciplina({
           turmas: paraTurmas("previsto"),
         })
       : null;
+  const hojeSegunda = segundaDe(hoje);
+  const avisos = ano.montadas.flatMap((t) =>
+    t.avisos({
+      disciplinaIds: new Set(
+        t.linhas.flatMap((l) =>
+          l.disciplinaId && chaveDeDisciplina(l.rotulo) === escolhida.chave ? [l.disciplinaId] : [],
+        ),
+      ),
+    }),
+  );
   const linhas: LinhaDaTabelaDoAno[] = linhasDoModo.map((l, i) => {
     const prevista = linhasPrevistas?.[i];
     const porSemana: Record<string, string> = {};
@@ -100,7 +122,13 @@ export async function VisaoPorDisciplina({
       const e = l.porSemana.get(s.segunda);
       const p = prevista?.porSemana.get(s.segunda);
       if (modo === "comparacao") {
-        if (e !== undefined || p !== undefined) porSemana[s.segunda] = `${p ?? 0}/${e ?? 0}`;
+        if (e !== undefined || p !== undefined)
+          porSemana[s.segunda] = compararCelula({
+            segunda: s.segunda,
+            previsto: p ?? 0,
+            executado: e ?? 0,
+            hojeSegunda,
+          }).texto;
       } else if (e !== undefined) porSemana[s.segunda] = String(e);
       if (e !== undefined) porSemanaTa[s.segunda] = e;
     }
@@ -137,6 +165,8 @@ export async function VisaoPorDisciplina({
           {ano.erro}
         </p>
       ) : null}
+      <NotaDoPrevisto modo={modo} />
+      <AvisosDoExecutado avisos={avisos} />
       <TabelaDoAno
         semanas={ano.semanas}
         linhas={linhas}

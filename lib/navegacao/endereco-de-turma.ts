@@ -285,9 +285,24 @@ export function enderecoDoCronogramaDaTurma(
   return `${ROTA_DO_CRONOGRAMA}?${busca.toString()}`;
 }
 
-/** `/cronograma?visao=instrutor&instrutor=<código do instrutor>`. */
-export function enderecoDoCronogramaDoInstrutor(codigoDoInstrutor: string): string {
-  return `${ROTA_DO_CRONOGRAMA}?${new URLSearchParams({ visao: "instrutor", instrutor: codigoDoInstrutor }).toString()}`;
+/**
+ * `/cronograma?visao=instrutor&instrutor=<código>&ano=<ano>[&modo=comparacao]` — o caminho da ficha do instrutor (spec 039).
+ *
+ * ⚠️ LEVA O ANO da ficha (TC-013; RT-6: um ano escolhido para todos os módulos) e, quando ele não é futuro, abre em
+ *    COMPARAÇÃO (TC-005, padrão que Bernardo confere no fim): quem vem da ficha pergunta o que foi dado, e o Previsto mostra
+ *    o planejado. No ano futuro fica o padrão da tela (Previsto): ainda não há o que comparar.
+ */
+export function enderecoDoCronogramaDoInstrutor(
+  codigoDoInstrutor: string,
+  { ano, vigente }: { readonly ano: number; readonly vigente: number },
+): string {
+  const busca = new URLSearchParams({
+    visao: "instrutor",
+    instrutor: codigoDoInstrutor,
+    ano: String(ano),
+  });
+  if (ano <= vigente) busca.set("modo", "comparacao");
+  return `${ROTA_DO_CRONOGRAMA}?${busca.toString()}`;
 }
 
 /** A rota da impressão do DSA — **fora** de `(app)`, sem casca (`RF-PDF-01`). */

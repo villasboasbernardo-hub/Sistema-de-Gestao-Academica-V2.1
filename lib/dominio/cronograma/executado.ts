@@ -16,6 +16,7 @@
  * tem subitens por instrutor, a aula vai para o subitem de CADA instrutor dela — e a mãe recebe a soma dos subitens? Não: a mãe
  * recebe a aula UMA vez. Por isso a função devolve dois mapas, `porLinha` (a turma, uma vez) e `porInstrutor` (cada um, inteiro).
  */
+import { SEM_DISCIPLINA } from "./ministrado";
 import { segundaDe, entreSegundaESabado, type SemanaDaGrade } from "./semanas";
 import { normalizarTexto } from "./texto";
 import { instrutorDoSubitem, type LinhaDoPrevisto, type TipoDeLinha } from "./tipos";
@@ -39,7 +40,7 @@ export type ExecutadoDaTurma = {
   readonly porLinha: ReadonlyMap<string, number>;
   /** `instrutorId|segunda` → TA (cada instrutor com os TA inteiros). */
   readonly porInstrutor: ReadonlyMap<string, number>;
-  /** `instrutorId|disciplinaId|segunda` → TA — o subitem da visão por instrutor. */
+  /** `instrutorId|disciplinaId|segunda` → TA de CHD — quem ministrou o quê (visão por instrutor, coluna Instrutor). */
   readonly porInstrutorEDisciplina: ReadonlyMap<string, number>;
   /** O Estudo Individual por semana — fora de toda linha (`RF-CRONOS-04`). */
   readonly estudoIndividual: ReadonlyMap<string, number>;
@@ -167,13 +168,19 @@ export function executadoDaTurma(entrada: {
     }
     for (const i of f.instrutorIds) {
       somarEm(porInstrutor, `${i}|${segunda}`, f.tempos);
-      if (f.disciplinaId !== null)
-        somarEm(porInstrutorEDisciplina, `${i}|${f.disciplinaId}|${segunda}`, f.tempos);
+      /* Só a CHD é execução da disciplina (`RN-CRONOS-02`): a AEC ligada a uma disciplina conta ao instrutor, não a ela. */
+      if (f.categoria === "CHD")
+        somarEm(
+          porInstrutorEDisciplina,
+          `${i}|${f.disciplinaId ?? SEM_DISCIPLINA}|${segunda}`,
+          f.tempos,
+        );
     }
     if (f.categoria === "CHD") {
-      const mae = f.disciplinaId === null ? undefined : porDisciplina.get(f.disciplinaId);
+      /* A aula sem disciplina só tem linha quando a visão do ano lhe dá uma (`linhasDasDisciplinasSemLinha`). */
+      const mae = porDisciplina.get(f.disciplinaId ?? SEM_DISCIPLINA);
       if (mae === undefined) {
-        somarEm(semLinha, `${f.disciplinaId ?? "sem_disciplina"}|${segunda}`, f.tempos);
+        somarEm(semLinha, `${f.disciplinaId ?? SEM_DISCIPLINA}|${segunda}`, f.tempos);
         continue;
       }
       const filhos = subitens.get(mae.id) ?? [];

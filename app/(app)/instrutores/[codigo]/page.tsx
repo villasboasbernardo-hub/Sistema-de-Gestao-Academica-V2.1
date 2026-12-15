@@ -34,6 +34,8 @@ import { BadgeStatus } from "@/components/ciaara/badge-status";
 import { BarraDeAcoes } from "@/components/ciaara/barra-de-acoes";
 import { BotaoDeIcone } from "@/components/ciaara/botao-de-icone";
 import { EstadoVazio } from "@/components/ciaara/EstadoVazio";
+import { lerFatosPorInstrutor } from "@/lib/cronograma/ler-fatos-por-instrutor";
+import { cargaPorDisciplina } from "@/lib/dominio/cronograma/carga-do-instrutor";
 import { enderecoDoCronogramaDoInstrutor } from "@/lib/navegacao/endereco-de-turma";
 import { NomeInstrutor } from "@/components/ciaara/nome-instrutor";
 import { permissoesDoPerfil, pode } from "@/lib/autorizacao/matriz";
@@ -146,7 +148,7 @@ export default async function FichaDoInstrutor({
   const escolha = await anoEscolhido(String(valores.ano));
   const ano = escolha.ano;
   const podeExcluir = pode(permissoes, "instrutores", "criar");
-  const [cargaRes, atribuicoesRes, vinculosRes, impedimentosRes] = await Promise.all([
+  const [cargaRes, atribuicoesRes, vinculosRes, impedimentosRes, turmasRes] = await Promise.all([
     supabase
       .from("vw_instrutor_carga_anual")
       .select("ta_ministrado_ano, ta_previsto_ano, faixa_semanal_min, faixa_semanal_max")
@@ -160,7 +162,7 @@ export default async function FichaDoInstrutor({
        *    ele (`janelaDaCarga`), na mesma leitura — nenhuma consulta a mais. A view não muda (D-11).
        */
       .select(
-        "atribuicao_id, ano, disciplina_id, nome_disciplina, curso_codigo, turma_codigo, previsao_inicio, previsao_termino, tempos_previstos, semanas, media_semanal, turma:turmas!turma_disciplina_turma_id_fkey(data_inicio, data_termino)",
+        "atribuicao_id, ano, turma_id, disciplina_id, nome_disciplina, curso_codigo, turma_codigo, previsao_inicio, previsao_termino, tempos_previstos, semanas, media_semanal, turma:turmas!turma_disciplina_turma_id_fkey(data_inicio, data_termino)",
       )
       .eq("instrutor_id", instrutor.id)
       /*
@@ -182,7 +184,19 @@ export default async function FichaDoInstrutor({
     podeExcluir
       ? supabase.rpc("impedimentos_de_exclusao_do_instrutor", { p_instrutor_id: instrutor.id })
       : Promise.resolve(null),
+    /* As turmas do ano (RT-6): o ministrado por disciplina é o das turmas DELE, como na view anual. */
+    supabase.from("turmas").select("id, codigo, curso:cursos(codigo)").eq("ano_letivo", ano),
   ]);
+  const turmasDoAno = new Map(
+    (
+      (turmasRes.data ?? []) as unknown as {
+        id: string;
+        codigo: string;
+        curso: { codigo: string } | null;
+      }[]
+    ).map((t) => [t.id, t]),
+  );
+  const fatosRes = await lerFatosPorInstrutor(supabase, [...turmasDoAno.keys()], instrutor.id);
 
   const catalogo = comSigla(
     disciplinasRes.data ?? [],
@@ -263,6 +277,8 @@ export default async function FichaDoInstrutor({
           .filter((a) => a.ano === ano)
           .map((a) => ({
             id: a.atribuicao_id as string,
+            turmaId: a.turma_id as string,
+            disciplinaId: a.disciplina_id as string,
             disciplina: a.nome_disciplina as string,
             curso: a.curso_codigo as string,
             turma: a.turma_codigo as string,
@@ -274,6 +290,33 @@ export default async function FichaDoInstrutor({
             mediaDaJanela: a.mediaDaJanela,
           }))
           .sort(pelaJanela);
+
+  /*
+   * O previsto e o ministrado LADO A LADO, por disciplina e turma (spec 039, TC-010), com a disciplina dada sem designação. ⚠️
+   * Falha de leitura é `null` — a coluna sai «—», nunca zero (`RN-DEG-01`).
+   */
+  const ministradoLido = !fatosRes.erro && !turmasRes.error;
+  const carga =
+    atribuicoes === null
+      ? null
+      : cargaPorDisciplina(atribuicoes, ministradoLido ? fatosRes.dados : []);
+  const linhasDaCarga =
+    carga?.linhas.map((l) => {
+      const d = l.disciplinaId === null ? undefined : doCatalogo.get(l.disciplinaId);
+      const t = turmasDoAno.get(l.turmaId);
+      return {
+        chave: `${l.turmaId}|${l.disciplinaId ?? ""}|${l.atribuicao?.id ?? ""}`,
+        disciplina:
+          l.atribuicao?.disciplina ??
+          d?.nome ??
+          (l.disciplinaId === null ? "Aula sem disciplina" : "Disciplina não encontrada"),
+        curso: l.atribuicao?.curso ?? t?.curso?.codigo ?? "—",
+        turma: l.atribuicao?.turma ?? t?.codigo ?? "—",
+        atribuicao: l.atribuicao,
+        ministrado: ministradoLido ? l.ministrado : null,
+        semanasDadas: l.semanas,
+      };
+    }) ?? null;
 
   const ativo = instrutor.status === "ativo";
 
@@ -348,7 +391,7 @@ export default async function FichaDoInstrutor({
         ano={ano}
         ministrada={ministrada}
         prevista={prevista}
-        atribuicoes={atribuicoes}
+        linhas={linhasDaCarga}
       />
     </>
   );
@@ -386,7 +429,7 @@ export default async function FichaDoInstrutor({
             <BotaoDeIcone
               acao="abrir-cronograma"
               rotulo="Abrir o cronograma do instrutor"
-              href={enderecoDoCronogramaDoInstrutor(instrutor.codigo)}
+              href={enderecoDoCronogramaDoInstrutor(instrutor.codigo, escolha)}
               data-slot="abrir-o-cronograma-do-instrutor"
             />
           ) : null}

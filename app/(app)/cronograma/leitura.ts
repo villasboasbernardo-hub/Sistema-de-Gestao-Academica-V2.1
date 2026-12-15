@@ -2,7 +2,8 @@
  * A leitura do cronograma (spec 035, Épico 7) — o que a tela e a impressão leem do banco, pela MESMA função (como o DSA).
  *
  * ⚠️ **O EXECUTADO DA TURMA VEM DE `vw_chd_por_fato`** — a base da ficha, do DSA e do saldo (SC-004): o cronograma não é o
- *    4º lugar que soma CHD. O executado POR INSTRUTOR vem de `vw_cronograma_fatos_por_instrutor` (abre os adicionais).
+ *    4º lugar que soma CHD. O executado POR INSTRUTOR vem de `lib/cronograma/ler-fatos-por-instrutor.ts` (abre os adicionais
+ *    e traz as avaliações, sessões e vistas — spec 039).
  * ⚠️ **A META É `capacidadeDaSemana` × o regime da semana** (`regimeDaSemana`, a mesma resolução do DSA), descontando o
  *    feriado de dia inteiro que alcança a turma e o dia parado de dia inteiro (FR-008).
  * ⚠️ **TUDO EM PÁGINAS DE 1.000** onde pode passar disso (`lerTodasAsPaginas`, DP-5): o `max_rows` corta sem erro.
@@ -28,6 +29,8 @@ import {
 import type { CelulaDoPrevisto, LinhaDoPrevisto } from "@/lib/dominio/cronograma/tipos";
 import { ligarAsDesignacoes, type LinhaGravada } from "@/lib/dominio/cronograma/designacoes";
 import { lerDesignacoesDasTurmas } from "@/lib/cronograma/ler-designacoes";
+import { lerFatosPorInstrutor } from "@/lib/cronograma/ler-fatos-por-instrutor";
+import type { DisciplinaNomeada } from "@/lib/dominio/cronograma/ministrado";
 import { capacidadeDaSemana, type FeriadoDaSemana } from "@/lib/dominio/dsa/capacidade";
 import { regimeDaSemana } from "@/lib/dominio/dsa/regime-da-semana";
 import type { InstrutorDaVisao } from "@/lib/dominio/cronograma/por-instrutor";
@@ -266,6 +269,35 @@ export async function lerDisciplinasDasTurmas(
   return mapa;
 }
 
+/** O código e o nome das disciplinas que têm lançamento e não têm linha na grade — para o aviso as nomear (TC-009). */
+export async function lerNomesDasDisciplinas(
+  supabase: Cliente,
+  ids: readonly string[],
+): Promise<ReadonlyMap<string, DisciplinaNomeada>> {
+  if (ids.length === 0) return new Map();
+  const { data } = await supabase
+    .from("disciplinas")
+    .select("id, cod_disciplina, nome_disciplina")
+    .in("id", [...ids]);
+  return new Map(
+    ((data ?? []) as { id: string; cod_disciplina: string; nome_disciplina: string }[]).map((d) => [
+      d.id,
+      { codigo: d.cod_disciplina, nome: d.nome_disciplina },
+    ]),
+  );
+}
+
+/** As disciplinas com CHD lançada na turma, dos dois lados da leitura. */
+export function disciplinasDosFatos(fatos: FatosDaTurma): readonly string[] {
+  return [
+    ...new Set(
+      [...fatos.daTurma, ...fatos.porInstrutor].flatMap((f) =>
+        f.categoria === "CHD" && f.disciplinaId ? [f.disciplinaId] : [],
+      ),
+    ),
+  ];
+}
+
 /** As linhas da grade de uma turma: as do previsto, ou as padrão (uma por disciplina + as cinco) quando não há previsto. */
 export function linhasDaGrade(
   previsto: PrevistoDaTurma | undefined,
@@ -466,11 +498,14 @@ const categoriaDaAtividade = (
   return "EI";
 };
 
+/**
+ * Os fatos das turmas — TODOS, sem recorte de data: o que caiu fora do período da turma é nomeado no aviso (TC-009), e antes
+ * a leitura o cortava sem dizer. ⚠️ `daTurma` é de `vw_chd_por_fato` (a aula uma vez, avaliações incluídas); `porInstrutor` é
+ * de `lerFatosPorInstrutor` (a aula inteira em cada um, avaliações ao responsável). Os dois nunca se somam.
+ */
 export async function lerFatos(
   supabase: Cliente,
   turmaIds: readonly string[],
-  de: string,
-  ate: string,
 ): Promise<ReadonlyMap<string, FatosDaTurma>> {
   const mapa = new Map<
     string,
@@ -482,11 +517,14 @@ export async function lerFatos(
     lerTodasAsPaginas((f) =>
       supabase
         .from("vw_chd_por_fato")
-        .select("turma_id, disciplina_id, data, tempos", contagemNaPrimeira(f))
+        .select("turma_id, disciplina_id, data, tempos, origem", contagemNaPrimeira(f))
         .in("turma_id", [...turmaIds])
-        .gte("data", de)
-        .lte("data", ate)
+        /* Ordem total nas colunas lidas: as páginas vêm em paralelo, e só por `data` uma linha poderia sair em duas. */
         .order("data")
+        .order("turma_id")
+        .order("disciplina_id")
+        .order("origem")
+        .order("tempos")
         .range(f.de, f.ate),
     ),
     lerTodasAsPaginas((f) =>
@@ -499,27 +537,12 @@ export async function lerFatos(
         .in("turma_id", [...turmaIds])
         .eq("status", "ativo")
         .eq("salvo", true)
-        .gte("data", de)
-        .lte("data", ate)
-        .order("data")
+        .order("id")
         .range(f.de, f.ate),
     ),
-    lerTodasAsPaginas((f) =>
-      supabase
-        .from("vw_cronograma_fatos_por_instrutor")
-        .select(
-          "turma_id, disciplina_id, data, tempos, categoria, instrutor_id",
-          contagemNaPrimeira(f),
-        )
-        .in("turma_id", [...turmaIds])
-        .gte("data", de)
-        .lte("data", ate)
-        .order("data")
-        .range(f.de, f.ate),
-    ),
+    lerFatosPorInstrutor(supabase, turmaIds),
   ]);
-  const erro =
-    chd.error?.message ?? atividades.error?.message ?? porInstrutor.error?.message ?? null;
+  const erro = chd.error?.message ?? atividades.error?.message ?? porInstrutor.erro ?? null;
   for (const r of (chd.data ?? []) as {
     turma_id: string;
     disciplina_id: string | null;
@@ -555,20 +578,13 @@ export async function lerFatos(
       tipo: a.tipo?.valor ?? null,
     });
   }
-  for (const r of (porInstrutor.data ?? []) as {
-    turma_id: string;
-    disciplina_id: string | null;
-    data: string;
-    tempos: number;
-    categoria: string;
-    instrutor_id: string;
-  }[]) {
-    mapa.get(r.turma_id)?.porInstrutor.push({
+  for (const r of porInstrutor.dados) {
+    mapa.get(r.turmaId)?.porInstrutor.push({
       data: r.data,
-      tempos: Number(r.tempos),
+      tempos: r.tempos,
       categoria: categoriaDaAtividade(r.categoria, r.categoria === "CHD" ? "CHD" : null),
-      disciplinaId: r.disciplina_id,
-      instrutorIds: [r.instrutor_id],
+      disciplinaId: r.disciplinaId,
+      instrutorIds: [r.instrutorId],
       tipo: null,
     });
   }
