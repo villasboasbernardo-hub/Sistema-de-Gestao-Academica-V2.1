@@ -430,6 +430,13 @@ test.describe("spec 042 · o período da ficha ↔ as semanas do cronograma", ()
     expect(
       (await lerGradeDaTurma(amostra.turmaUmId, amostra.disciplinaComUeId)).previsaoTermino,
     ).toBe("2026-04-17");
+
+    /* TC-007: limpar as duas datas volta a «não informado», e o cronograma fica como está. */
+    await digitarPeriodo(page, "", "");
+    await expect(page.getByRole("status").filter({ hasText: "Sem as duas datas" })).toBeVisible();
+    const limpo = await lerGradeDaTurma(amostra.turmaUmId, amostra.disciplinaComUeId);
+    expect([limpo.previsaoInicio, limpo.origemPeriodo]).toEqual([null, "nao_informado"]);
+    expect(await celulas()).toEqual({ "2026-04-06": 0, "2026-04-13": 0 });
   });
 
   test("no cronograma: o botão leva o período; semana nova o estende; digitar sobre o 0 substitui", async ({
@@ -482,6 +489,19 @@ test.describe("spec 042 · o período da ficha ↔ as semanas do cronograma", ()
       "06/04/2026 a 01/05/2026",
     );
     expect(await periodo()).toEqual(["2026-04-06", "2026-05-01"]);
+
+    /* TC-001: outra pessoa encurta o término na ficha; apagar uma semana do MEIO não devolve a data do cronograma. */
+    await servico()
+      .from("turma_disciplina")
+      .update({ previsao_termino: "2026-04-15" })
+      .eq("turma_id", amostra.turmaUmId)
+      .eq("disciplina_id", amostra.disciplinaComUeId);
+    await celula("2026-04-13").click();
+    await page.keyboard.press("Delete");
+    await page.keyboard.press("Enter");
+    await expect(page.locator('[data-slot="aviso-da-grade"]')).toContainText("Semana sem aula");
+    expect(await celulas()).toEqual({ "2026-04-06": 4, "2026-04-27": 2 });
+    expect(await periodo()).toEqual(["2026-04-06", "2026-04-15"]);
   });
 
   test("quem não edita o cronograma grava o período, e as semanas ficam como estavam", async ({

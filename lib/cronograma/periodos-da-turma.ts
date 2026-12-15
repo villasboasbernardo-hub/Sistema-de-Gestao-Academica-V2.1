@@ -115,6 +115,7 @@ export type PeriodosLevados = {
 
 /**
  * Cronograma → turma: grava na ficha o período que sai das semanas realçadas. Com `disciplinaId`, só o dela.
+ * Com `antes` (o cronograma lido antes da edição), só muda a ponta que a edição mudou.
  * ⚠️ `origem_periodo = 'manual'`: o `CHECK` do banco não tem outro valor para período gravado pelo sistema, e é ele que
  *    faz o gatilho conferir as datas da turma.
  */
@@ -122,12 +123,14 @@ export async function levarPeriodosParaAFicha(
   supabase: Cliente,
   turmaId: string,
   disciplinaId?: string,
+  antes?: LigacaoDaTurma,
 ): Promise<PeriodosLevados> {
   const lida = await lerLigacaoDaTurma(supabase, turmaId);
   if ("erro" in lida) return { gravados: [], erro: lida.erro };
   const mudancas = periodosADivergir({
     ...lida,
     ficha: lida.ficha.filter((f) => disciplinaId === undefined || f.disciplinaId === disciplinaId),
+    ...(antes ? { antes } : {}),
   });
   const respostas = await Promise.all(
     mudancas.map((m) =>

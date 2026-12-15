@@ -121,6 +121,11 @@ export const esquemaDaTurmaDoCronograma = z.object({
   turmaId: z.uuid({ error: "Turma inválida." }),
 });
 
+/** Spec 042: sem a disciplina, leva o período de todas as que divergem. */
+export const esquemaDeLevarPeriodos = esquemaDaTurmaDoCronograma.extend({
+  disciplinaId: z.uuid({ error: "Disciplina inválida." }).optional(),
+});
+
 /**
  * Dividir uma disciplina em subitens — de 2 a 6. O subitem POR INSTRUTOR vira (ou reaproveita) a designação da ficha da
  * turma (D-E11); o subitem POR PARTE («em sala», «Prática», «RECON») fica só no cronograma e não tem instrutor próprio.

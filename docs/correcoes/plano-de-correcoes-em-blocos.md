@@ -1048,6 +1048,9 @@ spec. Situação: no portão.
 | **PEND-042-2** | **Segunda e sexta, ou dia útil.** O período usa a segunda e a sexta da semana, sem descontar feriado | Decisão de Bernardo |
 | **PEND-042-3** | **Os períodos de 2027 no remoto.** O botão do editor resolve turma a turma; uma carga de uma vez é escrita no remoto | Decisão de Bernardo |
 | **PEND-042-4** | **Mudar as datas da turma não refaz os períodos.** A diferença aparece no aviso do editor do Previsto | Nada |
+| **PEND-042-5** | **TC-008: a média semanal do instrutor divide por `disciplinas.semanas`**, e não pelas semanas do período. Mudar altera o resultado da view em tela (portão 9.4) | Decisão de Bernardo |
+| **PEND-042-6** | **TC-006: «Incluir linha» não oferece disciplina** — retirar uma disciplina do cronograma só tem volta excluindo e recriando. Anterior ao bloco (spec 035) | Decisão de Bernardo |
+| **PEND-042-7** | **TC-010: as células da grade não recebem foco pelo teclado.** Anterior ao bloco; ver `PEND-039-6` | Nada |
 
 ---
 

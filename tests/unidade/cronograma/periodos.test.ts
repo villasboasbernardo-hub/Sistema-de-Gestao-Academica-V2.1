@@ -8,14 +8,17 @@ import {
   linhasDaDisciplina,
   linhasEditaveis,
   periodoAGravar,
+  periodoAposEdicao,
   periodoDasSemanas,
   periodosADivergir,
+  periodosSemSemanas,
   planoDoRealce,
   semanasSemAula,
 } from "@/lib/dominio/cronograma/periodos";
 
 const TURMA = { inicio: "2027-05-05", termino: "2027-06-24" };
 const linha = (id: string, disciplinaId: string | null = "d1") => ({
+  contaNaNumeracao: true,
   id,
   tipo: "disciplina" as const,
   linhaMaeId: null,
@@ -183,6 +186,7 @@ describe("as divergências de uma turma", () => {
     ).toEqual([
       {
         turmaDisciplinaId: "td-d1",
+        disciplinaId: "d1",
         nome: "d1",
         de: { inicio: null, termino: null },
         para: { inicio: "2027-05-10", termino: "2027-05-14" },
@@ -203,5 +207,104 @@ describe("as divergências de uma turma", () => {
       ],
     });
     expect(mudanca?.para).toEqual({ inicio: "2027-05-10", termino: "2027-05-28" });
+  });
+  it("tem período na ficha e nenhuma semana realçada: falta o sentido inverso", () => {
+    const base = { turmaDisciplinaId: "td", inicio: "2027-05-10", termino: "2027-05-21" };
+    const ficha = [
+      { ...base, disciplinaId: "d1", nome: "sem semanas" },
+      { ...base, disciplinaId: "d2", nome: "com semanas" },
+      { ...base, disciplinaId: "d3", nome: "sem linha no cronograma" },
+      { ...base, disciplinaId: "d4", nome: "sem término", termino: null },
+    ];
+    expect(
+      periodosSemSemanas({
+        linhas: [linha("a"), linha("b", "d2"), linha("d", "d4")],
+        celulas: [{ linhaId: "b", semana: "2027-05-10", ta: 0 }],
+        ficha,
+      }).map((f) => f.nome),
+    ).toEqual(["sem semanas"]);
+  });
+});
+
+/* Volta 1 do crítico (15/12/2026): TC-001, TC-002 e TC-003. */
+describe("a edição só muda a ponta que ela mudou (TC-001)", () => {
+  // A ficha diz 10/05 a 19/05, digitada por alguém; o cronograma vai até 31/05.
+  const FICHA = { inicio: "2027-05-10", termino: "2027-05-19" };
+  const ANTES = ["2027-05-10", "2027-05-17", "2027-05-24", "2027-05-31"];
+  it("apagar ou realçar uma semana do meio não toca em data nenhuma", () => {
+    const semUma = ANTES.filter((s) => s !== "2027-05-17");
+    expect(periodoAposEdicao(FICHA, ANTES, semUma, TURMA)).toBeNull();
+    expect(periodoAposEdicao(FICHA, semUma, ANTES, TURMA)).toBeNull();
+  });
+  it("as duas datas da ficha diferentes do cronograma: a edição no meio e a da outra ponta as deixam", () => {
+    const ficha = { inicio: "2027-05-19", termino: "2027-05-26" };
+    const meio = ANTES.filter((s) => s !== "2027-05-24");
+    expect(periodoAposEdicao(ficha, ANTES, meio, TURMA)).toBeNull();
+    expect(periodoAposEdicao(ficha, ANTES, [...ANTES, "2027-06-07"], TURMA)).toEqual({
+      inicio: "2027-05-19",
+      termino: "2027-06-11",
+    });
+  });
+  it("mudar a última semana muda só o término; mudar a primeira, só o início", () => {
+    expect(periodoAposEdicao(FICHA, ANTES, [...ANTES, "2027-06-07"], TURMA)).toEqual({
+      inicio: "2027-05-10",
+      termino: "2027-06-11",
+    });
+    expect(periodoAposEdicao(FICHA, ANTES, ANTES.slice(1), TURMA)).toEqual({
+      inicio: "2027-05-17",
+      termino: "2027-05-19",
+    });
+  });
+  it("a ponta mudada não inverte o período: aí valem as duas do cronograma", () => {
+    expect(periodoAposEdicao(FICHA, ANTES, ANTES.slice(2), TURMA)).toEqual({
+      inicio: "2027-05-24",
+      termino: "2027-06-04",
+    });
+  });
+  it("a ficha sem período recebe as duas datas, mesmo numa semana do meio", () => {
+    const vazia = { inicio: null, termino: null };
+    expect(
+      periodoAposEdicao(vazia, ["2027-05-10", "2027-05-24"], ANTES.slice(0, 3), TURMA),
+    ).toEqual({ inicio: "2027-05-10", termino: "2027-05-28" });
+  });
+});
+
+describe("a semana vazia no meio é «sem aula» e fica vazia (TC-002)", () => {
+  const rodar = (semanas: string[], inicio: string, termino: string) =>
+    planoDoRealce({
+      linhas: [linha("a")],
+      celulas: semanas.map((semana) => ({ linhaId: "a", semana, ta: 4 })),
+      disciplinaId: "d1",
+      periodo: { inicio, termino },
+      semAula: NENHUMA,
+    }).criar.map((c) => c.semana);
+  it("gravar de novo o mesmo período não cria nada; estendê-lo cria só o que passou da ponta", () => {
+    expect(rodar(["2027-05-10", "2027-05-24"], "2027-05-10", "2027-05-28")).toEqual([]);
+    expect(rodar(["2027-05-10", "2027-05-24"], "2027-05-10", "2027-06-04")).toEqual(["2027-05-31"]);
+  });
+  it("um período sem nenhuma das semanas atuais nasce inteiro", () => {
+    expect(rodar(["2027-05-10", "2027-05-31"], "2027-05-17", "2027-05-28")).toEqual([
+      "2027-05-17",
+      "2027-05-24",
+    ]);
+  });
+});
+
+describe("a ponta do período numa semana «---» não é diferença (TC-003)", () => {
+  const SEM_AULA = new Set(["2027-05-10", "2027-06-21"]);
+  it("fica a data que só passa das semanas realçadas por semanas sem aula", () => {
+    const ficha = { inicio: "2027-05-12", termino: "2027-06-23" };
+    const semanas = ["2027-05-17", "2027-06-14"];
+    expect(periodoAGravar(ficha, semanas, TURMA, SEM_AULA)).toBeNull();
+    expect(periodoAGravar(ficha, semanas, TURMA)).toEqual({
+      inicio: "2027-05-17",
+      termino: "2027-06-18",
+    });
+  });
+  it("uma semana comum no caminho continua sendo diferença", () => {
+    const ficha = { inicio: "2027-05-17", termino: "2027-06-23" };
+    expect(periodoAGravar(ficha, ["2027-05-17", "2027-06-07"], TURMA, SEM_AULA)?.termino).toBe(
+      "2027-06-11",
+    );
   });
 });

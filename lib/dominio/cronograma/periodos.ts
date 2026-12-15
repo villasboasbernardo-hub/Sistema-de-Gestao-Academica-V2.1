@@ -21,10 +21,15 @@ export type PeriodoDaFicha = { readonly inicio: string | null; readonly termino:
 
 type LinhaParaPeriodo = Pick<LinhaDoPrevisto, "id" | "tipo" | "linhaMaeId" | "disciplinaId">;
 
-function sextaDe(segunda: string): string {
-  const [a, m, d] = segunda.split("-").map(Number);
-  return new Date(Date.UTC(a ?? 1970, (m ?? 1) - 1, (d ?? 1) + 4)).toISOString().slice(0, 10);
+const sextaDe = (segunda: string): string => andar(segunda, 4);
+
+function andar(data: string, dias: number): string {
+  const [a, m, d] = data.split("-").map(Number);
+  return new Date(Date.UTC(a ?? 1970, (m ?? 1) - 1, (d ?? 1) + dias)).toISOString().slice(0, 10);
 }
+/** O último dia (domingo) da semana anterior à da data, e o primeiro (segunda) da seguinte. */
+const fimDaSemanaAnterior = (data: string) => andar(segundaDe(data) ?? data, -1);
+const inicioDaSemanaSeguinte = (data: string) => andar(segundaDe(data) ?? data, 7);
 
 /** As linhas do previsto que são da disciplina: a linha dela e os subitens (que podem não repetir a disciplina). */
 export function linhasDaDisciplina<T extends LinhaParaPeriodo>(
@@ -75,23 +80,60 @@ export function periodoDasSemanas(
 /**
  * O período a gravar na ficha, ou `null` quando ela já bate com as semanas. ⚠️ A data que a pessoa digitou no meio da
  * semana FICA quando a semana é a mesma (D-3): digitar tempos numa célula não troca uma quarta-feira pela segunda.
+ * ⚠️ Também fica a data que passa da última semana realçada só por semanas «---» (sem aula): essas nunca são realçadas
+ *    (D-4), e sem isto o período que termina no Encerramento divergiria para sempre.
  */
 export function periodoAGravar(
   atual: PeriodoDaFicha,
   segundas: Iterable<string>,
   turma: PeriodoDaFicha,
+  semAula: ReadonlySet<string> = new Set(),
 ): Periodo | null {
   const novo = periodoDasSemanas(segundas, turma);
   if (novo === null) return null;
   const naTurma = (d: string) =>
     (turma.inicio === null || d >= turma.inicio) && (turma.termino === null || d <= turma.termino);
-  const manter = (data: string | null, nova: string): string =>
-    data !== null && naTurma(data) && segundaDe(data) === segundaDe(nova) ? data : nova;
-  const inicio = manter(atual.inicio, novo.inicio);
-  const termino = manter(atual.termino, novo.termino);
+  const soSemAula = (de: string, ate: string) =>
+    de <= ate && segundasDaJanela(de, ate).every((s) => semAula.has(s));
+  const { inicio: i, termino: t } = atual;
+  const ficaInicio =
+    i !== null &&
+    naTurma(i) &&
+    (segundaDe(i) === segundaDe(novo.inicio) || soSemAula(i, fimDaSemanaAnterior(novo.inicio)));
+  const ficaTermino =
+    t !== null &&
+    naTurma(t) &&
+    (segundaDe(t) === segundaDe(novo.termino) ||
+      soSemAula(inicioDaSemanaSeguinte(novo.termino), t));
+  const inicio = ficaInicio ? i : novo.inicio;
+  const termino = ficaTermino ? t : novo.termino;
   // Curso de um dia só na semana: a data mantida não pode inverter o período.
   const final = inicio <= termino ? { inicio, termino } : novo;
   return final.inicio === atual.inicio && final.termino === atual.termino ? null : final;
+}
+
+/**
+ * O período depois de UMA edição no cronograma. ⚠️ **SÓ MUDA A PONTA QUE A EDIÇÃO MUDOU** (D-9): apagar ou realçar uma
+ * semana do meio não mexe na data que outra pessoa digitou na ficha, mesmo que ela já estivesse diferente — essa diferença
+ * é do aviso do editor, onde alguém decide. A ficha sem as duas datas não tem o que proteger: recebe o período inteiro.
+ */
+export function periodoAposEdicao(
+  atual: PeriodoDaFicha,
+  antes: Iterable<string>,
+  depois: Iterable<string>,
+  turma: PeriodoDaFicha,
+  semAula: ReadonlySet<string> = new Set(),
+): Periodo | null {
+  const semanas = [...depois];
+  const alvo = periodoAGravar(atual, semanas, turma, semAula);
+  if (alvo === null || atual.inicio === null || atual.termino === null) return alvo;
+  const era = periodoDasSemanas(antes, turma);
+  const ficou = periodoDasSemanas(semanas, turma);
+  if (era === null || ficou === null) return alvo;
+  const inicio = era.inicio === ficou.inicio ? atual.inicio : alvo.inicio;
+  const termino = era.termino === ficou.termino ? atual.termino : alvo.termino;
+  if (inicio === atual.inicio && termino === atual.termino) return null;
+  return inicio <= termino ? { inicio, termino } : ficou;
 }
 
 /** Turma → cronograma: o que muda nas células da disciplina quando o período dela é este. */
@@ -107,6 +149,8 @@ export type PlanoDoRealce = {
 /**
  * ⚠️ **SÓ CRIA O QUE FALTA; NUNCA MUDA O TEMPO DE UMA CÉLULA QUE FICA.** A semana já realçada em um subitem conta como
  *    realçada; a que não está em nenhum nasce em todos, e a pessoa digita em quem dá a aula (D-5).
+ * ⚠️ **A SEMANA VAZIA ENTRE DUAS REALÇADAS FICA VAZIA** (D-10): é «sem aula», decisão de quem montou o cronograma. Só nasce
+ *    semana antes da primeira ou depois da última que fica no período.
  * ⚠️ Sem as duas datas não há semanas a comparar: o plano sai vazio (D-6).
  */
 export function planoDoRealce(entrada: {
@@ -125,9 +169,14 @@ export function planoDoRealce(entrada: {
   const realcadas = new Set(celulas.map((c) => c.semana));
   const noPeriodo = new Set(cobertas);
   const fora = celulas.filter((c) => !noPeriodo.has(c.semana));
+  const ficam = cobertas.filter((s) => realcadas.has(s));
+  const primeira = ficam[0];
+  const ultima = ficam.at(-1);
+  const lacuna = (s: string) =>
+    primeira !== undefined && ultima !== undefined && s > primeira && s < ultima;
   return {
     criar: cobertas
-      .filter((s) => !realcadas.has(s) && !entrada.semAula.has(s))
+      .filter((s) => !realcadas.has(s) && !lacuna(s) && !entrada.semAula.has(s))
       .flatMap((semana) => linhasEditaveis(linhas).map((l) => ({ linhaId: l.id, semana }))),
     retirarVazias: fora.filter((c) => c.ta === 0),
     retirarComTempos: fora.filter((c) => c.ta > 0),
@@ -153,27 +202,65 @@ export type PeriodoDaDisciplina = PeriodoDaFicha & {
 
 export type MudancaDePeriodo = {
   readonly turmaDisciplinaId: string;
+  readonly disciplinaId: string;
   readonly nome: string;
   readonly de: PeriodoDaFicha;
   readonly para: Periodo;
 };
 
+type LinhaDaTurma = LinhaParaPeriodo & Pick<LinhaDoPrevisto, "contaNaNumeracao">;
+
+function semanasDaDisciplina(
+  de: {
+    readonly linhas: readonly LinhaParaPeriodo[];
+    readonly celulas: readonly CelulaDoPrevisto[];
+  },
+  disciplinaId: string,
+): readonly string[] {
+  const ids = new Set(linhasDaDisciplina(de.linhas, disciplinaId).map((l) => l.id));
+  return de.celulas.filter((c) => ids.has(c.linhaId)).map((c) => c.semana);
+}
+
+/** As disciplinas com linha no cronograma e período na ficha, mas sem semana realçada nenhuma: falta o sentido inverso. */
+export function periodosSemSemanas(entrada: {
+  readonly linhas: readonly LinhaDaTurma[];
+  readonly celulas: readonly CelulaDoPrevisto[];
+  readonly ficha: readonly PeriodoDaDisciplina[];
+}): readonly PeriodoDaDisciplina[] {
+  const semAula = semanasSemAula(entrada.linhas, entrada.celulas);
+  return entrada.ficha.filter(
+    (f) =>
+      semanasDaDisciplina(entrada, f.disciplinaId).length === 0 &&
+      planoDoRealce({ ...entrada, disciplinaId: f.disciplinaId, periodo: f, semAula }).criar
+        .length > 0,
+  );
+}
+
 /** As disciplinas da turma cujo período na ficha não bate com as semanas do cronograma. */
 export function periodosADivergir(entrada: {
-  readonly linhas: readonly LinhaParaPeriodo[];
+  readonly linhas: readonly LinhaDaTurma[];
   readonly celulas: readonly CelulaDoPrevisto[];
   readonly turma: PeriodoDaFicha;
   readonly ficha: readonly PeriodoDaDisciplina[];
+  /** O cronograma antes da edição: com ele, só muda a ponta que a edição mudou (`periodoAposEdicao`). */
+  readonly antes?: {
+    readonly linhas: readonly LinhaDaTurma[];
+    readonly celulas: readonly CelulaDoPrevisto[];
+  };
 }): readonly MudancaDePeriodo[] {
+  const { antes, turma } = entrada;
+  const semAula = semanasSemAula(entrada.linhas, entrada.celulas);
   return entrada.ficha.flatMap((f) => {
-    const ids = new Set(linhasDaDisciplina(entrada.linhas, f.disciplinaId).map((l) => l.id));
-    const semanas = entrada.celulas.filter((c) => ids.has(c.linhaId)).map((c) => c.semana);
-    const para = periodoAGravar(f, semanas, entrada.turma);
+    const semanas = semanasDaDisciplina(entrada, f.disciplinaId);
+    const para = antes
+      ? periodoAposEdicao(f, semanasDaDisciplina(antes, f.disciplinaId), semanas, turma, semAula)
+      : periodoAGravar(f, semanas, turma, semAula);
     return para === null
       ? []
       : [
           {
             turmaDisciplinaId: f.turmaDisciplinaId,
+            disciplinaId: f.disciplinaId,
             nome: f.nome,
             de: { inicio: f.inicio, termino: f.termino },
             para,

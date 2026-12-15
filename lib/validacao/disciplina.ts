@@ -35,7 +35,8 @@ const textoObrigatorio = (oQue: string, maximo = 200) =>
 const dataOpcional = z
   .string()
   .trim()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, "A data precisa estar no formato AAAA-MM-DD.")
+  // O campo limpo chega como texto vazio, e é válido: volta a «não informado».
+  .regex(/^(\d{4}-\d{2}-\d{2})?$/, "A data precisa estar no formato AAAA-MM-DD.")
   .nullish()
   .transform((v) => (v === "" || v === undefined ? null : v));
 
@@ -100,12 +101,23 @@ export const esquemaDeExclusaoDeDisciplina = z.object({
 });
 
 /** O período previsto **daquela turma** (`FR-030`). */
-export const esquemaDePeriodoDaTurma = z.object({
-  turmaDisciplinaId: z.uuid({ error: "Grade da turma inválida." }),
-  previsaoInicio: dataOpcional,
-  previsaoTermino: dataOpcional,
-  /** Spec 042: a pessoa já viu que há semanas com tempos fora do período novo e mandou tirá-las do cronograma. */
-  retirarSemanasComTempos: z.boolean().default(false),
-});
+export const esquemaDePeriodoDaTurma = z
+  .object({
+    turmaDisciplinaId: z.uuid({ error: "Grade da turma inválida." }),
+    previsaoInicio: dataOpcional,
+    previsaoTermino: dataOpcional,
+    /** Spec 042: a pessoa já viu que há semanas com tempos fora do período novo e mandou tirá-las do cronograma. */
+    retirarSemanasComTempos: z.boolean().default(false),
+  })
+  .refine((p) => p.previsaoInicio !== null || p.previsaoTermino === null, {
+    message: "Informe o início previsto, ou deixe as duas datas em branco.",
+  })
+  .refine(
+    (p) =>
+      p.previsaoInicio === null ||
+      p.previsaoTermino === null ||
+      p.previsaoInicio <= p.previsaoTermino,
+    { message: "O término previsto não pode ser antes do início previsto." },
+  );
 
 export type DisciplinaParaGravar = z.infer<typeof esquemaDeDisciplina>;

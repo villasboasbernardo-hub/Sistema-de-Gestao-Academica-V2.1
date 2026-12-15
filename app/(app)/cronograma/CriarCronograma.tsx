@@ -148,7 +148,8 @@ function Formulario({
           />
           <span>
             <strong>Copiar de outra turma do mesmo curso</strong> — semana a semana pela posição
-            (semana 1 → semana 1), com instrutores e linhas especiais.
+            (semana 1 → semana 1), com instrutores e linhas especiais. Os períodos das disciplinas
+            na página da turma passam a ser os das semanas copiadas.
             {candidatas.length === 0 ? " Nenhuma turma deste curso tem cronograma ainda." : ""}
           </span>
         </label>

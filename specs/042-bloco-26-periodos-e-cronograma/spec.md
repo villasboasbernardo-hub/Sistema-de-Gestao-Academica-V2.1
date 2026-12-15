@@ -17,17 +17,21 @@ Nenhuma `RN-*` muda: nada distribui carga (`RN-DIST-01`), a semana nasce com 0 e
 
 ## 2. O que muda
 
-- **FR-001 (cronograma → turma).** Quando as semanas realçadas de uma disciplina mudam, o período dela na página da turma
-  passa a ir do primeiro dia da primeira semana ao último dia da última, limitado às datas da turma.
+- **FR-001 (cronograma → turma).** Quando a **primeira** ou a **última** semana realçada de uma disciplina muda, o período
+  dela na página da turma acompanha essa ponta: o primeiro dia da primeira semana, o último dia da última, limitados às datas
+  da turma. Mexer numa semana do meio não toca em data nenhuma. Ficha sem período recebe as duas datas.
 - **FR-002 (turma → cronograma).** Gravado o período com as duas datas, as semanas dele que faltam ficam realçadas com 0. O
   tempo de célula que fica nunca muda.
 - **FR-003.** A semana fora do período novo sai (exclusão lógica). Com 0, sem pergunta; com tempos, só depois de confirmar, e
   a pergunta vem **antes** de gravar qualquer coisa: desistir não deixa nada pela metade.
 - **FR-004.** Realçada com 0 é estado válido, diferente de «sem aula» (célula vazia). Apagar o número deixa a semana sem aula.
-- **FR-005.** Criar o cronograma a partir do currículo já realça as semanas dos períodos da ficha; incluir uma disciplina,
-  também. Copiar de outra turma faz o inverso: o cronograma copiado leva os períodos para a ficha.
-- **FR-006.** As diferenças que já existem aparecem no editor do Previsto, com a lista e o botão *Levar para a página da
-  turma*, que pede confirmação.
+- **FR-005.** Criar o cronograma a partir do currículo já realça as semanas dos períodos da ficha, e diz quais. Copiar de
+  outra turma faz o inverso: o diálogo avisa antes, e o resultado lista cada período trocado, com o de antes e o de depois.
+- **FR-006.** As diferenças que já existem aparecem no editor do Previsto. A pessoa leva o período de **uma** disciplina ou de
+  todas (com confirmação). A disciplina com período na ficha e nenhuma semana realçada aparece à parte, com *Realçar as
+  semanas*.
+- **FR-007.** Limpar as duas datas na ficha volta a «não informado», como a tela já prometia; só o término, ou datas
+  invertidas, são recusados com a frase que diz o que corrigir.
 
 Regra em `lib/dominio/cronograma/periodos.ts`; leitura e escrita em `lib/cronograma/periodos-da-turma.ts`, chamadas pelas
 Server Actions de `lib/acoes/cronograma.ts` e `lib/acoes/disciplina.ts`.
@@ -43,6 +47,10 @@ Server Actions de `lib/acoes/cronograma.ts` e `lib/acoes/disciplina.ts`.
 - **D-6:** sem as duas datas, o cronograma não é tocado; e disciplina sem semana realçada não perde o período da ficha.
 - **D-7:** mudar as datas **da turma** não refaz os períodos sozinho; a diferença aparece no aviso do FR-006.
 - **D-8:** quem edita o período e não edita o cronograma grava o período, e a tela avisa que as semanas não mudaram.
+- **D-9:** a edição no cronograma só muda a ponta do período que ela mudou; a data digitada por outra pessoa não é apagada
+  por uma edição no meio (TC-001).
+- **D-10:** a semana vazia entre duas realçadas é «sem aula» e não é preenchida ao gravar o período (TC-002). O período que
+  termina ou começa numa semana «---» não conta como diferença (TC-003).
 
 ## 4. Dúvidas para Bernardo
 
@@ -57,9 +65,18 @@ Server Actions de `lib/acoes/cronograma.ts` e `lib/acoes/disciplina.ts`.
 
 - **DSA:** a situação *Atrasada* e o previsto semanal leem o período; com ele preenchido, passam a valer para disciplinas
   que estavam sem data. O DSA não lê as células do cronograma.
-- **Ficha do instrutor e avisos:** `vw_instrutor_carga_prevista` usa o período para as semanas e a média semanal; o alerta de
-  faixa de CH docente pode aparecer onde antes não havia data.
+- **Ficha do instrutor e avisos:** `vw_instrutor_carga_prevista` usa o período para dizer **em que semanas** a carga cai, e o
+  alerta de faixa de CH docente acompanha. A **média semanal** não muda: ela divide por `disciplinas.semanas`, do currículo, e
+  pode não bater com o número de semanas do período (`PEND-042-5`).
 - **Visões por instrutor e por disciplina:** a célula com 0 não soma e não aparece nelas.
+
+## 5.1 Volta 1 do portão (15/12/2026, sobre `ad359a6`)
+
+Reprovou com dois bloqueios. Corrigidos: **TC-001** (a edição no meio apagava a data da ficha), **TC-002** (lacuna
+preenchida), **TC-003** (semana «---»), **TC-004** (cópia sem aviso), **TC-005** (aviso tudo-ou-nada), **TC-007** (limpar o
+período era recusado; anterior ao ramo), **TC-008** (texto da §5), **TC-009** (datas invertidas; anterior), **TC-011** (pedia
+confirmação para período que o banco recusa) e **TC-012** (criar do currículo não dizia o que realçou). Ficam como pendência,
+anteriores ao ramo: **TC-006** e **TC-010**. A **TC-013** é a Q-1.
 
 ## 6. Critérios de sucesso
 
@@ -67,3 +84,4 @@ Server Actions de `lib/acoes/cronograma.ts` e `lib/acoes/disciplina.ts`.
 - **SC-2:** encurtar o período sobre uma semana com tempos não grava nada até a confirmação.
 - **SC-3:** realçar uma semana nova no fim leva o término da ficha à sexta-feira dela.
 - **SC-4:** quem não edita o cronograma grava o período e não muda célula nenhuma.
+- **SC-5:** com a data da ficha diferente do cronograma, apagar uma semana do meio não muda a data.

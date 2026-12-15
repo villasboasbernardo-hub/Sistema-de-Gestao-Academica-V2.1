@@ -12,5 +12,7 @@
   Unidade: 3.538 passados, 4 pulados e 2 estouros de 30 s no teste do ESLint com a máquina cheia, verdes ao repetir
   sozinhos. Ponta a ponta com 1 processo: 33 de 34; «excluir o cronograma» não achou o botão e, ao repetir o arquivo,
   14 de 14. **Causa da falha não encontrada.** pgTAP e RLS inteiros ficam com o CI: nada de banco mudou
-- [ ] T009 Portão do crítico
+- [x] T009 Portão do crítico, volta 1 (15/12/2026, sobre `ad359a6`): reprovou, com dois bloqueios (spec §5.1)
+- [x] T009.1 Correções da volta 1, com testes
+- [ ] T009.2 Portão do crítico, volta 2
 - [ ] T010 Push, PR, CI e preview — **parar aí**; merge só com o «aprovado» de Bernardo

@@ -7,7 +7,7 @@ import { gravarCelulaDoPrevisto } from "@/lib/acoes/cronograma";
 import type { Permissoes } from "@/lib/autorizacao/matriz";
 import { pode } from "@/lib/autorizacao/matriz";
 import { lerPeriodosDaFicha } from "@/lib/cronograma/periodos-da-turma";
-import { periodosADivergir } from "@/lib/dominio/cronograma/periodos";
+import { periodosADivergir, periodosSemSemanas } from "@/lib/dominio/cronograma/periodos";
 import { compararTurmas } from "@/lib/dominio/ordem-de-cursos";
 
 import { AlternanciaDeModo } from "./AlternanciaDeModo";
@@ -129,12 +129,14 @@ export async function VisaoPorTurma({
       : Promise.resolve({}),
     editavel ? lerPeriodosDaFicha(supabase, turma.id) : Promise.resolve(null),
   ]);
-  const divergentes = periodosADivergir({
+  const ligacao = {
     linhas: previsto?.linhas ?? [],
     celulas: previsto?.celulas ?? [],
     turma: { inicio: turma.dataInicio, termino: turma.dataTermino },
     ficha: ficha ?? [],
-  });
+  };
+  const divergentes = periodosADivergir(ligacao);
+  const semSemanas = periodosSemSemanas(ligacao);
   const criar =
     semPrevisto && podeEditar ? (
       <CriarCronograma turmaId={turma.id} turmaCodigo={turma.codigo} candidatas={candidatas} />
@@ -248,6 +250,7 @@ export async function VisaoPorTurma({
           habilitados={habilitados}
           escala={escala}
           divergentes={divergentes}
+          semSemanas={semSemanas.map((d) => d.nome)}
         />
       ) : (
         <GradeDoCronograma

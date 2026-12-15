@@ -299,7 +299,15 @@ export async function definirPeriodoDaTurma(entrada: unknown): Promise<Resultado
     temLinha = temLinhaNoCronograma(lida, linha.disciplina_id);
     plano = realceDoPeriodo(lida, linha.disciplina_id, periodo);
     editaCronograma = pode(permissoes, "cronograma", "editar");
-    if (editaCronograma && plano.retirarComTempos.length > 0 && !p.retirarSemanasComTempos) {
+    const { inicio: de, termino: ate } = lida.turma;
+    const foraDaTurma =
+      (de !== null && periodo.inicio < de) || (ate !== null && periodo.termino > ate);
+    if (p.retirarSemanasComTempos) {
+      // A pessoa já viu a pergunta e confirmou.
+    } else if (foraDaTurma) {
+      // O banco vai recusar este período: perguntar antes seria pedir um sim à toa. Sem o sim, a semana com tempos não sai.
+      plano = { ...plano, retirarComTempos: [] };
+    } else if (editaCronograma && plano.retirarComTempos.length > 0) {
       const semanas = [...new Set(plano.retirarComTempos.map((c) => c.semana))].sort();
       const tempos = plano.retirarComTempos.reduce((a, c) => a + c.ta, 0);
       const quais = semanas.map((s) => dataParaLeitura(s)).join(", ");
