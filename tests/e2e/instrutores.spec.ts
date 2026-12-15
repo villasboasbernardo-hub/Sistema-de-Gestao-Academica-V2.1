@@ -53,9 +53,9 @@ async function preencherObrigatorios(
   valores: { nome: string; om: string; especialidade?: string },
 ) {
   await page.locator('select[name="posto_graduacao"]').selectOption("CT");
-  await page.locator('input[name="esp_hab_obs"]').fill(valores.especialidade ?? "-EF");
+  await page.locator('select[name="esp_hab_obs"]').selectOption(valores.especialidade ?? "EF");
   await page.locator('input[name="nome_completo"]').fill(valores.nome);
-  await page.locator('input[name="categoria"]').fill("Militar");
+  await page.locator('select[name="categoria"]').selectOption("Militar da Ativa");
   await page.locator('input[name="om"]').fill(valores.om);
 }
 
@@ -1020,7 +1020,7 @@ test.describe("`SC-006` · o alerta de faixa avisa, nomeia a semana e não bloqu
 
     await abrirFicha(page, codigo);
     await abrirEdicaoDoInstrutor(page);
-    await expect(page.locator('input[name="esp_hab_obs"]')).toHaveValue("");
+    await expect(page.locator('select[name="esp_hab_obs"]')).toHaveValue("");
     await page
       .locator('[data-slot="rodape-do-formulario"]')
       .getByRole("button", { name: "Gravar alterações", exact: true })
@@ -1041,6 +1041,52 @@ test.describe("`SC-006` · o alerta de faixa avisa, nomeia a semana e não bloqu
       .single();
     expect(data?.esp_hab_obs).toBeNull();
     expect(data?.editado_em, "a gravação não chegou ao banco").not.toBeNull();
+  });
+
+  test("spec 043 · escolaridade e especialidade se escolhem na lista; o valor antigo fica até alguém trocar", async ({
+    page,
+  }) => {
+    const codigo = amostra.codigos.cmg;
+    const gravado = async () => {
+      const { data } = await servico()
+        .from("instrutores")
+        .select("esp_hab_obs, nivel_escolaridade")
+        .eq("codigo", codigo)
+        .single();
+      return data;
+    };
+    const gravar = async () => {
+      await page
+        .locator('[data-slot="rodape-do-formulario"]')
+        .getByRole("button", { name: "Gravar alterações", exact: true })
+        .click();
+      const dialogo = page.getByRole("alertdialog");
+      await dialogo.getByRole("button", { name: "Gravar", exact: true }).click();
+      await expect(dialogo).toHaveCount(0);
+      await expect(page.getByText("Alterações gravadas.")).toBeVisible({ timeout: 15_000 });
+    };
+    await servico()
+      .from("instrutores")
+      .update({ esp_hab_obs: "(RM1-MT)", nivel_escolaridade: null })
+      .eq("codigo", codigo);
+
+    await abrirFicha(page, codigo);
+    await abrirEdicaoDoInstrutor(page);
+    const especialidade = page.locator('select[name="esp_hab_obs"]');
+    const escolaridade = page.locator('select[name="nivel_escolaridade"]');
+    await expect(especialidade).toHaveValue("(RM1-MT)");
+    await expect(page.locator("#esp_hab_obs-aviso")).toContainText("fora da lista");
+
+    await escolaridade.selectOption("Mestrado");
+    await gravar();
+    expect(await gravado()).toEqual({ esp_hab_obs: "(RM1-MT)", nivel_escolaridade: "Mestrado" });
+
+    /* ⚠️ Depois de gravar, o campo tem de mostrar o gravado: se voltasse ao valor de antes, a gravação seguinte o desfaria. */
+    await expect(escolaridade).toHaveValue("Mestrado");
+    await especialidade.selectOption("T");
+    await gravar();
+    expect(await gravado()).toEqual({ esp_hab_obs: "(T)", nivel_escolaridade: "Mestrado" });
+    await expect(especialidade).toHaveValue("T");
   });
 
   test("`FR-017` · docência há mais de um ano sem capacitação alerta, e quem tem capacitação não", async ({

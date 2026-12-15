@@ -1,6 +1,6 @@
 # Spec 043 — Bloco 27: habilitação por curso, e o cartão de instrutores
 
-**Ramo:** `feat/habilitacao-por-curso` · **Aberta em:** 15/12/2026 · **Origem:** três pedidos de Bernardo Villas Boas,
+**Ramo:** `feat/habilitacao-por-curso` · **Aberta em:** 15/12/2026 · **Origem:** quatro pedidos de Bernardo Villas Boas,
 15/12/2026, num PR só, por ordem dele.
 
 ## 1. Os pedidos
@@ -12,6 +12,8 @@
    só com ícone também, sem texto escrito."*
 3. *"ao atualizar as disciplinas em que um instrutor é habilitado eu preciso dar um f5 na página para poder selecionar ele
    como instrutor para esta disciplina…"*
+4. *"no campo de cadastro dos instrutores alguns campos que deveriam ser caixas de seleção estão como campos livres, como
+   Escolaridade, Especialidade/habilitação."*
 
 Nenhuma `RN-*` muda. **Sem migration**, sem pacote novo, nada escrito no remoto.
 
@@ -26,6 +28,7 @@ Nenhuma `RN-*` muda. **Sem migration**, sem pacote novo, nada escrito no remoto.
 | **FR-005** | No cartão de instrutores da turma, *Como dividir a carga horária* só aparece a partir de **dois**; com um, ele leva a carga inteira (`RN-MAT-05`, caso 1), mesmo que se tenha digitado tempos antes de tirar o outro | `PainelDeInstrutores.tsx` |
 | **FR-006** | O *Gravar* desse cartão é só ícone, com nome acessível e dica *Gravar* | `botao-de-icone.tsx` |
 | **FR-007** | Gravar habilitação atualiza, **sem F5**, a lista de habilitados da ficha da turma, do DSA e do cronograma — na mesma aba e em outra aba aberta, sem perder o que está digitado | `lib/acoes/instrutor.ts`, `AtualizarAoHabilitar.tsx` |
+| **FR-008** | No cadastro, **Escolaridade** (5 opções), **Categoria** (4) e **Especialidade/Habilitação** (57 siglas, `HN - Hidrografia e Navegação`) são seleção, com as listas que Bernardo já tinha definido na v2.0 (spec herdada 016, `FR-018`, `FR-020`, `FR-023`). O valor antigo fora da lista continua à vista, com aviso, e só muda se alguém trocar | `lib/dominio/opcoes-do-cadastro-de-instrutor.ts`, `FormularioDeInstrutor.tsx` |
 
 ### A causa do F5 (FR-007)
 
@@ -59,13 +62,29 @@ O que muda é quantas linhas um clique grava.
 - **D-3:** o nome mostrado é o da versão mais nova.
 - **D-4:** no currículo copiado de outro, a habilitação **já** é herdada (migration `20261103140512`). A disciplina criada à
   mão ou com nome novo não herda: `PEND-043-1`.
+- **D-5:** a especialidade continua gravada no formato da base (`-HN` para praça, `(T)` para oficial); a lista mostra a
+  sigla com o nome. Gravar sem mexer não muda uma letra.
+- **D-6:** a lista fica em `lib/dominio/`, não em `config_listas`: passá-la para o banco, editável pelo Admin, pede migration
+  (`PEND-043-4`). O servidor não recusa valor fora da lista, senão a ficha com valor antigo deixaria de salvar.
+
+### Valores fora da lista, medidos em 15/12/2026 na cópia local do remoto (183 instrutores)
+
+| Campo | Fora da lista |
+|---|---|
+| Escolaridade | nenhum (148 sem valor) |
+| Categoria | *Militar* (2) |
+| Especialidade/Habilitação | *NS* (6, os servidores civis), *(RM1-ME)*, *(RM1-MT)*, *(RM1-FR)* e *(RM1-HN)* (1 cada); 14 sem valor |
+
+Continuam livres, porque nenhuma lista foi definida para eles: Organização militar, Departamento/Divisão, Área de
+conhecimento, Formação, Última avaliação de desempenho e Órgão emissor (`PEND-043-5`).
 
 ## 5. Critérios de sucesso
 
 - **SC-1:** disciplina em dois currículos do mesmo curso: uma linha; marcar e gravar deixa os dois vínculos ativos.
 - **SC-2:** com um instrutor o cartão não pergunta a divisão e grava a carga inteira; com dois, pergunta.
 - **SC-3:** com a turma aberta numa aba e a habilitação gravada em outra, a lista do cartão muda sem recarregar.
+- **SC-4:** a ficha com especialidade fora da lista grava outro campo sem perdê-la.
 
 ## 6. Fora do bloco
 
-Registrado no plano, Bloco 27 (`PEND-043-1` a `PEND-043-3`).
+Registrado no plano, Bloco 27 (`PEND-043-1` a `PEND-043-5`).

@@ -1038,7 +1038,8 @@ TC-010, TC-013 e TC-014 (spec §2); as decisões adotadas por padrão (D-1 a D-7
 
 Aberto em 15/12/2026, a pedido de Bernardo Villas Boas. Ramo `feat/habilitacao-por-curso`, spec
 `specs/043-bloco-27-habilitacao-por-curso/`. **Sem migration.** A disciplina de vários currículos vira uma linha por curso; o
-cartão da turma só pergunta como dividir a partir de dois instrutores; a habilitação gravada aparece sem F5.
+cartão da turma só pergunta como dividir a partir de dois instrutores; a habilitação gravada aparece sem F5; e Escolaridade, Categoria e
+Especialidade/Habilitação viram seleção no cadastro do instrutor.
 
 ### Pendências nomeadas do Bloco 27
 
@@ -1047,6 +1048,8 @@ cartão da turma só pergunta como dividir a partir de dois instrutores; a habil
 | **PEND-043-1** | **A disciplina criada à mão, ou com nome novo, num currículo não herda a habilitação** das outras versões: alguém precisa marcar a linha (que aparece como parcial). A cópia de currículo já herda. Herdar sempre pede gatilho ou mudança na RPC — migration que altera, portão 9.4 | Decisão de Bernardo |
 | **PEND-043-2** | **Nomes que diferem em mais que o ponto continuam em linhas separadas**: *TFM* × *TREINAMENTO FÍSICO MILITAR*, *INFO. APLICADA* × *INFORMÁTICA APLICADA*, *NAVEGAÇÃO - SISTEMAS* × *NAVEGAÇÃO: SISTEMAS*. Juntá-los é corrigir o nome no cadastro | Correção de cadastro |
 | **PEND-043-3** | **Vínculo ativo com disciplina ou curso desativado impediria gravar a ficha do instrutor** (o formulário manda todos os vínculos ativos, e a RPC recusa). Anterior ao bloco; 0 casos na cópia local do remoto de 15/12/2026 | Nada |
+| **PEND-043-4** | **Especialidades fora do catálogo da v2.0**: *NS* (6) e as da reserva com habilitação, *(RM1-ME)*, *(RM1-MT)*, *(RM1-FR)*, *(RM1-HN)*; e a categoria *Militar* (2). Acrescentar opções, corrigir os cadastros, ou levar a lista para `config_listas`, editável pelo Admin (migration) | Decisão de Bernardo |
+| **PEND-043-5** | **Campos que continuam livres por não terem lista definida**: Organização militar, Departamento/Divisão, Área de conhecimento, Formação, Última avaliação de desempenho, Órgão emissor. A spec 016 herdada manda OM, Departamento e Formação ficarem livres (`FR-014`) | Decisão de Bernardo |
 
 ---
 

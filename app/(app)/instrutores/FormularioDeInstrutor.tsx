@@ -65,6 +65,16 @@ import {
   mascararTelefone,
 } from "@/lib/formato/mascaras";
 import { Constants } from "@/lib/tipos/database";
+import {
+  CATEGORIAS,
+  comValorAntigo,
+  ESCOLARIDADES,
+  ESPECIALIDADES,
+  especialidadeNaLista,
+  especialidadeParaGravar,
+  foraDaLista,
+  type OpcaoDoCadastro,
+} from "@/lib/dominio/opcoes-do-cadastro-de-instrutor";
 
 import { anunciarHabilitacao } from "./AtualizarAoHabilitar";
 import { CampoDeEscolha } from "./CampoDeEscolha";
@@ -125,6 +135,42 @@ function Campo({
   );
 }
 
+/**
+ * Escolha de lista fechada em que o valor antigo fora dela continua à vista, com aviso, e só muda se a pessoa mudar
+ * (spec 043, FR-008).
+ */
+function EscolhaDaLista({
+  id,
+  rotulo,
+  valor,
+  opcoes,
+  vazio,
+  obrigatorio = false,
+}: {
+  readonly id: string;
+  readonly rotulo: string;
+  readonly valor: string;
+  readonly opcoes: readonly OpcaoDoCadastro[];
+  readonly vazio: string;
+  readonly obrigatorio?: boolean;
+}) {
+  return (
+    <CampoDeEscolha
+      id={id}
+      rotulo={rotulo}
+      valor={valor}
+      opcoes={comValorAntigo(opcoes, valor)}
+      vazio={vazio}
+      obrigatorio={obrigatorio}
+      aviso={
+        foraDaLista(valor, opcoes)
+          ? `"${valor}" é um valor antigo, fora da lista. Fica como está até você escolher outro.`
+          : undefined
+      }
+    />
+  );
+}
+
 function Secao({
   titulo,
   children,
@@ -182,7 +228,16 @@ export function FormularioDeInstrutor({
     /* Spec 020 (C-9): as caixas marcadas da capacitação, como texto separado por vírgula. */
     const lerCampo = (campo: string) =>
       campo === "capacitacoes_didaticas" ? dados.getAll(campo).map(String).join(",") : ler(campo);
-    const funcional = Object.fromEntries(CAMPOS_FUNCIONAIS.map((c) => [c, lerCampo(c)]));
+    const funcional = {
+      ...Object.fromEntries(CAMPOS_FUNCIONAIS.map((c) => [c, lerCampo(c)])),
+      /* A seleção mostra a sigla; a base guarda `-HN` ou `(T)` (spec 043, FR-008). */
+      esp_hab_obs: especialidadeParaGravar({
+        escolhida: ler("esp_hab_obs"),
+        posto: ler("posto_graduacao"),
+        gravada: iniciais.esp_hab_obs,
+        postoGravado: iniciais.posto_graduacao,
+      }),
+    };
     const resultado =
       modo === "novo"
         ? await criarInstrutor({ funcional })
@@ -254,10 +309,23 @@ export function FormularioDeInstrutor({
           />
         )}
         {/* RN-INST-03 delimitado (15/09/2026): obrigatória em cadastro NOVO de militar — o Zod e o banco recusam; ficha existente sem ela salva. Sem asterisco, porque civil não a tem. */}
-        <Campo id="esp_hab_obs" rotulo="Especialidade/Habilitação" valor={v.esp_hab_obs} />
+        <EscolhaDaLista
+          id="esp_hab_obs"
+          rotulo="Especialidade/Habilitação"
+          valor={especialidadeNaLista(v.esp_hab_obs)}
+          opcoes={ESPECIALIDADES}
+          vazio="Não informada"
+        />
         <Campo id="nome_completo" rotulo="Nome completo" valor={v.nome_completo} obrigatorio />
         <Campo id="nome_guerra" rotulo="Nome de guerra" valor={v.nome_guerra} />
-        <Campo id="categoria" rotulo="Categoria" valor={v.categoria} obrigatorio />
+        <EscolhaDaLista
+          id="categoria"
+          rotulo="Categoria"
+          valor={v.categoria}
+          opcoes={CATEGORIAS}
+          vazio="Selecione"
+          obrigatorio
+        />
         <Campo id="nip" rotulo="NIP" valor={v.nip} mascara={mascararNip} />
         <Campo
           id="data_nascimento"
@@ -295,7 +363,13 @@ export function FormularioDeInstrutor({
       </Secao>
 
       <Secao titulo="Formação e capacitação">
-        <Campo id="nivel_escolaridade" rotulo="Escolaridade" valor={v.nivel_escolaridade} />
+        <EscolhaDaLista
+          id="nivel_escolaridade"
+          rotulo="Escolaridade"
+          valor={v.nivel_escolaridade}
+          opcoes={ESCOLARIDADES}
+          vazio="Não informada"
+        />
         <Campo id="area_conhecimento" rotulo="Área de conhecimento" valor={v.area_conhecimento} />
         <Campo
           id="formacao_principal_secundaria"
