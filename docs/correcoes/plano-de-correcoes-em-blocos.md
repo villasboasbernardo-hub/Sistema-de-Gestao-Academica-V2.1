@@ -1031,6 +1031,7 @@ TC-010, TC-013 e TC-014 (spec §2); as decisões adotadas por padrão (D-1 a D-7
 | **PEND-039-8** | **A XIII (prática de fim de curso) não está no previsto da C-Ap-FR 2026**: os 27 TA lançados saem no aviso | Decisão de Bernardo |
 | **PEND-039-9** | **O designado que não deu aula continua no Executado, com 0**: manter ou tirar | Decisão de Bernardo |
 | **PEND-039-10** | **TC-019: a impressão do cronograma em A4 corta a tabela** entre julho e setembro, sem dezembro, sem TOTAL e sem aviso; a turma CAHO perde o TOTAL também em A3. Anterior ao bloco (spec 035). Causa, pelo relatório do reteste de 15/12/2026: `app/print/cronograma/impressao.css:54-56` (`overflow: visible`, sem quebra nem redução) com a largura da tabela (2.401 px numa folha de 1.045 px). A largura da coluna de nomes foi reduzida neste bloco, o que não resolve o A4. Sugestão do relatório: dividir o ano em duas folhas, repetindo a coluna de nomes, com o TOTAL na última | Decisão de Bernardo |
+| **PEND-039-11** | **TC-025: a impressão da visão por disciplina em A3** corta a coluna Instrutor quando a lista é longa e não traz «CH distribuída» (as semanas e o TOTAL saem). Anterior ao bloco (spec 035). Causa, pelo relatório da 2ª volta do reteste de 15/12/2026: `app/(app)/cronograma/TabelaDoAno.tsx:233` (`whitespace-nowrap` nas colunas finais) com `app/print/cronograma/impressao.css:54`. Sugestão: tratar junto com a `PEND-039-10` | Decisão de Bernardo |
 
 ---
 

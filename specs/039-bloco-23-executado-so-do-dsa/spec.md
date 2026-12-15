@@ -61,4 +61,4 @@ Os números do executado conferiram; 12 achados resolvidos. Os novos:
 
 ## 5. Fora do bloco
 
-Registrado no plano, Bloco 23 (`PEND-039-1` a `PEND-039-10`).
+Registrado no plano, Bloco 23 (`PEND-039-1` a `PEND-039-11`).
