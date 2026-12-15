@@ -6,7 +6,7 @@
 - [x] T004 Habilitação sem F5: revalidação e aviso entre abas
 - [x] T005 Defeitos deliberados, vermelhos e desfeitos: agrupar sem a regra do ponto (4 casos reprovam); a pergunta com um
   instrutor só (3 casos reprovam)
-- [ ] T006 Verificação local
+- [x] T006 Verificação local (15/12/2026): tipos, lint, formatação e build 0; unidade 3.547 passados, 4 pulados
 - [ ] T007 Ponta a ponta dos arquivos afetados, com 1 processo
 - [ ] T008 Portão do reteste
 - [ ] T009 Push, PR, CI, preview e entrega
