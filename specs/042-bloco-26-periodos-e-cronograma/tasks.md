@@ -16,5 +16,5 @@
 - [x] T009.1 Correções da volta 1, com testes
 - [x] T009.2 Portão do crítico, volta 2 (sobre `5071836`): reprovou, com um bloqueio (spec §5.2)
 - [x] T009.3 Correções da volta 2, com testes
-- [ ] T009.4 Conferência do crítico sobre as correções da volta 2
+- [x] T009.4 Conferência do crítico sobre as correções da volta 2 (sobre `0e52174`): passou
 - [ ] T010 Push, PR, CI e preview — **parar aí**; merge só com o «aprovado» de Bernardo

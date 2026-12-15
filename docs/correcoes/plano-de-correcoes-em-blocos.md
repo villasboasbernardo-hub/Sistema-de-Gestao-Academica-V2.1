@@ -1053,6 +1053,7 @@ spec. Situação: no portão.
 | **PEND-042-7** | **TC-010: as células da grade não recebem foco pelo teclado.** Anterior ao bloco; ver `PEND-039-6` | Nada |
 | **PEND-042-8** | **TC-017: a mensagem da grade e a do editor podem mostrar períodos diferentes ao mesmo tempo**, quando uma é mais antiga que a outra | Nada |
 | **PEND-042-9** | **TC-018: a disciplina com período na ficha e sem linha no cronograma** não aparece em aviso nenhum. Ligado à `PEND-042-6` | Decisão de Bernardo |
+| **PEND-042-10** | **TC-019: excluir o cronograma com a lista «Confira» aberta** deixa a lista na tela, e o «Criar cronograma» só volta depois de «Conferido». Nenhum dado se perde | Nada |
 
 ---
 

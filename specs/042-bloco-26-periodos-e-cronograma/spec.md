@@ -86,6 +86,11 @@ Reprovou com um bloqueio. Corrigidos: **TC-014** (a primeira célula encolhia o 
 **TC-016** («Levar todos» levava também o que passou a divergir depois de a tela abrir). Ficam como pendência: **TC-017** e
 **TC-018**.
 
+## 5.3 Conferência final do portão (15/12/2026, sobre `0e52174`)
+
+Passou, sem achado que bloqueie nem importante. Ficou um menor, a **TC-019** (`PEND-042-10`). A base local tinha sido zerada:
+a conferência usou amostra própria, e não as turmas reais.
+
 ## 6. Critérios de sucesso
 
 - **SC-1:** gravar 06/04 a 24/04 na ficha deixa 06/04, 13/04 e 20/04 com 0 no banco.
