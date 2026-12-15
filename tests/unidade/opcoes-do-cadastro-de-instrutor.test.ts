@@ -21,7 +21,8 @@ describe("spec 043, FR-008 · as listas do cadastro de instrutor", () => {
     ]);
     expect(CATEGORIAS.map((o) => o.valor)).toEqual(["Militar da Ativa", "TTC", "SCNS", "MMN"]);
     expect(CATEGORIAS[2]?.rotulo).toBe("SCNS - Servidor Civil");
-    expect(ESPECIALIDADES).toHaveLength(57);
+    expect(ESPECIALIDADES).toHaveLength(62);
+    expect(ESPECIALIDADES).toContainEqual({ valor: "NS", rotulo: "NS - Nível Superior" });
     expect(ESPECIALIDADES).toContainEqual({ valor: "HN", rotulo: "HN - Hidrografia e Navegação" });
   });
 
@@ -41,12 +42,18 @@ describe("spec 043, FR-008 · a especialidade gravada e a lista", () => {
     ["-HN", "HN"],
     ["(T)", "T"],
     ["(RM2-T)", "RM2-T"],
+    ["(RM1)", "RM1"],
+    ["(RM1-ME)", "RM1-ME"],
+    ["(RM1-MT)", "RM1-MT"],
+    ["(RM1-FR)", "RM1-FR"],
+    ["(RM1-HN)", "RM1-HN"],
+    ["NS", "NS"],
     ["CA", "CA"],
   ])("%s aparece como %s", (gravada, sigla) => {
     expect(especialidadeNaLista(gravada)).toBe(sigla);
   });
 
-  it.each(["NS", "(RM1-MT)", "(RM1-HN)", "-", "toString"])(
+  it.each(["(RM2-HN)", "XX", "-", "toString"])(
     "%s não está no catálogo e fica como está",
     (gravada) => {
       expect(especialidadeNaLista(gravada)).toBe(gravada);
@@ -60,18 +67,21 @@ describe("spec 043, FR-008 · a especialidade gravada e a lista", () => {
   it("escolha nova sai no formato do posto: praça com hífen, oficial entre parênteses", () => {
     expect(gravar("HN", "1ºSG")).toBe("-HN");
     expect(gravar("T", "CT")).toBe("(T)");
-    expect(gravar("HN", "SC")).toBe("HN");
+    expect(gravar("NS", "SC")).toBe("NS");
+    expect(gravar("RM1-HN", "SO")).toBe("(RM1-HN)");
+    expect(gravar("RM2-T", "1ºTen")).toBe("(RM2-T)");
+    expect(gravar("RM", "SO")).toBe("-RM");
     expect(gravar("", "CT", "(T)")).toBe("");
   });
 
   it("⚠️ gravar sem mexer devolve o texto gravado, letra por letra", () => {
-    for (const gravada of ["-HN", "CA", "NS", "(RM1-MT)", "-", ""]) {
+    for (const gravada of ["-HN", "CA", "NS", "(RM1-MT)", "XX", "-", ""]) {
       expect(gravar(especialidadeNaLista(gravada), "CC", gravada)).toBe(gravada);
     }
   });
 
   it("a praça que virou oficial ganha o formato do posto novo; o fora da lista não é tocado", () => {
     expect(gravar("HN", "2ºTen", "-HN", "SO")).toBe("(HN)");
-    expect(gravar("(RM1-MT)", "2ºTen", "(RM1-MT)", "SO")).toBe("(RM1-MT)");
+    expect(gravar("XX", "2ºTen", "XX", "SO")).toBe("XX");
   });
 });

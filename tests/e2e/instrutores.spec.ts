@@ -1067,19 +1067,19 @@ test.describe("`SC-006` · o alerta de faixa avisa, nomeia a semana e não bloqu
     };
     await servico()
       .from("instrutores")
-      .update({ esp_hab_obs: "(RM1-MT)", nivel_escolaridade: null })
+      .update({ esp_hab_obs: "(XX-YY)", nivel_escolaridade: null })
       .eq("codigo", codigo);
 
     await abrirFicha(page, codigo);
     await abrirEdicaoDoInstrutor(page);
     const especialidade = page.locator('select[name="esp_hab_obs"]');
     const escolaridade = page.locator('select[name="nivel_escolaridade"]');
-    await expect(especialidade).toHaveValue("(RM1-MT)");
+    await expect(especialidade).toHaveValue("(XX-YY)");
     await expect(page.locator("#esp_hab_obs-aviso")).toContainText("fora da lista");
 
     await escolaridade.selectOption("Mestrado");
     await gravar();
-    expect(await gravado()).toEqual({ esp_hab_obs: "(RM1-MT)", nivel_escolaridade: "Mestrado" });
+    expect(await gravado()).toEqual({ esp_hab_obs: "(XX-YY)", nivel_escolaridade: "Mestrado" });
 
     /* ⚠️ Depois de gravar, o campo tem de mostrar o gravado: se voltasse ao valor de antes, a gravação seguinte o desfaria. */
     await expect(escolaridade).toHaveValue("Mestrado");

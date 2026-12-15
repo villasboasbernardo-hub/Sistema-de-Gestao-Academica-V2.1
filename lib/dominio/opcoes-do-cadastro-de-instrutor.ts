@@ -3,12 +3,13 @@
  *
  * ⚠️ **NENHUMA OPÇÃO É NOVA.** São as do pedido de Bernardo Villas Boas na v2.0 (spec herdada `016-ficha-formulario-
  *    instrutores`, `FR-018`, `FR-020` e `FR-023`), com o catálogo de siglas transcrito do código dela
- *    (`ViewInstrutores.html`, `CATALOGO_ESP_HAB_OBS`). Aquela spec fala em 60 siglas «por aproximação»; são 57.
+ *    (`ViewInstrutores.html`, `CATALOGO_ESP_HAB_OBS`). Aquela spec fala em 60 siglas «por aproximação»; são 57, e Bernardo acrescentou 5 em
+ *    15/12/2026.
  *
  * > *"Um valor legado de `Esp_Hab_Obs` que não corresponda a nenhuma das 60 siglas do catálogo […] DEVE continuar visível
  * > na edição desse instrutor específico (nunca substituído silenciosamente), com aviso"* — `FR-024` da 016 herdada.
  *
- * ⚠️ **O TEXTO GRAVADO CONTINUA NO FORMATO DA BASE**, e não na sigla nua: praça `-HN`, oficial `(T)`. O nome do instrutor
+ * ⚠️ **O TEXTO GRAVADO CONTINUA NO FORMATO DA BASE**, e não na sigla nua: praça `-HN`, oficial `(T)`, reserva `(RM1-HN)`. O nome do instrutor
  *    é montado com o texto como está (`nome-instrutor.ts`); gravar `HN` criaria dois formatos na mesma lista.
  */
 import { circuloDoPosto } from "./circulo-hierarquico";
@@ -89,6 +90,14 @@ const NOME_DA_ESPECIALIDADE: Readonly<Record<string, string>> = {
   RM2: "Reserva 2ª Classe",
   "RM2-T": "Reserva Quadro Técnico",
   RM3: "Reserva 3ª Classe",
+  /* Acrescentadas por Bernardo Villas Boas em 15/12/2026: *"NS é nível superior"* e *"RM1 é reserva remunerada tipo 1
+   * […] é igual o RM2"* — a reserva com a habilitação numa opção só, no molde de `RM2-T`. */
+  NS: "Nível Superior",
+  "RM1-FR": "Reserva Faroleiro",
+  "RM1-HN": "Reserva Hidrografia e Navegação",
+  "RM1-ME": "Reserva Meteorologia",
+  /* ⚠️ `MT` não está no catálogo nem no projeto: o nome fica por confirmar (`PEND-043-4`), e não se inventa. */
+  "RM1-MT": "Reserva MT",
 };
 
 /** As siglas em ordem alfabética, `HN - Hidrografia e Navegação` (spec 018 herdada). */
@@ -139,7 +148,8 @@ export function especialidadeParaGravar({
     return gravada;
   }
   if (!Object.hasOwn(NOME_DA_ESPECIALIDADE, escolhida)) return escolhida;
-  if (circulo === "oficiais") return `(${escolhida})`;
+  /* A reserva vai entre parênteses em qualquer posto: `SO (RM1-HN)`. `RM` sozinho é Radiologia Médica. */
+  if (circulo === "oficiais" || /^RM\d/.test(escolhida)) return `(${escolhida})`;
   if (circulo === "pracas") return `-${escolhida}`;
   return escolhida;
 }
