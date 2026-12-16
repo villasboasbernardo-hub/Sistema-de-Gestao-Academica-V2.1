@@ -749,7 +749,7 @@ test.describe("`FR-022` e `FR-011` · painel de disciplinas, confirmação e a p
 
     const painel = page.locator('[data-slot="painel-de-disciplinas"]');
     await painel.getByLabel("Buscar disciplina ou sigla do curso").fill(sigla);
-    const caixa = painel.getByRole("checkbox", { name: new RegExp(sigla) });
+    const caixa = painel.getByRole("region", { name: sigla, exact: true }).getByRole("checkbox");
     await expect(caixa).toHaveCount(1);
     await caixa.check();
     await gravar(page);
@@ -767,9 +767,11 @@ test.describe("`FR-022` e `FR-011` · painel de disciplinas, confirmação e a p
     await expect(page.locator('[data-slot="disciplinas-habilitadas"]')).toContainText(sigla);
     await abrirEdicaoDoInstrutor(page);
     await painel.getByLabel("Buscar disciplina ou sigla do curso").fill(sigla);
-    await expect(painel.getByRole("checkbox", { name: new RegExp(sigla) })).toBeChecked();
+    await expect(
+      painel.getByRole("region", { name: sigla, exact: true }).getByRole("checkbox"),
+    ).toBeChecked();
 
-    await painel.getByRole("checkbox", { name: new RegExp(sigla) }).uncheck();
+    await painel.getByRole("region", { name: sigla, exact: true }).getByRole("checkbox").uncheck();
     await gravar(page);
 
     const depoisDeDesmarcar = await vinculosDe(codigo);
@@ -820,7 +822,7 @@ test.describe("`FR-022` e `FR-011` · painel de disciplinas, confirmação e a p
     await abrirEdicaoDoInstrutor(page);
     const painel = page.locator('[data-slot="painel-de-disciplinas"]');
     await painel.getByLabel("Buscar disciplina ou sigla do curso").fill(sigla);
-    const caixa = painel.getByRole("checkbox", { name: new RegExp(sigla) });
+    const caixa = painel.getByRole("region", { name: sigla, exact: true }).getByRole("checkbox");
     await expect(caixa, "a disciplina se repetiu por currículo").toHaveCount(1);
     /* Spec 044, item 7: nem currículo nem vigência ao lado. */
     await expect(painel).not.toContainText(/currículo|vigência/i);
@@ -1390,7 +1392,7 @@ test.describe("`FR-017.6` · curso inativo não vaza para lista de escolha, e o 
     const painelAtivo = page.locator('[data-slot="painel-de-disciplinas"]');
     await painelAtivo.getByLabel("Buscar disciplina ou sigla do curso").fill(CURSO.codigo);
     await expect(
-      painelAtivo.getByRole("checkbox", { name: new RegExp(CURSO.codigo) }),
+      painelAtivo.getByRole("region", { name: CURSO.codigo, exact: true }).getByRole("checkbox"),
       "a amostra não serve: a disciplina não era oferecida nem com o curso ativo",
     ).toHaveCount(1);
 
@@ -1400,7 +1402,7 @@ test.describe("`FR-017.6` · curso inativo não vaza para lista de escolha, e o 
     const painel = page.locator('[data-slot="painel-de-disciplinas"]');
     await painel.getByLabel("Buscar disciplina ou sigla do curso").fill(CURSO.codigo);
     await expect(
-      painel.getByRole("checkbox", { name: new RegExp(CURSO.codigo) }),
+      painel.getByRole("region", { name: CURSO.codigo, exact: true }).getByRole("checkbox"),
       "o painel do cadastro novo ofereceu disciplina de curso INATIVO (FR-017.6)",
     ).toHaveCount(0);
   });
@@ -1413,7 +1415,10 @@ test.describe("`FR-017.6` · curso inativo não vaza para lista de escolha, e o 
     await abrirEdicaoDoInstrutor(page);
     const painel = page.locator('[data-slot="painel-de-disciplinas"]');
     await painel.getByLabel("Buscar disciplina ou sigla do curso").fill(CURSO.codigo);
-    await painel.getByRole("checkbox", { name: new RegExp(CURSO.codigo) }).check();
+    await painel
+      .getByRole("region", { name: CURSO.codigo, exact: true })
+      .getByRole("checkbox")
+      .check();
     await gravarEsperando(page, "Alterações gravadas.");
 
     await mudarSituacaoDoCurso(EMAIL_ADMIN, CURSO.codigo, "inativo");
@@ -1430,7 +1435,7 @@ test.describe("`FR-017.6` · curso inativo não vaza para lista de escolha, e o 
     const painelDepois = page.locator('[data-slot="painel-de-disciplinas"]');
     await painelDepois.getByLabel("Buscar disciplina ou sigla do curso").fill(CURSO.codigo);
     await expect(
-      painelDepois.getByRole("checkbox", { name: new RegExp(CURSO.codigo) }),
+      painelDepois.getByRole("region", { name: CURSO.codigo, exact: true }).getByRole("checkbox"),
       "a ficha ofereceu como opção uma disciplina de curso INATIVO (FR-017.6)",
     ).toHaveCount(0);
   });
@@ -1493,7 +1498,10 @@ test.describe("`FR-017.6` · curso inativo não vaza para lista de escolha, e o 
 
     const painel = page.locator('[data-slot="painel-de-disciplinas"]');
     await painel.getByLabel("Buscar disciplina ou sigla do curso").fill(CURSO.codigo);
-    await painel.getByRole("checkbox", { name: new RegExp(CURSO.codigo) }).check();
+    await painel
+      .getByRole("region", { name: CURSO.codigo, exact: true })
+      .getByRole("checkbox")
+      .check();
 
     await mudarSituacaoDoCurso(EMAIL_ADMIN, CURSO.codigo, "inativo");
 

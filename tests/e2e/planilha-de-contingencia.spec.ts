@@ -82,10 +82,10 @@ test.describe("`FR-001` · quem lança baixa a planilha, do DSA e da ficha", () 
     expect(textoDaCelula(pasta, "PREENCHIMENTO", "A3")).toContain(
       "o sistema continua sendo a fonte",
     );
-    /* Spec 044, item 15: a sigla sai sem espaço antes do traço. */
+    /* Spec 044, item 15: os instrutores da semente são oficiais com «-EF» gravado, e a sigla sai entre parênteses. */
     const catalogo = [...(pasta.abas[2]?.celulas.values() ?? [])].map((c) => String(c.valor ?? ""));
-    expect(catalogo.some((v) => /^\S+-EF /.test(v))).toBe(true);
-    expect(catalogo.filter((v) => / -EF /.test(v))).toEqual([]);
+    expect(catalogo.some((v) => /^\S+ \(EF\) /.test(v))).toBe(true);
+    expect(catalogo.filter((v) => /-EF\b/.test(v))).toEqual([]);
 
     const codigos = [...(pasta.abas[0]?.celulas.values() ?? [])].map((c) => String(c.valor ?? ""));
     expect(codigos).toContain(`DSA-E2D${PROCESSO}-A2`);
