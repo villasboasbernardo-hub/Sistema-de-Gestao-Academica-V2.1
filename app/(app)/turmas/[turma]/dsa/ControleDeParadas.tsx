@@ -59,6 +59,11 @@ function nomeSemPrefixo(f: FeriadoDaFaixa): string {
     : f.descricao;
 }
 
+/** A licença de todas as turmas também é linha do calendário: o nome que a pessoa lê é o da licença (spec 044, item 2). */
+const ehLicenca = (f: FeriadoDaFaixa) => ehLicencaDeTodas({ tipo: f.tipo, turmasEscolhidas: 0 });
+const desfazerComNome = (f: FeriadoDaFaixa) =>
+  `Desfazer ${ehLicenca(f) ? "a licença" : "o feriado"} de ${dataParaLeitura(f.data)}`;
+
 /** A frase da confirmação (FR-003). */
 export function consequenciaDeDesfazerFeriado(f: FeriadoDaFaixa): string {
   return f.restrito
@@ -125,16 +130,13 @@ export function ParadasDaSemana({
   const [resposta, setResposta] = React.useState<string | null>(null);
   const [gravando, iniciar] = React.useTransition();
 
-  const desfazer = (p: Pick<ParadaNaSemana, "destino" | "codigo">) =>
+  const desfazer = (
+    p: Pick<ParadaNaSemana, "destino" | "codigo">,
+    respostaCerta = "Licença desfeita.",
+  ) =>
     iniciar(async () => {
       const r = await desfazerParada({ turmaId, destino: p.destino, codigo: p.codigo });
-      setResposta(
-        r.ok
-          ? p.destino === "feriado"
-            ? "Feriado desfeito: o dia está liberado."
-            : "Licença desfeita."
-          : r.erro,
-      );
+      setResposta(r.ok ? respostaCerta : r.erro);
       if (r.ok) router.refresh();
     });
 
@@ -183,14 +185,19 @@ export function ParadasDaSemana({
               f.tipoGravado &&
               ehLicencaDeTodas({ tipo: f.tipo, turmasEscolhidas: f.turmasEscolhidas })) ? (
               <DialogoConfirmacao
-                titulo={`Desfazer o feriado de ${dataParaLeitura(f.data)}?`}
+                titulo={`${desfazerComNome(f)}?`}
                 consequencia={consequenciaDeDesfazerFeriado(f)}
                 rotuloConfirmar="Desfazer"
-                aoConfirmar={() => desfazer({ destino: "feriado", codigo: f.codigo })}
+                aoConfirmar={() =>
+                  desfazer(
+                    { destino: "feriado", codigo: f.codigo },
+                    `${ehLicenca(f) ? "Licença desfeita" : "Feriado desfeito"}: o dia está liberado.`,
+                  )
+                }
               >
                 <BotaoDeIcone
                   acao="desfazer"
-                  rotulo={`Desfazer o feriado de ${dataParaLeitura(f.data)}`}
+                  rotulo={desfazerComNome(f)}
                   variante="fantasma"
                   className="size-6"
                   disabled={gravando}

@@ -374,7 +374,11 @@ test("spec 044 · o Operador para o dia de TODAS as turmas e desfaz, pelo Calend
     await confirmar.getByRole("button", { name: "Parar mesmo assim" }).click();
   await expect(resposta).toHaveText("Dia parado registrado.");
   const chip = page.locator("[data-feriado]", { hasText: motivo });
-  await chip.locator('[data-slot="desfazer-feriado"]').click();
+  await chip.getByRole("button", { name: /^Desfazer a licença de / }).click();
+  await expect(dialogo).toContainText("Desfazer a licença de ");
   await dialogo.getByRole("button", { name: "Desfazer" }).click();
   await expect.poll(situacoes).toEqual(["inativo", "inativo"]);
+  await expect(page.locator('[data-slot="resposta-do-desfazer"]')).toHaveText(
+    "Licença desfeita: o dia está liberado.",
+  );
 });
