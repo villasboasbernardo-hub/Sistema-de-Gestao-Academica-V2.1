@@ -395,13 +395,15 @@ export default async function SemanaDoDsa({
       ? null
       : ((publicadas.find((e) => (e.numero ?? 0) === versaoAberta.numero)?.dados as
           DadosDoDocumento | undefined) ?? null);
+  /* Spec 044 (item 2): quem tem só a licença de todas as turmas não para todas com feriado (FR), que é do calendário. */
+  const gravaNoCalendario = pode(permissoes, "calendario", "criar");
   const tiposDeParada: TipoDeParada[] = (tiposDeParadaRes.data ?? []).map((t) => {
     const m = (t.metadados ?? {}) as { pode_global?: boolean; aceita_tr?: boolean };
     return {
       id: t.id as string,
       valor: t.valor as string,
       rotulo: (t.rotulo_exibicao as string | null) ?? (t.valor as string),
-      podeGlobal: m.pode_global !== false,
+      podeGlobal: m.pode_global !== false && (gravaNoCalendario || t.valor !== "FR"),
       aceitaTr: m.aceita_tr === true,
     };
   });
@@ -425,7 +427,7 @@ export default async function SemanaDoDsa({
               })),
             ]),
           ),
-          podeGlobal: pode(permissoes, "calendario", "criar"),
+          podeGlobal: gravaNoCalendario || pode(permissoes, "licenca_de_todas_as_turmas", "criar"),
           pararDia,
         };
   /* Bloco 22 (spec 038, TC-037): os dias da grade fora do período da turma (o sábado só quando a grade o tem). */
@@ -811,6 +813,7 @@ export default async function SemanaDoDsa({
         <ParadasDaSemana
           turmaId={turmaId}
           podeDesfazerGlobal={pode(permissoes, "calendario", "editar")}
+          podeDesfazerLicenca={pode(permissoes, "licenca_de_todas_as_turmas", "editar")}
           paradas={paradasDaSemana}
           feriados={lida.feriadosNaFaixa}
           desfazerParada={desfazerParada}

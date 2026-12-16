@@ -5,8 +5,8 @@
  *      INATIVA no banco (não some) → lançar aula no mesmo dia.
  *   2. A aba Calendário em Atividades: cadastrar uma linha de TURMAS ESCOLHIDAS → ela bloqueia a turma escolhida e não a
  *      outra (o caso que discrimina) → inativar → reativar; uma linha só no banco.
- *   3. O Operador vê a aba Calendário (spec 040, item 3) e não grava no que é de todas as turmas; nem no DSA o feriado dele tem
- *      «Desfazer». O que ele grava — a parada da turma — está em `dsa-licenca-no-cartao.spec.ts`.
+ *   3. O Operador vê a aba Calendário (spec 040, item 3) e não grava o FERIADO, nem no DSA; a LICENÇA de todas as turmas ele
+ *      para e desfaz (spec 044, item 2). A parada da turma está em `dsa-licenca-no-cartao.spec.ts`.
  *
  * ⚠️ `goto` só no login. ⚠️ **A SEMANA É A 8 (16 a 20/02/2026), QUE NENHUM OUTRO ARQUIVO USA**: a parada de todas as
  *    turmas é global, e na semana da semente (15) ela bloquearia os casos dos outros processos. E fevereiro já passou:
@@ -266,7 +266,7 @@ test("SC-002/SC-004 · a aba Calendário: cadastrar para turmas escolhidas, inat
   expect(count, "nada foi apagado nem duplicado: a mesma linha").toBe(1);
 });
 
-test("SC-003 · o Operador vê o calendário, e nele não cadastra, não edita nem desfaz o que é de todas as turmas", async ({
+test("SC-003 · o Operador vê o calendário, e nele não cadastra, não edita nem desfaz o feriado", async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -309,4 +309,72 @@ test("SC-003 · o Operador vê o calendário, e nele não cadastra, não edita n
       .locator("[data-feriado]", { hasText: nomeDoServico() })
       .locator('[data-slot="desfazer-feriado"]'),
   ).toBeVisible();
+});
+
+test("spec 044 · o Operador para o dia de TODAS as turmas e desfaz, pelo Calendário e pelo DSA", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  const motivo = `Licença B8 do operador ${MARCA}`;
+  const situacoes = async () => {
+    const { data, error } = await banco()
+      .from("feriados")
+      .select("status")
+      .like("descricao", `%${motivo}`)
+      .order("status");
+    expect(error).toBeNull();
+    return (data ?? []).map((f) => f.status as string);
+  };
+
+  /* Pelo Calendário: o feriado não é oferecido; a licença de todas, sim. */
+  await abrirOCalendario(page, OPERADOR);
+  await page.locator('[data-aba="calendario"]').click();
+  await page.locator('[data-slot="parar-dia-calendario"]').click();
+  await expect(page.locator('[data-slot="calendario-parada-todas"]')).not.toBeChecked();
+  await page.locator('[data-slot="calendario-parada-todas"]').check();
+  await expect(page.locator("#calendario-parada-tipo")).not.toContainText("FR — ");
+  await page.locator("#calendario-parada-dia").fill(SEGUNDA);
+  await page.locator("#calendario-parada-motivo").fill(motivo);
+  await page.locator('[data-slot="gravar-parada-calendario"]').click();
+  const confirmar = page.locator('[data-slot="confirmar-parada"]');
+  const naLista = page.locator("[data-linha]", { hasText: motivo });
+  await expect(confirmar.or(naLista)).toBeVisible();
+  if (await confirmar.isVisible())
+    await confirmar.getByRole("button", { name: "Parar mesmo assim" }).click();
+  await expect(naLista).toBeVisible();
+  expect(await situacoes()).toEqual(["ativo"]);
+
+  /* Só o Desfazer: nem editar, nem desativar, nem excluir. */
+  await expect(naLista.getByRole("button")).toHaveCount(1);
+  await naLista.getByRole("button").click();
+  const dialogo = page.locator('[data-slot="dialogo-confirmacao"]');
+  await dialogo.getByRole("button", { name: "Desfazer" }).click();
+  await expect.poll(situacoes).toEqual(["inativo"]);
+
+  /* Pelo DSA: com o tipo feriado «Todas as turmas» não aparece; com licença, sim. */
+  await page.context().clearCookies();
+  await abrirASemana(page, OPERADOR, S.turmaComRelogio);
+  await page.locator('[data-slot="parar-dia"]').click();
+  const form = page.locator('[data-slot="formulario-de-parada"]');
+  await form.locator("#parada-dia").selectOption(SEGUNDA);
+  await form.locator("#parada-tipo").selectOption({ label: "FR — Feriado" });
+  await expect(form.locator('[data-slot="parada-de-todas"]')).toHaveCount(0);
+  const tipoDaLicenca = await form
+    .locator("#parada-tipo option")
+    .filter({ hasText: "LA" })
+    .first()
+    .getAttribute("value");
+  await form.locator("#parada-tipo").selectOption(tipoDaLicenca!);
+  await form.locator("#parada-motivo").fill(motivo);
+  await form.locator('[data-slot="parada-de-todas"]').check();
+  await form.locator('[data-slot="gravar-parada"]').click();
+  const resposta = page.locator('[data-slot="resposta-da-parada"]');
+  await expect(confirmar.or(resposta)).toBeVisible();
+  if (await confirmar.isVisible())
+    await confirmar.getByRole("button", { name: "Parar mesmo assim" }).click();
+  await expect(resposta).toHaveText("Dia parado registrado.");
+  const chip = page.locator("[data-feriado]", { hasText: motivo });
+  await chip.locator('[data-slot="desfazer-feriado"]').click();
+  await dialogo.getByRole("button", { name: "Desfazer" }).click();
+  await expect.poll(situacoes).toEqual(["inativo", "inativo"]);
 });

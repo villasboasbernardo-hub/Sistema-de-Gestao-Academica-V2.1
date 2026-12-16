@@ -32,6 +32,7 @@ const CONTAS = {
   operador: "operador",
   ajudante: "ajudante_administracao_academica",
   visualizacao: "visualizacao",
+  orientacao: "encarregado_orientacao_pedagogica",
 } as const;
 type Conta = keyof typeof CONTAS;
 
@@ -41,6 +42,7 @@ const email = (c: Conta) => `b8-${c}@${DOMINIO}`;
 let CURSO_ID = "";
 let TURMA_ID = "";
 let TIPO_LA = "";
+let TIPO_FR = "";
 
 function conferir(o: string, error: { message: string } | null): void {
   if (error) throw new Error(`${o}: ${error.message}`);
@@ -60,6 +62,10 @@ async function limpar(): Promise<void> {
   conferir(
     "paradas",
     (await servico.from("dias_parados").delete().like("motivo", `${PREFIXO}%`)).error,
+  );
+  conferir(
+    "reservas",
+    (await servico.from("atividades_nao_letivas").delete().like("codigo", "B8-TR-%")).error,
   );
   if (CURSO_ID) await servico.from("turmas").delete().eq("curso_id", CURSO_ID);
   conferir("usuarios", (await servico.from("usuarios").delete().like("codigo", "USR-B8-%")).error);
@@ -152,13 +158,17 @@ beforeAll(async () => {
     .single();
   conferir("turma", erroTurma);
   TURMA_ID = (turma as { id: string }).id;
-  const { data: tipo } = await servico
-    .from("config_listas")
-    .select("id")
-    .eq("lista", "tipos_parada")
-    .eq("valor", "LA")
-    .single();
-  TIPO_LA = (tipo as { id: string }).id;
+  const tipo = async (valor: string) => {
+    const { data } = await servico
+      .from("config_listas")
+      .select("id")
+      .eq("lista", "tipos_parada")
+      .eq("valor", valor)
+      .single();
+    return (data as { id: string }).id;
+  };
+  TIPO_LA = await tipo("LA");
+  TIPO_FR = await tipo("FR");
   for (const c of Object.keys(CONTAS) as Conta[]) await criarConta(c);
 }, 120_000);
 
@@ -180,10 +190,10 @@ async function feriadoDoServico(nome: string): Promise<string> {
 }
 
 describe("SC-003 · o calendário é de quem tem permissão de calendário", () => {
-  it("o Operador NÃO cadastra linha no calendário (42501, linha completa)", async () => {
+  it("o Operador NÃO cadastra feriado no calendário (42501, linha completa)", async () => {
     const { error } = await sessao("operador")
       .from("feriados")
-      .insert(linhaCompleta("operador") as never);
+      .insert({ ...linhaCompleta("operador"), tipo_parada_id: TIPO_FR } as never);
     expect(error?.code).toBe("42501");
   });
 
@@ -288,66 +298,173 @@ describe("SC-003 · o calendário é de quem tem permissão de calendário", () 
  * Spec 040 (Bloco 24, item 3) — a aba Calendário aparece para Operador e Ajudante. O que o BANCO deixa: a parada da turma que
  * alcançam, gravar e desfazer. O que recusa: a de todas as turmas e a linha do calendário. Nenhuma policy mudou.
  */
-describe.each(["operador", "ajudante"] as const)("spec 040 · %s: a parada é da turma", (conta) => {
-  const parada = (turma_id: string | null, qual: string, parte = false) => ({
-    id: crypto.randomUUID(),
-    turma_id,
-    data: "2046-04-16",
-    ta_inicial: parte ? 6 : null,
-    tempos: parte ? 3 : null,
-    tipo_parada_id: TIPO_LA,
-    motivo: `${PREFIXO} ${conta} ${qual}`,
-    prevista: true,
-  });
+describe.each(["operador", "ajudante"] as const)(
+  "specs 040 e 044 · %s: a parada da turma e a de todas",
+  (conta) => {
+    const parada = (turma_id: string | null, qual: string, parte = false) => ({
+      id: crypto.randomUUID(),
+      turma_id,
+      data: "2046-04-16",
+      ta_inicial: parte ? 6 : null,
+      tempos: parte ? 3 : null,
+      tipo_parada_id: TIPO_LA,
+      motivo: `${PREFIXO} ${conta} ${qual}`,
+      prevista: true,
+    });
 
-  it("para o dia da turma, inteiro e em parte, lê e desfaz — a linha fica inativa", async () => {
-    const linhas = [parada(TURMA_ID, "inteiro"), parada(TURMA_ID, "parte", true)];
-    const { error } = await sessao(conta)
-      .from("dias_parados")
-      .insert(linhas as never);
-    expect(error).toBeNull();
-    const ids = linhas.map((l) => l.id);
-    const { data: lidas } = await sessao(conta).from("dias_parados").select("id").in("id", ids);
-    expect(lidas).toHaveLength(2);
-    const { data: desfeitas, error: erroAoDesfazer } = await sessao(conta)
-      .from("dias_parados")
-      .update({ status: "inativo" } as never)
-      .in("id", ids)
-      .select("id");
-    expect(erroAoDesfazer).toBeNull();
-    expect(desfeitas).toHaveLength(2);
-    const { data: noBanco } = await servico.from("dias_parados").select("status").in("id", ids);
-    expect((noBanco ?? []).map((l) => (l as { status: string }).status)).toEqual([
-      "inativo",
-      "inativo",
-    ]);
-  });
+    it("para o dia da turma, inteiro e em parte, lê e desfaz — a linha fica inativa", async () => {
+      const linhas = [parada(TURMA_ID, "inteiro"), parada(TURMA_ID, "parte", true)];
+      const { error } = await sessao(conta)
+        .from("dias_parados")
+        .insert(linhas as never);
+      expect(error).toBeNull();
+      const ids = linhas.map((l) => l.id);
+      const { data: lidas } = await sessao(conta).from("dias_parados").select("id").in("id", ids);
+      expect(lidas).toHaveLength(2);
+      const { data: desfeitas, error: erroAoDesfazer } = await sessao(conta)
+        .from("dias_parados")
+        .update({ status: "inativo" } as never)
+        .in("id", ids)
+        .select("id");
+      expect(erroAoDesfazer).toBeNull();
+      expect(desfeitas).toHaveLength(2);
+      const { data: noBanco } = await servico.from("dias_parados").select("status").in("id", ids);
+      expect((noBanco ?? []).map((l) => (l as { status: string }).status)).toEqual([
+        "inativo",
+        "inativo",
+      ]);
+    });
 
-  it("NÃO para todas as turmas (42501), nem cadastra no calendário (42501)", async () => {
-    const global = await sessao(conta)
-      .from("dias_parados")
-      .insert(parada(null, "todas", true) as never);
-    expect(global.error?.code).toBe("42501");
-    const linha = await sessao(conta)
-      .from("feriados")
-      .insert(linhaCompleta(`${conta} b24`) as never);
-    expect(linha.error?.code).toBe("42501");
-  });
+    /* Spec 044, item 2 (responde à PEND-040-5): a partir daqui, a licença de TODAS as turmas. */
+    const licencaInteira = (qual: string, tipo = TIPO_LA) => ({
+      ...linhaCompleta(`${conta} ${qual}`),
+      tipo_parada_id: tipo,
+    });
+    const desfazer = (p_destino: string, p_codigo: string) =>
+      sessao(conta).rpc("desfazer_licenca_de_todas", { p_destino, p_codigo });
+    const noBanco = async (tabela: string, id: string) => {
+      const { data, error } = await servico
+        .from(tabela)
+        .select("codigo, status")
+        .eq("id", id)
+        .single();
+      conferir(tabela, error);
+      return data as { codigo: string; status: string };
+    };
 
-  it("NÃO desfaz a parada de todas as turmas: 0 linhas, e ela continua ativa", async () => {
-    const global = parada(null, "todas do serviço", true);
-    conferir("parada", (await servico.from("dias_parados").insert(global as never)).error);
-    const { data } = await sessao(conta)
-      .from("dias_parados")
-      .update({ status: "inativo" } as never)
-      .eq("id", global.id)
-      .select("id");
-    expect(data ?? []).toHaveLength(0);
-    const { data: noBanco } = await servico
-      .from("dias_parados")
-      .select("status")
-      .eq("id", global.id)
-      .single();
-    expect((noBanco as { status: string }).status).toBe("ativo");
-  });
+    it("para TODAS as turmas, o dia inteiro e parte dele, e desfaz as duas (spec 044)", async () => {
+      const parte = parada(null, "todas", true);
+      const inteira = licencaInteira("todas, dia inteiro");
+      const a = await sessao(conta)
+        .from("dias_parados")
+        .insert(parte as never);
+      expect(a.error).toBeNull();
+      const b = await sessao(conta)
+        .from("feriados")
+        .insert(inteira as never);
+      expect(b.error).toBeNull();
+      for (const [destino, tabela, id] of [
+        ["dia_parado", "dias_parados", parte.id],
+        ["feriado", "feriados", inteira.id],
+      ] as const) {
+        expect((await desfazer(destino, (await noBanco(tabela, id)).codigo)).error).toBeNull();
+        expect((await noBanco(tabela, id)).status).toBe("inativo");
+      }
+    });
+
+    it("para todas com Tempo Reserva, e desfaz; outra atividade bloqueante de todas, não", async () => {
+      const reserva = {
+        id: crypto.randomUUID(),
+        codigo: `B8-TR-${crypto.randomUUID().slice(0, 8)}`,
+        categoria_normativa: "TR",
+        subtipo: "Tempo Reserva",
+        escopo: "global",
+        turma_id: null,
+        data: "2046-04-17",
+        ta_inicial: 1,
+        tempos_consumidos: 8,
+        descricao: `${PREFIXO} ${conta} TR de todas`,
+        bloqueia_aula: true,
+        tipo_parada_id: TIPO_LA,
+      };
+      const { error } = await sessao(conta)
+        .from("atividades_nao_letivas")
+        .insert(reserva as never);
+      expect(error).toBeNull();
+      expect((await desfazer("atividade", reserva.codigo)).error).toBeNull();
+      expect((await noBanco("atividades_nao_letivas", reserva.id)).status).toBe("inativo");
+      const outra = await sessao(conta)
+        .from("atividades_nao_letivas")
+        .insert({
+          ...reserva,
+          id: crypto.randomUUID(),
+          codigo: `${reserva.codigo}-B`,
+          tipo_parada_id: null,
+        } as never);
+      expect(outra.error?.code).toBe("42501");
+    });
+
+    it("o resto do calendário continua fora: feriado, linha informativa e linha sem tipo (42501)", async () => {
+      for (const linha of [
+        licencaInteira("feriado", TIPO_FR),
+        { ...licencaInteira("informativa"), impacto: "informativo" },
+        { ...licencaInteira("sem tipo"), tipo_parada_id: null },
+      ]) {
+        const { error } = await sessao(conta)
+          .from("feriados")
+          .insert(linha as never);
+        expect(error?.code, linha.descricao).toBe("42501");
+      }
+    });
+
+    it("desfaz a licença que OUTRA pessoa parou, e não por UPDATE direto: a data não se edita", async () => {
+      const id = await feriadoDoServico(`${conta} licença do serviço`);
+      const { data } = await sessao(conta)
+        .from("feriados")
+        .update({ data: "2046-05-02" } as never)
+        .eq("id", id)
+        .select("id");
+      expect(data ?? []).toHaveLength(0);
+      expect((await desfazer("feriado", (await noBanco("feriados", id)).codigo)).error).toBeNull();
+      expect((await noBanco("feriados", id)).status).toBe("inativo");
+    });
+
+    it("NÃO desfaz feriado nem linha de turmas escolhidas (P0002), e elas continuam ativas", async () => {
+      const feriado = { ...linhaCompleta(`${conta} FR`), tipo_parada_id: TIPO_FR };
+      conferir("feriado", (await servico.from("feriados").insert(feriado as never)).error);
+      const restrita = await feriadoDoServico(`${conta} de uma turma`);
+      conferir(
+        "ligação",
+        (
+          await servico
+            .from("feriado_turma")
+            .insert({ feriado_id: restrita, turma_id: TURMA_ID } as never)
+        ).error,
+      );
+      for (const id of [feriado.id, restrita]) {
+        const linha = await noBanco("feriados", id);
+        expect((await desfazer("feriado", linha.codigo)).error?.code).toBe("P0002");
+        expect((await noBanco("feriados", id)).status).toBe("ativo");
+      }
+    });
+  },
+);
+
+describe("spec 044 · quem não ganhou a licença de todas as turmas", () => {
+  it.each(["visualizacao", "orientacao"] as const)(
+    "%s: 42501 ao parar e ao desfazer, e a linha continua ativa",
+    async (conta) => {
+      const { error } = await sessao(conta)
+        .from("feriados")
+        .insert(linhaCompleta(`${conta} todas`) as never);
+      expect(error?.code).toBe("42501");
+      const id = await feriadoDoServico(`${conta} intocada`);
+      const { data } = await servico.from("feriados").select("codigo").eq("id", id).single();
+      const r = await sessao(conta).rpc("desfazer_licenca_de_todas", {
+        p_destino: "feriado",
+        p_codigo: (data as { codigo: string }).codigo,
+      });
+      expect(r.error?.code).toBe("42501");
+    },
+  );
 });

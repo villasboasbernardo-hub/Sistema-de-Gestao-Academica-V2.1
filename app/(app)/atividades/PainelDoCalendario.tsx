@@ -5,6 +5,8 @@
  *    a permissão, o botão não é desenhado — e o banco recusaria de qualquer forma.
  * ⚠️ **A PARADA DE UMA TURMA É DE QUEM LANÇA ATIVIDADE** (spec 040, item 3): `podePararTurma` e `podeDesfazerDaTurma`. Com
  *    elas e sem as do calendário (Operador e Ajudante), a pessoa vê tudo e grava só nas turmas que alcança.
+ * ⚠️ **A LICENÇA DE TODAS AS TURMAS** (spec 044, item 2) é também de Operador e Ajudante: `podePararTodas` e
+ *    `podeDesfazerDeTodas`. O feriado e a linha de turmas escolhidas continuam de quem edita o calendário.
  * ⚠️ **SEM *DESFAZER* ONDE O SERVIDOR RECUSARIA** (TC-020, TC-021): turma arquivada e semana do DSA publicada.
  * ⚠️ **A RESPOSTA DE TODA AÇÃO FICA ACIMA DA LISTA** (FR-014): a linha que muda de situação não leva a mensagem com
  *    ela (a lição do `AvisoDaLista`, spec 011).
@@ -25,7 +27,11 @@ import * as React from "react";
 import { BotaoDeIcone } from "@/components/ciaara/botao-de-icone";
 import { DialogoConfirmacao } from "@/components/ciaara/dialogo-confirmacao";
 import { EstadoVazio } from "@/components/ciaara/EstadoVazio";
-import { ofereceDesfazerParada, rotuloDeDesfazerParada } from "@/lib/dominio/calendario";
+import {
+  ehLicencaDeTodas,
+  ofereceDesfazerParada,
+  rotuloDeDesfazerParada,
+} from "@/lib/dominio/calendario";
 import type { ResumoDoImpacto } from "@/lib/dominio/exclusao-no-calendario";
 import { dataParaLeitura } from "@/lib/formato/data";
 
@@ -79,6 +85,8 @@ export function PainelDoCalendario({
   podeEditar,
   podePararTurma = false,
   podeDesfazerDaTurma = false,
+  podePararTodas = podeCriar,
+  podeDesfazerDeTodas = false,
   gravar,
   mudarSituacao,
   pararDia,
@@ -95,6 +103,8 @@ export function PainelDoCalendario({
   readonly podeEditar: boolean;
   readonly podePararTurma?: boolean;
   readonly podeDesfazerDaTurma?: boolean;
+  readonly podePararTodas?: boolean;
+  readonly podeDesfazerDeTodas?: boolean;
   readonly gravar: (entrada: unknown) => Promise<RespostaDoCalendario>;
   readonly mudarSituacao: (entrada: unknown) => Promise<RespostaDoCalendario>;
   readonly pararDia: (entrada: unknown) => Promise<RespostaSimples>;
@@ -122,6 +132,14 @@ export function PainelDoCalendario({
     }
     return conta;
   }, [dados.linhas]);
+
+  /** Quem não edita o calendário desfaz só a licença ativa de todas as turmas, com o tipo gravado. */
+  const desfazDeTodas = (l: LinhaDoCalendario) =>
+    podeDesfazerDeTodas &&
+    l.situacao === "ativo" &&
+    l.impacto !== "informativo" &&
+    (l.origem === "parada" || (l.tipoId !== null && l.impacto === "dia_inteiro")) &&
+    ehLicencaDeTodas({ tipo: l.tipoSigla, turmasEscolhidas: l.turmas.length });
 
   const responder = (texto: string, falha = false) => setResposta({ texto, falha });
 
@@ -163,14 +181,15 @@ export function PainelDoCalendario({
             aoGravar={(m) => responder(m)}
           />
         ) : null}
-        {podeCriar || podePararTurma ? (
+        {podePararTodas || podePararTurma ? (
           <PararDiaDoCalendario
             ano={ano}
             hoje={hoje}
-            tipos={dados.tipos}
+            tipos={podeCriar ? dados.tipos : dados.tipos.filter((t) => t.sigla !== "FR")}
             tiposDaTurma={dados.tiposDaTurma}
             turmas={podePararTurma ? dados.turmas : []}
-            podeTodas={podeCriar}
+            podeTodas={podePararTodas}
+            todasPorPadrao={podeCriar}
             pararDia={pararDia}
             aoGravar={(m) => responder(m)}
           />
@@ -244,7 +263,7 @@ export function PainelDoCalendario({
                   </td>
                   <td className="py-1 pr-3">{l.situacao === "ativo" ? "Ativo" : "Inativo"}</td>
                   <td className="py-1">
-                    {podeEditar || podeExcluir || podeDesfazerDaTurma ? (
+                    {podeEditar || podeExcluir || podeDesfazerDaTurma || podeDesfazerDeTodas ? (
                       <span className="flex justify-end gap-1">
                         {l.origem === "feriado" && podeEditar ? (
                           <>
@@ -291,11 +310,14 @@ export function PainelDoCalendario({
                               </DialogoConfirmacao>
                             )}
                           </>
-                        ) : l.origem === "feriado" ||
-                          !ofereceDesfazerParada(l, {
-                            deTodas: podeEditar,
-                            daTurma: podeDesfazerDaTurma,
-                          }) ? null : (
+                        ) : (
+                            l.origem === "feriado"
+                              ? !desfazDeTodas(l)
+                              : !ofereceDesfazerParada(l, {
+                                  deTodas: podeEditar || desfazDeTodas(l),
+                                  daTurma: podeDesfazerDaTurma,
+                                })
+                          ) ? null : (
                           <DialogoConfirmacao
                             titulo={`Desfazer a licença de ${dataParaLeitura(l.data)}?`}
                             consequencia={consequenciaDeDesfazer(l)}

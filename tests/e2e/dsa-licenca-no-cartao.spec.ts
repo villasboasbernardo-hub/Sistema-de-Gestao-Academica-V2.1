@@ -122,7 +122,8 @@ test("Operador: da célula à LP de dia inteiro em quatro interações; o cronog
   await cartao(page).locator('[data-slot="licenca-ou-parada"]').click();
   await expect(cartao(page).locator("#parada-dia")).toHaveValue(TERCA);
   await expect(cartao(page).locator("#parada-tipo option:checked")).toContainText("LP");
-  await expect(cartao(page).locator('[data-slot="parada-de-todas"]')).toHaveCount(0);
+  /* Spec 044 (item 2): pode parar todas, mas só marcando. */
+  await expect(cartao(page).locator('[data-slot="parada-de-todas"]')).not.toBeChecked();
   await cartao(page).locator("#parada-motivo").fill(motivo("inteiro"));
   await cartao(page).locator('[data-slot="gravar-parada"]').click();
   await expect(page.locator('[data-slot="resposta-da-parada-do-cartao"]')).toHaveText(
@@ -152,10 +153,9 @@ test("Operador: da célula à LP de dia inteiro em quatro interações; o cronog
   const linha = linhaDoCalendario(page, motivo("inteiro"));
   await expect(linha).toContainText(dataParaLeitura(TERCA));
   await expect(linha.locator('[data-slot="abrangencia"]')).toHaveText(S.turmaComRelogio);
-  /* Vê tudo, e não grava no que é de todas as turmas. */
+  /* Vê tudo, e não cadastra nem edita a linha do calendário. */
   await expect(page.locator('[data-slot="cadastrar-linha"]')).toHaveCount(0);
   await expect(page.locator('[data-slot="desativar-linha"]')).toHaveCount(0);
-  await expect(page.locator('[data-slot="desfazer-parada-global"]')).toHaveCount(0);
   await linha.locator('[data-slot="desfazer-parada-da-turma"]').click();
   await page
     .locator('[data-slot="dialogo-confirmacao"]')
@@ -247,7 +247,7 @@ test("a aula que está só na minuta também pede confirmação, e «Parar dia»
   await abrirOCalendario(page);
   await page.locator('[data-slot="parar-dia-calendario"]').click();
   const form = page.locator('[data-slot="parar-dia-do-calendario"]');
-  await expect(form.locator('[data-slot="calendario-parada-todas"]')).toHaveCount(0);
+  await expect(form.locator('[data-slot="calendario-parada-todas"]')).not.toBeChecked();
   await form.locator("#calendario-parada-dia").fill(SEGUNDA);
   await form.locator("#calendario-parada-motivo").fill(motivo("calendário"));
   await form.locator('[data-slot="gravar-parada-calendario"]').click();

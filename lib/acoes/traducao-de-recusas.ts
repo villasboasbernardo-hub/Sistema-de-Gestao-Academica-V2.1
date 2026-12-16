@@ -539,9 +539,13 @@ function porChave(
     case "arquivamento_de_curriculo_sem_permissao":
       return "Só o Admin, o Encarregado e o Ajudante da Administração Acadêmica e o Encarregado da Divisão de Ensino a Distância arquivam currículo.";
 
+    // ── Spec 044 (item 2) — a licença de todas as turmas
+    case "licenca_de_todas_inexistente":
+      return "Esta licença já foi desfeita, ou é um feriado, que só o calendário muda.";
+
     // ── Spec 035 (Épico 7) — o cronograma previsto ─────────────────────────────────────────────────
     case "cronograma_sem_permissao":
-      return "O seu perfil não edita o cronograma previsto: só o Admin edita.";
+      return "O seu perfil não edita o cronograma previsto: isso é do Admin, do Encarregado e do Ajudante da Administração Acadêmica.";
     case "cronograma_lote_invalido":
       return "O cronograma chegou vazio ou malformado para gravar. Recarregue a página e tente de novo.";
     case "cronograma_subitem_sem_mae":

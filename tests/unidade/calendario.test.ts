@@ -7,6 +7,7 @@ import {
   alcancaTurma,
   datasQueAlcancam,
   diasBloqueadosComLancamento,
+  ehLicencaDeTodas,
   feriadosDaTurma,
   ofereceDesfazerParada,
   rotuloDaAbrangencia,
@@ -126,5 +127,18 @@ describe("o Desfazer da parada no Calendário", () => {
     expect(rotuloDeDesfazerParada({ ...base, turma: null })).toBe(
       "Desfazer a licença de 10/06/2026 de todas as turmas",
     );
+  });
+});
+
+/** Spec 044, item 2: o que Operador e Ajudante desfazem. A mesma regra de `app.tipo_e_licenca_de_todas`. */
+describe("ehLicencaDeTodas", () => {
+  it("licença com tipo, de todas as turmas", () => {
+    for (const tipo of ["LP", "LA", "RC", "PF"])
+      expect(ehLicencaDeTodas({ tipo, turmasEscolhidas: 0 }), tipo).toBe(true);
+  });
+  it("feriado, linha sem tipo e linha de turmas escolhidas são do calendário", () => {
+    expect(ehLicencaDeTodas({ tipo: "FR", turmasEscolhidas: 0 })).toBe(false);
+    expect(ehLicencaDeTodas({ tipo: null, turmasEscolhidas: 0 })).toBe(false);
+    expect(ehLicencaDeTodas({ tipo: "LP", turmasEscolhidas: 2 })).toBe(false);
   });
 });

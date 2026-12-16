@@ -217,6 +217,8 @@ export type FeriadoNaFaixa = {
   readonly descricao: string;
   /** A sigla do tipo (`tipoDaLinha`), ou `null` quando não informado. */
   readonly tipo: string | null;
+  /** O tipo está na coluna, e não só no prefixo do nome (spec 044, item 2). */
+  readonly tipoGravado: boolean;
   /** `true` quando a linha é de turmas escolhidas (não de todas). */
   readonly restrito: boolean;
   /** Quantas turmas escolhidas (0 = todas). */
@@ -2251,6 +2253,7 @@ function feriadosNaFaixa(linhas: readonly unknown[], siglas: readonly string[]):
       data: l.data,
       descricao: l.descricao,
       tipo: tipoDaLinha({ tipo: l.tipo?.valor ?? null, descricao: l.descricao }, siglas),
+      tipoGravado: l.tipo !== null,
       restrito: l.turmas.length > 0,
       turmasEscolhidas: l.turmas.length,
     }));

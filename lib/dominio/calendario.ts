@@ -106,6 +106,17 @@ export function ofereceDesfazerParada(
   return permissao.daTurma && !parada.turmaArquivada && !parada.semanaPublicada;
 }
 
+/**
+ * A linha é LICENÇA de todas as turmas — a que Operador e Ajudante param e desfazem (spec 044, item 2)? Feriado (FR), linha
+ * sem tipo gravado e linha de turmas escolhidas são do calendário. ⚠️ A mesma regra de `app.tipo_e_licenca_de_todas`.
+ */
+export function ehLicencaDeTodas(linha: {
+  readonly tipo: string | null;
+  readonly turmasEscolhidas: number;
+}): boolean {
+  return linha.tipo !== null && linha.tipo !== "FR" && linha.turmasEscolhidas === 0;
+}
+
 /** O nome do botão *Desfazer*: a data, os tempos (se for parte do dia) e a turma — dois botões não têm o mesmo nome. */
 export function rotuloDeDesfazerParada(parada: {
   /** Já para leitura, `DD/MM/AAAA`. */

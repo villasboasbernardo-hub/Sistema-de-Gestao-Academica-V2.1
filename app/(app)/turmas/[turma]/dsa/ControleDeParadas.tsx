@@ -4,11 +4,12 @@
  * «Parar dia» e «Desfazer» no DSA — `FR-023` a `FR-028.1` da spec 014.
  *
  * ⚠️ **AS AÇÕES CHEGAM POR PROPRIEDADE** (Princípio XI). ⚠️ **A OPÇÃO «TODAS AS TURMAS» SÓ APARECE PARA
- *    QUEM TEM `calendario.criar`** — e a ação recusa mesmo assim (Q-8). ⚠️ **Desfazer inativa** (regra 4). ⚠️ Os campos
+ *    QUEM TEM `calendario.criar` ou `licenca_de_todas_as_turmas.criar`** (spec 044) — e a ação recusa mesmo assim (Q-8). ⚠️ **Desfazer inativa** (regra 4). ⚠️ Os campos
  *    são de `FormularioDeParada` (spec 040), o mesmo que o cartão de lançamento abre.
  * ⚠️ **O FERIADO DA SEMANA TAMBÉM ESTÁ NA FAIXA** (spec 023, FR-001 a FR-004): parar o dia de todas as turmas grava
  *    no calendário, e só daqui (ou da aba Calendário) ele se desfaz. O *Desfazer* do feriado e o das paradas GLOBAIS
- *    aparecem só para quem tem `calendario.editar` (`podeDesfazerGlobal`) — o banco recusaria os outros —, e o do
+ *    aparecem para quem tem `calendario.editar` (`podeDesfazerGlobal`) ou, só na licença, para quem tem
+ *    `licenca_de_todas_as_turmas.editar` (`podeDesfazerLicenca`) — o banco recusaria os outros —, e o do
  *    feriado pede confirmação: ele libera o dia em todas as turmas que alcança.
  * ⚠️ **O FORMULÁRIO ABRE NUM DIÁLOGO** (spec 022, Bloco 7, FR-002): até o Bloco 7 ele abria abaixo do botão. A recusa e
  *    o pedido de confirmação ficam no diálogo; a resposta da gravação, abaixo da barra.
@@ -23,6 +24,7 @@ import * as React from "react";
 import { BotaoDeIcone } from "@/components/ciaara/botao-de-icone";
 import { DialogoConfirmacao } from "@/components/ciaara/dialogo-confirmacao";
 import { DialogoDeFormulario } from "@/components/ciaara/dialogo-de-formulario";
+import { ehLicencaDeTodas } from "@/lib/dominio/calendario";
 import { dataParaLeitura } from "@/lib/formato/data";
 
 import { FormularioDeParada, type ParadasDoDsa, type RespostaDaParada } from "./FormularioDeParada";
@@ -44,6 +46,8 @@ export type FeriadoDaFaixa = {
   readonly data: string;
   readonly descricao: string;
   readonly tipo: string | null;
+  /** O tipo está na coluna (e não só no prefixo do nome): é o que o banco lê para saber se é licença. */
+  readonly tipoGravado: boolean;
   readonly restrito: boolean;
   readonly turmasEscolhidas: number;
 };
@@ -102,6 +106,7 @@ export function PararDia({
 export function ParadasDaSemana({
   turmaId,
   podeDesfazerGlobal = false,
+  podeDesfazerLicenca = false,
   paradas,
   feriados = [],
   desfazerParada,
@@ -109,6 +114,8 @@ export function ParadasDaSemana({
   readonly turmaId: string;
   /** Spec 023 (FR-002, FR-004): `calendario.editar` — o *Desfazer* do feriado e das paradas globais. */
   readonly podeDesfazerGlobal?: boolean;
+  /** Spec 044 (item 2): desfaz a LICENÇA de todas as turmas, e não o feriado. */
+  readonly podeDesfazerLicenca?: boolean;
   readonly paradas: readonly ParadaNaSemana[];
   /** Spec 023 (FR-001): os feriados de dia inteiro da semana que alcançam a turma. */
   readonly feriados?: readonly FeriadoDaFaixa[];
@@ -146,7 +153,11 @@ export function ParadasDaSemana({
               ? " (dia inteiro)"
               : ` (tempos ${p.taInicial} a ${p.taInicial + (p.tempos ?? 1) - 1})`}
             {p.global ? " · todas as turmas" : ""}
-            {p.global && !podeDesfazerGlobal ? null : (
+            {p.global &&
+            !podeDesfazerGlobal &&
+            !(
+              podeDesfazerLicenca && ehLicencaDeTodas({ tipo: p.tipo, turmasEscolhidas: 0 })
+            ) ? null : (
               <BotaoDeIcone
                 acao="desfazer"
                 rotulo={`Desfazer a licença de ${dataParaLeitura(p.data)}`}
@@ -167,7 +178,10 @@ export function ParadasDaSemana({
           >
             {dataParaLeitura(f.data)} · {f.tipo ?? "Calendário"}: {nomeSemPrefixo(f)} (dia inteiro)
             {f.restrito ? " · turmas escolhidas" : " · todas as turmas"}
-            {podeDesfazerGlobal ? (
+            {podeDesfazerGlobal ||
+            (podeDesfazerLicenca &&
+              f.tipoGravado &&
+              ehLicencaDeTodas({ tipo: f.tipo, turmasEscolhidas: f.turmasEscolhidas })) ? (
               <DialogoConfirmacao
                 titulo={`Desfazer o feriado de ${dataParaLeitura(f.data)}?`}
                 consequencia={consequenciaDeDesfazerFeriado(f)}

@@ -3,8 +3,8 @@
  *
  * ⚠️ **A AÇÃO É A MESMA DO DSA** (`pararDia`). Sem turma: dia inteiro vira linha do calendário; parte do dia, parada
  *    global. Com turma: a parada dela.
- * ⚠️ **QUEM NÃO GRAVA NO CALENDÁRIO** (Operador e Ajudante: `podeTodas` falso) escolhe a turma, e só vê as que alcança. O
- *    banco recusa o resto (`42501`).
+ * ⚠️ **`podeTodas`** é de quem grava no calendário e, desde a spec 044 (item 2), de Operador e Ajudante, que não veem o tipo
+ *    feriado. Sem ela (perfis de EAD), a pessoa escolhe a turma, e só vê as que alcança. O banco recusa o resto (`42501`).
  * ⚠️ **ABRE LIMPO**: o formulário é montado de novo a cada abertura. ⚠️ **SEM «CONSOME TEMPO RESERVA»**: o TR é decisão do DSA da turma, para a parada não prevista.
  * ⚠️ **COM LANÇAMENTO NO DIA, PEDE CONFIRMAÇÃO** — a mesma do DSA: os lançamentos ficam; a parada impede aula nova.
  */
@@ -43,6 +43,8 @@ type PararDiaDoCalendarioProps = {
   /** As turmas que a pessoa alcança (vazio = só «todas as turmas»). */
   readonly turmas: readonly TurmaParaEscolher[];
   readonly podeTodas: boolean;
+  /** Abre com «Todas as turmas» marcado: só para quem edita o calendário. Os outros marcam de propósito. */
+  readonly todasPorPadrao: boolean;
   readonly pararDia: (entrada: unknown) => Promise<Resposta>;
   readonly aoGravar: (mensagem: string) => void;
 };
@@ -68,13 +70,14 @@ function FormularioDaParada({
   tiposDaTurma,
   turmas,
   podeTodas,
+  todasPorPadrao,
   pararDia,
   aoGravar,
   aoFechar,
 }: PararDiaDoCalendarioProps & { readonly aoFechar: () => void }) {
   const router = useRouter();
   const [data, setData] = React.useState(hoje.startsWith(`${ano}-`) ? hoje : `${ano}-01-01`);
-  const [todas, setTodas] = React.useState(podeTodas);
+  const [todas, setTodas] = React.useState(podeTodas && (todasPorPadrao || turmas.length === 0));
   const [turmaId, setTurmaId] = React.useState("");
   const tiposOferecidos = todas ? tipos : tiposDaTurma;
   const [tipoEscolhido, setTipoId] = React.useState(

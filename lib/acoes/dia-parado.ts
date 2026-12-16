@@ -13,8 +13,9 @@
  * | a turma | qualquer | não | `dias_parados` da turma |
  * | a turma | qualquer | sim | TR da turma com `bloqueia_aula` |
  *
- * ⚠️ **A PERMISSÃO É DO BANCO** (Q-8): a parada de todas as turmas pede `calendario.criar` (Admin e
- *    Encarregado); a da turma, quem lança atividade (Operador incluído). O `42501` vira frase.
+ * ⚠️ **A PERMISSÃO É DO BANCO** (Q-8): a parada de todas as turmas pede `calendario.criar` ou, desde a spec 044 (item 2),
+ *    `licenca_de_todas_as_turmas.criar` (Operador e Ajudante; só licença, nunca feriado); a da turma, quem lança
+ *    atividade. O `42501` vira frase.
  * ⚠️ **COM LANÇAMENTO NO DIA, PEDE CONFIRMAÇÃO** e não grava sem ela — os lançamentos ficam; a parada só
  *    impede aula NOVA (`RN-EVT-04`, emenda D-AA-13).
  * ⚠️ **NADA É APAGADO** (regra 4): desfazer inativa o destino, com a mesma permissão de criar.
@@ -52,8 +53,9 @@ export type ResultadoDaParada =
     }
   | { readonly ok: false; readonly erro: string };
 
-const SEM_PERMISSAO_GLOBAL =
-  "O seu perfil não para todas as turmas: isso é do calendário (Encarregado e Admin).";
+const SEM_PERMISSAO_GLOBAL = "O seu perfil não pode parar o dia de todas as turmas.";
+const FERIADO_E_DO_CALENDARIO =
+  "Feriado de todas as turmas é do calendário (Encarregado e Admin). Escolha um tipo de licença.";
 const SEM_PERMISSAO_TURMA = "O seu perfil não pode parar o dia desta turma.";
 
 const SEMANA_PUBLICADA =
@@ -347,7 +349,14 @@ export async function pararDia(entrada: unknown): Promise<ResultadoDaParada> {
 
   if (erro) {
     if (erro.code === "42501")
-      return { ok: false, erro: global ? SEM_PERMISSAO_GLOBAL : SEM_PERMISSAO_TURMA };
+      return {
+        ok: false,
+        erro: !global
+          ? SEM_PERMISSAO_TURMA
+          : sigla === "FR"
+            ? FERIADO_E_DO_CALENDARIO
+            : SEM_PERMISSAO_GLOBAL,
+      };
     return { ok: false, erro: traduzirRecusa(erro) };
   }
   revalidar();
@@ -367,6 +376,7 @@ export async function desfazerParada(
   if (!conferido.success) return { ok: false, erro: "Dados inválidos." };
   const { destino, codigo } = conferido.data;
   const supabase = await criarClienteDeServidor();
+  let daTurma = false;
   /*
    * D-COR-5: desfazer a parada DA TURMA também é gravar nela; a global segue (como em `pararDia`). O feriado é do
    * calendário e não tem turma.
@@ -380,6 +390,7 @@ export async function desfazerParada(
     if (erroDoAlvo) return { ok: false, erro: traduzirRecusa(erroDoAlvo as ErroDoBanco) };
     const lido = alvo as { turma_id: string | null; data: string } | null;
     if (lido !== null && lido.turma_id !== null) {
+      daTurma = true;
       const arquivada = await recusaSeTurmaArquivada(supabase, lido.turma_id);
       if (arquivada) return { ok: false, erro: arquivada };
       /* TC-020: a parada DA TURMA em semana publicada não se desfaz, como não se grava. */
@@ -393,8 +404,23 @@ export async function desfazerParada(
     .eq("codigo", codigo)
     .select("codigo");
   if (error) return { ok: false, erro: traduzirRecusa(error as ErroDoBanco) };
-  if (!data || data.length === 0)
-    return { ok: false, erro: "O seu perfil não pode desfazer esta licença." };
+  if (!data || data.length === 0) {
+    /*
+     * Spec 044, item 2: quem não edita o calendário desfaz a LICENÇA de todas as turmas pela função do banco, que só inativa.
+     * Sem a migration a função não existe (`PGRST202`) e a resposta é a de antes.
+     */
+    const semPermissao = "O seu perfil não pode desfazer esta licença.";
+    if (daTurma) return { ok: false, erro: semPermissao };
+    const r = await supabase.rpc("desfazer_licenca_de_todas", {
+      p_destino: destino,
+      p_codigo: codigo,
+    });
+    if (r.error)
+      return {
+        ok: false,
+        erro: r.error.code === "P0002" ? traduzirRecusa(r.error as ErroDoBanco) : semPermissao,
+      };
+  }
   revalidar();
   return { ok: true };
 }

@@ -56,6 +56,10 @@ export default async function Atividades({
   /* Spec 040 (item 3): parar o dia de UMA turma é de quem lança atividade — o que a RLS de `dias_parados` já permite. */
   const podePararTurma = pode(permissoes, "atividades_nao_letivas", "criar");
   const podeDesfazerDaTurma = pode(permissoes, "atividades_nao_letivas", "editar");
+  /* Spec 044 (item 2): a licença de TODAS as turmas, sem o resto do calendário. Sem a migration, ninguém a tem. */
+  const podePararTodas =
+    podeCriarNoCalendario || pode(permissoes, "licenca_de_todas_as_turmas", "criar");
+  const podeDesfazerDeTodas = pode(permissoes, "licenca_de_todas_as_turmas", "editar");
   const temCalendario = podeCriarNoCalendario || podeEditarCalendario || podePararTurma;
   const aba =
     valores.aba === "palestras" || valores.aba === "apoinst"
@@ -97,7 +101,9 @@ export default async function Atividades({
               desconta capacidade do saldo das turmas que alcança.
               {podeCriarNoCalendario
                 ? ""
-                : " O seu perfil para o dia das turmas que alcança; o de todas as turmas é da Administração Acadêmica."}
+                : podePararTodas
+                  ? " O seu perfil para o dia de uma turma ou de todas; o feriado é de quem edita o calendário."
+                  : " O seu perfil para o dia das turmas que alcança; o de todas as turmas é da Administração Acadêmica."}
             </p>
           </div>
         </header>
@@ -108,6 +114,8 @@ export default async function Atividades({
             dados={dados}
             podePararTurma={podePararTurma}
             podeDesfazerDaTurma={podeDesfazerDaTurma}
+            podePararTodas={podePararTodas}
+            podeDesfazerDeTodas={podeDesfazerDeTodas}
             podeCriar={podeCriarNoCalendario}
             podeEditar={podeEditarCalendario}
             gravar={gravarLinhaDoCalendario}

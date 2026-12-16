@@ -7377,6 +7377,10 @@ export type Database = {
         }
         Returns: number
       }
+      desfazer_licenca_de_todas: {
+        Args: { p_codigo: string; p_destino: string }
+        Returns: undefined
+      }
       dsa_travado_na_data: {
         Args: { p_data: string; p_turma: string }
         Returns: boolean

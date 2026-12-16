@@ -120,15 +120,20 @@ test("US4 · parar os tempos 6 e 7 da sexta bloqueia só eles, e desfazer devolv
   expect(desfeita?.status).toBe("inativo");
 });
 
-test("Q-8 · o Operador não vê «Todas as turmas»; o Admin vê", async ({ page }) => {
+test("Q-8, emendada pela spec 044 · «Todas as turmas»: o Admin com qualquer tipo; o Operador com licença, e não com feriado", async ({
+  page,
+}) => {
   await abrirASemana(page, ADMIN);
   await page.locator('[data-slot="parar-dia"]').click();
+  await page.locator("#parada-tipo").selectOption({ label: "FR — Feriado" });
   await expect(page.locator('[data-slot="parada-de-todas"]')).toBeVisible();
 
   await page.context().clearCookies();
   await abrirASemana(page, OPERADOR);
   await page.locator('[data-slot="parar-dia"]').click();
   await expect(page.locator('[data-slot="formulario-de-parada"]')).toBeVisible();
+  await expect(page.locator('[data-slot="parada-de-todas"]')).toBeVisible();
+  await page.locator("#parada-tipo").selectOption({ label: "FR — Feriado" });
   await expect(page.locator('[data-slot="parada-de-todas"]')).toHaveCount(0);
 });
 
