@@ -51,6 +51,8 @@ import { conteudoOuSubtipo, tituloDoLancamento } from "@/lib/dominio/dsa/rotulos
 import { dataComDiaDaSemana } from "@/lib/formato/data";
 
 export type GradeDsaProps = {
+  /** O marcador do cartão fora do salvo: «não salvo», ou «não publicado» na alteração (spec 046). */
+  readonly rotuloDoRascunho?: string;
   readonly semana: Semana;
   /**
    * A grade do MODELO v4, montada por `gradeDoPapel` — **a mesma montagem do `/print/dsa`**.
@@ -178,10 +180,12 @@ function CorpoDoBloco({
   bloco,
   nome,
   salaDaTurma,
+  rotuloDoRascunho,
 }: {
   readonly bloco: BlocoNaGrade;
   readonly nome: string;
   readonly salaDaTurma: string | null;
+  readonly rotuloDoRascunho: string;
 }) {
   /*
    * ⚠️ A COMPARAÇÃO DE LOCAL É POR TEXTO NORMALIZADO, e não por igualdade crua: a planilha escreve
@@ -221,7 +225,7 @@ function CorpoDoBloco({
           className="border-borda-forte text-texto w-fit rounded border border-dashed px-1 text-xs font-medium"
           data-slot="nao-salvo"
         >
-          não salvo
+          {rotuloDoRascunho}
         </span>
       ) : null}
       {foraDaSala ? (
@@ -274,11 +278,13 @@ function CorpoDoCartao({
   bloco,
   nome,
   salaDaTurma,
+  rotuloDoRascunho,
 }: {
   readonly cartao: CartaoDaGrade;
   readonly bloco: BlocoNaGrade | undefined;
   readonly nome: string;
   readonly salaDaTurma: string | null;
+  readonly rotuloDoRascunho: string;
 }) {
   const { linha } = cartao;
   const normal = (v: string) => v.trim().toLowerCase().replace(/\s+/g, " ");
@@ -361,7 +367,7 @@ function CorpoDoCartao({
           className="border-borda-forte text-texto w-fit rounded border border-dashed px-1 text-xs font-medium"
           data-slot="nao-salvo"
         >
-          não salvo
+          {rotuloDoRascunho}
         </span>
       ) : null}
       {/* ⚠️ As marcas vão como TEXTO, nunca só como cor (`RNF-USA-05`). */}
@@ -410,6 +416,7 @@ function GradeDoModelo({
   nomesDasDisciplinas,
   nomesNoCartao,
   salaDaTurma,
+  rotuloDoRascunho = "não salvo",
   aoEscolherCelula,
   aoEscolherFato,
   aoMoverBloco,
@@ -506,6 +513,7 @@ function GradeDoModelo({
               bloco={bloco}
               nome={(nomesNoCartao ?? nomesDasDisciplinas)?.get(cartao.linha.disciplina) ?? ""}
               salaDaTurma={salaDaTurma}
+              rotuloDoRascunho={rotuloDoRascunho}
             />
           ),
           tom: tomDoCartao(cartao, bloco),
@@ -681,6 +689,7 @@ function GradeNumerada({
   nomesDasDisciplinas,
   nomesNoCartao,
   salaDaTurma,
+  rotuloDoRascunho = "não salvo",
   aoEscolherCelula,
   aoEscolherFato,
   aoMoverBloco,
@@ -755,6 +764,7 @@ function GradeNumerada({
               bloco={bloco}
               nome={(nomesNoCartao ?? nomesDasDisciplinas)?.get(bloco.disciplina ?? "") ?? ""}
               salaDaTurma={salaDaTurma}
+              rotuloDoRascunho={rotuloDoRascunho}
             />
           ),
           tom: tomDoBloco(bloco),

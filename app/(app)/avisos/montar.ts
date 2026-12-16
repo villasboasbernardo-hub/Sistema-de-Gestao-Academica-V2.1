@@ -15,6 +15,7 @@
  *    turma; aqui as duas viram a mesma chave (`turmas:sem_janela:<turma>`), e a segunda sai.
  * ⚠️ **SEM I/O** (nada de `supabase`): a prova de que nenhum aviso se perde é de unidade, sobre a saída dos predicados.
  */
+import { datasDaSemanaIso } from "@/lib/dominio/carga-semanal";
 import { chaveDoAviso, type Aviso } from "@/lib/dominio/avisos/central";
 import type { AecPendente, ApoinstAtrasada } from "@/lib/dominio/atividades/avisos";
 import { SIGLA_APOINST } from "@/lib/dominio/atividades/grupos";
@@ -23,6 +24,7 @@ import type { AvisoDeCadastro } from "@/lib/dominio/avisos-cadastro-instrutor";
 import type { AvisoDaTurma } from "@/lib/dominio/avisos-da-turma";
 import type { AvisoDoCurso } from "@/lib/dominio/avisos-do-curso";
 import type { AlertaDoInstrutor } from "@/lib/dominio/alertas-instrutor";
+import type { SemanaAPublicar } from "@/lib/dominio/dsa/a-publicar";
 import type { AvisosDoDsa } from "@/lib/dominio/dsa/avisos-do-dsa";
 import { TITULO_DO_AVISO, type AvisoDeTurma } from "@/lib/dominio/painel-de-turmas";
 import { dataParaLeitura, instanteComHoraParaLeitura } from "@/lib/formato/data";
@@ -91,6 +93,8 @@ export type EntradaDaCentral = {
    * `avisosDoDsa` (`lib/dominio/dsa/avisos-do-dsa.ts`). Ausente, nenhum aviso de DSA.
    */
   readonly dsa?: AvisosDoDsa;
+  /** Spec 046 (item 7): as semanas salvas que esperam publicação — só para quem publica. */
+  readonly aPublicar?: readonly SemanaAPublicar[];
 };
 
 /** Quanto falta para o término, na frase do aviso da AEC: o número, «hoje», ou que já passou. */
@@ -260,7 +264,26 @@ export function montarAvisos(entrada: EntradaDaCentral): readonly Aviso[] {
     });
   }
 
+  const semanaDe = (s: {
+    readonly turmaCodigo: string;
+    readonly ano: number;
+    readonly semana: number;
+  }) => `${s.turmaCodigo}:${s.ano}-${s.semana}`;
+  /* ⚠️ O instante entra na chave: a mesma semana salva de novo é aviso novo, e o sininho volta a pulsar. */
+  const esperando = new Set((entrada.aPublicar ?? []).map(semanaDe));
+  for (const s of entrada.aPublicar ?? []) {
+    const dias = datasDaSemanaIso(s.ano, s.semana);
+    avisos.push({
+      chave: chaveDoAviso("dsa", "precisa_publicar", `${semanaDe(s)}:${s.salvaEm}`),
+      modulo: "dsa",
+      titulo: `${s.turmaCodigo}: ${s.alteracao ? "alteração do DSA" : "DSA"} precisa publicar`,
+      detalhe: `Semana de ${dataParaLeitura(dias[0] ?? "")} a ${dataParaLeitura(dias.at(-1) ?? "")}, salva em ${instanteComHoraParaLeitura(s.salvaEm)}.`,
+      destino: enderecoDoDsa(s.turmaCodigo, { ano: s.ano, semana: s.semana }),
+    });
+  }
+
   for (const s of entrada.dsa?.emAlteracao ?? []) {
+    if (esperando.has(semanaDe(s))) continue;
     avisos.push({
       chave: chaveDoAviso("dsa", "semana_em_alteracao", `${s.turmaCodigo}:${s.ano}-${s.semana}`),
       modulo: "dsa",

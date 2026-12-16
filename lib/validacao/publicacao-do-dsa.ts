@@ -4,6 +4,8 @@
  */
 import { z } from "zod";
 
+import { LIMITE_DO_CAMPO } from "@/lib/dominio/dsa/assinatura-editada";
+
 export const esquemaDaSemanaDoDsa = z.object({
   turmaId: z.string().uuid("Identificador inválido."),
   ano: z.coerce.number().int().min(2020).max(2099),
@@ -24,6 +26,14 @@ export const esquemaDoRegimeDaSemana = esquemaDaSemanaDoDsa.extend({
 /** D-7: a justificativa da alteração tem ao menos 10 caracteres (o banco confere o mesmo). */
 export const MINIMO_DA_JUSTIFICATIVA = 10;
 
+const campoDaRubrica = z
+  .string()
+  .trim()
+  .max(LIMITE_DO_CAMPO, `Cada campo da assinatura tem no máximo ${LIMITE_DO_CAMPO} caracteres.`);
+const rubrica = z
+  .object({ nome: campoDaRubrica, posto: campoDaRubrica, funcao: campoDaRubrica })
+  .nullable();
+
 export const esquemaDaPublicacao = esquemaDaSemanaDoDsa.extend({
   /** Ausente: a publicação ORIGINAL. Presente: a alteração (RP-1). */
   justificativa: z
@@ -35,4 +45,6 @@ export const esquemaDaPublicacao = esquemaDaSemanaDoDsa.extend({
     )
     .max(500, "A justificativa tem no máximo 500 caracteres.")
     .optional(),
+  /** Spec 046 (item 7): as duas assinaturas conferidas no diálogo, que ficam no papel publicado. */
+  assinaturas: z.object({ esquerda: rubrica, direita: rubrica }).optional(),
 });

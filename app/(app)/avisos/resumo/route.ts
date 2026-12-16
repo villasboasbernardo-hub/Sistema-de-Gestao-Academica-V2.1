@@ -26,6 +26,7 @@ export async function GET() {
     supabase,
     hojeNaCiaara(),
     pode(permissoes, "calendario", "editar"),
+    pode(permissoes, "publicacao_do_dsa", "editar"),
   );
   return NextResponse.json(
     { total: avisos.length, chaves: avisos.map((a) => a.chave), naoLidos },

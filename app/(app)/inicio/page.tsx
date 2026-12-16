@@ -52,6 +52,10 @@ import { FiltroDoPanorama } from "./FiltroDoPanorama";
 import { CartaoDaTurma } from "./CartaoDaTurma";
 import { EscalaDoPapel } from "./EscalaDoPapel";
 import { EscolhaDaSemana } from "./EscolhaDaSemana";
+import { PrecisaPublicar } from "./PrecisaPublicar";
+import { lerSemanasAPublicar } from "../turmas/semanas-a-publicar";
+import { permissoesDoPerfil, pode } from "@/lib/autorizacao/matriz";
+import { usuarioDaSessao } from "@/lib/autorizacao/sessao";
 import { DocumentoDoDsa } from "../../print/dsa/DocumentoDoDsa";
 import type { DadosDoDocumento } from "../../print/dsa/documento";
 import { lerPublicadosDaSemana } from "../turmas/[turma]/dsa/publicacao";
@@ -150,6 +154,7 @@ export default async function Inicio({
     presenciais,
     semanasDasTurmas,
     diasBloqueados,
+    aPublicar,
   ] = await Promise.all([
     consultaDeCursos,
     supabase
@@ -220,6 +225,12 @@ export default async function Inicio({
     lerRegimesDasSemanas(supabase, { hoje }),
     /* Bloco 17 (`RN-SALDO-01`): os dias bloqueados no DSA não contam como dia útil do saldo. */
     lerDiasBloqueadosAFrente(supabase, hoje),
+    /* Spec 046 (item 7): para quem publica, as semanas salvas que esperam. */
+    usuarioDaSessao()
+      .then((u) => permissoesDoPerfil(u?.perfil ?? null))
+      .then((p) =>
+        pode(p, "publicacao_do_dsa", "editar") ? lerSemanasAPublicar(supabase, hoje) : [],
+      ),
   ]);
 
   /*
@@ -404,6 +415,7 @@ export default async function Inicio({
             ehAAtual={ehAAtual}
             anos={{ minimo: ANOS_DA_URL.minimo, maximo: ANOS_DA_URL.maximo }}
           />
+          <PrecisaPublicar semanas={aPublicar ?? []} />
           {publicadosNaoLidos ? (
             <p
               role="status"

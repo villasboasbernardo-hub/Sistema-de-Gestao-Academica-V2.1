@@ -14,6 +14,7 @@ import {
   type TipoDeEvento,
 } from "@/lib/dominio/dsa/publicacao";
 import { AUTOR_DESCONHECIDO } from "@/lib/dominio/dsa/autoria";
+import { bancoTem } from "@/lib/banco/capacidades";
 import type { criarClienteDeServidor } from "@/lib/supabase/server";
 
 type Cliente = Awaited<ReturnType<typeof criarClienteDeServidor>>;
@@ -26,6 +27,8 @@ export type EventoComRetrato = EventoDaSemana & {
 export type PublicacaoDaSemana = {
   readonly eventos: readonly EventoComRetrato[];
   readonly rascunhos: number;
+  /** Spec 046 (item 7): os mexidos depois do último Salvar. Nulo no banco em que salvar ainda registra a alteração. */
+  readonly porSalvar: number | null;
   /** A leitura falhou — a tela não oferece publicar sobre o que não leu. */
   readonly erro: boolean;
 };
@@ -40,7 +43,8 @@ export async function lerPublicacaoDaSemana(
     readonly ate: string;
   },
 ): Promise<PublicacaoDaSemana> {
-  const [eventosRes, rascunhosRes] = await Promise.all([
+  const peloEncarregado = await bancoTem("publicacao_pelo_encarregado");
+  const [eventosRes, rascunhosRes, porSalvarRes] = await Promise.all([
     supabase
       .from("dsa_eventos_da_semana")
       .select("tipo, numero, justificativa, retrato, autor_id, ocorrido_em")
@@ -53,6 +57,15 @@ export async function lerPublicacaoDaSemana(
       p_de: entrada.de,
       p_ate: entrada.ate,
     }),
+    peloEncarregado
+      ? supabase.rpc("rascunhos_por_salvar_na_semana", {
+          p_turma: entrada.turmaId,
+          p_ano: entrada.ano,
+          p_semana: entrada.numero,
+          p_de: entrada.de,
+          p_ate: entrada.ate,
+        })
+      : null,
   ]);
   const linhas = (eventosRes.data ?? []) as {
     tipo: TipoDeEvento;
@@ -91,7 +104,11 @@ export async function lerPublicacaoDaSemana(
       dados: l.retrato?.dados ?? null,
     })),
     rascunhos: Number(rascunhosRes.data ?? 0),
-    erro: eventosRes.error !== null || rascunhosRes.error !== null,
+    porSalvar: porSalvarRes === null ? null : Number(porSalvarRes.data ?? 0),
+    erro:
+      eventosRes.error !== null ||
+      rascunhosRes.error !== null ||
+      (porSalvarRes?.error ?? null) !== null,
   };
 }
 

@@ -96,6 +96,8 @@ export type PainelDeLancamentoProps = {
   readonly cursoId: string;
   readonly salaDaTurma: string | null;
   readonly podeLancar: boolean;
+  /** Spec 046: o marcador do cartão ainda fora do salvo (ou, na alteração, do publicado). */
+  readonly rotuloDoRascunho: string;
   /**
    * Bloco 21 (spec 037, TC-005): a semana foi lida pela metade — o diálogo abre, diz por quê e manda recarregar, e
    * NÃO grava: as listas do formulário (disciplinas, unidades, tempos) podem estar vazias por falha, não por ausência.
@@ -204,6 +206,7 @@ export function PainelDeLancamento({
   cursoId,
   salaDaTurma,
   podeLancar,
+  rotuloDoRascunho,
   leituraIncompleta = null,
   unidades,
   atribuicoesPorUe = [],
@@ -316,6 +319,7 @@ export function PainelDeLancamento({
         nomesDasDisciplinas={new Map(disciplinasDaSemana.map((d) => [d.codigo, d.nome] as const))}
         {...(nomesNoCartao ? { nomesNoCartao: new Map(Object.entries(nomesNoCartao)) } : {})}
         salaDaTurma={salaDaTurma}
+        rotuloDoRascunho={rotuloDoRascunho}
         {...(podeLancar
           ? {
               aoEscolherCelula: (dia: string, ta: number) => {

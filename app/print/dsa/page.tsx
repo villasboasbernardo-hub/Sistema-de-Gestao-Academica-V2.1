@@ -48,6 +48,7 @@ import { lerExtrasDaImpressao, lerSemanaDoDsa } from "../../(app)/turmas/[turma]
 import { leituraDaSemana } from "@/lib/dominio/dsa/leitura-incompleta";
 import { rotuloDoAlt } from "@/lib/dominio/dsa/publicacao";
 
+import { lerAssinaturasDaSemana } from "../../(app)/turmas/[turma]/dsa/assinantes";
 import { lerPublicacaoDaSemana } from "../../(app)/turmas/[turma]/dsa/publicacao";
 import { montarDocumentoDoDsa, type DadosDoDocumento } from "./documento";
 import { DocumentoDoDsa } from "./DocumentoDoDsa";
@@ -179,7 +180,7 @@ export default async function ImpressaoDoDsa({
   const leitura = leituraDaSemana([...lida.errosDeLeitura, ...extras.erros]);
   if (leitura.incompleta) return <PapelNaoLido motivo={leitura.motivo ?? ""} />;
 
-  const dados = montarDocumentoDoDsa({
+  const montado = montarDocumentoDoDsa({
     codigoDaTurma: codigo,
     turma,
     cursoId,
@@ -188,6 +189,21 @@ export default async function ImpressaoDoDsa({
     extras,
     hoje,
   });
+  /* Spec 046 (item 7): a prévia mostra as mesmas assinaturas da tela — quem salvou e quem publica. */
+  const dados = {
+    ...montado,
+    assinaturas: await lerAssinaturasDaSemana(supabase, {
+      turmaId,
+      ano: escolha.ano,
+      numero: escolha.numero,
+      responsaveis: extras.responsaveis,
+      cadastradas: montado.assinaturas,
+      publica:
+        pode(permissoes, "registros_aula", "criar") &&
+        pode(permissoes, "publicacao_do_dsa", "editar"),
+      porSalvar: publicacao.rascunhos > 0,
+    }),
+  };
 
   return (
     <main className="dsa-impressao">

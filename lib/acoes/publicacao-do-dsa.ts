@@ -16,6 +16,9 @@
 import { revalidatePath } from "next/cache";
 
 import { traduzirRecusa, type ErroDoBanco } from "@/lib/acoes/traducao-de-recusas";
+import { bancoTem } from "@/lib/banco/capacidades";
+import { assinaturaPublicada } from "@/lib/dominio/dsa/assinantes";
+import { PAPEL_DA_DIREITA, PAPEL_DA_ESQUERDA } from "@/lib/dominio/dsa/assinaturas";
 import { datasDaSemanaIso } from "@/lib/dominio/carga-semanal";
 import { hojeNaCiaara } from "@/lib/formato/ano-corrente";
 import { ROTA_DA_FICHA_DA_TURMA, ROTA_DO_DSA } from "@/lib/navegacao/endereco-de-turma";
@@ -42,7 +45,8 @@ function revalidar(): void {
 }
 
 function recusa(erro: ErroDoBanco): RespostaDaPublicacao {
-  return { ok: false, erro: erro.code === "42501" ? SEM_PERMISSAO : traduzirRecusa(erro) };
+  const semPermissao = erro.code === "42501" && erro.hint !== "dsa_so_o_encarregado_publica";
+  return { ok: false, erro: semPermissao ? SEM_PERMISSAO : traduzirRecusa(erro) };
 }
 
 /** A semana ISO de segunda a sábado (`datasDaSemanaIso` tem seis datas) — o intervalo dos rascunhos da semana. */
@@ -123,9 +127,9 @@ export async function salvarSemanaDoDsa(entrada: unknown): Promise<RespostaDaPub
 }
 
 /**
- * Salvar alteração (RP-9, spec 029 `FR-003`): na semana em alteração, registra os rascunhos como o *Salvar minuta* — o
- * salvo passa a contar (CH, andamento, avisos, conflitos) —, e o papel oficial continua o da última versão publicada até
- * *Publicar alteração*.
+ * Salvar alteração (RP-9, emendada pela spec 046): na semana em alteração, guarda as mudanças e avisa quem publica. Elas só
+ * contam (CH, andamento, avisos, conflitos) depois de *Publicar alteração*. ⚠️ No banco sem `publicacao_pelo_encarregado`, o
+ * salvo ainda conta na hora, como na spec 029.
  *
  * ⚠️ **A MESMA RPC DO SALVAR, SEM BANCO NOVO** (D-24): `salvar_semana_do_dsa` só recusa semana TRAVADA, e em alteração
  *    ela não está travada — o *Publicar alteração* já salvava assim antes de publicar. A trilha ganha o mesmo `salvo`, e
@@ -203,19 +207,31 @@ export async function publicarSemanaDoDsa(entrada: unknown): Promise<RespostaDaP
   if (!conferido.success) {
     return { ok: false, erro: conferido.error.issues[0]?.message ?? "Dados inválidos." };
   }
-  const { turmaId, ano, semana, justificativa } = conferido.data;
+  const { turmaId, ano, semana, justificativa, assinaturas } = conferido.data;
   const supabase = await criarClienteDeServidor();
   const { de, ate } = intervalo(ano, semana);
   const alteracao = justificativa !== undefined;
 
-  if (alteracao) {
-    const salvo = await supabase.rpc("salvar_semana_do_dsa", {
-      p_turma: turmaId,
-      p_ano: ano,
-      p_semana: semana,
-      p_de: de,
-      p_ate: ate,
-    });
+  const peloEncarregado = await bancoTem("publicacao_pelo_encarregado");
+  const daSemana = { p_turma: turmaId, p_ano: ano, p_semana: semana, p_de: de, p_ate: ate };
+
+  if (alteracao && peloEncarregado) {
+    /*
+     * Spec 046 (item 7): o que ainda não foi salvo é salvo por quem publica, e fica na trilha com o nome dele. ⚠️ Nada por
+     * salvar, nenhum evento novo: senão a assinatura de quem salvou viraria sempre a de quem publica.
+     * ⚠️ Registrar a alteração e publicar são duas chamadas, porque o retrato é montado do registrado. Se a segunda falhar, a
+     *    semana segue em alteração e publicar de novo termina.
+     */
+    const porSalvar = await supabase.rpc("rascunhos_por_salvar_na_semana", daSemana);
+    if (porSalvar.error) return recusa(porSalvar.error as ErroDoBanco);
+    if (Number(porSalvar.data ?? 0) > 0) {
+      const salvo = await supabase.rpc("salvar_semana_do_dsa", daSemana);
+      if (salvo.error) return recusa(salvo.error as ErroDoBanco);
+    }
+    const registrada = await supabase.rpc("registrar_alteracao_do_dsa", daSemana);
+    if (registrada.error) return recusa(registrada.error as ErroDoBanco);
+  } else if (alteracao) {
+    const salvo = await supabase.rpc("salvar_semana_do_dsa", daSemana);
     if (salvo.error) return recusa(salvo.error as ErroDoBanco);
   }
 
@@ -233,13 +249,19 @@ export async function publicarSemanaDoDsa(entrada: unknown): Promise<RespostaDaP
     };
   }
 
+  const dados =
+    peloEncarregado && assinaturas !== undefined
+      ? {
+          ...retrato.dados,
+          assinaturas: {
+            esquerda: assinaturaPublicada(PAPEL_DA_ESQUERDA, assinaturas.esquerda),
+            direita: assinaturaPublicada(PAPEL_DA_DIREITA, assinaturas.direita),
+          },
+        }
+      : retrato.dados;
   const { data, error } = await supabase.rpc("publicar_semana_do_dsa", {
-    p_turma: turmaId,
-    p_ano: ano,
-    p_semana: semana,
-    p_de: de,
-    p_ate: ate,
-    p_retrato: JSON.parse(JSON.stringify({ hoje: retrato.hoje, dados: retrato.dados })),
+    ...daSemana,
+    p_retrato: JSON.parse(JSON.stringify({ hoje: retrato.hoje, dados })),
     ...(alteracao ? { p_justificativa: justificativa } : {}),
   });
   if (error) return recusa(error as ErroDoBanco);

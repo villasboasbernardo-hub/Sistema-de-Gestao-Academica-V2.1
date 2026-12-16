@@ -122,7 +122,7 @@ async function lancarAula(page: Page, ta: number, dia: string, texto: string): P
 async function publicar(page: Page): Promise<void> {
   await page.locator('[data-slot="publicar-semana"]').click();
   await page
-    .locator('[data-slot="dialogo-confirmacao"]')
+    .locator('[data-slot="formulario-da-publicacao"]')
     .getByRole("button", { name: "Publicar" })
     .click();
   await expect(page.locator('[data-slot="resposta-da-publicacao"]')).toContainText(

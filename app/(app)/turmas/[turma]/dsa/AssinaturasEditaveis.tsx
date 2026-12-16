@@ -1,6 +1,6 @@
 /**
  * As assinaturas do DSA **editáveis na tela, antes de imprimir** — e o botão *Imprimir* que as leva
- * ao papel (item 4 da conferência do PR #40, decisão de Bernardo Villas Boas, 08/10/2026):
+ * ao papel — e, desde a spec 046 (item 7), à PUBLICAÇÃO, que as guarda no retrato (item 4 da conferência do PR #40, decisão de Bernardo Villas Boas, 08/10/2026):
  *
  * > *"Os campos das duas assinaturas (nome, posto/graduação por extenso e função) vêm preenchidos
  * > com o resolvido hoje e podem ser EDITADOS antes de imprimir (alguém assina no lugar de outro, ou
@@ -148,6 +148,90 @@ const ROTULO_DO_CAMPO: Readonly<Record<CampoDaRubrica, string>> = {
   funcao: "Função",
 };
 
+/** Os três campos de uma rubrica, ligados à edição da página. */
+function CamposDaRubrica({
+  lado,
+  titulo,
+  resolvida,
+  idBase,
+  legendaVisivel = false,
+}: {
+  readonly lado: LadoDaAssinatura;
+  readonly titulo: string;
+  readonly resolvida: RubricaDoDsa | null;
+  readonly idBase: string;
+  readonly legendaVisivel?: boolean;
+}) {
+  const contexto = React.useContext(ContextoDaEdicao);
+  if (contexto === null) return null;
+  const doLado = contexto.edicao[lado];
+  return (
+    <fieldset id={`${idBase}-campos`} className="flex min-w-0 flex-col gap-2">
+      <legend className={legendaVisivel ? "text-texto mb-1 text-sm font-medium" : "sr-only"}>
+        {titulo}
+      </legend>
+      {CAMPOS_DA_RUBRICA.map((campo) => {
+        const original = resolvida?.[campo] ?? "";
+        const id = `${idBase}-${campo}`;
+        return (
+          <div key={campo} className="flex flex-col gap-1">
+            <Label htmlFor={id}>
+              {ROTULO_DO_CAMPO[campo]}
+              {legendaVisivel ? null : ` — ${titulo}`}
+            </Label>
+            <Input
+              id={id}
+              type="text"
+              maxLength={LIMITE_DO_CAMPO}
+              value={doLado?.[campo] ?? original}
+              onChange={(e) => {
+                const valor = e.target.value;
+                contexto.definir(lado, campo, valor === original ? null : valor);
+              }}
+            />
+          </div>
+        );
+      })}
+    </fieldset>
+  );
+}
+
+type RubricasDosDoisLados = { readonly [L in LadoDaAssinatura]: RubricaDoDsa | null };
+
+/** Spec 046 (item 7): as duas assinaturas no diálogo de publicar — quem salvou e quem publica. */
+export function CamposDasAssinaturas({ rubricas }: { readonly rubricas: RubricasDosDoisLados }) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2" data-slot="assinaturas-da-publicacao">
+      <CamposDaRubrica
+        lado="esquerda"
+        titulo="Quem salvou"
+        resolvida={rubricas.esquerda}
+        idBase="publicar-esquerda"
+        legendaVisivel
+      />
+      <CamposDaRubrica
+        lado="direita"
+        titulo="Quem publica"
+        resolvida={rubricas.direita}
+        idBase="publicar-direita"
+        legendaVisivel
+      />
+    </div>
+  );
+}
+
+/** As assinaturas com a edição da página por cima — o que a publicação grava. */
+export function useAssinaturasFinais(
+  rubricas: RubricasDosDoisLados | null,
+): RubricasDosDoisLados | null {
+  const edicao = React.useContext(ContextoDaEdicao)?.edicao;
+  if (rubricas === null) return null;
+  return {
+    esquerda: rubricaComEdicao(rubricas.esquerda, edicao?.esquerda),
+    direita: rubricaComEdicao(rubricas.direita, edicao?.direita),
+  };
+}
+
 /**
  * Uma rubrica do rodapé da tela: a prévia de como sai no papel e, sob *Editar*, os três campos.
  *
@@ -192,20 +276,20 @@ export function RubricaEditavel({
       )}
       {editada ? (
         <p className="text-xs text-atrasado-tinta" data-slot="tela-assinatura-aviso">
-          Editada só para esta impressão — o cadastro de responsáveis não muda.
+          Editada nesta tela: vale para imprimir e publicar agora; o cadastro não muda.
         </p>
       ) : null}
 
       {contexto === null ? null : (
         <div className="flex flex-wrap justify-end gap-1">
           <DialogoDeFormulario
-            titulo={`${titulo} — para esta impressão`}
-            descricao="O cadastro de responsáveis não muda; a edição vale só para o papel desta impressão."
+            titulo={`Editar a ${titulo}`}
+            descricao="Vale para imprimir e publicar agora; o cadastro de responsáveis não muda."
             slot={`dialogo-da-assinatura-${lado}`}
             gatilho={
               <BotaoDeIcone
                 acao="editar"
-                rotulo="Editar para esta impressão"
+                rotulo={`Editar a ${titulo}`}
                 variante="fantasma"
                 data-acao={`editar-assinatura-${lado}`}
               />
@@ -213,30 +297,12 @@ export function RubricaEditavel({
           >
             {(fechar) => (
               <div className="flex flex-col gap-3">
-                <fieldset id={`${idBase}-campos`} className="flex flex-col gap-2">
-                  <legend className="sr-only">{titulo}</legend>
-                  {CAMPOS_DA_RUBRICA.map((campo) => {
-                    const original = resolvida?.[campo] ?? "";
-                    const id = `${idBase}-${campo}`;
-                    return (
-                      <div key={campo} className="flex flex-col gap-1">
-                        <Label htmlFor={id}>
-                          {ROTULO_DO_CAMPO[campo]} — {titulo}
-                        </Label>
-                        <Input
-                          id={id}
-                          type="text"
-                          maxLength={LIMITE_DO_CAMPO}
-                          value={doLado?.[campo] ?? original}
-                          onChange={(e) => {
-                            const valor = e.target.value;
-                            contexto.definir(lado, campo, valor === original ? null : valor);
-                          }}
-                        />
-                      </div>
-                    );
-                  })}
-                </fieldset>
+                <CamposDaRubrica
+                  lado={lado}
+                  titulo={titulo}
+                  resolvida={resolvida}
+                  idBase={idBase}
+                />
                 <DialogFooter>
                   <Button type="button" size="sm" onClick={fechar}>
                     Pronto

@@ -473,7 +473,7 @@ test("RD-4, RD-5 e RD-6 · Limpar no rascunho; na publicada, só depois de «Faz
 
   await page.locator('[data-slot="publicar-semana"]').click();
   await page
-    .locator('[data-slot="dialogo-confirmacao"]')
+    .locator('[data-slot="formulario-da-publicacao"]')
     .getByRole("button", { name: "Publicar" })
     .click();
   await expect(page.locator('[data-slot="resposta-da-publicacao"]')).toContainText(
@@ -621,7 +621,7 @@ async function publicarAOutraTurma(page: Page): Promise<void> {
   await salvarASemana(page);
   await page.locator('[data-slot="publicar-semana"]').click();
   await page
-    .locator('[data-slot="dialogo-confirmacao"]')
+    .locator('[data-slot="formulario-da-publicacao"]')
     .getByRole("button", { name: "Publicar" })
     .click();
   await expect(page.locator('[data-slot="resposta-da-publicacao"]')).toContainText(

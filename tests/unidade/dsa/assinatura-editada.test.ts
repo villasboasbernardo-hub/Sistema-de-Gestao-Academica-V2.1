@@ -176,7 +176,7 @@ describe("a folha da tela, desenhada", () => {
     expect(html).toContain('href="/print/dsa?turma=T+1&amp;semana=41&amp;ano=2026"');
     expect(html).toContain('data-assinatura-editada="nao"');
     expect(html).toContain("Capitão de Corveta FULANO DE TAL");
-    expect(html).toContain("Editar para esta impressão");
+    expect(html).toContain("Editar a assinatura à direita");
   });
 });
 

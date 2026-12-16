@@ -25,7 +25,7 @@ const PNG = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
 const imagem = { contentType: "image/png", upsert: true };
 
 /** Quem edita instrutor, e quem só lê. */
-const PERFIS = { edita: "operador", le: "comandante" } as const;
+const PERFIS = { edita: "operador", le: "visualizacao" } as const;
 type Papel = keyof typeof PERFIS;
 const sessoes = new Map<Papel, SupabaseClient>();
 const sessao = (p: Papel) => sessoes.get(p)!;

@@ -54,6 +54,11 @@ export type VersaoPublicada = {
 export type SituacaoDaSemana = {
   readonly situacao: Situacao;
   readonly rascunhos: number;
+  /**
+   * Spec 046 (item 7): os rascunhos mexidos depois do último *Salvar*. Na alteração, o salvo continua rascunho até publicar;
+   * `rascunhos` conta todos, e este só os que ainda pedem *Salvar*.
+   */
+  readonly naoSalvos: number;
   readonly travada: boolean;
   /** A última versão publicada (0 = original), ou nulo. */
   readonly versaoVigente: number | null;
@@ -91,11 +96,14 @@ const ehPublicacao = (e: EventoDaSemana) =>
  * @param eventos a trilha da semana, em qualquer ordem.
  * @param rascunhos quantos rascunhos a semana tem (`quantos_rascunhos_na_semana`).
  * @param documentoDifere o documento montado hoje (só o salvo) difere do retrato da versão vigente.
+ * @param porSalvar os rascunhos mexidos depois do último *Salvar* (`rascunhos_por_salvar_na_semana`); nulo no banco sem a
+ *   capacidade `publicacao_pelo_encarregado`, onde salvar registra e todo rascunho é não salvo.
  */
 export function situacaoDaSemana(
   eventos: readonly EventoDaSemana[],
   rascunhos: number,
   documentoDifere: boolean,
+  porSalvar: number | null = null,
 ): SituacaoDaSemana {
   const ordem = [...eventos].sort((a, b) => a.ocorridoEm.localeCompare(b.ocorridoEm));
   const publicacoes = ordem.filter(ehPublicacao);
@@ -132,12 +140,16 @@ export function situacaoDaSemana(
     ordem.some(
       (e) => e.tipo === "salvo" && e.ocorridoEm.localeCompare(inicioDaAlteracao.ocorridoEm) > 0,
     );
-  const alteracaoSalva = houveSalvoNestaAlteracao && rascunhos === 0;
+  const naoSalvos = emAlteracao && houveSalvoNestaAlteracao ? (porSalvar ?? rascunhos) : rascunhos;
+  /* Spec 046: com a regra nova, a alteração salva tem o que publicar; descartada, volta a *Em alteração*. */
+  const alteracaoSalva =
+    houveSalvoNestaAlteracao && naoSalvos === 0 && (porSalvar === null || rascunhos > 0);
 
   const vigente = publicacoes.at(-1);
   return {
     situacao,
     rascunhos,
+    naoSalvos,
     travada,
     versaoVigente: vigente?.numero ?? null,
     historico: publicacoes.map((e) => ({
@@ -195,8 +207,8 @@ function normalizado(valor: unknown): unknown {
 }
 
 /**
- * O que o RP-4 compara de um papel: os campos de ORIGEM — a turma, a semana, o período, os alunos, as assinaturas e as
- * linhas de cada dia —, **sem a linha fixa do Estudo Individual** dos retratos antigos (Bloco 15, spec 030, D-10).
+ * O que o RP-4 compara de um papel: os campos de ORIGEM — a turma, a semana, o período, os alunos e as linhas de cada
+ * dia; as assinaturas saíram na spec 046, porque são de quem salvou e publicou —, **sem a linha fixa do Estudo Individual** dos retratos antigos (Bloco 15, spec 030, D-10).
  *
  * ⚠️ **A GRADE E A LEGENDA SAÍRAM DA COMPARAÇÃO** porque derivam dos dias (e do relógio, que já está no horário de cada
  *    linha): a linha fixa que o papel desenhava até 29/10/2026 acrescentava cartão e faixa à grade e a sigla EI à
@@ -213,7 +225,6 @@ export function conteudoComparavel<
     readonly primeiro: unknown;
     readonly ultimo: unknown;
     readonly alunos: unknown;
-    readonly assinaturas: unknown;
     readonly dias: readonly { readonly linhas: readonly { readonly chave: string }[] }[];
   },
 >(dados: D): unknown {
@@ -224,7 +235,6 @@ export function conteudoComparavel<
     primeiro: dados.primeiro,
     ultimo: dados.ultimo,
     alunos: dados.alunos,
-    assinaturas: dados.assinaturas,
     dias: dados.dias.map((dia) => ({
       ...dia,
       linhas: dia.linhas.filter((l) => !ehLinhaFixaDoEstudoIndividual(l)).map(comOApoioDeHoje),

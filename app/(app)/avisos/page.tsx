@@ -34,6 +34,7 @@ export default async function Avisos() {
     supabase,
     hojeNaCiaara(),
     pode(permissoes, "calendario", "editar"),
+    pode(permissoes, "publicacao_do_dsa", "editar"),
   );
   const grupos = agruparPorModulo(avisos);
 

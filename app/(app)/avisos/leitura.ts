@@ -25,6 +25,7 @@ import { diasBloqueadosComLancamento } from "@/lib/dominio/calendario";
 import { idsArquivados } from "@/lib/dominio/arquivamento-da-turma";
 import { avisosDeAtividades, type TurmaParaAviso } from "@/lib/dominio/atividades/avisos";
 import { avisosDoDsa, type AvisosDoDsa, type EventoDaTurma } from "@/lib/dominio/dsa/avisos-do-dsa";
+import { lerSemanasAPublicar } from "../turmas/semanas-a-publicar";
 import { ehEadPuro } from "@/lib/dominio/dsa/ead-puro";
 import type { TipoDeEvento } from "@/lib/dominio/dsa/publicacao";
 import { STATUS_DE_AVALIACAO_VIVA } from "@/lib/dominio/avaliacao-viva";
@@ -325,6 +326,8 @@ export async function lerAvisos(
   hoje: string,
   /** Spec 023: a pessoa tem `calendario.editar` — só então entram os avisos do calendário. */
   comCalendario = false,
+  /** Spec 046 (item 7): a pessoa publica o DSA — só então entram as semanas que esperam publicação. */
+  publicaODsa = false,
 ): Promise<LeituraDosAvisos> {
   const ano = Number(hoje.slice(0, 4));
   /* Começa já, em paralelo com a leitura grande (nenhum `await` em laço). */
@@ -352,6 +355,7 @@ export async function lerAvisos(
   );
   /* Bloco 22 (TC-034): a trilha do DSA, também encadeada nas turmas — em paralelo com a rodada grande. */
   const dsaPromessa = lerDsaDosAvisos(supabase, hoje, turmasPromessa, arquivadasPromessa);
+  const aPublicarPromessa = publicaODsa ? lerSemanasAPublicar(supabase, hoje) : Promise.resolve([]);
 
   const [
     cursosRes,
@@ -801,13 +805,15 @@ export async function lerAvisos(
   const calendario = await calendarioPromessa;
   if (calendario === null) naoLidos.add("calendario");
   const dsa = await dsaPromessa;
-  if (dsa === null) naoLidos.add("dsa");
+  const aPublicar = await aPublicarPromessa;
+  if (dsa === null || aPublicar === null) naoLidos.add("dsa");
 
   return {
     avisos: montarAvisos({
       atividades,
       calendario: calendario ?? [],
       dsa: dsa ?? { encerradasSemPublicar: [], emAlteracao: [] },
+      aPublicar: aPublicar ?? [],
       cursos: doCurso,
       tetos,
       atrasadas,

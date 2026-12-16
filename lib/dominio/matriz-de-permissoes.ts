@@ -97,6 +97,15 @@ export const MODULOS: readonly Modulo[] = [
     arquivar: nao(),
   },
   {
+    rotulo: "DSA: publicar",
+    ajuda: "Publicar a semana e a alteração. Salvar é do DSA.",
+    ver: junto("registros_aula:ler", "Vê quem vê o DSA."),
+    criar: junto("publicacao_do_dsa:editar", NA_MESMA_PERMISSAO),
+    editar: chave("publicacao_do_dsa:editar"),
+    excluir: nao("Publicação não se exclui."),
+    arquivar: nao(),
+  },
+  {
     rotulo: "TA fora do DSA",
     ver: junto("registros_aula:ler", "Vê quem vê o DSA."),
     criar: junto("ta_fora_do_dsa:editar", NA_MESMA_PERMISSAO),

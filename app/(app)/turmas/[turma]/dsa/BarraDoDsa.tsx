@@ -41,9 +41,11 @@ import { DialogoConfirmacao } from "@/components/ciaara/dialogo-confirmacao";
 import { DialogoDeFormulario } from "@/components/ciaara/dialogo-de-formulario";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
+import type { RubricaDoDsa } from "@/lib/dominio/dsa/assinatura-editada";
 import type { SituacaoDaSemana } from "@/lib/dominio/dsa/publicacao";
 import type { FonteDoRegime } from "@/lib/dominio/dsa/regime-da-semana";
 
+import { CamposDasAssinaturas, useAssinaturasFinais } from "./AssinaturasEditaveis";
 import { PararDia } from "./ControleDeParadas";
 import type { ParadasDoDsa } from "./FormularioDeParada";
 import { NavegacaoDaSemana } from "./NavegacaoDaSemana";
@@ -86,6 +88,9 @@ export function BarraDoDsa({
   sabadoAberto,
   situacao,
   podeOperar,
+  podePublicar,
+  contaSoPublicada,
+  rubricas,
   podeLancar,
   regime,
   regimesOferecidos,
@@ -114,6 +119,15 @@ export function BarraDoDsa({
   readonly situacao: SituacaoDaSemana;
   /** RP-5: quem lança o DSA da turma salva, publica e altera. */
   readonly podeOperar: boolean;
+  /** Spec 046 (item 7): publicar é do Encarregado e do Ajudante; salvar é de quem lança. */
+  readonly podePublicar: boolean;
+  /** Spec 046: a alteração salva só conta publicada. */
+  readonly contaSoPublicada: boolean;
+  /** As assinaturas do papel que vai ser publicado, antes da edição; nulas no banco sem a regra nova. */
+  readonly rubricas: {
+    readonly esquerda: RubricaDoDsa | null;
+    readonly direita: RubricaDoDsa | null;
+  } | null;
   /** Pode lançar nesta semana agora (não arquivada, não travada): o relógio, o Parar dia, o EI e o Limpar. */
   readonly podeLancar: boolean;
   readonly regime: {
@@ -160,10 +174,13 @@ export function BarraDoDsa({
   const [justificativa, setJustificativa] = React.useState("");
   const [recusa, setRecusa] = React.useState<string | null>(null);
   const [alteracaoAberta, setAlteracaoAberta] = React.useState(false);
+  const [publicacaoAberta, setPublicacaoAberta] = React.useState(false);
   const [regimeAberto, setRegimeAberto] = React.useState(false);
   const [escolhido, setEscolhido] = React.useState<string>(regime.regimeId ?? "");
   const [ocupado, iniciar] = React.useTransition();
   const semanaDoDsa = { turmaId, ano, semana };
+  const finais = useAssinaturasFinais(rubricas);
+  const paraPublicar = { ...semanaDoDsa, ...(finais === null ? {} : { assinaturas: finais }) };
   const versao = situacao.versaoVigente;
   /*
    * RD-4 com a RP-9 (spec 029): o salvo que o *Limpar* (ou o *Remover EI*) exclui sai de vez no botão que salva AQUI —
@@ -171,12 +188,16 @@ export function BarraDoDsa({
    * minuta*.
    */
   const emAlteracao = situacao.podeSalvarAlteracao;
-  const noSalvar = emAlteracao
-    ? "no «Salvar alteração» (ou no «Publicar alteração»)"
-    : "no «Salvar minuta»";
-  const ateOSalvar = emAlteracao
-    ? "até o «Salvar alteração» (ou o «Publicar alteração»)"
-    : "até o «Salvar minuta»";
+  const noSalvar = !emAlteracao
+    ? "no «Salvar minuta»"
+    : contaSoPublicada
+      ? "no «Publicar alteração»"
+      : "no «Salvar alteração» (ou no «Publicar alteração»)";
+  const ateOSalvar = !emAlteracao
+    ? "até o «Salvar minuta»"
+    : contaSoPublicada
+      ? "até o «Publicar alteração»"
+      : "até o «Salvar alteração» (ou o «Publicar alteração»)";
 
   const executar = (acao: Acao, entrada: unknown = semanaDoDsa) =>
     iniciar(async () => {
@@ -197,6 +218,22 @@ export function BarraDoDsa({
        */
       React.startTransition(() => {
         setResposta(resposta);
+        router.refresh();
+      });
+    });
+
+  /** Publicar por um diálogo: a recusa fica nele; a resposta e a página relida entram juntas. */
+  const publicarDoDialogo = (entrada: unknown, fechar: () => void) =>
+    iniciar(async () => {
+      setRecusa(null);
+      const r = await publicar(entrada);
+      if (!r.ok) {
+        setRecusa(r.erro);
+        return;
+      }
+      React.startTransition(() => {
+        fechar();
+        setResposta({ texto: r.mensagem, falha: false, slot: "resposta-da-publicacao" });
         router.refresh();
       });
     });
@@ -475,7 +512,7 @@ export function BarraDoDsa({
                 />
               ) : null}
               {/* Publicar. */}
-              {situacao.podePublicar && leituraIncompleta !== null ? (
+              {!podePublicar ? null : situacao.podePublicar && leituraIncompleta !== null ? (
                 <BotaoDeIcone
                   acao="publicar"
                   rotulo="Publicar"
@@ -483,6 +520,62 @@ export function BarraDoDsa({
                   indisponivel={leituraIncompleta}
                   data-slot="publicar-semana"
                 />
+              ) : situacao.podePublicar && rubricas !== null ? (
+                /* Spec 046 (item 7): as assinaturas se conferem aqui — com campo, é o diálogo de formulário. */
+                <DialogoDeFormulario
+                  titulo="Publicar a semana?"
+                  descricao="A versão original fica registrada e a semana trava. Depois, toda mudança é uma alteração numerada."
+                  slot="formulario-da-publicacao"
+                  aberto={publicacaoAberta}
+                  aoMudar={(v) => {
+                    setPublicacaoAberta(v);
+                    if (!v) setRecusa(null);
+                  }}
+                  gatilho={
+                    <BotaoDeIcone
+                      acao="publicar"
+                      rotulo="Publicar"
+                      variante="padrao"
+                      disabled={ocupado}
+                      data-slot="publicar-semana"
+                    />
+                  }
+                >
+                  {() => (
+                    <form
+                      className="flex flex-col gap-3 text-sm"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        publicarDoDialogo(paraPublicar, () => setPublicacaoAberta(false));
+                      }}
+                    >
+                      <CamposDasAssinaturas rubricas={rubricas} />
+                      {recusa ? (
+                        <p role="alert" className="text-conflito-tinta text-sm">
+                          {recusa}
+                        </p>
+                      ) : null}
+                      <DialogFooter>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setPublicacaoAberta(false)}
+                        >
+                          Cancelar
+                        </Button>
+                        <Button
+                          type="submit"
+                          size="sm"
+                          disabled={ocupado}
+                          data-slot="gravar-publicacao"
+                        >
+                          {ocupado ? "Publicando…" : "Publicar"}
+                        </Button>
+                      </DialogFooter>
+                    </form>
+                  )}
+                </DialogoDeFormulario>
               ) : situacao.podePublicar ? (
                 <DialogoConfirmacao
                   titulo="Publicar a semana?"
@@ -521,7 +614,8 @@ export function BarraDoDsa({
                   data-slot="salvar-alteracao"
                 />
               ) : null}
-              {situacao.podePublicarAlteracao && leituraIncompleta !== null ? (
+              {!podePublicar ? null : situacao.podePublicarAlteracao &&
+                leituraIncompleta !== null ? (
                 <BotaoDeIcone
                   acao="publicar"
                   rotulo="Publicar alteração"
@@ -552,23 +646,9 @@ export function BarraDoDsa({
                       className="flex flex-col gap-2 text-sm"
                       onSubmit={(e) => {
                         e.preventDefault();
-                        iniciar(async () => {
-                          setRecusa(null);
-                          const r = await publicar({ ...semanaDoDsa, justificativa });
-                          if (!r.ok) {
-                            setRecusa(r.erro);
-                            return;
-                          }
-                          React.startTransition(() => {
-                            setAlteracaoAberta(false);
-                            setJustificativa("");
-                            setResposta({
-                              texto: r.mensagem,
-                              falha: false,
-                              slot: "resposta-da-publicacao",
-                            });
-                            router.refresh();
-                          });
+                        publicarDoDialogo({ ...paraPublicar, justificativa }, () => {
+                          setAlteracaoAberta(false);
+                          setJustificativa("");
                         });
                       }}
                     >
@@ -584,6 +664,7 @@ export function BarraDoDsa({
                           className="border-borda-forte bg-superficie rounded-ciaara border px-2 py-1"
                         />
                       </label>
+                      {rubricas === null ? null : <CamposDasAssinaturas rubricas={rubricas} />}
                       <p className="text-texto-suave text-xs">
                         Salva o que mudou e publica a próxima alteração (ALT {(versao ?? 0) + 1}); a
                         semana volta a travar.
@@ -619,7 +700,11 @@ export function BarraDoDsa({
               {situacao.podeDescartar ? (
                 <DialogoConfirmacao
                   titulo="Descartar o rascunho da semana?"
-                  consequencia={`As ${situacao.rascunhos} mudança(s) não salvas serão desfeitas — o que estava salvo continua como estava. Nada é apagado.`}
+                  consequencia={
+                    emAlteracao && contaSoPublicada
+                      ? `As ${situacao.rascunhos} mudança(s) desta alteração serão desfeitas, salvas ou não — o que já conta continua como estava. Nada é apagado.`
+                      : `As ${situacao.rascunhos} mudança(s) não salvas serão desfeitas — o que estava salvo continua como estava. Nada é apagado.`
+                  }
                   rotuloConfirmar="Descartar"
                   aoConfirmar={() => executar(descartar)}
                 >
