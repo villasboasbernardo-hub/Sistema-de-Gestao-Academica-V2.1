@@ -6,8 +6,8 @@ import { EstadoVazio } from "@/components/ciaara/EstadoVazio";
 import { gravarCelulaDoPrevisto } from "@/lib/acoes/cronograma";
 import type { Permissoes } from "@/lib/autorizacao/matriz";
 import { pode } from "@/lib/autorizacao/matriz";
-import { lerPeriodosDaFicha } from "@/lib/cronograma/periodos-da-turma";
-import { periodosADivergir, periodosSemSemanas } from "@/lib/dominio/cronograma/periodos";
+import { lerFeriadosDaTurma, lerPeriodosDaFicha } from "@/lib/cronograma/periodos-da-turma";
+import { divergenciasDeSemana, periodosSemSemanas } from "@/lib/dominio/cronograma/periodos";
 import { compararTurmas } from "@/lib/dominio/ordem-de-cursos";
 
 import { AlternanciaDeModo } from "./AlternanciaDeModo";
@@ -116,7 +116,7 @@ export async function VisaoPorTurma({
   const semanas = semanasDaGrade(turma, previsto);
   const podeEditar = pode(permissoes, "cronograma", "editar") && !turma.arquivada;
   const editavel = modo === "previsto" && podeEditar;
-  const [escala, candidatas, habilitados, ficha] = await Promise.all([
+  const [escala, candidatas, habilitados, ficha, feriados] = await Promise.all([
     editavel ? lerEscala(supabase) : Promise.resolve({}),
     semPrevisto && podeEditar
       ? lerTurmasComPrevistoDoCurso(supabase, turma.cursoId, turma.id)
@@ -128,14 +128,16 @@ export async function VisaoPorTurma({
         )
       : Promise.resolve({}),
     editavel ? lerPeriodosDaFicha(supabase, turma.id) : Promise.resolve(null),
+    editavel ? lerFeriadosDaTurma(supabase, turma.id) : Promise.resolve(new Set<string>()),
   ]);
   const ligacao = {
     linhas: previsto?.linhas ?? [],
     celulas: previsto?.celulas ?? [],
     turma: { inicio: turma.dataInicio, termino: turma.dataTermino },
     ficha: ficha ?? [],
+    feriados,
   };
-  const divergentes = periodosADivergir(ligacao);
+  const divergentes = divergenciasDeSemana(ligacao);
   const semSemanas = periodosSemSemanas(ligacao);
   const criar = podeEditar ? (
     <CriarCronograma
@@ -162,7 +164,12 @@ export async function VisaoPorTurma({
     lerMeta(supabase, turma, semanas),
     modo === "previsto" ? Promise.resolve(null) : lerFatos(supabase, [turma.id]),
   ]);
-  const fatosDaTurma = fatos?.get(turma.id) ?? { daTurma: [], porInstrutor: [], erro: null };
+  const fatosDaTurma = fatos?.get(turma.id) ?? {
+    daTurma: [],
+    porInstrutor: [],
+    foraDoDsa: [],
+    erro: null,
+  };
   const nomes = await lerNomesDasDisciplinas(supabase, disciplinasDosFatos(fatosDaTurma));
   const porId = new Map(instrutores.dados.map((i) => [i.id, i]));
   const montada = montarGradeDaTurma({

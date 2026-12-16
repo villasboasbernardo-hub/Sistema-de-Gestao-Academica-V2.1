@@ -8,6 +8,7 @@
  *
  * Módulo puro.
  */
+import { avisoForaDoDsa, type LancamentoForaDoDsa } from "@/lib/dominio/ta-fora-do-dsa";
 import { dataParaLeitura } from "@/lib/formato/data";
 
 import type { FatoExecutado } from "./executado";
@@ -146,7 +147,8 @@ export function linhasDasDisciplinasSemLinha(
 }
 
 export type AvisoDoExecutado = {
-  readonly tipo: "sem_linha" | "fora_do_periodo";
+  /** `fora_do_dsa` (spec 040): TA que contam aqui e não estão no DSA, com a origem. */
+  readonly tipo: "sem_linha" | "fora_do_periodo" | "fora_do_dsa";
   readonly texto: string;
 };
 
@@ -160,6 +162,8 @@ export function avisosDoExecutado(entrada: {
   readonly fatos: readonly FatoExecutado[];
   readonly disciplinas: ReadonlyMap<string, DisciplinaNomeada>;
   readonly hoje: string;
+  /** Os TA fora do DSA que estão em `fatos`, com a origem: o aviso é obrigatório (Bernardo, 15/12/2026). */
+  readonly foraDoDsa?: readonly LancamentoForaDoDsa[];
   /** «nesta grade» na visão por turma; nas do ano, quem chama diz qual. */
   readonly onde?: string;
 }): readonly AvisoDoExecutado[] {
@@ -187,6 +191,17 @@ export function avisosDoExecutado(entrada: {
   };
   const lancados = (ta: number) => (ta === 1 ? "1 TA lançado" : `${ta} TA lançados`);
   const avisos: AvisoDoExecutado[] = [];
+  const deFora = avisoForaDoDsa(
+    (entrada.foraDoDsa ?? []).filter((l) => {
+      const segunda = segundaDe(l.data);
+      return (
+        segunda !== null &&
+        entreSegundaESabado(l.data) &&
+        (hojeSegunda === null || segunda <= hojeSegunda)
+      );
+    }),
+  );
+  if (deFora !== null) avisos.push({ tipo: "fora_do_dsa", texto: deFora });
   if (semPar.size > 0)
     avisos.push({
       tipo: "sem_linha",

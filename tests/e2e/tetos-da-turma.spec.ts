@@ -11,7 +11,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { abrirAvisosPeloSininho, avisoDaChave } from "./avisos";
 import { apagarConta, chaveLocal, criarConta, emailDeTeste, entrar } from "./conta-de-teste";
 import { irAFichaDaTurma } from "./navegar-turmas";
-import { irParaASemanaDoDia, salvarASemana } from "./percurso-do-dsa";
+import { abrirRecolhido, irParaASemanaDoDia, salvarASemana } from "./percurso-do-dsa";
 import { limparTetos, previstoNoBanco, semearTetos, type TetosSemeados } from "./tetos-de-teste";
 import { abrirAbaDoCurso } from "./navegar-curso";
 
@@ -195,6 +195,7 @@ test("SC-003 · lançar PELA TELA acima do máximo grava a linha e só alerta (o
   await page.locator("#dsa-subtipo").selectOption({ label: "Recepção aos alunos" });
   /* Bloco 18 (RA-4): o «Conta como» virou campo, com o padrão do tipo — TAD. */
   await expect(page.locator("#dsa-conta-como")).toHaveValue("TAD");
+  await abrirRecolhido(page, "nome-livre-recolhido");
   await page.locator("#dsa-responsavel-externo").fill("DOEP");
   await page.locator("#dsa-descricao").fill(descricao);
   await page.locator("#dsa-tempos").fill("1");

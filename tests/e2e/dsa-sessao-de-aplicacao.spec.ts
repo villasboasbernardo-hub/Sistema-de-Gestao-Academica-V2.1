@@ -149,15 +149,23 @@ test("RN-AV-12 · a prova ganha a sessão 2 pelo formulário, e excluir a sessã
     (pp as { id: string }).id,
   );
 
-  // ── a SESSÃO 2, pelo tipo próprio do formulário: a mesma prova, outro dia ──
+  // ── a SESSÃO 2: Avaliação de novo, em outro dia, com a mesma prova em «Dia de aplicação» (spec 040, D-11) ──
   await abrirCelula(page, CELULA_DA_SESSAO);
-  await page.locator('[data-tipo="sessao_aplicacao"]').click();
+  await expect(page.locator('[data-tipo="sessao_aplicacao"]')).toHaveCount(0);
+  await expect(page.locator(FORMULARIO)).not.toContainText(/sessão de aplicação/i);
+  await page.locator('[data-tipo="avaliacao"]').click();
   await escolherDisciplina(page, S.codDisciplina);
   const daSessao = page.locator("#dsa-prova-da-sessao");
   const opcao = daSessao.locator("option").filter({ hasText: tituloDaProva() });
   await expect(opcao).toHaveCount(1);
-  await expect(opcao).toContainText("sessão 2");
+  await expect(opcao).toContainText("Mais um dia de");
+  await expect(daSessao.locator("option").first()).toHaveText("Prova nova");
+  /* Sem item do currículo não há palpite: nasce «Prova nova», com os campos dela. */
+  await expect(daSessao).toHaveValue("");
+  await expect(page.locator("#dsa-tipo-avaliacao")).toBeVisible();
   await daSessao.selectOption((await opcao.getAttribute("value")) ?? "");
+  await expect(page.locator("#dsa-tipo-avaliacao")).toHaveCount(0);
+  await expect(page.locator('[data-tipo="avaliacao"]')).toHaveAttribute("aria-pressed", "true");
   /* A sessão não tem aplicador próprio — o formulário diz isso em vez do seletor. */
   await expect(page.locator(`${FORMULARIO} [data-slot="responsavel-da-sessao"]`)).toBeVisible();
   await page.locator("#dsa-tempos").fill("1");
@@ -203,7 +211,7 @@ test("RN-AV-12 · a prova ganha a sessão 2 pelo formulário, e excluir a sessã
   await page.locator('[data-slot="excluir-bloco"]').click();
   const dialogo = page.locator('[data-slot="dialogo-confirmacao"]');
   await expect(dialogo).toBeVisible();
-  await expect(dialogo).toContainText("Só esta sessão de aplicação");
+  await expect(dialogo).toContainText("Só este dia de aplicação");
   await dialogo.getByRole("button", { name: "Excluir" }).click();
 
   await expect

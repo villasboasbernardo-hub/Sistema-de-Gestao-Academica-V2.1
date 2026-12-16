@@ -19,7 +19,11 @@ const TRAVA = /recusaSeTurmaArquivada(PeloCodigo|PelaLinha)?\s*\(/;
 const TRAVADAS: Readonly<Record<string, Readonly<Record<string, string | null>>>> = {
   "lib/acoes/ta-fora-do-dsa.ts": { registrarTaForaDoDsa: null, desfazerTaForaDoDsa: null },
   "lib/acoes/turma.ts": { editarTurma: null, trocarSituacaoDaTurma: null },
-  "lib/acoes/atribuicao.ts": { definirInstrutoresDaTurma: null, removerInstrutorDaTurma: null },
+  "lib/acoes/atribuicao.ts": {
+    definirInstrutoresDaTurma: null,
+    habilitarNaTurma: null,
+    removerInstrutorDaTurma: null,
+  },
   "lib/acoes/disciplina.ts": { definirPeriodoDaTurma: null },
   "lib/acoes/avaliacoes-do-curriculo.ts": { definirTempoArbitrado: null, confirmarSugestao: null },
   "lib/acoes/dia-parado.ts": { pararDia: null, desfazerParada: null },

@@ -16,6 +16,8 @@
  */
 import { revalidatePath } from "next/cache";
 
+import { bancoTem } from "@/lib/banco/capacidades";
+import type { GradeSemanal } from "@/lib/dominio/disponibilidade-semanal";
 import { chavesDaRecusa, motivoDoImpedimento } from "@/lib/dominio/exclusao-de-instrutor";
 import { criarClienteDeServidor } from "@/lib/supabase/server";
 import {
@@ -106,6 +108,14 @@ function primeiraMensagem(issues: readonly { message: string }[]): string {
   return issues[0]?.message ?? "Dados inválidos.";
 }
 
+/** A grade da semana, só quando a tela a mandou e o banco tem onde guardá-la (RN-DEG-01; spec 044, item 14). */
+async function comAGrade(dados: { readonly disponibilidade_semanal?: GradeSemanal | undefined }) {
+  const grade = dados.disponibilidade_semanal;
+  return grade !== undefined && (await bancoTem("disponibilidade_semanal"))
+    ? { disponibilidade_semanal: grade }
+    : {};
+}
+
 /**
  * Cadastra um instrutor. O `codigo` é gerado pelo banco (`FR-007`), e volta para a tela abrir a ficha.
  *
@@ -118,7 +128,7 @@ export async function criarInstrutor(dados: unknown): Promise<ResultadoDeInstrut
   const supabase = await criarClienteDeServidor();
   const { data, error } = await supabase
     .from("instrutores")
-    .insert(conferido.data.funcional)
+    .insert({ ...conferido.data.funcional, ...(await comAGrade(conferido.data)) })
     .select("id, codigo")
     .single();
   if (error) return falha(traduzirErro(error));
@@ -140,7 +150,7 @@ export async function editarInstrutor(dados: unknown): Promise<ResultadoDeInstru
   const supabase = await criarClienteDeServidor();
   const { data, error } = await supabase
     .from("instrutores")
-    .update(conferido.data.funcional)
+    .update({ ...conferido.data.funcional, ...(await comAGrade(conferido.data)) })
     .eq("id", conferido.data.id)
     .select("codigo");
   if (error) return falha(traduzirErro(error));
@@ -286,6 +296,13 @@ export async function sincronizarHabilitacoes(dados: unknown): Promise<Resultado
     .eq("id", conferido.data.instrutorId)
     .maybeSingle();
   revalidatePath("/instrutores");
+  /*
+   * ⚠️ AS TELAS QUE OFERECEM A LISTA DE HABILITADOS (spec 043): a ficha da turma e o DSA, sob `/turmas`, e o cronograma.
+   *    Sem isto, a página já visitada podia abrir com a lista velha. A outra ABA aberta é avisada por
+   *    `AtualizarAoHabilitar`, que o servidor não alcança.
+   */
+  revalidatePath("/turmas", "layout");
+  revalidatePath("/cronograma");
   if (data?.codigo) revalidatePath(`/instrutores/${data.codigo}`);
   return { ok: true, codigo: data?.codigo ?? "" };
 }

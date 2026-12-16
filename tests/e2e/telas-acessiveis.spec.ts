@@ -72,6 +72,7 @@ function rotas(): { readonly nome: string; readonly caminho: string }[] {
     { nome: "Atividades · aba APOINST", caminho: "/atividades?aba=apoinst" },
     { nome: "salas", caminho: "/admin/salas" },
     { nome: "tipos de atividade", caminho: "/admin/tipos-de-atividade" },
+    { nome: "alertas", caminho: "/admin/alertas" },
   ];
 }
 

@@ -98,7 +98,7 @@ lote.*
   duas views (o card de CHT e o DSA leem as views). A guarda do pgTAP 135 continua provando que as três batem, e
   nada em tela muda na aplicação, porque a tabela nasce vazia (SC-010). *(adotada por padrão)* — FR-001.4
 - C-12 · Q: O TA fora do DSA com instrutor entra na carga do instrutor? → A: **Não neste bloco.** *(adotada por
-  padrão)* — FR-001.8
+  padrão)* — FR-001.8. ⚠️ **Emendada pela spec 040 (Bernardo Villas Boas, 15/12/2026): entra**, com aviso da origem
 - C-13 · Q: O DSA (situação, papel e planilha) conta o TA fora do DSA? → A: **Conta**, junto com o fato sem posição
   da `PEND-016-5`, pela data, no acumulado até a semana; não vira cartão. *(adotada por padrão)* — FR-001.6, FR-002.1
 - C-14 · Q: "Em andamento" e "iniciando" no painel são o quê? → A: **Em andamento = situação ativa** (igual ao
@@ -393,6 +393,8 @@ X*, e não *IV, IX, V, X*.
   critérios que já existem; **não** há marca gravada nova.
 - **FR-001.8**: O TA fora do DSA **não** entra na carga do instrutor (`vw_instrutor_carga_anual`) neste bloco —
   adotado por padrão, ver Clarifications.
+  ⚠️ **Emenda (spec 040, item 1; Bernardo Villas Boas, 15/12/2026):** passa a contar na ficha e na lista de instrutores, com o
+  aviso de onde é. A view continua sem ele: a soma é da aplicação (`PEND-040-1`).
 
 ### FR-002 — `PEND-016-5`: o DSA soma o que não tem posição
 

@@ -29,6 +29,7 @@ import {
   type EstadoDeFiltro,
 } from "@/components/ciaara/filtro-avancado";
 import { CLASSIFICACOES_DE_CURSO_NA_BARRA, ROTULO_DO_REGIME } from "@/lib/constantes/instrutor";
+import { categoriaDeHoje } from "@/lib/dominio/categoria-de-instrutor";
 import { ROTULO_DO_CIRCULO } from "@/lib/dominio/circulo-hierarquico";
 import { CIRCULOS_HIERARQUICOS, CLASSIFICACOES, REGIMES_DOCENTES } from "@/lib/navegacao/contrato";
 
@@ -69,7 +70,8 @@ function comEscolhidoRotulado(
 export function FiltrosDeInstrutores({ opcoes }: { readonly opcoes: OpcoesDosFiltros }) {
   const [busca, definirBusca] = useParametro(ROTA, "busca");
   const [om, definirOm] = useParametro(ROTA, "om");
-  const [categoria, definirCategoria] = useParametro(ROTA, "categoria");
+  const [categoriaDaUrl, definirCategoria] = useParametro(ROTA, "categoria");
+  const categoria = categoriaDeHoje(categoriaDaUrl);
   const [capacitacao, definirCapacitacao] = useParametro(ROTA, "capacitacao");
   const [regime, definirRegime] = useParametro(ROTA, "regime");
   const [escolaridade, definirEscolaridade] = useParametro(ROTA, "escolaridade");
@@ -88,7 +90,7 @@ export function FiltrosDeInstrutores({ opcoes }: { readonly opcoes: OpcoesDosFil
       chave: "categoria",
       rotulo: "Categoria",
       tipo: "escolha",
-      opcoes: comEscolhido(opcoes.categoria, categoria),
+      opcoes: comEscolhidoRotulado(opcoes.categoria, categoria),
     },
     {
       chave: "capacitacao",

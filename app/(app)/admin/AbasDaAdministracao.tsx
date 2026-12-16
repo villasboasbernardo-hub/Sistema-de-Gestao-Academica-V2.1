@@ -1,5 +1,5 @@
 /**
- * As abas da Administração — Usuários, Permissões, Salas e Tipos de atividade —, com a aba ativa pelo caminho do
+ * As abas da Administração — Usuários, Permissões, Salas, Tipos de atividade e Alertas —, com a aba ativa pelo caminho do
  * NAVEGADOR.
  *
  * ⚠️ **O MESMO DEFEITO DO MENU LATERAL** (conferência do PR #67, 17/10/2026): `layout.tsx` decidia a
@@ -30,6 +30,8 @@ const ABAS = [
    *    fica aqui pelo mesmo motivo (D-6): a policy de `config_listas` é a dos parâmetros.
    */
   { rotulo: "Tipos de atividade", rota: "/admin/tipos-de-atividade" },
+  /* Spec 044, item 1: o alerta que se liga e desliga é parâmetro, como as salas. */
+  { rotulo: "Alertas", rota: "/admin/alertas" },
 ] as const;
 
 export function AbasDaAdministracao() {

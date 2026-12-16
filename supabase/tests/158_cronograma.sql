@@ -42,8 +42,8 @@ select set_eq(
   'C-10 · cronograma:ler em todos os perfis');
 select set_eq(
   $$select perfil::text from public.perfil_permissao where recurso = 'cronograma' and acao = 'editar' and permitido$$,
-  $$values ('admin')$$,
-  'FR-003 · cronograma:editar só no Admin');
+  $$values ('admin'), ('encarregado_administracao_academica'), ('ajudante_administracao_academica')$$,
+  'Spec 044, item 5 · cronograma:editar no Admin, no Encarregado e no Ajudante da Adm. Acadêmica');
 select is(
   (select valor from public.config_parametros where chave = 'cronograma.limite_semanal_instrutor' and status = 'ativo'),
   '15', 'C-12 · o limite semanal do instrutor é parâmetro (15)');

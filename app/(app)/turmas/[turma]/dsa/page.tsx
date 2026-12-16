@@ -74,6 +74,7 @@ import {
 } from "@/lib/dominio/dsa/publicacao";
 import { semanaSalva } from "@/lib/dominio/dsa/regime-da-semana";
 import { abasDeVersao, versaoEscolhida } from "@/lib/dominio/dsa/versao-escolhida";
+import { temposParaEscolher } from "@/lib/dominio/dsa/tempos-do-dia";
 import { hojeNaCiaara } from "@/lib/formato/ano-corrente";
 import { diasForaDoPeriodo } from "@/lib/dominio/dsa/periodo-da-turma";
 import { dataComDiaDaSemana, dataParaLeitura, intervaloDeDatas } from "@/lib/formato/data";
@@ -95,6 +96,7 @@ import {
 import { montarDocumentoDoDsa, type DadosDoDocumento } from "../../../../print/dsa/documento";
 import { conteudoDaSemana, montarRetratoDaSemana } from "../../../../print/dsa/retrato";
 import { alcanceDoPerfil } from "../../../cursos/consulta";
+import { AtualizarAoHabilitar } from "../../../instrutores/AtualizarAoHabilitar";
 import { codigoDaFicha, mensagemDeTurmaNaoEncontrada } from "../consulta";
 import {
   COLUNAS_DA_TURMA_DO_DSA,
@@ -110,7 +112,8 @@ import { BotaoImprimir, EdicaoDasAssinaturasNaTela } from "./AssinaturasEditavei
 import { RodapeDaSemana } from "./DocumentoNaTela";
 import { NavegacaoDaSemana } from "./NavegacaoDaSemana";
 import { podeBaixarPlanilhaDeContingencia } from "./planilha/acesso";
-import { ParadasDaSemana, type ParadaNaSemana, type TipoDeParada } from "./ControleDeParadas";
+import { ParadasDaSemana, type ParadaNaSemana } from "./ControleDeParadas";
+import type { ParadasDoDsa, TipoDeParada } from "./FormularioDeParada";
 import { PainelDeLancamento } from "./PainelDeLancamento";
 import { BarraDoDsa } from "./BarraDoDsa";
 import { AbasDeVersao } from "./AbasDeVersao";
@@ -392,16 +395,41 @@ export default async function SemanaDoDsa({
       ? null
       : ((publicadas.find((e) => (e.numero ?? 0) === versaoAberta.numero)?.dados as
           DadosDoDocumento | undefined) ?? null);
+  /* Spec 044 (item 2): quem tem só a licença de todas as turmas não para todas com feriado (FR), que é do calendário. */
+  const gravaNoCalendario = pode(permissoes, "calendario", "criar");
   const tiposDeParada: TipoDeParada[] = (tiposDeParadaRes.data ?? []).map((t) => {
     const m = (t.metadados ?? {}) as { pode_global?: boolean; aceita_tr?: boolean };
     return {
       id: t.id as string,
       valor: t.valor as string,
       rotulo: (t.rotulo_exibicao as string | null) ?? (t.valor as string),
-      podeGlobal: m.pode_global !== false,
+      podeGlobal: m.pode_global !== false && (gravaNoCalendario || t.valor !== "FR"),
       aceitaTr: m.aceita_tr === true,
     };
   });
+  /*
+   * Spec 040 (item 4): o *Parar dia* da barra e a *Licença* do cartão recebem o MESMO objeto. Os tempos são os do
+   * regime da semana (não os da grade, que cresce com o lançamento fora dele); sem regime, os 12 que o banco aceita.
+   */
+  const diasDaParada = lida.semana.dias.map((d) => d.data);
+  const paradasDoDsa: ParadasDoDsa | null =
+    tiposDeParada.length === 0
+      ? null
+      : {
+          dias: diasDaParada,
+          tipos: tiposDeParada,
+          temposPorDia: Object.fromEntries(
+            lida.semana.dias.map((d) => [
+              d.data,
+              temposParaEscolher(d, lida.regimeDaSemana.tempos ?? 12).map(({ ta, rotulo }) => ({
+                ta,
+                rotulo,
+              })),
+            ]),
+          ),
+          podeGlobal: gravaNoCalendario || pode(permissoes, "licenca_de_todas_as_turmas", "criar"),
+          pararDia,
+        };
   /* Bloco 22 (spec 038, TC-037): os dias da grade fora do período da turma (o sábado só quando a grade o tem). */
   const foraDoPeriodo = diasForaDoPeriodo(
     {
@@ -567,6 +595,7 @@ export default async function SemanaDoDsa({
       key={`${escolha.ano}-${escolha.numero}`}
       className="flex min-w-0 flex-col gap-3"
     >
+      <AtualizarAoHabilitar />
       {/*
         ⚠️ **RD-6 (Bloco 11) E O BLOCO 15: A BARRA À DIREITA, sem cartão separado, e a SEMANA UMA VEZ SÓ.** Sob o título,
            uma linha — o código da turma (o link da ficha) · *Semana N de T* · as datas (`FR-009`): saíram o *Voltar à
@@ -599,16 +628,8 @@ export default async function SemanaDoDsa({
             tiposDeEvento: publicacao.eventos.map((e) => e.tipo),
             temLancamentoSalvo: lida.temLancamentoSalvo,
           })}
-          paradas={
-            tiposDeParada.length > 0
-              ? {
-                  dias: lida.semana.dias.map((d) => d.data),
-                  tipos: tiposDeParada,
-                  podeGlobal: pode(permissoes, "calendario", "criar"),
-                  pararDia,
-                }
-              : null
-          }
+          paradas={paradasDoDsa}
+          diaDaParada={diasDaParada.includes(hoje) ? hoje : (diasDaParada[0] ?? "")}
           planilha={
             podeBaixarPlanilhaDeContingencia(permissoes, turma.modalidade as string | null) ? (
               <BotaoDeIcone
@@ -792,6 +813,7 @@ export default async function SemanaDoDsa({
         <ParadasDaSemana
           turmaId={turmaId}
           podeDesfazerGlobal={pode(permissoes, "calendario", "editar")}
+          podeDesfazerLicenca={pode(permissoes, "licenca_de_todas_as_turmas", "editar")}
           paradas={paradasDaSemana}
           feriados={lida.feriadosNaFaixa}
           desfazerParada={desfazerParada}
@@ -893,6 +915,7 @@ export default async function SemanaDoDsa({
               idsDeEstudoIndividual={[...lida.idsDeEstudoIndividual]}
               podeAtividadeGlobal={pode(permissoes, "atividades_globais", "criar")}
               {...(opcoesDaAtividade ? { opcoesDaAtividade } : {})}
+              paradas={paradasDoDsa}
               lancar={lancar}
               mover={mover}
               atualizar={atualizar}

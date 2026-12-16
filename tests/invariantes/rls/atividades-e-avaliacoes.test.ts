@@ -271,19 +271,15 @@ describe("dias parados (FR-024, FR-028.1)", () => {
     expect(error?.code).toBe("42501");
   });
 
-  it("o Operador recebe 42501 no dia parado GLOBAL", async () => {
-    const { error } = await sessao("operador")
-      .from("dias_parados")
-      .insert(paradaGlobal("AAV global do operador"));
-    expect(error?.code).toBe("42501");
-  });
-
-  it("o Ajudante recebe 42501 no dia parado GLOBAL — não tem calendario.criar (o caso que discrimina)", async () => {
-    const { error } = await sessao("ajudante_administracao_academica")
-      .from("dias_parados")
-      .insert(paradaGlobal("AAV global do ajudante"));
-    expect(error?.code).toBe("42501");
-  });
+  it.each(["operador", "ajudante_administracao_academica"] as const)(
+    "%s para o dia de TODAS as turmas — não tem calendario.criar (spec 044, item 2: o veredito virou)",
+    async (perfil) => {
+      const { error } = await sessao(perfil)
+        .from("dias_parados")
+        .insert(paradaGlobal(`AAV global do ${perfil}`));
+      expect(error).toBeNull();
+    },
+  );
 
   it("o Encarregado cria o dia parado GLOBAL (controle positivo)", async () => {
     const { error } = await sessao("encarregado_administracao_academica")
@@ -292,7 +288,7 @@ describe("dias parados (FR-024, FR-028.1)", () => {
     expect(error).toBeNull();
   });
 
-  it("desfazer o global exige a mesma permissão: o UPDATE do Ajudante volta vazio e o valor fica", async () => {
+  it("o UPDATE direto do global é de quem edita o calendário: o do Ajudante volta vazio (ele desfaz pela função)", async () => {
     const { data: linha } = await servico
       .from("dias_parados")
       .select("id")
@@ -330,7 +326,7 @@ describe("atividade global bloqueante (FR-025.1, FR-065)", () => {
     expect(error).toBeNull();
   });
 
-  it("o Ajudante recebe 42501 no TR global com bloqueia_aula (o caso que discrimina)", async () => {
+  it("o Ajudante cria o TR global com bloqueia_aula e tipo de licença (spec 044: o veredito virou); sem o tipo, 42501", async () => {
     const { error } = await sessao("ajudante_administracao_academica")
       .from("atividades_nao_letivas")
       .insert(
@@ -341,7 +337,17 @@ describe("atividade global bloqueante (FR-025.1, FR-065)", () => {
           tipo_parada_id: paradaLaId,
         }),
       );
-    expect(error?.code).toBe("42501");
+    expect(error).toBeNull();
+    const semTipo = await sessao("ajudante_administracao_academica")
+      .from("atividades_nao_letivas")
+      .insert(
+        atividade(`AAV-TRG-AJ2-${SELO}`, null, {
+          categoria_normativa: "TR",
+          tipo_atividade_id: tipoTrId,
+          bloqueia_aula: true,
+        }),
+      );
+    expect(semTipo.error?.code).toBe("42501");
   });
 
   it("o Encarregado cria o TR global com bloqueia_aula (controle positivo)", async () => {

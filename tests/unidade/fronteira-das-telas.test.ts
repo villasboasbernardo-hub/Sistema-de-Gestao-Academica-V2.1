@@ -151,10 +151,16 @@ const FOLHAS_DE_CLIENTE: Readonly<Record<string, string>> = {
   "app/(app)/atividades/EscolhaDeTurmas.tsx": "spec 023: as turmas escolhidas, por marcação",
   "app/(app)/atividades/PararDiaDoCalendario.tsx":
     "spec 023: «Parar dia» de todas as turmas, em diálogo",
+  "app/(app)/turmas/[turma]/dsa/FormularioDeParada.tsx":
+    "spec 040: a licença e a parada, o mesmo formulário na barra e no cartão — escolhas e confirmação são interação",
+  "app/(app)/turmas/[turma]/dsa/PecasDoCartao.tsx":
+    "spec 040: o «Mais opções» recolhe e abre, e o pé do cartão — folhas dos formulários do DSA",
   "app/(app)/turmas/[turma]/dsa/ControleDeParadas.tsx":
     "«Parar dia» e «Desfazer»: formulário e confirmação são interação; as ações chegam por propriedade",
 
   // ── Épico 5 (c): instrutores ───────────────────────────────────────────────────────────────
+  "app/(app)/instrutores/AtualizarAoHabilitar.tsx":
+    "escuta o aviso de habilitação gravada em outra aba (spec 043); não desenha nada",
   "app/(app)/instrutores/FiltrosDeInstrutores.tsx": "os filtros da listagem, na URL",
   /*
    * ⚠️ **AS TRÊS FOLHAS DO LANÇAMENTO (spec 013, PR 2).** `EscolhaSimples` existe por causa da
@@ -273,6 +279,11 @@ const FOLHAS_DE_CLIENTE: Readonly<Record<string, string>> = {
   "app/(app)/perfil/senha/FormularioDeSenhaNova.tsx":
     "trocar a própria senha, com a recusa em português",
   "app/(app)/admin/salas/AcoesDeSala.tsx": "desativar e reativar sala, com o diálogo das turmas",
+  // Spec 044, item 1.
+  "app/(app)/admin/alertas/InterruptorDoAlerta.tsx": "ligar e desligar o alerta de faixa semanal",
+  // Spec 044, item 11.
+  "app/(app)/admin/permissoes/TabelaDePermissoes.tsx":
+    "a tabela de permissões por perfil: o que se muda fica na tela até gravar",
   // Bloco 18 (spec 033, RA-1, FR-001.3): o catálogo de tipos de atividade, em diálogo.
   "app/(app)/admin/tipos-de-atividade/NovoTipoDeAtividade.tsx":
     "Novo tipo de atividade, em diálogo (nome e classificação padrão)",

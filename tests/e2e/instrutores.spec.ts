@@ -12,6 +12,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { expect, test, type Page } from "@playwright/test";
 
 import { abrirAvisosPeloSininho, avisoDaChave, avisosDoSujeito } from "./avisos";
+import { prenderAlertaDeFaixa } from "./alerta-de-faixa-de-teste";
 import { apagarConta, chaveLocal, criarConta, emailDeTeste, entrar } from "./conta-de-teste";
 import { abrirPainel, escolherAno } from "./paineis";
 import { mudarSituacaoDoCurso, semearCursoInativavel } from "./curso-de-teste";
@@ -23,6 +24,7 @@ import {
   limparInstrutores,
   semearInstrutores,
   type AmostraDeInstrutores,
+  semanasAVencerDaAmostra,
 } from "./instrutores-de-teste";
 
 let cliente: SupabaseClient | undefined;
@@ -47,16 +49,29 @@ test.afterAll(async () => {
   await apagarConta(EMAIL_ADMIN);
 });
 
+/** Escolhe na lista dos cadastros; o que ela não tem vai por «Outra» (spec 044, itens 12 e 13). */
+async function escolherOuOutra(page: Page, campo: "om" | "esp_hab_obs", valor: string) {
+  const lista = page.locator(`select[name="${campo}"]`);
+  if ((await lista.locator(`option[value="${valor}"]`).count()) > 0) {
+    await lista.selectOption(valor);
+    return;
+  }
+  await lista.selectOption({ label: "Outra" });
+  const outra = page.locator(`[name="${campo}_outra"]`);
+  if (campo === "om") await outra.fill(valor);
+  else await outra.selectOption(valor);
+}
+
 /** Preenche os cinco obrigatórios. */
 async function preencherObrigatorios(
   page: Page,
   valores: { nome: string; om: string; especialidade?: string },
 ) {
   await page.locator('select[name="posto_graduacao"]').selectOption("CT");
-  await page.locator('input[name="esp_hab_obs"]').fill(valores.especialidade ?? "-EF");
+  await escolherOuOutra(page, "esp_hab_obs", valores.especialidade ?? "EF");
   await page.locator('input[name="nome_completo"]').fill(valores.nome);
-  await page.locator('input[name="categoria"]').fill("Militar");
-  await page.locator('input[name="om"]').fill(valores.om);
+  await page.locator('select[name="categoria"]').selectOption("Militar da ativa");
+  await escolherOuOutra(page, "om", valores.om);
 }
 
 /** Salva pelo caminho que a tela exige: o botão abre a confirmação, e confirmar envia. */
@@ -147,6 +162,11 @@ test.describe("`RN-INST-03` delimitado · especialidade de militar em cadastro n
     await expect(
       page.locator('[data-slot="formulario-de-instrutor"]').getByRole("alert"),
     ).toHaveText("Informe a especialidade/habilitação: ela é obrigatória no cadastro de militar.");
+    /* A recusa não apaga o que foi preenchido (spec 043). */
+    await expect(page.locator('select[name="categoria"]')).toHaveValue("Militar da ativa");
+    await expect(page.locator('input[name="nome_completo"]')).toHaveValue(
+      `Militar Sem Especialidade ${PROCESSO}`,
+    );
     const { count } = await servico()
       .from("instrutores")
       .select("id", { count: "exact", head: true })
@@ -691,6 +711,8 @@ test.describe("`FR-022` e `FR-011` · painel de disciplinas, confirmação e a p
 
   test.afterAll(async () => {
     await limparInstrutores(PROCESSO, "H");
+    /* O segundo currículo do caso da spec 043; as disciplinas dele saíram na linha acima. */
+    await servico().from("curriculos").delete().eq("codigo", `CRV-${amostra.marcador}-2`);
   });
 
   const vinculosDe = async (codigo: string) => {
@@ -727,7 +749,7 @@ test.describe("`FR-022` e `FR-011` · painel de disciplinas, confirmação e a p
 
     const painel = page.locator('[data-slot="painel-de-disciplinas"]');
     await painel.getByLabel("Buscar disciplina ou sigla do curso").fill(sigla);
-    const caixa = painel.getByRole("checkbox", { name: new RegExp(sigla) });
+    const caixa = painel.getByRole("region", { name: sigla, exact: true }).getByRole("checkbox");
     await expect(caixa).toHaveCount(1);
     await caixa.check();
     await gravar(page);
@@ -745,14 +767,107 @@ test.describe("`FR-022` e `FR-011` · painel de disciplinas, confirmação e a p
     await expect(page.locator('[data-slot="disciplinas-habilitadas"]')).toContainText(sigla);
     await abrirEdicaoDoInstrutor(page);
     await painel.getByLabel("Buscar disciplina ou sigla do curso").fill(sigla);
-    await expect(painel.getByRole("checkbox", { name: new RegExp(sigla) })).toBeChecked();
+    await expect(
+      painel.getByRole("region", { name: sigla, exact: true }).getByRole("checkbox"),
+    ).toBeChecked();
 
-    await painel.getByRole("checkbox", { name: new RegExp(sigla) }).uncheck();
+    await painel.getByRole("region", { name: sigla, exact: true }).getByRole("checkbox").uncheck();
     await gravar(page);
 
     const depoisDeDesmarcar = await vinculosDe(codigo);
     expect(depoisDeDesmarcar, "desmarcar apagou o vínculo (RN-INST-05)").toHaveLength(1);
     expect(depoisDeDesmarcar[0]?.status).toBe("inativo");
+  });
+
+  test("spec 043 · a disciplina de dois currículos é UMA linha, e marcá-la habilita nos dois", async ({
+    page,
+  }) => {
+    const codigo = amostra.codigos.cmg;
+    const sigla = `CUR-${amostra.marcador}`;
+    const banco = servico();
+    const { data: original } = await banco
+      .from("disciplinas")
+      .select("id, curso_id, nome_disciplina")
+      .eq("codigo", `DIS-${amostra.marcador}`)
+      .single();
+    const primeira = original as unknown as {
+      id: string;
+      curso_id: string;
+      nome_disciplina: string;
+    };
+    /* O currículo 2, com o mesmo nome e o ponto final que o de 2027 traz. */
+    const { data: curriculo, error: erroDoCurriculo } = await banco
+      .from("curriculos")
+      .insert({
+        codigo: `CRV-${amostra.marcador}-2`,
+        curso_id: primeira.curso_id,
+        versao: 2,
+        vigente_de: "2099-01-01",
+        duracao_dias: 200,
+      })
+      .select("id")
+      .single();
+    expect(erroDoCurriculo, "o segundo currículo não foi semeado").toBeNull();
+    const { error } = await banco.from("disciplinas").insert({
+      codigo: `DIS-${amostra.marcador}-2`,
+      curso_id: primeira.curso_id,
+      curriculo_id: curriculo?.id as string,
+      cod_disciplina: `${amostra.marcador}-2`,
+      nome_disciplina: `${primeira.nome_disciplina}.`,
+      carga_horaria_tempos: 30,
+    });
+    expect(error, "a disciplina do segundo currículo não foi semeada").toBeNull();
+
+    await entrar(page, EMAIL_ADMIN, `/instrutores/${codigo}`);
+    await abrirEdicaoDoInstrutor(page);
+    const painel = page.locator('[data-slot="painel-de-disciplinas"]');
+    await painel.getByLabel("Buscar disciplina ou sigla do curso").fill(sigla);
+    const caixa = painel.getByRole("region", { name: sigla, exact: true }).getByRole("checkbox");
+    await expect(caixa, "a disciplina se repetiu por currículo").toHaveCount(1);
+    /* Spec 044, item 7: nem currículo nem vigência ao lado. */
+    await expect(painel).not.toContainText(/currículo|vigência/i);
+    await caixa.check();
+    await gravar(page);
+    expect((await vinculosDe(codigo)).map((v) => v.status)).toEqual(["ativo", "ativo"]);
+
+    await voltarAFichaDoInstrutor(page);
+    await page.reload();
+    await expect(page.locator('[data-slot="disciplinas-habilitadas"] li')).toHaveCount(1);
+
+    /* Habilitado só num dos currículos: a linha fica em parte, e gravar sem mexer nela não completa. */
+    const { data: ins } = await banco
+      .from("instrutores")
+      .select("id")
+      .eq("codigo", codigo)
+      .single();
+    await banco
+      .from("instrutor_disciplina")
+      .update({ status: "inativo" })
+      .eq("instrutor_id", ins?.id as string)
+      .eq("disciplina_id", primeira.id);
+    const situacoes = async () => (await vinculosDe(codigo)).map((v) => v.status).sort();
+    const reabrir = async () => {
+      await page.reload();
+      await painel.getByLabel("Buscar disciplina ou sigla do curso").fill(sigla);
+    };
+    await abrirEdicaoDoInstrutor(page);
+    await reabrir();
+    await expect(caixa).toHaveJSProperty("indeterminate", true);
+    await gravar(page);
+    expect(await situacoes(), "gravar sem mexer completou a habilitação").toEqual([
+      "ativo",
+      "inativo",
+    ]);
+
+    await reabrir();
+    await caixa.click();
+    await gravar(page);
+    expect(await situacoes()).toEqual(["ativo", "ativo"]);
+
+    await reabrir();
+    await caixa.uncheck();
+    await gravar(page);
+    expect(await situacoes()).toEqual(["inativo", "inativo"]);
   });
 
   test("Enter num campo, ou na busca do painel, não grava sem confirmação", async ({ page }) => {
@@ -854,6 +969,16 @@ test.describe("`SC-006` · o alerta de faixa avisa, nomeia a semana e não bloqu
     amostra = await semearInstrutores(PROCESSO, "C", { comCargaPrevista: true });
   });
 
+  /* Spec 044 (item 1): o alerta nasce desligado; estes casos o ligam, e um de cada vez. */
+  let soltar: (() => Promise<void>) | undefined;
+  test.beforeEach(async () => {
+    soltar = await prenderAlertaDeFaixa(true);
+  });
+  test.afterEach(async () => {
+    await soltar?.();
+    soltar = undefined;
+  });
+
   test.afterAll(async () => {
     await limparInstrutores(PROCESSO, "C");
   });
@@ -895,7 +1020,9 @@ test.describe("`SC-006` · o alerta de faixa avisa, nomeia a semana e não bloqu
     await expect(naFicha).toContainText(
       `Carga semanal prevista acima da faixa do regime em ${new Date().getFullYear()}`,
     );
-    expect(((await naFicha.textContent()) ?? "").match(SEMANA_14H) ?? []).toHaveLength(4);
+    expect(((await naFicha.textContent()) ?? "").match(SEMANA_14H) ?? []).toHaveLength(
+      semanasAVencerDaAmostra(4),
+    );
 
     // FR-018 · o alerta não condiciona nada: desativar continua habilitado, e gravar também.
     await expect(
@@ -910,11 +1037,75 @@ test.describe("`SC-006` · o alerta de faixa avisa, nomeia a semana e não bloqu
     await abrirAvisosPeloSininho(page);
     const aviso = avisoDaChave(page, `instrutores:acima-da-faixa:${amostra.codigos.ctMaisAntigo}`);
     await expect(aviso).toContainText("Carga semanal prevista acima da faixa do regime");
-    expect(((await aviso.textContent()) ?? "").match(SEMANA_14H) ?? []).toHaveLength(4);
+    expect(((await aviso.textContent()) ?? "").match(SEMANA_14H) ?? []).toHaveLength(
+      semanasAVencerDaAmostra(4),
+    );
     await aviso.getByRole("link").click();
     await expect
       .poll(() => new URL(page.url()).pathname)
       .toBe(`/instrutores/${amostra.codigos.ctMaisAntigo}`);
+  });
+
+  test("spec 044 · o alerta nasce desligado; o Admin liga e desliga em Administração › Alertas, e o Operador só vê", async ({
+    page,
+  }) => {
+    const codigo = amostra.codigos.ctMaisAntigo;
+    await servico()
+      .from("config_parametros")
+      .delete()
+      .eq("chave", "instrutores.alerta_de_faixa_semanal");
+
+    const naFicha = page.locator('[data-slot="alerta-conformidade"]');
+    const chave = `instrutores:acima-da-faixa:${codigo}`;
+    const noResumo = () =>
+      page.evaluate(async () => {
+        const r = await fetch("/avisos/resumo");
+        return ((await r.json()) as { chaves: string[] }).chaves;
+      });
+    await abrirFicha(page, codigo);
+    /* Os 56 TA da janela de 14 h por semana e 15 da disciplina dividida: a carga existe, e mesmo assim não há alerta. */
+    await expect(page.locator('[data-slot="carga-prevista"]')).toHaveText("71 TA");
+    await expect(naFicha).toHaveCount(0);
+    expect(await noResumo()).not.toContain(chave);
+
+    const chaveDoAlerta = page.locator('[data-slot="interruptor-do-alerta"]');
+    const abrirAlertas = async () => {
+      await page
+        .getByRole("navigation", { name: "Navegação principal" })
+        .getByRole("link", { name: "Administração", exact: true })
+        .click();
+      await page
+        .getByRole("navigation", { name: "Administração" })
+        .getByRole("link", { name: "Alertas", exact: true })
+        .click();
+      await expect(page.locator('[data-slot="alerta-configuravel"]')).toBeVisible();
+    };
+    await abrirAlertas();
+    await expect(chaveDoAlerta).toHaveAttribute("aria-checked", "false");
+    await chaveDoAlerta.click();
+    await expect(chaveDoAlerta).toHaveAttribute("aria-checked", "true");
+    expect(await noResumo()).toContain(chave);
+
+    await chaveDoAlerta.click();
+    await expect(chaveDoAlerta).toHaveAttribute("aria-checked", "false");
+    expect(await noResumo()).not.toContain(chave);
+    const { data } = await servico()
+      .from("config_parametros")
+      .select("valor")
+      .eq("chave", "instrutores.alerta_de_faixa_semanal");
+    expect(data, "uma linha só, com o valor novo").toEqual([{ valor: "false" }]);
+
+    const operador = emailDeTeste("instrutores-alerta-op", PROCESSO);
+    await criarConta(operador, `USR-INS-ALO-${PROCESSO}`, "operador", "geral");
+    try {
+      await page.context().clearCookies();
+      await entrar(page, operador, "/inicio");
+      await abrirAlertas();
+      await expect(page.locator('[data-slot="alerta-configuravel"]')).toContainText("Desligado");
+      await expect(chaveDoAlerta).toHaveCount(0);
+    } finally {
+      await apagarConta(operador);
+    }
   });
 
   test("`RN-INST-03` emendado · militar sem especialidade salva a própria ficha, e o campo segue nulo", async ({
@@ -926,7 +1117,7 @@ test.describe("`SC-006` · o alerta de faixa avisa, nomeia a semana e não bloqu
 
     await abrirFicha(page, codigo);
     await abrirEdicaoDoInstrutor(page);
-    await expect(page.locator('input[name="esp_hab_obs"]')).toHaveValue("");
+    await expect(page.locator('select[name="esp_hab_obs"]')).toHaveValue("");
     await page
       .locator('[data-slot="rodape-do-formulario"]')
       .getByRole("button", { name: "Gravar alterações", exact: true })
@@ -947,6 +1138,71 @@ test.describe("`SC-006` · o alerta de faixa avisa, nomeia a semana e não bloqu
       .single();
     expect(data?.esp_hab_obs).toBeNull();
     expect(data?.editado_em, "a gravação não chegou ao banco").not.toBeNull();
+  });
+
+  test("spec 043 · escolaridade e especialidade se escolhem na lista; o valor antigo fica até alguém trocar", async ({
+    page,
+  }) => {
+    const codigo = amostra.codigos.cmg;
+    const gravado = async () => {
+      const { data } = await servico()
+        .from("instrutores")
+        .select("esp_hab_obs, nivel_escolaridade")
+        .eq("codigo", codigo)
+        .single();
+      return data;
+    };
+    const gravar = async () => {
+      await page
+        .locator('[data-slot="rodape-do-formulario"]')
+        .getByRole("button", { name: "Gravar alterações", exact: true })
+        .click();
+      const dialogo = page.getByRole("alertdialog");
+      await dialogo.getByRole("button", { name: "Gravar", exact: true }).click();
+      await expect(dialogo).toHaveCount(0);
+      await expect(page.getByText("Alterações gravadas.")).toBeVisible({ timeout: 15_000 });
+    };
+    await servico()
+      .from("instrutores")
+      .update({ esp_hab_obs: "(XX-YY)", nivel_escolaridade: null })
+      .eq("codigo", codigo);
+
+    await abrirFicha(page, codigo);
+    await abrirEdicaoDoInstrutor(page);
+    const especialidade = page.locator('select[name="esp_hab_obs"]');
+    const escolaridade = page.locator('select[name="nivel_escolaridade"]');
+    await expect(especialidade).toHaveValue("XX-YY");
+    await expect(page.locator("#esp_hab_obs-aviso")).toContainText("não está no catálogo");
+
+    /* `CA` muda de nome com o círculo, e trocar o posto não perde a especialidade escolhida. */
+    const posto = page.locator('select[name="posto_graduacao"]');
+    await especialidade.selectOption({ label: "Outra" });
+    const ca = page.locator('select[name="esp_hab_obs_outra"] option[value="CA"]');
+    await expect(ca).toHaveText("CA - Corpo da Armada");
+    await posto.selectOption("SO");
+    await expect(ca).toHaveText("CA - Caldeira");
+    await especialidade.selectOption("XX-YY");
+    await posto.selectOption("CMG");
+
+    await escolaridade.selectOption("Mestrado");
+    await gravar();
+    expect(await gravado()).toEqual({ esp_hab_obs: "(XX-YY)", nivel_escolaridade: "Mestrado" });
+
+    /* ⚠️ Depois de gravar, o campo tem de mostrar o gravado: se voltasse ao valor de antes, a gravação seguinte o desfaria. */
+    await expect(escolaridade).toHaveValue("Mestrado");
+    /* Spec 044, item 15: a reserva num campo próprio, e na sigla entre parênteses. O que veio de «Outra» fica na lista. */
+    await especialidade.selectOption({ label: "Outra" });
+    await page.locator('select[name="esp_hab_obs_outra"]').selectOption("IM");
+    await page.locator('select[name="reserva"]').selectOption("RM1");
+    await gravar();
+    expect(await gravado()).toEqual({ esp_hab_obs: "(RM1-IM)", nivel_escolaridade: "Mestrado" });
+    await expect(especialidade).toHaveValue("IM");
+    await expect(page.locator("h1")).toContainText("CMG (RM1-IM)");
+    await especialidade.selectOption("");
+    await page.locator('select[name="reserva"]').selectOption("T");
+    await gravar();
+    expect(await gravado()).toEqual({ esp_hab_obs: "(T)", nivel_escolaridade: "Mestrado" });
+    await expect(page.locator('select[name="reserva"]')).toHaveValue("T");
   });
 
   test("`FR-017` · docência há mais de um ano sem capacitação alerta, e quem tem capacitação não", async ({
@@ -977,10 +1233,10 @@ test.describe("`SC-006` · o alerta de faixa avisa, nomeia a semana e não bloqu
     ).toHaveCount(0);
   });
 
-  test("CHK005 (RT-6) · a turma do ano conta no ano dela, e o alerta nomeia só as semanas do ano", async ({
+  test("CHK005 (RT-6) · a turma do ano conta no ano dela, e o alerta nomeia só as semanas do ano que ainda não passaram", async ({
     page,
   }) => {
-    // 01/12 do ano anterior a 31/01 do corrente, 25 h por semana: acima da faixa de 8 a 12 h do 20h.
+    /* Quatro semanas que já passaram e cinco a partir desta, 25 h em todas: acima da faixa de 8 a 12 h do 20h. */
     const ano = new Date().getFullYear();
     await abrirFicha(page, amostra.codigos.semCapacitacao);
     /*
@@ -1000,7 +1256,10 @@ test.describe("`SC-006` · o alerta de faixa avisa, nomeia a semana e não bloqu
       ((await alerta.textContent()) ?? "").match(
         /Semana [0-9]+\/[0-9]{4} [(][^)]*[)]: [^.]*[.]/g,
       ) ?? [];
-    expect(semanas.length, "a parte do ano corrente não alertou").toBeGreaterThanOrEqual(4);
+    /* Spec 040 (item 2): «não mais ao que já passou» — a primeira é a corrente, e as quatro anteriores não saem. */
+    expect(semanas.length, "o alerta nomeou semana que já passou, ou faltou a por vir").toBe(
+      semanasAVencerDaAmostra(5),
+    );
     for (const texto of semanas) {
       expect(texto, "semana de outro ano entrou no alerta").toMatch(
         new RegExp(`^Semana [0-9]+/${ano} [(].*: 25 h, acima da faixa de 8 a 12 h[.]$`),
@@ -1133,7 +1392,7 @@ test.describe("`FR-017.6` · curso inativo não vaza para lista de escolha, e o 
     const painelAtivo = page.locator('[data-slot="painel-de-disciplinas"]');
     await painelAtivo.getByLabel("Buscar disciplina ou sigla do curso").fill(CURSO.codigo);
     await expect(
-      painelAtivo.getByRole("checkbox", { name: new RegExp(CURSO.codigo) }),
+      painelAtivo.getByRole("region", { name: CURSO.codigo, exact: true }).getByRole("checkbox"),
       "a amostra não serve: a disciplina não era oferecida nem com o curso ativo",
     ).toHaveCount(1);
 
@@ -1143,7 +1402,7 @@ test.describe("`FR-017.6` · curso inativo não vaza para lista de escolha, e o 
     const painel = page.locator('[data-slot="painel-de-disciplinas"]');
     await painel.getByLabel("Buscar disciplina ou sigla do curso").fill(CURSO.codigo);
     await expect(
-      painel.getByRole("checkbox", { name: new RegExp(CURSO.codigo) }),
+      painel.getByRole("region", { name: CURSO.codigo, exact: true }).getByRole("checkbox"),
       "o painel do cadastro novo ofereceu disciplina de curso INATIVO (FR-017.6)",
     ).toHaveCount(0);
   });
@@ -1156,7 +1415,10 @@ test.describe("`FR-017.6` · curso inativo não vaza para lista de escolha, e o 
     await abrirEdicaoDoInstrutor(page);
     const painel = page.locator('[data-slot="painel-de-disciplinas"]');
     await painel.getByLabel("Buscar disciplina ou sigla do curso").fill(CURSO.codigo);
-    await painel.getByRole("checkbox", { name: new RegExp(CURSO.codigo) }).check();
+    await painel
+      .getByRole("region", { name: CURSO.codigo, exact: true })
+      .getByRole("checkbox")
+      .check();
     await gravarEsperando(page, "Alterações gravadas.");
 
     await mudarSituacaoDoCurso(EMAIL_ADMIN, CURSO.codigo, "inativo");
@@ -1173,7 +1435,7 @@ test.describe("`FR-017.6` · curso inativo não vaza para lista de escolha, e o 
     const painelDepois = page.locator('[data-slot="painel-de-disciplinas"]');
     await painelDepois.getByLabel("Buscar disciplina ou sigla do curso").fill(CURSO.codigo);
     await expect(
-      painelDepois.getByRole("checkbox", { name: new RegExp(CURSO.codigo) }),
+      painelDepois.getByRole("region", { name: CURSO.codigo, exact: true }).getByRole("checkbox"),
       "a ficha ofereceu como opção uma disciplina de curso INATIVO (FR-017.6)",
     ).toHaveCount(0);
   });
@@ -1236,7 +1498,10 @@ test.describe("`FR-017.6` · curso inativo não vaza para lista de escolha, e o 
 
     const painel = page.locator('[data-slot="painel-de-disciplinas"]');
     await painel.getByLabel("Buscar disciplina ou sigla do curso").fill(CURSO.codigo);
-    await painel.getByRole("checkbox", { name: new RegExp(CURSO.codigo) }).check();
+    await painel
+      .getByRole("region", { name: CURSO.codigo, exact: true })
+      .getByRole("checkbox")
+      .check();
 
     await mudarSituacaoDoCurso(EMAIL_ADMIN, CURSO.codigo, "inativo");
 

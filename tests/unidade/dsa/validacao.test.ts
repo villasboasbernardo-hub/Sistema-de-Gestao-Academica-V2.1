@@ -554,7 +554,9 @@ describe("`RN-AV-12` · a sessão de aplicação e o instrumento da prova sem it
     const semProva: Record<string, unknown> = { ...sessaoBase };
     delete semProva["avaliacaoId"];
     expect(recusa(semProva)).not.toBeNull();
-    expect(recusa({ ...sessaoBase, avaliacaoId: "" })).toBe("Escolha a prova desta sessão.");
+    expect(recusa({ ...sessaoBase, avaliacaoId: "" })).toBe(
+      "Escolha a prova deste dia de aplicação.",
+    );
   });
 
   it("a faixa de TA é a do banco", () => {

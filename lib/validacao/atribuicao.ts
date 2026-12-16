@@ -70,4 +70,7 @@ export const esquemaDeRemocaoDeInstrutor = z.object({
   instrutorId: z.uuid({ error: "Instrutor inválido." }),
 });
 
+/** Habilitar um instrutor já cadastrado e pô-lo na turma (spec 044, item 16). */
+export const esquemaDeHabilitacaoNaTurma = esquemaDeRemocaoDeInstrutor;
+
 export type AtribuicaoParaGravar = z.infer<typeof esquemaDeAtribuicao>;

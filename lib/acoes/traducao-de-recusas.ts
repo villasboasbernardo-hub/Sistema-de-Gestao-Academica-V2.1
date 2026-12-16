@@ -206,12 +206,12 @@ const MENSAGEM_DA_RESTRICAO: Readonly<Record<string, string>> = {
     "O início da tarde tem de ser depois do início da manhã.",
   turmas_regime_do_proprio_curso_fk: "O regime escolhido não é do curso desta turma.",
   ativ_bloqueio_so_tr:
-    "Só o Tempo Reserva com o tipo de parada informado pode bloquear os tempos de aula.",
+    "Só o Tempo Reserva com o tipo de licença informado pode bloquear os tempos de aula.",
   ativ_alunos_so_apoio: "A quantidade de alunos só se informa no Apoio Individualizado.",
   // ── Bloco 18 (spec 033) — os CHECKs da M1 (`20261103140231`) e o ampliado da M2 ─────────────────────
   ativ_conta_como_valido: "Escolha como a atividade conta: TA da disciplina, AEC, TAD ou TR.",
   ativ_conta_como_chd_com_disciplina: "«TA da disciplina» exige a disciplina da turma.",
-  ativ_conta_como_sem_bloqueio: "A parada do dia (bloqueio) não troca a classificação.",
+  ativ_conta_como_sem_bloqueio: "A licença do dia (bloqueio) não troca a classificação.",
   ativ_conta_como_com_tipo: "Escolha o tipo da atividade antes de dizer como ela conta.",
   ativ_um_vinculo: "A atividade cumpre uma AEC prevista OU uma APOINST, não as duas.",
   ativ_vinculo_so_de_turma:
@@ -229,13 +229,13 @@ const MENSAGEM_DA_RESTRICAO: Readonly<Record<string, string>> = {
   //    com linha ativa sem descrição (a consequência aceita na D-7).
   ativ_descricao_fora_do_estudo_individual:
     "Escreva o que é a atividade. Só o Estudo Individual pode ficar sem o «O que é».",
-  atividades_nao_letivas_tipo_parada_id_fkey: "O tipo de parada escolhido não está na lista.",
+  atividades_nao_letivas_tipo_parada_id_fkey: "O tipo de licença escolhido não está na lista.",
   atividades_nao_letivas_tipo_atividade_id_fkey: "O tipo de atividade escolhido não está na lista.",
   dpa_global_so_parte_do_dia:
-    "Parada de todas as turmas o dia inteiro é feriado: registre no calendário.",
+    "Licença de todas as turmas o dia inteiro é feriado: registre no calendário.",
   dpa_tempos_coerentes: "Informe o primeiro tempo e quantos tempos param, ou nenhum dos dois.",
-  dias_parados_tipo_parada_id_fkey: "O tipo de parada escolhido não está na lista.",
-  dias_parados_motivo_check: "Escreva o motivo da parada (ao menos três letras).",
+  dias_parados_tipo_parada_id_fkey: "O tipo de licença escolhido não está na lista.",
+  dias_parados_motivo_check: "Escreva o motivo da licença (ao menos três letras).",
   // Spec 021 (Bloco 6): um limite por categoria e CURRÍCULO (era `limite_unico`, por curso).
   limite_unico_na_versao:
     "Este currículo já tem limite ativo para esta categoria. Edite o existente em vez de criar outro.",
@@ -378,7 +378,7 @@ function porChave(
       return "O histórico do previsto não se altera. Para corrigir, grave o valor novo no previsto.";
     // Spec 014, PR 4 (E-4): o arbitrado e a vista antes da prova.
     case "arbitrado_sem_permissao":
-      return "Só o Admin e o Encarregado definem o tempo arbitrado ou nomeiam a unidade de ensino de uma avaliação.";
+      return "O seu perfil não define o tempo arbitrado nem nomeia a unidade de ensino de uma avaliação.";
     // Spec 014, PR 5 (condição da D5.3): a trilha do arbitrado não se reescreve.
     case "trilha_do_arbitrado_imutavel":
       return "O histórico do arbitrado não se altera. Para corrigir, grave o valor novo na avaliação do currículo.";
@@ -408,6 +408,11 @@ function porChave(
       return "A APOINST não muda de turma: desative-a e cadastre outra na turma certa.";
     case "apoinst_antes_do_ano_inicial":
       return "A APOINST planejada vale só para as turmas do ano inicial em diante; as anteriores ficam como estão.";
+    /* Bloco 28 (spec 044, item 16): habilitar um instrutor pela turma. */
+    case "habilitacao_fora_do_escopo":
+      return "Este curso também tem turma presencial, e a habilitação valeria para ela. Peça à Divisão de Administração Acadêmica.";
+    case "instrutor_inativo_ou_inexistente":
+      return "Este instrutor não está mais ativo no cadastro. Recarregue a página e escolha outro.";
     case "apoinst_instrutor_nao_designado":
       return "O instrutor responsável tem de ser designado na disciplina desta turma.";
     case "marcacao_de_atividade_imutavel":
@@ -437,19 +442,19 @@ function porChave(
       return "Este lançamento já está salvo: a mudança vai como rascunho, pelo DSA, e passa a contar no «Salvar a semana».";
     // Spec 014, emenda de 15/10/2026 (E-6, 16/10/2026): as sessões de aplicação, o instrumento e «juntar».
     case "sessao_antes_da_aplicacao":
-      return "A sessão de aplicação não pode ser antes da 1ª aplicação da prova. Escolha uma data a partir do dia da prova.";
+      return "Mais um dia da prova não pode ser antes do 1º dia dela. Escolha uma data a partir do dia da prova.";
     // Spec 014, E-7 (16/10/2026): o outro lado — a 1ª aplicação não passa das sessões dela.
     case "aplicacao_depois_das_sessoes":
       return (
-        "A 1ª aplicação da prova não pode ficar depois das sessões de aplicação dela. " +
-        "Escolha um dia até a 2ª sessão, ou mova as sessões antes."
+        "O 1º dia da prova não pode ficar depois dos outros dias de aplicação dela. " +
+        "Escolha um dia até o 2º dia de aplicação, ou mova os outros dias antes."
       );
     case "instrumento_fora_da_lista":
       return "O instrumento escolhido não é um instrumento de avaliação. Escolha um da lista.";
     case "instrumento_diferente_do_item":
       return "O instrumento não é o da avaliação do currículo escolhida. Deixe o instrumento em branco ou troque a avaliação do currículo.";
     case "juntar_sem_permissao":
-      return "Só o Admin e o Encarregado juntam uma avaliação como sessão de outra prova.";
+      return "O seu perfil não junta uma avaliação como sessão de outra prova.";
     case "juntar_a_si_mesma":
       return "Escolha duas avaliações diferentes: a prova e a que vira sessão dela.";
     case "juntar_fora_do_alcance":
@@ -517,8 +522,8 @@ function porChave(
     // Spec 021, PR 2 — a cópia (RC-7, RC-2), a correção do currículo em uso (RC-6) e o arquivamento (RC-10).
     case "curriculo_em_uso":
       return (
-        "Este currículo é seguido por turma que já tem lançamento: só o Admin, o Encarregado e o Ajudante da " +
-        "Administração Acadêmica e o Encarregado da Divisão de Ensino a Distância o corrigem, com justificativa. Completar o que estava vazio é livre."
+        "Este currículo é seguido por turma que já tem lançamento: só os perfis com " +
+        "essa permissão o corrigem, com justificativa. Completar o que estava vazio é livre."
       );
     case "justificativa_obrigatoria":
       return "Este currículo é seguido por turma que já tem lançamento: a correção precisa de justificativa.";
@@ -537,11 +542,15 @@ function porChave(
     case "curriculo_com_turma_nao_arquivada":
       return "Este currículo ainda é seguido por turma não arquivada: arquive as turmas antes.";
     case "arquivamento_de_curriculo_sem_permissao":
-      return "Só o Admin, o Encarregado e o Ajudante da Administração Acadêmica e o Encarregado da Divisão de Ensino a Distância arquivam currículo.";
+      return "O seu perfil não arquiva currículo.";
+
+    // ── Spec 044 (item 2) — a licença de todas as turmas
+    case "licenca_de_todas_inexistente":
+      return "Esta licença já foi desfeita, ou é um feriado, que só o calendário muda.";
 
     // ── Spec 035 (Épico 7) — o cronograma previsto ─────────────────────────────────────────────────
     case "cronograma_sem_permissao":
-      return "O seu perfil não edita o cronograma previsto: só o Admin edita.";
+      return "O seu perfil não tem a permissão de editar o cronograma.";
     case "cronograma_lote_invalido":
       return "O cronograma chegou vazio ou malformado para gravar. Recarregue a página e tente de novo.";
     case "cronograma_subitem_sem_mae":
@@ -695,6 +704,12 @@ function porChave(
         "O registro de auditoria não pode ser alterado nem apagado. " +
         "Corrigir um registro é gravar um evento novo, nunca reescrever o antigo."
       );
+
+    case "permissao_travada":
+      return "Esta permissão não muda: as do Admin são fixas, e o que é só do Admin ou vale para todas as turmas não passa a este perfil.";
+
+    case "permissoes_mudaram":
+      return "As permissões deste perfil foram mudadas por outra pessoa enquanto a tabela estava aberta. Ela foi atualizada: confira e refaça a sua mudança.";
 
     case "auditoria_sem_autor":
       return "Sua sessão expirou antes de o registro ser gravado. Entre de novo e repita a ação.";

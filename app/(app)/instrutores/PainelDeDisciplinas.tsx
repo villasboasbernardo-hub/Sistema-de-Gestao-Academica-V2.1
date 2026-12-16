@@ -6,8 +6,13 @@
  * > de todas as disciplinas ativas do catálogo, cada uma como um item marcável (checkbox)."*
  * > — spec 019 da v2.0, `FR-001`
  *
- * ⚠️ O RÓTULO É "DISCIPLINA (SIGLA)", E A SIGLA É O `codigo` DO CURSO (spec 019, `FR-002`; spec 021:
- * *"`cursos.ID_Curso` já É a sigla"*). O nome do curso por extenso nunca aparece aqui.
+ * ⚠️ A SIGLA É O `codigo` DO CURSO (spec 021: *"`cursos.ID_Curso` já É a sigla"*) e fica só no título do bloco, sem se repetir em
+ * cada linha. O nome do curso por extenso nunca aparece aqui.
+ *
+ * ⚠️ UMA LINHA POR CURSO E NOME, E NÃO POR CURRÍCULO (spec 043, pedido de Bernardo Villas Boas, 15/12/2026): a disciplina
+ * que existe em dois currículos aparece uma vez, e marcar a linha marca todas as versões. O que o painel devolve continua
+ * sendo o conjunto de disciplinas (uma por currículo), que é o que o banco grava.
+ * ⚠️ AGRUPADAS POR CURSO, SEM CURRÍCULO NEM VIGÊNCIA AO LADO (spec 044, item 7).
  *
  * ⚠️ A BUSCA COMPARA NOME E SIGLA, SEM DIFERENCIAR MAIÚSCULA (spec 019, `FR-003`), e é estado efêmero:
  * o texto digitado antes de marcar não faz sentido num link.
@@ -22,11 +27,15 @@
 
 import { useState } from "react";
 
-export type DisciplinaDoPainel = {
-  readonly id: string;
-  readonly nome: string;
-  readonly sigla: string;
-};
+import {
+  agruparPorCursoENome,
+  alternarGrupo,
+  emBlocosPorCurso,
+  marcaDoGrupo,
+  type VersaoDaDisciplina,
+} from "@/lib/dominio/habilitacao-por-curso";
+
+export type DisciplinaDoPainel = VersaoDaDisciplina;
 
 const CAMPO =
   "border-borda-forte bg-superficie text-texto rounded-ciaara focus-visible:ring-marca w-full border px-2 py-1 text-sm focus-visible:ring-2 focus-visible:outline-none";
@@ -42,21 +51,15 @@ export function PainelDeDisciplinas({
 }) {
   const [busca, setBusca] = useState("");
   const alvo = busca.trim().toLocaleLowerCase("pt-BR");
+  const grupos = agruparPorCursoENome(disciplinas);
   const visiveis =
     alvo === ""
-      ? disciplinas
-      : disciplinas.filter(
+      ? grupos
+      : grupos.filter(
           (d) =>
             d.nome.toLocaleLowerCase("pt-BR").includes(alvo) ||
             d.sigla.toLocaleLowerCase("pt-BR").includes(alvo),
         );
-
-  const alternar = (id: string) => {
-    const proximas = new Set(marcadas);
-    if (proximas.has(id)) proximas.delete(id);
-    else proximas.add(id);
-    aoMudar(proximas);
-  };
 
   return (
     <fieldset
@@ -77,32 +80,56 @@ export function PainelDeDisciplinas({
         />
       </div>
       <p className="text-texto-suave text-xs" data-slot="contagem-de-marcadas">
-        {marcadas.size} marcada(s)
+        {grupos.filter((g) => marcaDoGrupo(g, marcadas) !== "nenhuma").length} marcada(s)
       </p>
       {visiveis.length === 0 ? (
         <p className="text-texto-suave text-sm" role="status">
           Nenhuma disciplina corresponde a “{busca}”.
         </p>
       ) : (
-        <ul className="flex max-h-72 flex-col gap-1 overflow-y-auto">
-          {visiveis.map((d) => {
-            const id = `disciplina-${d.id}`;
-            return (
-              <li key={d.id} className="flex items-center gap-2 text-sm">
-                <input
-                  id={id}
-                  type="checkbox"
-                  checked={marcadas.has(d.id)}
-                  onChange={() => alternar(d.id)}
-                  className="accent-marca size-4"
-                />
-                <label htmlFor={id} className="text-texto">
-                  {d.nome} ({d.sigla})
-                </label>
-              </li>
-            );
-          })}
-        </ul>
+        <div className="flex max-h-72 flex-col gap-3 overflow-y-auto">
+          {emBlocosPorCurso(visiveis).map(({ sigla, linhas }) => (
+            <section key={sigla} aria-label={sigla} data-slot="disciplinas-do-curso">
+              <h2 className="text-texto-suave text-xs font-semibold">{sigla}</h2>
+              <ul className="flex flex-col gap-1">
+                {linhas.map((d) => {
+                  const id = `disciplina-${d.versoes[0]?.id}`;
+                  const marca = marcaDoGrupo(d, marcadas);
+                  return (
+                    <li key={d.chave} className="flex items-start gap-2 text-sm">
+                      <input
+                        id={id}
+                        type="checkbox"
+                        checked={marca === "todas"}
+                        /* O estado "em parte" não tem atributo no HTML: só a propriedade do elemento. */
+                        ref={(caixa) => {
+                          if (caixa) caixa.indeterminate = marca === "parte";
+                        }}
+                        onChange={() => aoMudar(alternarGrupo(d, marcadas))}
+                        aria-describedby={marca === "parte" ? `${id}-parte` : undefined}
+                        className="accent-marca mt-0.5 size-4 shrink-0"
+                      />
+                      <div className="flex flex-col">
+                        <label htmlFor={id} className="text-texto">
+                          {d.nome}
+                        </label>
+                        {marca === "parte" ? (
+                          <span
+                            id={`${id}-parte`}
+                            className="text-texto-suave text-xs"
+                            data-slot="habilitado-em-parte"
+                          >
+                            Habilitado só em parte das turmas do curso. Marque para completar.
+                          </span>
+                        ) : null}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
       )}
     </fieldset>
   );

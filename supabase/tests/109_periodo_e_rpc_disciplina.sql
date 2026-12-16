@@ -90,11 +90,18 @@ select lives_ok(
 );
 
 -- -- 5 e 6 — a RPC faz a disciplina nascer SO nas turmas planejada/ativa
+-- A herança das habilitações tem porteiro (spec 044, item 17): quem cria é uma conta, e não o dono do banco.
+insert into auth.users (id, email, aud, role)
+values ('a1090000-0000-0000-0000-000000000001', 't109-admin@ciaara.teste', 'authenticated', 'authenticated');
+insert into public.usuarios (codigo, auth_user_id, email, nome, perfil, escopo_curso)
+values ('T109-ADM', 'a1090000-0000-0000-0000-000000000001', 't109-admin@ciaara.teste', 'Admin T109', 'admin', 'geral');
+select set_config('request.jwt.claim.sub', 'a1090000-0000-0000-0000-000000000001', true);
 select public.criar_disciplina(jsonb_build_object(
   'curso_id', 'a9200000-0000-0000-0000-000000000001',
   'cod_disciplina', 'II',
   'nome_disciplina', 'Disciplina criada pela RPC',
   'carga_horaria_tempos', 20));
+select set_config('request.jwt.claim.sub', '', true);
 
 select is(
   (select count(*)::int from public.turma_disciplina td

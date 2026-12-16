@@ -3,8 +3,8 @@
  *
  * ⚠️ **ESTA PÁGINA SÓ DESPACHA**: cada visão lê o que precisa. A visão, o modo, a turma, o instrutor e a disciplina vivem na
  *    URL (`contracts/telas-e-url.md`); o ano é o do cabeçalho do sistema (RT-6).
- * ⚠️ **TODOS LEEM** (`cronograma:ler`, os nove perfis — C-10); o alcance de curso recorta pelo banco. Só o Admin cria, edita
- *    e apaga o previsto (`cronograma:editar`). Não há importação pela tela (D-E1, 08/12/2026).
+ * ⚠️ **TODOS LEEM** (`cronograma:ler`, os nove perfis — C-10); o alcance de curso recorta pelo banco. Criar, editar e
+ *    apagar o previsto é de `cronograma:editar`: Admin, Encarregado e Ajudante (spec 044). Não há importação pela tela (D-E1, 08/12/2026).
  * ⚠️ «NÃO HÁ» × «VOCÊ NÃO VÊ» (gotcha 4): sem a permissão de ler, o estado vazio diz isso.
  * ⚠️ SEM MARCADOR DE CLIENTE: só as abas, a alternância, os seletores, a grade editável e os diálogos são folha.
  */
@@ -19,6 +19,7 @@ import { anoEscolhido } from "@/lib/navegacao/ano-da-tela";
 import { lerParametros } from "@/lib/navegacao/esquema";
 import { criarClienteDeServidor } from "@/lib/supabase/server";
 
+import { AtualizarAoHabilitar } from "../instrutores/AtualizarAoHabilitar";
 import { AbasDoCronograma } from "./AbasDoCronograma";
 import { CalendarioProens } from "./CalendarioProens";
 import { modoValido, visaoValida } from "./consulta";
@@ -56,6 +57,7 @@ export default async function Cronograma({
 
   return (
     <section className="flex flex-col gap-4" data-slot="cronograma">
+      <AtualizarAoHabilitar />
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h1 className="text-texto text-xl font-semibold">Cronograma</h1>

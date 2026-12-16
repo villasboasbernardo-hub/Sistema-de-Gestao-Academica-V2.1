@@ -18,7 +18,7 @@ import { ROTULO_NOME_LIVRE } from "@/lib/dominio/responsavel";
 import { apagarConta, chaveLocal, criarConta, emailDeTeste } from "./conta-de-teste";
 import { ANO, limparDsa, SEGUNDA, SEMANA, semearDsa, type DsaSemeado } from "./dsa-de-teste";
 import { irAFichaDaTurma } from "./navegar-turmas";
-import { escolherDisciplina, irParaASemanaDoDia } from "./percurso-do-dsa";
+import { abrirRecolhido, escolherDisciplina, irParaASemanaDoDia } from "./percurso-do-dsa";
 
 test.describe.configure({ mode: "serial" });
 
@@ -142,7 +142,8 @@ test("RN-RESP-1 · fiscal do cadastro no formulário; atividade de nome livre tr
   await escolherEm(page, FORMULARIO, S.nomeHabilitado);
 
   const fiscal = `${FORMULARIO} [data-slot="fiscal-da-avaliacao"]`;
-  /* Sem fiscal do cadastro, o nome livre está à vista, com o rótulo único. */
+  /* Sem fiscal do cadastro, o nome livre está em «Mais opções» (spec 040), com o rótulo único. */
+  await abrirRecolhido(page);
   await expect(page.locator('label[for="dsa-fiscal-externo"]')).toHaveText(ROTULO_NOME_LIVRE);
   await escolherEm(page, fiscal, S.nomeSemHabilitacao);
   /* Com o fiscal do cadastro escolhido, o nome livre some — os dois são exclusivos. */
@@ -179,6 +180,7 @@ test("RN-RESP-1 · fiscal do cadastro no formulário; atividade de nome livre tr
   await page.locator("#dsa-subtipo").selectOption({ label: "Palestra" });
   await page.locator("#dsa-descricao").fill(descricao);
   await page.locator("#dsa-tempos").fill("1");
+  await abrirRecolhido(page, "nome-livre-recolhido");
   await expect(page.locator('label[for="dsa-responsavel-externo"]')).toHaveText(ROTULO_NOME_LIVRE);
   await page.locator("#dsa-responsavel-externo").fill("Palestrante De Fora");
   await page.locator('[data-slot="gravar-lancamento"]').click();

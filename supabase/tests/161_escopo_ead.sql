@@ -5,7 +5,7 @@
 -- `tests/invariantes/rls/escopo-ead.test.ts` (DoD 4).
 -- =====================================================================================
 begin;
-select plan(14);
+select plan(15);
 
 select ok(
   enum_range(null::public.perfil_usuario)::text[]
@@ -19,7 +19,7 @@ select is_empty(
       full join public.perfil_permissao d
         on d.perfil = 'encarregado_ensino_a_distancia' and d.recurso = e.recurso and d.acao = e.acao
      where e.perfil = 'encarregado_administracao_academica'
-       and d.permitido is distinct from (e.permitido and not app.efeito_fora_da_turma(e.recurso, e.acao))$$,
+       and d.permitido is distinct from (e.permitido and not app.negado_ao_escopo_ead('encarregado_ensino_a_distancia', e.recurso, e.acao))$$,
   'Bloco 25 · Encarregado de EAD = Encarregado da Administração Acadêmica, menos o de efeito geral');
 select is_empty(
   $$select e.recurso || '.' || e.acao
@@ -27,17 +27,23 @@ select is_empty(
       full join public.perfil_permissao d
         on d.perfil = 'operador_ensino_a_distancia' and d.recurso = e.recurso and d.acao = e.acao
      where e.perfil = 'operador'
-       and d.permitido is distinct from e.permitido$$,
-  'Bloco 25 · Operador de EAD = Operador');
+       and d.permitido is distinct from (e.permitido and not app.negado_ao_escopo_ead('operador_ensino_a_distancia', e.recurso, e.acao))$$,
+  'Bloco 25 · Operador de EAD = Operador, menos o de efeito geral e a ficha do instrutor (spec 044, item 10)');
 select results_eq(
   $$select distinct recurso from public.perfil_permissao p
      where p.perfil = 'encarregado_administracao_academica' and p.permitido
        and app.efeito_fora_da_turma(p.recurso, p.acao) order by 1$$,
-  $$values ('atividades_globais'), ('auditoria'), ('calendario'), ('parametros')$$,
+  $$values ('atividades_globais'), ('auditoria'), ('calendario'), ('cronograma'), ('licenca_de_todas_as_turmas'), ('parametros')$$,
   'Bloco 25 · o que o Encarregado de EAD não herda, nomeado');
 select ok(
   not app.efeito_fora_da_turma('cronograma', 'ler') and app.efeito_fora_da_turma('cronograma', 'editar'),
   'Bloco 25 · do cronograma, só a importação tem efeito geral');
+
+select results_eq(
+  $$select p::text from unnest(enum_range(null::public.perfil_usuario)) p
+     where app.negado_ao_escopo_ead(p, 'instrutores', 'editar') order by 1$$,
+  $$values ('operador'), ('operador_ensino_a_distancia')$$,
+  'spec 044, item 10 · a ficha do instrutor sai só dos dois perfis de Operador restritos a EAD');
 
 -- ── o escopo dos dois perfis é obrigatório ──
 select throws_ok(

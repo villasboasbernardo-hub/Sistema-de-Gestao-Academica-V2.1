@@ -35,29 +35,35 @@ import { BarraDeAcoes } from "@/components/ciaara/barra-de-acoes";
 import { BotaoDeIcone } from "@/components/ciaara/botao-de-icone";
 import { EstadoVazio } from "@/components/ciaara/EstadoVazio";
 import { lerFatosPorInstrutor } from "@/lib/cronograma/ler-fatos-por-instrutor";
+import { lerTaForaDoDsa } from "@/lib/cronograma/ler-ta-fora-do-dsa";
+import { avisoForaDoDsa, somaForaDoDsa } from "@/lib/dominio/ta-fora-do-dsa";
 import { cargaPorDisciplina } from "@/lib/dominio/cronograma/carga-do-instrutor";
 import { enderecoDoCronogramaDoInstrutor } from "@/lib/navegacao/endereco-de-turma";
 import { NomeInstrutor } from "@/components/ciaara/nome-instrutor";
 import { permissoesDoPerfil, pode } from "@/lib/autorizacao/matriz";
 import { restritoAEad } from "@/lib/dominio/exigencias-do-perfil";
 import { usuarioDaSessao } from "@/lib/autorizacao/sessao";
+import { alertaDeFaixaLigado, CHAVE_DO_ALERTA_DE_FAIXA } from "@/lib/dominio/alerta-de-faixa";
 import { alertaAcimaDaFaixa } from "@/lib/dominio/alertas-instrutor";
 import {
   cargaPorSemana,
   janelaDaCarga,
   semanasAcimaDaFaixa,
-  semanasDoAno,
+  semanasAVencer,
 } from "@/lib/dominio/carga-semanal";
 import { motivoDoImpedimento } from "@/lib/dominio/exclusao-de-instrutor";
 import { DICA_SEM_LEITURA } from "@/lib/dominio/exclusao-permanente";
 import { mediaSemanalDaAtribuicao } from "@/lib/dominio/media-semanal";
+import { agruparPorCursoENome } from "@/lib/dominio/habilitacao-por-curso";
 import { disciplinasSoHabilitadas } from "@/lib/dominio/so-habilitado";
+import { hojeNaCiaara } from "@/lib/formato/ano-corrente";
 import { anoEscolhido } from "@/lib/navegacao/ano-da-tela";
 import { lerParametros } from "@/lib/navegacao/esquema";
 import { criarClienteDeServidor } from "@/lib/supabase/server";
 
 import { valoresFuncionaisDe } from "../campos";
 import { comSigla } from "../catalogo";
+import { lerDisponibilidade } from "../listas";
 import { AcoesDeInstrutor } from "./AcoesDeInstrutor";
 import { ExcluirInstrutor } from "./ExcluirInstrutor";
 import { CargaDoInstrutor } from "./CargaDoInstrutor";
@@ -149,45 +155,51 @@ export default async function FichaDoInstrutor({
   const escolha = await anoEscolhido(String(valores.ano));
   const ano = escolha.ano;
   const podeExcluir = pode(permissoes, "instrutores", "criar");
-  const [cargaRes, atribuicoesRes, vinculosRes, impedimentosRes, turmasRes] = await Promise.all([
-    supabase
-      .from("vw_instrutor_carga_anual")
-      .select("ta_ministrado_ano, ta_previsto_ano, faixa_semanal_min, faixa_semanal_max")
-      .eq("instrutor_id", instrutor.id)
-      .eq("ano", ano)
-      .maybeSingle(),
-    supabase
-      .from("vw_instrutor_carga_prevista")
-      /*
-       * ⚠️ O PERÍODO DA TURMA VEM EMBUTIDO (spec 029, item 4, `FR-004`): a janela da carga é a previsão recortada por
-       *    ele (`janelaDaCarga`), na mesma leitura — nenhuma consulta a mais. A view não muda (D-11).
-       */
-      .select(
-        "atribuicao_id, ano, turma_id, disciplina_id, nome_disciplina, curso_codigo, turma_codigo, previsao_inicio, previsao_termino, tempos_previstos, semanas, media_semanal, turma:turmas!turma_disciplina_turma_id_fkey(data_inicio, data_termino)",
-      )
-      .eq("instrutor_id", instrutor.id)
-      /*
-       * ⚠️ SÓ AS ATRIBUIÇÕES DAS TURMAS DO ANO (RT-6, conferência do PR #90, 24/10/2026): *"o ano de qualquer
-       *    informação ligada a turma é o ANO DA TURMA, nunca a data do registro ou a janela da atribuição"*. A coluna
-       *    `ano` da view é o ano da turma (migration `20261024213231`). Isto SUBSTITUI a CHK005 (15/09/2026), que
-       *    trazia também toda janela que tocasse o ano: a atribuição de uma turma de 2027 com janela em 2026 entrava na
-       *    carga e no alerta de 2026. A lista, a marca "só habilitado" e o alerta de faixa saem desta mesma leitura.
-       */
-      .eq("ano", ano)
-      // A ordem base, pela previsão; a tabela é reordenada pela janela da carga (`pelaJanela`, spec 029 item 4).
-      .order("previsao_inicio"),
-    supabase
-      .from("instrutor_disciplina")
-      .select("disciplina_id")
-      .eq("instrutor_id", instrutor.id)
-      .eq("status", "ativo"),
-    // A exceção única à regra 4 (autorização de Bernardo Villas Boas, 15/09/2026): só pergunta quem pode.
-    podeExcluir
-      ? supabase.rpc("impedimentos_de_exclusao_do_instrutor", { p_instrutor_id: instrutor.id })
-      : Promise.resolve(null),
-    /* As turmas do ano (RT-6): o ministrado por disciplina é o das turmas DELE, como na view anual. */
-    supabase.from("turmas").select("id, codigo, curso:cursos(codigo)").eq("ano_letivo", ano),
-  ]);
+  const [cargaRes, atribuicoesRes, vinculosRes, impedimentosRes, turmasRes, alertaRes] =
+    await Promise.all([
+      supabase
+        .from("vw_instrutor_carga_anual")
+        .select("ta_ministrado_ano, ta_previsto_ano, faixa_semanal_min, faixa_semanal_max")
+        .eq("instrutor_id", instrutor.id)
+        .eq("ano", ano)
+        .maybeSingle(),
+      supabase
+        .from("vw_instrutor_carga_prevista")
+        /*
+         * ⚠️ O PERÍODO DA TURMA VEM EMBUTIDO (spec 029, item 4, `FR-004`): a janela da carga é a previsão recortada por
+         *    ele (`janelaDaCarga`), na mesma leitura — nenhuma consulta a mais. A view não muda (D-11).
+         */
+        .select(
+          "atribuicao_id, ano, turma_id, disciplina_id, nome_disciplina, curso_codigo, turma_codigo, previsao_inicio, previsao_termino, tempos_previstos, semanas, media_semanal, turma:turmas!turma_disciplina_turma_id_fkey(data_inicio, data_termino)",
+        )
+        .eq("instrutor_id", instrutor.id)
+        /*
+         * ⚠️ SÓ AS ATRIBUIÇÕES DAS TURMAS DO ANO (RT-6, conferência do PR #90, 24/10/2026): *"o ano de qualquer
+         *    informação ligada a turma é o ANO DA TURMA, nunca a data do registro ou a janela da atribuição"*. A coluna
+         *    `ano` da view é o ano da turma (migration `20261024213231`). Isto SUBSTITUI a CHK005 (15/09/2026), que
+         *    trazia também toda janela que tocasse o ano: a atribuição de uma turma de 2027 com janela em 2026 entrava na
+         *    carga e no alerta de 2026. A lista, a marca "só habilitado" e o alerta de faixa saem desta mesma leitura.
+         */
+        .eq("ano", ano)
+        // A ordem base, pela previsão; a tabela é reordenada pela janela da carga (`pelaJanela`, spec 029 item 4).
+        .order("previsao_inicio"),
+      supabase
+        .from("instrutor_disciplina")
+        .select("disciplina_id")
+        .eq("instrutor_id", instrutor.id)
+        .eq("status", "ativo"),
+      // A exceção única à regra 4 (autorização de Bernardo Villas Boas, 15/09/2026): só pergunta quem pode.
+      podeExcluir
+        ? supabase.rpc("impedimentos_de_exclusao_do_instrutor", { p_instrutor_id: instrutor.id })
+        : Promise.resolve(null),
+      /* As turmas do ano (RT-6): o ministrado por disciplina é o das turmas DELE, como na view anual. */
+      supabase.from("turmas").select("id, codigo, curso:cursos(codigo)").eq("ano_letivo", ano),
+      supabase
+        .from("config_parametros")
+        .select("chave, valor")
+        .eq("chave", CHAVE_DO_ALERTA_DE_FAIXA)
+        .eq("status", "ativo"),
+    ]);
   const turmasDoAno = new Map(
     (
       (turmasRes.data ?? []) as unknown as {
@@ -197,7 +209,11 @@ export default async function FichaDoInstrutor({
       }[]
     ).map((t) => [t.id, t]),
   );
-  const fatosRes = await lerFatosPorInstrutor(supabase, [...turmasDoAno.keys()], instrutor.id);
+  const [fatosRes, foraRes, disponibilidade] = await Promise.all([
+    lerFatosPorInstrutor(supabase, [...turmasDoAno.keys()], instrutor.id),
+    lerTaForaDoDsa(supabase, { ano, instrutorId: instrutor.id }),
+    lerDisponibilidade(supabase, instrutor.id),
+  ]);
 
   const catalogo = comSigla(
     disciplinasRes.data ?? [],
@@ -227,14 +243,30 @@ export default async function FichaDoInstrutor({
         );
   const habilitadasEmLeitura = vinculosRes.error
     ? null
-    : habilitadas.flatMap((id) => {
-        const d = doCatalogo.get(id);
-        return d
-          ? [{ nome: d.nome, sigla: d.sigla, soHabilitado: soHabilitadas?.has(id) ?? false }]
-          : [];
+    : /*
+       * Spec 043: uma linha por curso e nome, como no painel da edição. ⚠️ A marca «só habilitado» só vale quando NENHUMA
+       *    das versões habilitadas tem atribuição no ano — a da turma de 2026 é do currículo de 2026.
+       */
+      /* ⚠️ O catálogo inteiro, e não só as dele: dois nomes parecidos se separam quando estão juntos num currículo. */
+      agruparPorCursoENome([...doCatalogo.values()]).flatMap((g) => {
+        const dele = g.versoes.filter((v) => habilitadas.includes(v.id));
+        return dele.length === 0
+          ? []
+          : [
+              {
+                chave: g.chave,
+                nome: g.nome,
+                sigla: g.sigla,
+                soHabilitado: soHabilitadas !== null && dele.every((v) => soHabilitadas.has(v.id)),
+              },
+            ];
       });
   // ⚠️ Falha de leitura é "—", não zero (`RN-DEG-01`): zero afirmaria que não houve aula.
-  const ministrada = cargaRes.error ? null : Number(cargaRes.data?.ta_ministrado_ano ?? 0);
+  /* Spec 040 (item 1): a view anual mais o TA fora do DSA, que ela não conta (PEND-040-1) — com o aviso da origem. */
+  const ministrada =
+    cargaRes.error || foraRes.erro
+      ? null
+      : Number(cargaRes.data?.ta_ministrado_ano ?? 0) + somaForaDoDsa(foraRes.dados);
   const prevista = cargaRes.error ? null : Number(cargaRes.data?.ta_previsto_ano ?? 0);
 
   /*
@@ -315,6 +347,7 @@ export default async function FichaDoInstrutor({
         turma: l.atribuicao?.turma ?? t?.codigo ?? "—",
         atribuicao: l.atribuicao,
         ministrado: ministradoLido ? l.ministrado : null,
+        foraDoDsa: l.foraDoDsa,
         semanasDadas: l.semanas,
       };
     }) ?? null;
@@ -323,7 +356,8 @@ export default async function FichaDoInstrutor({
 
   /*
    * ⚠️ AS SEMANAS ACIMA DA FAIXA (D-29): a faixa do regime vem da view anual; sem ela, ou sem as atribuições, nenhum
-   *    alerta — afirmar "acima" sem a conta seria inventar (`RN-DEG-01`).
+   *    alerta — afirmar "acima" sem a conta seria inventar (`RN-DEG-01`). Só o ano vigente, da semana corrente em
+   *    diante (`semanasAVencer`, spec 040): em outro ano do seletor não há alerta.
    */
   const faixa =
     cargaRes.error ||
@@ -334,11 +368,12 @@ export default async function FichaDoInstrutor({
           minimo: Number(cargaRes.data.faixa_semanal_min),
           maximo: Number(cargaRes.data.faixa_semanal_max),
         };
+  /* Spec 044 (item 1): o alerta é desligável e nasce desligado; a carga e a faixa continuam na ficha. */
   const alertaDeFaixa =
-    ativo && janelasDoAno !== null
+    alertaDeFaixaLigado(alertaRes.data) && ativo && janelasDoAno !== null
       ? alertaAcimaDaFaixa(
           semanasAcimaDaFaixa(
-            semanasDoAno(
+            semanasAVencer(
               cargaPorSemana(
                 comMedia.map((a) => ({
                   inicio: a.janela.inicio,
@@ -346,7 +381,7 @@ export default async function FichaDoInstrutor({
                   mediaSemanal: a.media,
                 })),
               ),
-              ano,
+              { ano, hoje: hojeNaCiaara() },
             ),
             faixa,
           ),
@@ -385,6 +420,7 @@ export default async function FichaDoInstrutor({
       <FichaEmLeitura
         id={instrutor.id}
         valores={valoresFuncionaisDe(instrutor)}
+        disponibilidade={disponibilidade}
         habilitadas={habilitadasEmLeitura}
       />
 
@@ -392,6 +428,7 @@ export default async function FichaDoInstrutor({
         ano={ano}
         ministrada={ministrada}
         prevista={prevista}
+        avisoForaDoDsa={avisoForaDoDsa(foraRes.dados)}
         linhas={linhasDaCarga}
         soEad={restritoAEad(usuario?.escopoCurso)}
       />

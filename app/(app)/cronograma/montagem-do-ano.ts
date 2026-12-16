@@ -144,6 +144,12 @@ export async function montarTurmasDoAno(entrada: {
               (x.disciplinaId !== null && so.disciplinaIds.has(x.disciplinaId)),
           ),
           disciplinas: nomes,
+          foraDoDsa: f.foraDoDsa.filter(
+            (l) =>
+              (!so?.instrutorId || l.instrutorId === so.instrutorId) &&
+              (!so?.disciplinaIds ||
+                (l.disciplinaId !== null && so.disciplinaIds.has(l.disciplinaId))),
+          ),
           hoje: entrada.hoje,
           onde: "na grade da turma",
         }).map((a) => ({ ...a, texto: `${rotuloDaTurma(turma)}: ${a.texto}` })),

@@ -114,6 +114,7 @@ export function montarGradeDaTurma(entrada: {
     linhas,
     fatos: entrada.fatos.daTurma,
     disciplinas: entrada.disciplinas,
+    foraDoDsa: entrada.fatos.foraDoDsa,
     hoje,
   });
 

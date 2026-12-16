@@ -151,6 +151,8 @@ export const ICONE_DA_ACAO = {
   /* Emenda de 08/12/2026 (spec 035, US10): a edição do previsto — dividir a disciplina e a semana especial. */
   dividir: Split,
   "semana-especial": Flag,
+  /* Spec 043: o Gravar do cartão dos instrutores da turma, em ícone. */
+  gravar: Save,
 } as const satisfies Record<string, LucideIcon>;
 
 export type AcaoDeIcone = keyof typeof ICONE_DA_ACAO;
@@ -212,6 +214,7 @@ export const ROTULO_DA_ACAO: Readonly<Record<AcaoDeIcone, string | null>> = {
   "abrir-cronograma": "Abrir o cronograma",
   dividir: "Dividir",
   "semana-especial": "Semana especial",
+  gravar: "Gravar",
 };
 
 /** A dica do botão: o verbo do vocabulário, ou o rótulo quando o verbo é ele (D-16). */

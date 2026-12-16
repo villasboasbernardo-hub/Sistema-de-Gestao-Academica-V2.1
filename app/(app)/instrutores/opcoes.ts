@@ -13,6 +13,7 @@
 import { compararCursos } from "@/lib/dominio/ordem-de-cursos";
 import { pesoAntiguidade, type EscalaDeAntiguidade } from "@/lib/dominio/antiguidade";
 import { CAPACITACOES_DIDATICAS } from "@/lib/dominio/capacitacao-didatica";
+import { categoriaDeHoje, rotuloDaCategoria } from "@/lib/dominio/categoria-de-instrutor";
 
 /** Uma opção cujo rótulo pode diferir do valor guardado na URL. */
 export type OpcaoDeCurso = {
@@ -29,7 +30,7 @@ export type LinhaDasOpcoes = {
 
 export type OpcoesDosFiltros = {
   readonly om: readonly string[];
-  readonly categoria: readonly string[];
+  readonly categoria: readonly OpcaoDeCurso[];
   readonly capacitacao: readonly string[];
   readonly escolaridade: readonly string[];
   /** Os postos presentes no cadastro, em antiguidade (spec 015 da v2.0, `FR-008`). */
@@ -122,7 +123,9 @@ export function opcoesDosFiltros(
 ): OpcoesDosFiltros {
   return {
     om: distintos(linhas.map((l) => l.om)),
-    categoria: distintos(linhas.map((l) => l.categoria)),
+    categoria: distintos(linhas.map((l) => l.categoria && categoriaDeHoje(l.categoria))).map(
+      (c) => ({ valor: c, rotulo: rotuloDaCategoria(c) }),
+    ),
     /* Spec 020 (Bloco 5): a lista fechada, sempre as três — não o que por acaso está preenchido. */
     capacitacao: [...CAPACITACOES_DIDATICAS],
     escolaridade: distintos(linhas.map((l) => l.nivel_escolaridade)),

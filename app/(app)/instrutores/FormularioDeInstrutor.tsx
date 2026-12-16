@@ -33,8 +33,8 @@
  * Desativar e Excluir moram na barra do topo da ficha desde 17/10/2026 (spec 016, FR-010.2), fora do
  * formulário — que, na ficha, fica recolhido atrás de «Editar instrutor».
  *
- * ⚠️ `preferencia` É TEXTO LIVRE nesta fatia — simplificação deliberada do `RF-INSTR-06`, decidida
- * por Bernardo em 15/09/2026 (T061). A grade dia × período com observação não é construída aqui.
+ * ⚠️ A GRADE DIA × TURNO DO `RF-INSTR-06` É DA SPEC 044 (item 14), e o texto livre `preferencia` continua ao lado dela, como
+ * observação: o que já estava escrito não se perde. Sem a coluna no banco, só o texto aparece.
  *
  * ⚠️ O DADO PESSOAL SÓ EXISTE NA TELA DE QUEM O LÊ (`FR-032`). A seção aparece quando a ficha conseguiu
  * ler `vw_instrutor_dados_pessoais` — o banco decidiu, não esta folha. No cadastro ela não aparece: a
@@ -57,6 +57,7 @@ import {
 } from "@/lib/acoes/instrutor";
 import { ROTULO_DO_REGIME, UFS } from "@/lib/constantes/instrutor";
 import { CAPACITACOES_DIDATICAS } from "@/lib/dominio/capacitacao-didatica";
+import type { GradeSemanal } from "@/lib/dominio/disponibilidade-semanal";
 import {
   mascararCep,
   mascararCpf,
@@ -65,8 +66,26 @@ import {
   mascararTelefone,
 } from "@/lib/formato/mascaras";
 import { Constants } from "@/lib/tipos/database";
+import { CATEGORIAS_DE_INSTRUTOR, categoriaDeHoje } from "@/lib/dominio/categoria-de-instrutor";
+import {
+  comValorAntigo,
+  ESCOLARIDADES,
+  foraDaLista,
+  foraDoCatalogo,
+  omParaGravar,
+  OPCOES_DE_RESERVA,
+  opcoesDeEspecialidade,
+  outrasEspecialidades,
+  siglaParaGravar,
+  type OpcaoDoCadastro,
+} from "@/lib/dominio/opcoes-do-cadastro-de-instrutor";
+import { partesDaSigla, type Reserva } from "@/lib/dominio/sigla-do-instrutor";
 
-import { CampoDeEscolha } from "./CampoDeEscolha";
+import { anunciarHabilitacao } from "./AtualizarAoHabilitar";
+import { CampoDeEscolha, CLASSE_DO_CAMPO as CAMPO } from "./CampoDeEscolha";
+import { EscolhaComOutra, valorComOutra } from "./EscolhaComOutra";
+import { GradeDeDisponibilidade } from "./GradeDeDisponibilidade";
+import type { ListasDoCadastro } from "./listas";
 import { PainelDeDisciplinas, type DisciplinaDoPainel } from "./PainelDeDisciplinas";
 import {
   CAMPOS_FUNCIONAIS,
@@ -74,9 +93,6 @@ import {
   type ValoresFuncionais,
   type ValoresPessoais,
 } from "./campos";
-
-const CAMPO =
-  "border-borda-forte bg-superficie text-texto rounded-ciaara focus-visible:ring-marca w-full border px-2 py-1 text-sm focus-visible:ring-2 focus-visible:outline-none";
 
 type Tipo = "texto" | "data" | "email" | "area";
 
@@ -124,6 +140,44 @@ function Campo({
   );
 }
 
+/**
+ * Escolha de lista fechada em que o valor antigo fora dela continua à vista, com aviso, e só muda se a pessoa mudar
+ * (spec 043, FR-008).
+ */
+function EscolhaDaLista({
+  id,
+  rotulo,
+  valor,
+  opcoes,
+  vazio,
+  obrigatorio = false,
+}: {
+  readonly id: string;
+  readonly rotulo: string;
+  readonly valor: string;
+  readonly opcoes: readonly OpcaoDoCadastro[];
+  readonly vazio: string;
+  readonly obrigatorio?: boolean;
+}) {
+  const [escolhido, setEscolhido] = useState(valor);
+  return (
+    <CampoDeEscolha
+      id={id}
+      rotulo={rotulo}
+      valor={valor}
+      aoMudar={setEscolhido}
+      opcoes={comValorAntigo(opcoes, valor)}
+      vazio={vazio}
+      obrigatorio={obrigatorio}
+      aviso={
+        foraDaLista(escolhido, opcoes)
+          ? `"${escolhido}" é um valor antigo, fora da lista. Fica como está até você escolher outro.`
+          : undefined
+      }
+    />
+  );
+}
+
 function Secao({
   titulo,
   children,
@@ -151,6 +205,10 @@ export type FormularioDeInstrutorProps = {
   readonly disciplinas: readonly DisciplinaDoPainel[];
   /** As disciplinas com vínculo ativo — o painel nasce com elas marcadas. */
   readonly habilitadas: readonly string[];
+  /** As OM e as especialidades em uso nos cadastros (spec 044, itens 12 e 13). */
+  readonly listas: ListasDoCadastro;
+  /** A grade da semana; `null` enquanto o banco não tem onde guardá-la (spec 044, item 14). */
+  readonly disponibilidade: GradeSemanal | null;
 };
 
 export function FormularioDeInstrutor({
@@ -161,12 +219,23 @@ export function FormularioDeInstrutor({
   postos,
   disciplinas,
   habilitadas,
+  listas,
+  disponibilidade,
 }: FormularioDeInstrutorProps) {
   const router = useRouter();
   const formulario = useRef<HTMLFormElement>(null);
   const [mensagem, setMensagem] = useState<{ tom: "erro" | "ok"; texto: string } | null>(null);
   const [enviando, setEnviando] = useState(false);
+  /* Só para o nome da especialidade, que muda com o círculo (`CA`); o campo do posto segue sem controle. */
+  const [posto, setPosto] = useState(iniciais.posto_graduacao);
+  const [grade, setGrade] = useState(disponibilidade);
   const [marcadas, setMarcadas] = useState<ReadonlySet<string>>(() => new Set(habilitadas));
+
+  const sigla = partesDaSigla(iniciais.esp_hab_obs);
+  const comOAtual = (lista: readonly string[], atual: string) =>
+    atual === "" || lista.includes(atual) ? lista : [...lista, atual];
+  const oms = comOAtual(listas.oms, iniciais.om);
+  const especialidades = comOAtual(listas.especialidades, sigla.especialidade);
 
   const opcoesDePosto =
     iniciais.posto_graduacao !== "" && !postos.includes(iniciais.posto_graduacao)
@@ -181,11 +250,25 @@ export function FormularioDeInstrutor({
     /* Spec 020 (C-9): as caixas marcadas da capacitação, como texto separado por vírgula. */
     const lerCampo = (campo: string) =>
       campo === "capacitacoes_didaticas" ? dados.getAll(campo).map(String).join(",") : ler(campo);
-    const funcional = Object.fromEntries(CAMPOS_FUNCIONAIS.map((c) => [c, lerCampo(c)]));
+    const funcional = {
+      ...Object.fromEntries(CAMPOS_FUNCIONAIS.map((c) => [c, lerCampo(c)])),
+      om: omParaGravar(valorComOutra(dados, "om"), oms),
+      /* A tela tem dois campos; a base guarda um texto, `-HN`, `(T)` ou `(RM1-FR)` (spec 044, item 15). */
+      esp_hab_obs: siglaParaGravar({
+        escolhida: {
+          especialidade: valorComOutra(dados, "esp_hab_obs"),
+          reserva: ler("reserva") as Reserva | "",
+        },
+        posto: ler("posto_graduacao"),
+        gravada: iniciais.esp_hab_obs,
+        postoGravado: iniciais.posto_graduacao,
+      }),
+    };
+    const cadastro = { funcional, ...(grade === null ? {} : { disponibilidade_semanal: grade }) };
     const resultado =
       modo === "novo"
-        ? await criarInstrutor({ funcional })
-        : await editarInstrutor({ id: instrutorId, funcional });
+        ? await criarInstrutor(cadastro)
+        : await editarInstrutor({ id: instrutorId, ...cadastro });
 
     if (!resultado.ok) {
       setMensagem({ tom: "erro", texto: resultado.erro });
@@ -214,6 +297,7 @@ export function FormularioDeInstrutor({
       if (modo === "novo") router.push(`/instrutores/${resultado.codigo}`);
       return;
     }
+    anunciarHabilitacao();
 
     setEnviando(false);
     if (modo === "novo") {
@@ -229,7 +313,12 @@ export function FormularioDeInstrutor({
   return (
     <form
       ref={formulario}
-      action={enviar}
+      /* ⚠️ `onSubmit`, e não `action`: com `action` o React 19 limpa o formulário ao fim do envio, e toda seleção voltava ao
+         valor de antes — a gravação seguinte desfazia a primeira, e a recusa apagava o que foi digitado (spec 043). */
+      onSubmit={(evento) => {
+        evento.preventDefault();
+        void enviar(new FormData(evento.currentTarget));
+      }}
       data-slot="formulario-de-instrutor"
       className="flex flex-col gap-4"
     >
@@ -242,6 +331,7 @@ export function FormularioDeInstrutor({
             opcoes={opcoesDePosto.map((p) => ({ valor: p, rotulo: p }))}
             vazio="Selecione"
             obrigatorio
+            aoMudar={setPosto}
           />
         ) : (
           <Campo
@@ -252,10 +342,39 @@ export function FormularioDeInstrutor({
           />
         )}
         {/* RN-INST-03 delimitado (15/09/2026): obrigatória em cadastro NOVO de militar — o Zod e o banco recusam; ficha existente sem ela salva. Sem asterisco, porque civil não a tem. */}
-        <Campo id="esp_hab_obs" rotulo="Especialidade/Habilitação" valor={v.esp_hab_obs} />
+        {/* ⚠️ A chave refaz o campo depois de gravar: o que veio de «Outra» passa a ser opção da lista, e sai da segunda. */}
+        <EscolhaComOutra
+          key={`esp-${sigla.especialidade}`}
+          id="esp_hab_obs"
+          rotulo="Especialidade/Habilitação"
+          valor={sigla.especialidade}
+          opcoes={opcoesDeEspecialidade(especialidades, posto)}
+          vazio="Não informada"
+          rotuloDaOutra="Outra especialidade, do catálogo"
+          outras={outrasEspecialidades(especialidades, posto)}
+          aviso={(escolhida) =>
+            foraDoCatalogo(escolhida) && escolhida === sigla.especialidade
+              ? `"${escolhida}" não está no catálogo de especialidades. Fica como está até você escolher outra.`
+              : undefined
+          }
+        />
+        <CampoDeEscolha
+          id="reserva"
+          rotulo="Reserva ou Quadro Técnico"
+          valor={sigla.reserva}
+          opcoes={OPCOES_DE_RESERVA}
+          vazio="Em branco (ativa)"
+        />
         <Campo id="nome_completo" rotulo="Nome completo" valor={v.nome_completo} obrigatorio />
         <Campo id="nome_guerra" rotulo="Nome de guerra" valor={v.nome_guerra} />
-        <Campo id="categoria" rotulo="Categoria" valor={v.categoria} obrigatorio />
+        <EscolhaDaLista
+          id="categoria"
+          rotulo="Categoria"
+          valor={categoriaDeHoje(v.categoria)}
+          opcoes={CATEGORIAS_DE_INSTRUTOR}
+          vazio="Selecione"
+          obrigatorio
+        />
         <Campo id="nip" rotulo="NIP" valor={v.nip} mascara={mascararNip} />
         <Campo
           id="data_nascimento"
@@ -267,7 +386,16 @@ export function FormularioDeInstrutor({
       </Secao>
 
       <Secao titulo="Lotação e vínculo">
-        <Campo id="om" rotulo="Organização militar" valor={v.om} obrigatorio />
+        <EscolhaComOutra
+          key={`om-${v.om}`}
+          id="om"
+          rotulo="Organização militar"
+          valor={v.om}
+          opcoes={oms.map((om) => ({ valor: om, rotulo: om }))}
+          vazio="Selecione"
+          rotuloDaOutra="Sigla da outra OM"
+          obrigatorio
+        />
         <Campo id="dep_divisao" rotulo="Departamento/Divisão" valor={v.dep_divisao} />
         <Campo
           id="data_assuncao_setor"
@@ -293,7 +421,13 @@ export function FormularioDeInstrutor({
       </Secao>
 
       <Secao titulo="Formação e capacitação">
-        <Campo id="nivel_escolaridade" rotulo="Escolaridade" valor={v.nivel_escolaridade} />
+        <EscolhaDaLista
+          id="nivel_escolaridade"
+          rotulo="Escolaridade"
+          valor={v.nivel_escolaridade}
+          opcoes={ESCOLARIDADES}
+          vazio="Não informada"
+        />
         <Campo id="area_conhecimento" rotulo="Área de conhecimento" valor={v.area_conhecimento} />
         <Campo
           id="formacao_principal_secundaria"
@@ -350,9 +484,14 @@ export function FormularioDeInstrutor({
           valor={v.data_avaliacao_desempenho}
           tipo="data"
         />
+        {grade !== null ? <GradeDeDisponibilidade grade={grade} aoMudar={setGrade} /> : null}
         <Campo
           id="preferencia"
-          rotulo="Preferências e restrições gerais"
+          rotulo={
+            grade === null
+              ? "Preferências e restrições gerais"
+              : "Observações sobre as preferências e restrições"
+          }
           valor={v.preferencia}
           tipo="area"
         />

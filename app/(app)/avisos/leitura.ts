@@ -20,6 +20,7 @@ import { lerContagemPresencial } from "../turmas/contagem-presencial";
 import { lerRegimesDasSemanas } from "../turmas/regimes-das-semanas";
 import { lerDiasBloqueadosAFrente } from "../turmas/dias-bloqueados";
 import { COLUNAS_DA_ABRANGENCIA, linhasComAbrangencia } from "@/lib/calendario/abrangencia";
+import { alertaDeFaixaLigado, CHAVE_DO_ALERTA_DE_FAIXA } from "@/lib/dominio/alerta-de-faixa";
 import { diasBloqueadosComLancamento } from "@/lib/dominio/calendario";
 import { idsArquivados } from "@/lib/dominio/arquivamento-da-turma";
 import { avisosDeAtividades, type TurmaParaAviso } from "@/lib/dominio/atividades/avisos";
@@ -39,7 +40,7 @@ import { capacitacaoDoCadastro } from "@/lib/dominio/capacitacao-didatica";
 import {
   cargaPorSemana,
   janelaDaCarga,
-  semanasDoAno,
+  semanasAVencer,
   semanasAcimaDaFaixa,
 } from "@/lib/dominio/carga-semanal";
 import { curriculoVigenteEm, type CurriculoParaVigencia } from "@/lib/dominio/curriculos";
@@ -422,6 +423,8 @@ export async function lerAvisos(
         "avaliacao.prazo_vista_dias",
         "avaliacao.vence_em_breve_dias",
         "atividades.aviso_aec_semanas",
+        /* Spec 044 (item 1): o alerta de faixa semanal, que nasce desligado. */
+        CHAVE_DO_ALERTA_DE_FAIXA,
       ])
       .eq("status", "ativo"),
     lerTodasAsPaginas((f) =>
@@ -750,6 +753,7 @@ export async function lerAvisos(
   }
   const semCarga = cargaAnualRes.error !== null || previstaRes.error !== null;
   if (semCarga) naoLidos.add("instrutores");
+  const avisaDaFaixa = alertaDeFaixaLigado(parametrosDaVistaRes.data);
   const doInstrutor: EntradaDaCentral["doInstrutor"] = instrutores.map((i) => {
     const faixa = semCarga ? null : (faixaDe.get(i.id) ?? null);
     return {
@@ -757,10 +761,15 @@ export async function lerAvisos(
       nome: i.nome,
       capacitacaoACorrigir: i.capacitacaoACorrigir,
       alertas: [
-        alertaAcimaDaFaixa(
-          semanasAcimaDaFaixa(semanasDoAno(cargaPorSemana(janelasDe.get(i.id) ?? []), ano), faixa),
-          faixa,
-        ),
+        avisaDaFaixa
+          ? alertaAcimaDaFaixa(
+              semanasAcimaDaFaixa(
+                semanasAVencer(cargaPorSemana(janelasDe.get(i.id) ?? []), { ano, hoje }),
+                faixa,
+              ),
+              faixa,
+            )
+          : null,
         alertaSemCapacitacao(
           { dataInicioDocenciaCiaara: i.dataInicioDocenciaCiaara, capacitacao: i.capacitacao },
           hoje,

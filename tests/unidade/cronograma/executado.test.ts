@@ -170,6 +170,40 @@ describe("spec 035 · o executado (RN-CRONOS-01/02; FR-005 a FR-007)", () => {
   });
 });
 
+describe("spec 040 · a licença e a parada na reserva, sem dobrar o dia", () => {
+  const soma = (dias: Parameters<typeof fatosDeReserva>[0]["diasBloqueados"]) =>
+    fatosDeReserva({ diasBloqueados: dias, temposPorDia: () => 8 }).map((f) => [
+      f.categoria,
+      f.tempos,
+    ]);
+  const dia = "2027-05-27";
+  it("a licença de parte do dia vale os tempos gravados, e não o dia", () => {
+    expect(soma([{ data: dia, tipo: "LP", parte: { taInicial: 6, tempos: 3 } }])).toEqual([
+      ["LP", 3],
+    ]);
+  });
+  it("duas partes que se cruzam contam cada tempo uma vez", () => {
+    expect(
+      soma([
+        { data: dia, tipo: "LP", parte: { taInicial: 5, tempos: 3 } },
+        { data: dia, tipo: "LP", parte: { taInicial: 6, tempos: 3 } },
+      ]),
+    ).toEqual([
+      ["LP", 3],
+      ["LP", 1],
+    ]);
+  });
+  it("no dia inteiro parado, nem a parte nem a segunda parada somam: o feriado prevalece", () => {
+    expect(
+      soma([
+        { data: dia, tipo: "FE" },
+        { data: dia, tipo: "LP" },
+        { data: dia, tipo: "LP", parte: { taInicial: 6, tempos: 3 } },
+      ]),
+    ).toEqual([["FE", 8]]);
+  });
+});
+
 describe("spec 035 · RN-CRONOS-03 — a comparação é por SEMANA, e o total é derivado dela", () => {
   it("o caso que caracteriza a regra: o total fecha e duas semanas divergem em sentidos opostos — as duas em atenção", () => {
     const previsto = new Map([

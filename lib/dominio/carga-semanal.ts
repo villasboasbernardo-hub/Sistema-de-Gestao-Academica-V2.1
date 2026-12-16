@@ -217,6 +217,24 @@ export function semanasDoAno(
 }
 
 /**
+ * As semanas que o alerta de faixa olha — o **ponto único** da ficha e de Avisos (spec 040, item 2).
+ *
+ * > *"O alerta de faixa semanal deve exibir apenas alertas para o ano vigente com relação ao que ainda será executado e não
+ * > mais ao que já passou, esses alertas são uma ferramenta de controle/planejamento e não de execução."* — Bernardo Villas
+ * > Boas, 15/12/2026
+ *
+ * Só o ano vigente, da semana **corrente** em diante (ela ainda está sendo executada). Outro ano pedido: nenhuma. ⚠️ Emenda a
+ * CHK005 de 15/09/2026 («inclusive as já passadas») **só no alerta**: a faixa (`RN-2027-06`) e a carga não mudam.
+ */
+export function semanasAVencer(
+  cargas: readonly CargaDaSemana[],
+  quando: { readonly ano: number; /** `AAAA-MM-DD`, por parâmetro. */ readonly hoje: string },
+): readonly CargaDaSemana[] {
+  if (quando.ano !== Number(quando.hoje.slice(0, 4))) return [];
+  return semanasDoAno(cargas, quando.ano).filter((c) => c.semana.domingo >= quando.hoje);
+}
+
+/**
  * As semanas cobertas cuja carga passa do **máximo** da faixa do regime — **limites inclusivos** (T011 d).
  *
  * > *"Instrutores: aviso de carga horária SÓ quando a carga semanal está ACIMA da faixa (abaixo da faixa deixa de

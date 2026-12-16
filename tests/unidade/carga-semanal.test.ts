@@ -16,6 +16,7 @@ import {
   limitesDoAnoIso,
   semanaIsoDe,
   semanasAcimaDaFaixa,
+  semanasAVencer,
   semanasDoAno,
   type AtribuicaoComJanela,
 } from "@/lib/dominio/carga-semanal";
@@ -165,6 +166,23 @@ describe("CHK005 · todas as semanas ISO do ano corrente, decisão de 15/09/2026
   it("não há recorte por hoje: semana que já passou conta igual", () => {
     const cargas = cargaPorSemana([janela("2026-01-05", "2026-01-11", 20)]);
     expect(semanasAcimaDaFaixa(semanasDoAno(cargas, 2026), REGIME_20H)).toHaveLength(1);
+  });
+});
+
+describe("spec 040 (item 2) · o alerta de faixa só olha para a frente, no ano vigente", () => {
+  const cargas = cargaPorSemana([janela("2026-11-30", "2027-01-17", 20)]);
+  const numeros = (ano: number, hoje: string) =>
+    semanasAVencer(cargas, { ano, hoje }).map((c) => c.semana.numero);
+  it("a semana corrente conta até o domingo dela, e a que passou não conta mais", () => {
+    expect(numeros(2026, "2026-12-13")).toEqual([50, 51, 52, 53]);
+    expect(numeros(2026, "2026-12-14")).toEqual([51, 52, 53]);
+  });
+  it("outro ano no seletor não tem alerta, nem o seguinte nem o anterior", () => {
+    expect(numeros(2027, "2026-12-14")).toEqual([]);
+    expect(numeros(2025, "2026-12-14")).toEqual([]);
+  });
+  it("na virada, 01/01/2027 ainda é da semana 53 de 2026: o alerta de 2027 começa na semana 1", () => {
+    expect(numeros(2027, "2027-01-01")).toEqual([1, 2]);
   });
 });
 

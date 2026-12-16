@@ -30,7 +30,12 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { apagarConta, chaveLocal, criarConta, emailDeTeste } from "./conta-de-teste";
 import { ANO, limparDsa, SEGUNDA, SEMANA, semearDsa, type DsaSemeado } from "./dsa-de-teste";
 import { irAFichaDaTurma } from "./navegar-turmas";
-import { escolherDisciplina, irParaASemanaDoDia, salvarASemana } from "./percurso-do-dsa";
+import {
+  abrirRecolhido,
+  escolherDisciplina,
+  irParaASemanaDoDia,
+  salvarASemana,
+} from "./percurso-do-dsa";
 
 test.describe.configure({ mode: "serial" });
 
@@ -295,6 +300,7 @@ test("RA-4 · Palestra que conta como TAD, com palestrante de fora e OM, numa sa
   await expect(page.locator("#dsa-disciplina")).toHaveCount(0);
 
   /* FR-003.3: o «Cumpre» existe, e diz POR QUE está vazio — a turma da semente não tem AEC prevista nem APOINST. */
+  await abrirRecolhido(page);
   await expect(page.locator("#dsa-vinculo")).toBeVisible();
   await expect(page.locator("#dsa-vinculo-ajuda")).toContainText("não tem AEC prevista");
 
@@ -302,6 +308,7 @@ test("RA-4 · Palestra que conta como TAD, com palestrante de fora e OM, numa sa
   await page.locator("#dsa-tempos").fill("1");
 
   /* FR-003.4: o palestrante de fora leva nome e OM. */
+  await abrirRecolhido(page, "nome-livre-recolhido");
   await page.locator("#dsa-responsavel-externo").fill(PALESTRANTE);
   await page.locator("#dsa-responsavel-om").fill("DHN");
 

@@ -211,30 +211,50 @@ export function valorDoExecutado(executado: ExecutadoDaTurma, hoje: string) {
   };
 }
 
+/** Um dia (ou parte dele) parado: o feriado de dia inteiro, a licença, a parada. Sem `parte`, o dia inteiro. */
+export type DiaBloqueadoDaTurma = {
+  readonly data: string;
+  readonly tipo: "LP" | "FE";
+  readonly parte?: { readonly taInicial: number; readonly tempos: number } | null;
+};
+
 /**
- * Os fatos de reserva de uma turma — LP, feriados e paradas — em TA: cada dia bloqueado vale os TA/dia da turma no dia.
- * `temposPorDia(data)` é o regime vigente no dia (null = sem regime → o dia não vira TA).
+ * Os fatos de reserva de uma turma — LP, feriados e paradas — em TA. O dia inteiro vale os TA/dia da turma no dia
+ * (`temposPorDia`; `null` = sem regime → o dia não vira TA); a parte do dia vale os tempos gravados (spec 040, TC-002).
+ *
+ * ⚠️ **NENHUM TEMPO CONTA DUAS VEZES**: no dia com duas linhas de dia inteiro (feriado e licença), vale a primeira — quem
+ *    chama manda o feriado antes, que é de todas as turmas —, e a parte do dia só conta o que ainda não está parado.
  */
 export function fatosDeReserva(entrada: {
-  readonly diasBloqueados: readonly { readonly data: string; readonly tipo: "LP" | "FE" }[];
+  readonly diasBloqueados: readonly DiaBloqueadoDaTurma[];
   readonly temposPorDia: (data: string) => number | null;
 }): readonly FatoExecutado[] {
-  const vistos = new Set<string>();
+  const inteiros = new Set<string>();
+  const ocupados = new Map<string, Set<number>>();
   const fatos: FatoExecutado[] = [];
+  const contar = (data: string, tipo: "LP" | "FE", tempos: number) => {
+    if (tempos > 0)
+      fatos.push({
+        data,
+        tempos,
+        categoria: tipo,
+        disciplinaId: null,
+        instrutorIds: [],
+        tipo: null,
+      });
+  };
   for (const d of entrada.diasBloqueados) {
-    const chave = `${d.data}|${d.tipo}`;
-    if (vistos.has(chave)) continue;
-    vistos.add(chave);
-    const ta = entrada.temposPorDia(d.data);
-    if (ta === null || ta <= 0) continue;
-    fatos.push({
-      data: d.data,
-      tempos: ta,
-      categoria: d.tipo,
-      disciplinaId: null,
-      instrutorIds: [],
-      tipo: null,
-    });
+    if (d.parte || inteiros.has(d.data)) continue;
+    inteiros.add(d.data);
+    contar(d.data, d.tipo, entrada.temposPorDia(d.data) ?? 0);
+  }
+  for (const d of entrada.diasBloqueados) {
+    if (!d.parte || inteiros.has(d.data)) continue;
+    const doDia = ocupados.get(d.data) ?? new Set<number>();
+    const antes = doDia.size;
+    for (let n = 0; n < d.parte.tempos; n++) doDia.add(d.parte.taInicial + n);
+    ocupados.set(d.data, doDia);
+    contar(d.data, d.tipo, doDia.size - antes);
   }
   return fatos;
 }
