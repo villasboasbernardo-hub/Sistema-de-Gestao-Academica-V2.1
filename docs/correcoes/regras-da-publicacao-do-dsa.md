@@ -16,6 +16,12 @@ O DSA é por **turma e semana**. É impresso e distribuído a instrutores e alun
 > **Emenda de 29/10/2026** *(pedido de Bernardo Villas Boas no `/corrigir` do Bloco 15, spec 030, `FR-007`)*: o
 > histórico da RP-3 vira **abas** (*Minuta · Original · ALT N*), cada versão com o seu papel. RP-0 a RP-9 não mudam.
 
+> **Emenda de 16/12/2026** *(pedido de Bernardo Villas Boas, Bloco 30, spec 046, item 7)*, que prevalece sobre o texto abaixo:
+> **RP-5**: quem lança o DSA salva, gera prévia e altera; **publicar** (a original e a alteração) é só do Encarregado e do Ajudante
+> da Adm. Acadêmica, do Admin e, nas turmas EAD, do Encarregado de EAD. **RP-9**: a alteração **salva não conta mais**; conta
+> ao **publicar**, e até lá a semana avisa que precisa ser publicada. *Descartar* desfaz a alteração inteira. A minuta nunca
+> publicada continua contando ao salvar (RP-0). Assinam o papel quem salvou por último e quem publicou.
+
 ## O ciclo de uma semana
 
 | Situação | O que acontece | Como sai no papel |

@@ -12,19 +12,19 @@
  *    só se diz quando tudo foi lido.
  * ⚠️ **ABRIR A PÁGINA MARCA COMO VISTOS** os avisos dela, neste navegador (D-10) — o sininho para de pulsar.
  * ⚠️ **AVISO NÃO BLOQUEIA NADA** (`RN-DEG-02`): é lista de leitura, com links.
+ * ⚠️ **O QUE COMEÇA LOGO VEM NO TOPO, ABERTO; OS MÓDULOS NASCEM FECHADOS**, com a contagem à vista (Bloco 30, item 10).
  * ⚠️ **SEM MARCADOR DE CLIENTE.** A leitura é do servidor; a marcação de visto é uma folha sem desenho.
  */
-import Link from "next/link";
-
 import { EstadoVazio } from "@/components/ciaara/EstadoVazio";
 import { permissoesDoPerfil, pode } from "@/lib/autorizacao/matriz";
 import { usuarioDaSessao } from "@/lib/autorizacao/sessao";
-import { agruparPorModulo, ROTULO_DO_MODULO } from "@/lib/dominio/avisos/central";
+import { agruparPorModulo, prioritarios, ROTULO_DO_MODULO } from "@/lib/dominio/avisos/central";
 import { hojeNaCiaara } from "@/lib/formato/ano-corrente";
 import { criarClienteDeServidor } from "@/lib/supabase/server";
 
 import { lerAvisos } from "./leitura";
 import { MarcarComoVistos } from "./MarcarComoVistos";
+import { QuadroDeAvisos } from "./QuadroDeAvisos";
 
 export default async function Avisos() {
   const supabase = await criarClienteDeServidor();
@@ -36,6 +36,7 @@ export default async function Avisos() {
     pode(permissoes, "calendario", "editar"),
     pode(permissoes, "publicacao_do_dsa", "editar"),
   );
+  const noTopo = prioritarios(avisos);
   const grupos = agruparPorModulo(avisos);
 
   return (
@@ -58,7 +59,7 @@ export default async function Avisos() {
         </p>
       ) : null}
 
-      {grupos.length === 0 && naoLidos.length === 0 ? (
+      {avisos.length === 0 && naoLidos.length === 0 ? (
         <EstadoVazio
           motivo="sem-dado"
           titulo="Nenhum aviso"
@@ -66,40 +67,12 @@ export default async function Avisos() {
         />
       ) : null}
 
+      {noTopo.length > 0 ? (
+        <QuadroDeAvisos id="prioritarios" rotulo="Começa em breve" avisos={noTopo} prioritario />
+      ) : null}
+
       {grupos.map((g) => (
-        <section
-          key={g.modulo}
-          aria-labelledby={`avisos-${g.modulo}`}
-          className="flex flex-col gap-2"
-          data-modulo={g.modulo}
-        >
-          <h2
-            id={`avisos-${g.modulo}`}
-            className="text-texto flex items-baseline gap-2 text-base font-semibold"
-          >
-            {g.rotulo}
-            <span className="text-texto-suave text-sm font-normal" data-slot="contagem-do-modulo">
-              {g.avisos.length}
-            </span>
-          </h2>
-          <ul className="border-borda rounded-ciaara flex flex-col border">
-            {g.avisos.map((a) => (
-              <li
-                key={a.chave}
-                className="border-borda flex flex-col gap-0.5 border-b px-3 py-2 last:border-b-0"
-                data-aviso={a.chave}
-              >
-                <Link
-                  href={a.destino}
-                  className="text-texto text-sm font-medium underline-offset-2 hover:underline"
-                >
-                  {a.titulo}
-                </Link>
-                {a.detalhe ? <span className="text-texto-suave text-sm">{a.detalhe}</span> : null}
-              </li>
-            ))}
-          </ul>
-        </section>
+        <QuadroDeAvisos key={g.modulo} id={g.modulo} rotulo={g.rotulo} avisos={g.avisos} />
       ))}
     </section>
   );

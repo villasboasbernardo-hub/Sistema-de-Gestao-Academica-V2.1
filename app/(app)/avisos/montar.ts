@@ -16,6 +16,7 @@
  * ⚠️ **SEM I/O** (nada de `supabase`): a prova de que nenhum aviso se perde é de unidade, sobre a saída dos predicados.
  */
 import { datasDaSemanaIso } from "@/lib/dominio/carga-semanal";
+import type { AvisoAntecipado } from "@/lib/dominio/avisos/antecipados";
 import { chaveDoAviso, type Aviso } from "@/lib/dominio/avisos/central";
 import type { AecPendente, ApoinstAtrasada } from "@/lib/dominio/atividades/avisos";
 import { SIGLA_APOINST } from "@/lib/dominio/atividades/grupos";
@@ -95,6 +96,8 @@ export type EntradaDaCentral = {
   readonly dsa?: AvisosDoDsa;
   /** Spec 046 (item 7): as semanas salvas que esperam publicação — só para quem publica. */
   readonly aPublicar?: readonly SemanaAPublicar[];
+  /** Spec 046 (item 10): o que começa nos próximos dias — vai ao quadro do topo. */
+  readonly antecipados?: readonly AvisoAntecipado[];
 };
 
 /** Quanto falta para o término, na frase do aviso da AEC: o número, «hoje», ou que já passou. */
@@ -105,6 +108,12 @@ function prazoDoTermino(dias: number): string {
   return "o término já passou";
 }
 
+/** «começa em 20 dias», «começa amanhã», «começa hoje». */
+function quandoComeca(dias: number): string {
+  if (dias === 0) return "hoje";
+  return dias === 1 ? "amanhã" : `em ${dias} dias`;
+}
+
 /** Os avisos do curso que se resolvem nos dados do currículo; o do limite, na lista de turmas do curso. */
 const DO_CURRICULO = new Set(["sem_duracao_semanas", "sem_proposito"]);
 
@@ -112,6 +121,40 @@ const enderecoDoInstrutor = (codigo: string) => `/instrutores/${encodeURICompone
 
 export function montarAvisos(entrada: EntradaDaCentral): readonly Aviso[] {
   const avisos: Aviso[] = [];
+
+  for (const a of entrada.antecipados ?? []) {
+    if (a.tipo === "turma_comeca") {
+      const faltam = a.semInstrutor ?? 0;
+      avisos.push({
+        chave: chaveDoAviso("turmas", "comeca_em_breve", a.turmaCodigo),
+        modulo: "turmas",
+        prioritario: true,
+        titulo: `${a.turmaCodigo}: começa ${quandoComeca(a.dias)}`,
+        detalhe: `Início em ${dataParaLeitura(a.inicio)}.${
+          faltam === 0
+            ? ""
+            : ` ${faltam} ${faltam === 1 ? "disciplina ainda sem" : "disciplinas ainda sem"} instrutor.`
+        }`,
+        destino:
+          faltam > 0 ? enderecoDaSecaoDeDisciplinas(a.turmaCodigo) : enderecoDaTurma(a.turmaCodigo),
+      });
+      continue;
+    }
+    const n = a.disciplinas.length;
+    avisos.push({
+      chave: chaveDoAviso("turmas", "disciplinas_comecam", a.turmaCodigo),
+      modulo: "turmas",
+      prioritario: true,
+      titulo: `${a.turmaCodigo}: ${n} ${n === 1 ? "disciplina começa" : "disciplinas começam"} em breve`,
+      detalhe: `${a.disciplinas
+        .map(
+          (d) =>
+            `${d.codigo} em ${dataParaLeitura(d.inicio)}${d.temInstrutor ? "" : " (sem instrutor)"}`,
+        )
+        .join(" · ")}.`,
+      destino: enderecoDaSecaoDeDisciplinas(a.turmaCodigo),
+    });
+  }
 
   for (const { sigla, avisos: doCurso } of entrada.cursos) {
     for (const a of doCurso) {

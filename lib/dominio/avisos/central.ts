@@ -53,6 +53,8 @@ export type Aviso = {
   readonly detalhe: string | null;
   /** O endereço onde o aviso se resolve. */
   readonly destino: string;
+  /** Bloco 30 (item 10): o que começa logo e ainda dá tempo de resolver — sai do módulo e vai ao quadro do topo. */
+  readonly prioritario?: true;
 };
 
 export type GrupoDeAvisos = {
@@ -65,12 +67,17 @@ export function chaveDoAviso(modulo: ModuloDeAviso, tipo: string, sujeito: strin
   return `${modulo}:${tipo}:${sujeito}`;
 }
 
-/** Os grupos na ordem dos módulos, só os que têm aviso; dentro de cada um, a ordem de chegada. */
+/** Os do quadro do topo, na ordem de chegada (a mais próxima primeiro). */
+export function prioritarios(avisos: readonly Aviso[]): readonly Aviso[] {
+  return avisos.filter((a) => a.prioritario === true);
+}
+
+/** Os grupos na ordem dos módulos, sem os prioritários, só os que têm aviso; dentro de cada um, a ordem de chegada. */
 export function agruparPorModulo(avisos: readonly Aviso[]): readonly GrupoDeAvisos[] {
   return MODULOS_DE_AVISO.map((modulo) => ({
     modulo,
     rotulo: ROTULO_DO_MODULO[modulo],
-    avisos: avisos.filter((a) => a.modulo === modulo),
+    avisos: avisos.filter((a) => a.modulo === modulo && a.prioritario !== true),
   })).filter((g) => g.avisos.length > 0);
 }
 
