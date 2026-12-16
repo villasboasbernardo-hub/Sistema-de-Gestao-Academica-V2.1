@@ -114,6 +114,7 @@ export function QuadroDePalestras({
             {l.tipoRotulo}
             {l.disciplina ? ` · ${l.disciplina.codigo} ${l.disciplina.nome}` : ""}
             {l.obrigatoria ? " · obrigatória" : " · facultativa"}
+            {l.proens?.soDoProens ? " · PROENS" : ""}
           </span>
           {/* O histórico da marcação à mão, na própria linha: do mais novo ao mais velho (RA-5). */}
           {l.historico.length > 0 ? (
@@ -144,6 +145,19 @@ export function QuadroDePalestras({
             tom={TOM_DA_SITUACAO_DA_PREVISTA[l.situacao]}
             rotulo={ROTULO_DA_SITUACAO_DA_PREVISTA[l.situacao]}
           />
+        </span>
+      ),
+    },
+    {
+      chave: "epoca",
+      titulo: "Época (PROENS)",
+      celula: (l) => (
+        <span data-slot="epoca-do-proens">
+          {l.proens === undefined
+            ? "—"
+            : l.proens.epoca === null
+              ? "ao longo do curso"
+              : intervaloDeDatas(l.proens.epoca.inicio, l.proens.epoca.fim)}
         </span>
       ),
     },

@@ -306,7 +306,7 @@ test.describe("Bloco 17 · a ficha da turma: situação, CH restante, dias útei
     await irAFichaDaTurma(page, EMAIL, PANORAMA.turmaSemCapacidade);
     const abas = page.getByRole("tablist", { name: "Seções da turma" });
     await expect(abas.getByRole("tab")).toHaveText([
-      "Ficha",
+      "Disciplinas",
       "Avaliações",
       "Atividades",
       "APOINST",

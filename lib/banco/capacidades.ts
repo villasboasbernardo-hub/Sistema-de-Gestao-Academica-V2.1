@@ -21,7 +21,8 @@ export type Capacidade =
   | "disponibilidade_semanal"
   | "matriz_editavel"
   | "foto_do_instrutor"
-  | "publicacao_pelo_encarregado";
+  | "publicacao_pelo_encarregado"
+  | "palestras_do_proens";
 
 export const AVISO_SEM_CAPACIDADE = "Disponível depois da próxima atualização do banco de dados.";
 

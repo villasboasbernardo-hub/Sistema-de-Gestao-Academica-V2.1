@@ -41,7 +41,32 @@ export type AecPrevista = {
   } | null;
   readonly obrigatoria: boolean;
   readonly ordem: number;
+  /** A ligação com o PROENS do ano (spec 046, item 9); ausente quando o PROENS não a cita. */
+  readonly proens?: PrevistaNoProens;
 };
+
+export type PrevistaNoProens = {
+  /** `true`: só o PROENS a prevê, e vale só para esta turma. `false`: é do currículo, e o PROENS dá a época. */
+  readonly soDoProens: boolean;
+  /** A época do PROENS; nula quando ele só diz «ao longo do ano». */
+  readonly epoca: { readonly inicio: string; readonly fim: string } | null;
+};
+
+/**
+ * As previstas de UMA turma: as do currículo dela, com a época do PROENS, e as que só o PROENS prevê ligadas a ELA. A do
+ * PROENS de outra turma do mesmo currículo fica de fora (por isso `idsSoDoProens` traz todas, e não só as ligadas).
+ */
+export function previstasDaTurma(
+  doCurriculo: readonly AecPrevista[],
+  idsSoDoProens: ReadonlySet<string>,
+  ligadas: ReadonlyMap<string, PrevistaNoProens>,
+): readonly AecPrevista[] {
+  return doCurriculo.flatMap((p) => {
+    const proens = ligadas.get(p.id);
+    if (proens !== undefined) return [{ ...p, proens }];
+    return idsSoDoProens.has(p.id) ? [] : [p];
+  });
+}
 
 /** Um lançamento SALVO e ATIVO vinculado a uma AEC prevista. */
 export type LancamentoVinculado = {

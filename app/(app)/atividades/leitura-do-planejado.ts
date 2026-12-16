@@ -33,9 +33,11 @@ import {
   type AvulsaNaTela,
 } from "@/lib/dominio/atividades/palestras-e-apoinst-na-tela";
 import {
+  previstasDaTurma,
   quadroDasPrevistas,
   type AecPrevista,
   type LancamentoVinculado,
+  type PrevistaNoProens,
   type QuadroDasPrevistas,
 } from "@/lib/dominio/atividades/previstas";
 import { externoComOm } from "@/lib/dominio/atividades/responsavel";
@@ -141,6 +143,50 @@ function marcacaoDaLinha(m: Linha): MarcacaoDeAtividade {
   };
 }
 
+/** O banco anterior à migration não tem a tabela nem a coluna: é «sem PROENS», e não falha (`RN-DEG-01`). */
+const BANCO_SEM_PROENS = new Set(["PGRST205", "42P01", "42703"]);
+
+/** As ligações das turmas com o PROENS do ano, e os ids das previstas que só o PROENS traz. Nulo = a leitura falhou. */
+async function lerProens(
+  supabase: ClienteDaSessao,
+  turmaIds: readonly string[],
+  curriculos: readonly string[],
+): Promise<{
+  readonly ids: ReadonlySet<string>;
+  readonly porTurma: ReadonlyMap<string, ReadonlyMap<string, PrevistaNoProens>>;
+} | null> {
+  if (curriculos.length === 0) return { ids: new Set(), porTurma: new Map() };
+  const [ligacoes, soDoProens] = await Promise.all([
+    supabase
+      .from("palestras_do_proens")
+      .select("turma_id, prevista_id, epoca_inicio, epoca_fim")
+      .in("turma_id", [...turmaIds])
+      .eq("status", "ativo"),
+    supabase
+      .from("aec_previstas_curriculo")
+      .select("id")
+      .in("curriculo_id", [...curriculos])
+      .eq("do_proens", true),
+  ]);
+  for (const { error } of [ligacoes, soDoProens]) {
+    if (error && !BANCO_SEM_PROENS.has(error.code)) return null;
+  }
+  const ids = new Set((soDoProens.data ?? []).map((p) => p.id));
+  const porTurma = new Map<string, Map<string, PrevistaNoProens>>();
+  for (const l of ligacoes.data ?? []) {
+    const daTurma = porTurma.get(l.turma_id) ?? new Map<string, PrevistaNoProens>();
+    daTurma.set(l.prevista_id, {
+      soDoProens: ids.has(l.prevista_id),
+      epoca:
+        l.epoca_inicio !== null && l.epoca_fim !== null
+          ? { inicio: l.epoca_inicio, fim: l.epoca_fim }
+          : null,
+    });
+    porTurma.set(l.turma_id, daTurma);
+  }
+  return { ids, porTurma };
+}
+
 /**
  * As AEC previstas de cada turma (pelo currículo dela), com os lançamentos vinculados e as marcações — e as palestras
  * AVULSAS das mesmas turmas.
@@ -162,7 +208,8 @@ export async function lerPalestrasDasTurmas(
     ...new Set(turmas.map((t) => t.curriculoId).filter((c): c is string => c !== null)),
   ];
 
-  const [previstas, vinculados, avulsas, marcacoes] = await Promise.all([
+  const [proens, previstas, vinculados, avulsas, marcacoes] = await Promise.all([
+    lerProens(supabase, turmaIds, curriculos),
     curriculos.length === 0
       ? Promise.resolve({ data: [] as Linha[], error: null })
       : supabase
@@ -212,7 +259,7 @@ export async function lerPalestrasDasTurmas(
       .eq("status", "ativo")
       .not("atividade_prevista_id", "is", null),
   ]);
-  if (previstas.error || vinculados.error || avulsas.error || marcacoes.error) {
+  if (proens === null || previstas.error || vinculados.error || avulsas.error || marcacoes.error) {
     return { ...vazio, erro: FRASE_DA_FALHA };
   }
 
@@ -286,9 +333,15 @@ export async function lerPalestrasDasTurmas(
   /* Os vinculados a AEC prevista fora do quadro da turma: vão para as avulsas, com a marca (não somem). */
   const foraDoQuadro: PalestraAvulsa[] = [];
   for (const t of turmas) {
-    const previstasDaTurma =
-      t.curriculoId === null ? [] : (previstasPorCurriculo.get(t.curriculoId) ?? []);
-    const ativasDaTurma = new Set(previstasDaTurma.map((p) => p.id));
+    const daTurmaPrevistas =
+      t.curriculoId === null
+        ? []
+        : previstasDaTurma(
+            previstasPorCurriculo.get(t.curriculoId) ?? [],
+            proens.ids,
+            proens.porTurma.get(t.id) ?? new Map(),
+          );
+    const ativasDaTurma = new Set(daTurmaPrevistas.map((p) => p.id));
     const daTurma = linhasVinculadas.filter((l) => l.turma_id === t.id);
     for (const l of daTurma) {
       const fora = vinculoForaDoQuadro(
@@ -312,7 +365,7 @@ export async function lerPalestrasDasTurmas(
     quadros.set(
       t.id,
       quadroDasPrevistas({
-        previstas: previstasDaTurma,
+        previstas: daTurmaPrevistas,
         lancamentos,
         marcacoes: todasAsMarcacoes.filter((m) => m.turmaId === t.id),
       }),

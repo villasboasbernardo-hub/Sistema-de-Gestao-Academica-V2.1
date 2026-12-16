@@ -9,7 +9,13 @@
 import { ApoinstDeUmaTurma } from "../../atividades/PlanejadoDaTurma";
 
 import type { ContextoDaTurmaNasAbas } from "./contexto-das-abas";
+import { EventosDoProens } from "./EventosDoProens";
 
 export async function ApoinstDaTurma({ contexto }: { readonly contexto: ContextoDaTurmaNasAbas }) {
-  return <ApoinstDeUmaTurma contexto={contexto} />;
+  return (
+    <>
+      <EventosDoProens contexto={contexto} />
+      <ApoinstDeUmaTurma contexto={contexto} />
+    </>
+  );
 }
