@@ -40,6 +40,8 @@ Nenhuma linha de cadastro ou de lançamento muda.
 
 **Sem a migration** (o preview): a permissão nova não existe, então os botões não aparecem para Operador e Ajudante, e o
 cronograma continua só do Admin. O resto das telas é o de hoje.
+Conferido em 16/12/2026 no banco local parado na `20261215183224`: os testes de ponta a ponta de calendário, parar dia e licença
+no cartão, **na versão de antes do bloco**, passam com o código novo (10 de 10).
 
 **Reversão**
 
@@ -58,8 +60,15 @@ drop function app.desfazer_licenca_de_todas(text, text);
 drop function app.tipo_e_licenca_de_todas(uuid);
 update public.perfil_permissao set permitido = false
  where recurso = 'licenca_de_todas_as_turmas' or (recurso = 'cronograma' and acao = 'editar' and perfil <> 'admin');
--- app.efeito_fora_da_turma: recriar sem 'licenca_de_todas_as_turmas' (corpo em 20261215183224).
+create or replace function app.efeito_fora_da_turma(p_recurso text, p_acao text)
+returns boolean language sql immutable set search_path to 'pg_catalog', 'public' as $$
+  select p_recurso in ('calendario', 'parametros', 'atividades_globais', 'auditoria')
+      or (p_recurso = 'cronograma' and p_acao = 'editar');
+$$;
 ```
+
+**Reversão executada** em 16/12/2026, no banco local parado na migration `20261215183224`: aplicada, revertida e comparada com o
+antes, policies, corpo e privilégio das funções e permissões ligadas saíram **iguais**. Sobram na matriz só linhas desligadas.
 
 As licenças que alguém já tiver parado ficam no calendário, com o autor; quem edita o calendário as desfaz.
 

@@ -9,7 +9,7 @@
 - [x] T021 item 2: parar e desfazer pelas telas
 - [x] T030 itens 3 e 6: sincronização e primeiro dia útil
 - [x] T031 item 3: carga única proposta, com a medição do remoto
-- [ ] T040 tipos, lint, formato, unidade, pgTAP, RLS, build e ponta a ponta dos arquivos afetados
+- [x] T040 tipos, lint, formato, unidade, pgTAP, RLS, build e ponta a ponta dos arquivos afetados
 
 ## Fase 2
 - [ ] T050 itens 7 e 8 · [ ] T051 item 17 · [ ] T052 item 16

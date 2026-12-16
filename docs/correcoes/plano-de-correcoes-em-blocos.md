@@ -1058,7 +1058,7 @@ o TC-023 ficou registrado como pendência.
 | **PEND-040-2** | **TC-003: oito licenças de pagamento do calendário estão sem o tipo certo** e não contam na linha LP: `FER-000002`, `FER-000006`, `FER-000008`, `FER-000012`, `FER-000014`, `FER-000017`, `FER-000028` e `FER-000029`. Passo, para Encarregado ou Admin: Atividades → Calendário → *Editar* na linha → Tipo **LP** → gravar | Operação de Bernardo |
 | ~~**PEND-040-3**~~ | ✅ **FECHADA em 15/12/2026** *(decisão de Bernardo Villas Boas)*: sem campo próprio para a origem do TA fora do DSA; o aviso segue tirando-a da observação | — |
 | **PEND-040-4** | **TC-018: o tempo de abertura das telas** não foi remedido neste bloco (ver `PEND-039-4`) | Nada |
-| **PEND-040-5** | **Liberar a gravação geral do calendário para Operador e Ajudante?** Hoje eles param só a turma que alcançam; a linha do calendário e a parada de todas as turmas são de Encarregado e Admin, por policy. Desenho da migration, **não criada**: em `perfil_permissao`, `calendario.criar` e `calendario.editar` para `operador` e `ajudante_administracao_academica` (cobre `feriados`, `feriado_turma` e `dias_parados` sem turma); e `atividades_globais.criar`, se a parada global também puder consumir Tempo Reserva. As policies não mudam. ⚠️ O Operador de escopo estreito passaria a parar turmas que não alcança: se não for o desejado, a policy teria de olhar o escopo | ✅ **Decidido em 15/12/2026: liberar.** Vai no próximo bloco, o das correções pequenas do dia, com a migration pelo rito |
+| **PEND-040-5** | **Liberar a gravação geral do calendário para Operador e Ajudante?** Hoje eles param só a turma que alcançam; a linha do calendário e a parada de todas as turmas são de Encarregado e Admin, por policy. Desenho da migration, **não criada**: em `perfil_permissao`, `calendario.criar` e `calendario.editar` para `operador` e `ajudante_administracao_academica` (cobre `feriados`, `feriado_turma` e `dias_parados` sem turma); e `atividades_globais.criar`, se a parada global também puder consumir Tempo Reserva. As policies não mudam. ⚠️ O Operador de escopo estreito passaria a parar turmas que não alcança: se não for o desejado, a policy teria de olhar o escopo | ✅ **Decidido em 15/12/2026: liberar.** Vai no próximo bloco, o das correções pequenas do dia, com a migration pelo rito · **Respondida em 15/12/2026, por Bernardo Villas Boas:** sim, só para a licença de todas as turmas (spec 044, item 2) |
 | **PEND-040-6** | **O alerta de faixa no ano seguinte**: adotado que só o vigente alerta (D-2). Permitir também o próximo ano é trocar uma condição em `semanasAVencer` | Decisão de Bernardo |
 | **PEND-040-7** | **TC-023: desfazer a parada pede confirmação no Calendário e não pede na faixa do DSA** (comportamento anterior ao bloco). Igualar é pôr a mesma confirmação em `ControleDeParadas.tsx` | Decisão de Bernardo |
 | **PEND-040-8** | **O rótulo do tipo NT ainda diz «Parada de turma (outro motivo)»** (D-10: a tela diz «licença»). É dado de `config_listas`, e não texto do código: muda por migration ou pela tela de configuração, com o texto que Bernardo escolher. | Decisão de Bernardo |
@@ -1083,9 +1083,9 @@ squash pelo PR #124.
 
 | # | O que fica | Depende de |
 |---|---|---|
-| **PEND-042-1** | **Quem digita os tempos.** O pedido fala no operador; só o Admin tem `cronograma:editar`. Dar a permissão a outros perfis é linha da matriz `perfil_permissao` (migration, portão 9.4) | **Decidido em 15/12/2026:** só o Admin digita |
-| **PEND-042-2** | **Segunda e sexta, ou dia útil.** O período usa a segunda e a sexta da semana, sem descontar feriado | **Decidido em 15/12/2026:** segunda e sexta |
-| **PEND-042-3** | **Os períodos de 2027 no remoto.** O botão do editor resolve turma a turma; uma carga de uma vez é escrita no remoto | **Decidido em 15/12/2026:** pelo botão, turma a turma |
+| **PEND-042-1** | **Quem digita os tempos.** O pedido fala no operador; só o Admin tem `cronograma:editar`. Dar a permissão a outros perfis é linha da matriz `perfil_permissao` (migration, portão 9.4) | **Decidido em 15/12/2026:** só o Admin digita · **Mudou em 15/12/2026:** também o Encarregado e o Ajudante da Adm. Acadêmica (spec 044, item 5) |
+| **PEND-042-2** | **Segunda e sexta, ou dia útil.** O período usa a segunda e a sexta da semana, sem descontar feriado | **Decidido em 15/12/2026:** segunda e sexta · **Mudou em 15/12/2026, só no início:** primeiro dia útil da semana (spec 044, item 6) |
+| **PEND-042-3** | **Os períodos de 2027 no remoto.** O botão do editor resolve turma a turma; uma carga de uma vez é escrita no remoto | **Decidido em 15/12/2026:** pelo botão, turma a turma · **Mudou em 15/12/2026:** toda escrita no cronograma leva o período, sem botão (spec 044, item 3) |
 | **PEND-042-4** | **Mudar as datas da turma não refaz os períodos.** A diferença aparece no aviso do editor do Previsto | Nada |
 | **PEND-042-5** | **TC-008: a média semanal do instrutor divide por `disciplinas.semanas`**, e não pelas semanas do período. Mudar altera o resultado da view em tela (portão 9.4) | Decisão de Bernardo |
 | **PEND-042-6** | **TC-006: «Incluir linha» não oferece disciplina** — retirar uma disciplina do cronograma só tem volta excluindo e recriando. Anterior ao bloco (spec 035) | Decisão de Bernardo |
@@ -1112,6 +1112,14 @@ Especialidade/Habilitação viram seleção no cadastro do instrutor.
 | **PEND-043-7** | **Achados do crítico que já existiam na `main`** (15/12/2026): a página da turma e a lista de turmas passam da largura em 390 px; a busca do painel de disciplinas não ignora acento; turma, DSA, ficha e lista de instrutores levam de 2,4 a 2,9 s na cópia local; a recusa do cadastro não marca nem foca o campo; sair da edição do instrutor não avisa da mudança perdida; o botão só com ícone tem 32 px | Bloco próprio |
 | **PEND-043-8** | **Dois casos raros do cartão de instrutores** (crítico, volta 2): o que se digita some se outra aba gravar a divisão da mesma disciplina e, depois, uma habilitação; e, com uma unidade desativada depois da divisão, o cartão soma só as ativas e o banco aceita a soma menor (0 casos na cópia de 15/12/2026) | Junto do próximo ajuste do cartão |
 | **PEND-043-5** | **Campos que continuam livres por não terem lista definida**: Organização militar, Departamento/Divisão, Área de conhecimento, Formação, Última avaliação de desempenho, Órgão emissor. A spec 016 herdada manda OM, Departamento e Formação ficarem livres (`FR-014`) | Decisão de Bernardo |
+
+---
+
+## Bloco 28 — dezoito correções de 15/12/2026 (spec 044) — 🟨 EM ANDAMENTO
+
+Pedido de Bernardo Villas Boas, 15/12/2026. Os dezoito itens, as decisões por padrão e as tarefas estão em
+[`specs/044-bloco-28-correcoes-15-12/`](../../specs/044-bloco-28-correcoes-15-12/spec.md). As migrations alteram matriz,
+policy, função e dado: nenhuma vai ao remoto antes de ele ler o `banco.md` (portão 9.4).
 
 ---
 
