@@ -7159,6 +7159,7 @@ export type Database = {
         Args: { p_curriculo_id: string; p_hoje: string }
         Returns: undefined
       }
+      capacidades_do_banco: { Args: never; Returns: string[] }
       chd_da_turma_ate: {
         Args: { p_ate: string }
         Returns: {
@@ -7450,6 +7451,10 @@ export type Database = {
       gravar_regime_da_semana_do_dsa: {
         Args: { p_ano: number; p_semana: number; p_turma: string }
         Returns: boolean
+      }
+      habilitar_na_turma: {
+        Args: { p_instrutor_id: string; p_turma_disciplina_id: string }
+        Returns: number
       }
       impacto_da_exclusao_do_feriado: {
         Args: { p_feriado_id: string }
