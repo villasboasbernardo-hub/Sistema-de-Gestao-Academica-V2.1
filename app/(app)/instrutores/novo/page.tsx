@@ -14,6 +14,7 @@
 import { EstadoVazio } from "@/components/ciaara/EstadoVazio";
 import { permissoesDoPerfil, pode } from "@/lib/autorizacao/matriz";
 import { usuarioDaSessao } from "@/lib/autorizacao/sessao";
+import { bancoTem } from "@/lib/banco/capacidades";
 import { criarClienteDeServidor } from "@/lib/supabase/server";
 
 import { valoresFuncionaisDe } from "../campos";
@@ -38,6 +39,7 @@ export default async function NovoInstrutor() {
   }
 
   const supabase = await criarClienteDeServidor();
+  const temGrade = await bancoTem("disponibilidade_semanal");
   const [{ data: escala }, { data: disciplinas }, { data: cursos }, { data: curriculos }, listas] =
     await Promise.all([
       supabase
@@ -80,6 +82,7 @@ export default async function NovoInstrutor() {
         )}
         habilitadas={[]}
         listas={listas}
+        disponibilidade={temGrade ? {} : null}
       />
     </section>
   );

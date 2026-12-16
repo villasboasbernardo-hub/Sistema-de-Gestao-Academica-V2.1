@@ -25,10 +25,12 @@ import {
 } from "@/lib/dominio/opcoes-do-cadastro-de-instrutor";
 import { partesDaSigla } from "@/lib/dominio/sigla-do-instrutor";
 import { CAPACITACOES_DIDATICAS, rotuloDasCapacitacoes } from "@/lib/dominio/capacitacao-didatica";
+import type { GradeSemanal } from "@/lib/dominio/disponibilidade-semanal";
 import { emBlocosPorCurso } from "@/lib/dominio/habilitacao-por-curso";
 import { dataParaLeitura } from "@/lib/formato/data";
 
 import type { ValoresFuncionais } from "../campos";
+import { classeDaCelula, ConteudoDaCelula, TabelaDaSemana } from "../TabelaDaSemana";
 
 type Item = { readonly rotulo: string; readonly valor: React.ReactNode };
 
@@ -50,13 +52,29 @@ function Secao({ titulo, itens }: { readonly titulo: string; readonly itens: rea
   );
 }
 
+function GradeEmLeitura({ grade }: { readonly grade: GradeSemanal }) {
+  if (Object.keys(grade).length === 0) return "Indiferente em todos os dias";
+  return (
+    <TabelaDaSemana
+      celula={(chave) => (
+        <span className={classeDaCelula(grade[chave])}>
+          <ConteudoDaCelula disposicao={grade[chave]} />
+        </span>
+      )}
+    />
+  );
+}
+
 export function FichaEmLeitura({
   id,
   valores: v,
   habilitadas,
+  disponibilidade,
 }: {
   readonly id: string;
   readonly valores: ValoresFuncionais;
+  /** `null` quando o banco ainda não tem a grade, ou a leitura falhou (RN-DEG-01). */
+  readonly disponibilidade: GradeSemanal | null;
   /** Disciplinas com vínculo ativo; `null` quando a leitura falhou (`RN-DEG-01`). */
   readonly habilitadas:
     | readonly {
@@ -160,7 +178,21 @@ export function FichaEmLeitura({
             valor: texto(v.ultima_avaliacao_desempenho),
           },
           { rotulo: "Data da avaliação", valor: dataParaLeitura(v.data_avaliacao_desempenho) },
-          { rotulo: "Preferências e restrições gerais", valor: texto(v.preferencia) },
+          ...(disponibilidade === null
+            ? []
+            : [
+                {
+                  rotulo: "Preferências e restrições da semana",
+                  valor: <GradeEmLeitura grade={disponibilidade} />,
+                },
+              ]),
+          {
+            rotulo:
+              disponibilidade === null
+                ? "Preferências e restrições gerais"
+                : "Observações sobre as preferências e restrições",
+            valor: texto(v.preferencia),
+          },
         ]}
       />
       <section

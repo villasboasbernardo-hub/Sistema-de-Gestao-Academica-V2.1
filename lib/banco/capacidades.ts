@@ -15,7 +15,7 @@ import { cache } from "react";
 import { criarClienteDeServidor } from "@/lib/supabase/server";
 
 /** Cada nome é ligado pela migration que o acrescenta em `public.capacidades_do_banco()`. */
-export type Capacidade = "mesma_disciplina" | "habilitar_na_turma";
+export type Capacidade = "mesma_disciplina" | "habilitar_na_turma" | "disponibilidade_semanal";
 
 export const AVISO_SEM_CAPACIDADE = "Disponível depois da próxima atualização do banco de dados.";
 

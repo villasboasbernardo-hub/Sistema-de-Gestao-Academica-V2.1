@@ -63,6 +63,7 @@ import { criarClienteDeServidor } from "@/lib/supabase/server";
 
 import { valoresFuncionaisDe } from "../campos";
 import { comSigla } from "../catalogo";
+import { lerDisponibilidade } from "../listas";
 import { AcoesDeInstrutor } from "./AcoesDeInstrutor";
 import { ExcluirInstrutor } from "./ExcluirInstrutor";
 import { CargaDoInstrutor } from "./CargaDoInstrutor";
@@ -208,9 +209,10 @@ export default async function FichaDoInstrutor({
       }[]
     ).map((t) => [t.id, t]),
   );
-  const [fatosRes, foraRes] = await Promise.all([
+  const [fatosRes, foraRes, disponibilidade] = await Promise.all([
     lerFatosPorInstrutor(supabase, [...turmasDoAno.keys()], instrutor.id),
     lerTaForaDoDsa(supabase, { ano, instrutorId: instrutor.id }),
+    lerDisponibilidade(supabase, instrutor.id),
   ]);
 
   const catalogo = comSigla(
@@ -418,6 +420,7 @@ export default async function FichaDoInstrutor({
       <FichaEmLeitura
         id={instrutor.id}
         valores={valoresFuncionaisDe(instrutor)}
+        disponibilidade={disponibilidade}
         habilitadas={habilitadasEmLeitura}
       />
 

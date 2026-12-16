@@ -33,8 +33,8 @@
  * Desativar e Excluir moram na barra do topo da ficha desde 17/10/2026 (spec 016, FR-010.2), fora do
  * formulário — que, na ficha, fica recolhido atrás de «Editar instrutor».
  *
- * ⚠️ `preferencia` É TEXTO LIVRE nesta fatia — simplificação deliberada do `RF-INSTR-06`, decidida
- * por Bernardo em 15/09/2026 (T061). A grade dia × período com observação não é construída aqui.
+ * ⚠️ A GRADE DIA × TURNO DO `RF-INSTR-06` É DA SPEC 044 (item 14), e o texto livre `preferencia` continua ao lado dela, como
+ * observação: o que já estava escrito não se perde. Sem a coluna no banco, só o texto aparece.
  *
  * ⚠️ O DADO PESSOAL SÓ EXISTE NA TELA DE QUEM O LÊ (`FR-032`). A seção aparece quando a ficha conseguiu
  * ler `vw_instrutor_dados_pessoais` — o banco decidiu, não esta folha. No cadastro ela não aparece: a
@@ -57,6 +57,7 @@ import {
 } from "@/lib/acoes/instrutor";
 import { ROTULO_DO_REGIME, UFS } from "@/lib/constantes/instrutor";
 import { CAPACITACOES_DIDATICAS } from "@/lib/dominio/capacitacao-didatica";
+import type { GradeSemanal } from "@/lib/dominio/disponibilidade-semanal";
 import {
   mascararCep,
   mascararCpf,
@@ -83,6 +84,7 @@ import { partesDaSigla, type Reserva } from "@/lib/dominio/sigla-do-instrutor";
 import { anunciarHabilitacao } from "./AtualizarAoHabilitar";
 import { CampoDeEscolha, CLASSE_DO_CAMPO as CAMPO } from "./CampoDeEscolha";
 import { EscolhaComOutra, valorComOutra } from "./EscolhaComOutra";
+import { GradeDeDisponibilidade } from "./GradeDeDisponibilidade";
 import type { ListasDoCadastro } from "./listas";
 import { PainelDeDisciplinas, type DisciplinaDoPainel } from "./PainelDeDisciplinas";
 import {
@@ -205,6 +207,8 @@ export type FormularioDeInstrutorProps = {
   readonly habilitadas: readonly string[];
   /** As OM e as especialidades em uso nos cadastros (spec 044, itens 12 e 13). */
   readonly listas: ListasDoCadastro;
+  /** A grade da semana; `null` enquanto o banco não tem onde guardá-la (spec 044, item 14). */
+  readonly disponibilidade: GradeSemanal | null;
 };
 
 export function FormularioDeInstrutor({
@@ -216,6 +220,7 @@ export function FormularioDeInstrutor({
   disciplinas,
   habilitadas,
   listas,
+  disponibilidade,
 }: FormularioDeInstrutorProps) {
   const router = useRouter();
   const formulario = useRef<HTMLFormElement>(null);
@@ -223,6 +228,7 @@ export function FormularioDeInstrutor({
   const [enviando, setEnviando] = useState(false);
   /* Só para o nome da especialidade, que muda com o círculo (`CA`); o campo do posto segue sem controle. */
   const [posto, setPosto] = useState(iniciais.posto_graduacao);
+  const [grade, setGrade] = useState(disponibilidade);
   const [marcadas, setMarcadas] = useState<ReadonlySet<string>>(() => new Set(habilitadas));
 
   const sigla = partesDaSigla(iniciais.esp_hab_obs);
@@ -258,10 +264,11 @@ export function FormularioDeInstrutor({
         postoGravado: iniciais.posto_graduacao,
       }),
     };
+    const cadastro = { funcional, ...(grade === null ? {} : { disponibilidade_semanal: grade }) };
     const resultado =
       modo === "novo"
-        ? await criarInstrutor({ funcional })
-        : await editarInstrutor({ id: instrutorId, funcional });
+        ? await criarInstrutor(cadastro)
+        : await editarInstrutor({ id: instrutorId, ...cadastro });
 
     if (!resultado.ok) {
       setMensagem({ tom: "erro", texto: resultado.erro });
@@ -477,9 +484,14 @@ export function FormularioDeInstrutor({
           valor={v.data_avaliacao_desempenho}
           tipo="data"
         />
+        {grade !== null ? <GradeDeDisponibilidade grade={grade} aoMudar={setGrade} /> : null}
         <Campo
           id="preferencia"
-          rotulo="Preferências e restrições gerais"
+          rotulo={
+            grade === null
+              ? "Preferências e restrições gerais"
+              : "Observações sobre as preferências e restrições"
+          }
           valor={v.preferencia}
           tipo="area"
         />

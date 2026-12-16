@@ -3661,6 +3661,7 @@ export type Database = {
           data_nascimento: string | null
           dep_divisao: string | null
           disciplinas_ministradas_legado_v1: string | null
+          disponibilidade_semanal: Json
           editado_em: string | null
           editado_por: string | null
           email: string | null
@@ -3712,6 +3713,7 @@ export type Database = {
           data_nascimento?: string | null
           dep_divisao?: string | null
           disciplinas_ministradas_legado_v1?: string | null
+          disponibilidade_semanal?: Json
           editado_em?: string | null
           editado_por?: string | null
           email?: string | null
@@ -3763,6 +3765,7 @@ export type Database = {
           data_nascimento?: string | null
           dep_divisao?: string | null
           disciplinas_ministradas_legado_v1?: string | null
+          disponibilidade_semanal?: Json
           editado_em?: string | null
           editado_por?: string | null
           email?: string | null
