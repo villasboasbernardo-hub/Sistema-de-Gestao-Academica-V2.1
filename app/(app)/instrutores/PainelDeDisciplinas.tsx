@@ -6,8 +6,8 @@
  * > de todas as disciplinas ativas do catálogo, cada uma como um item marcável (checkbox)."*
  * > — spec 019 da v2.0, `FR-001`
  *
- * ⚠️ O RÓTULO É "DISCIPLINA (SIGLA)", E A SIGLA É O `codigo` DO CURSO (spec 019, `FR-002`; spec 021:
- * *"`cursos.ID_Curso` já É a sigla"*). O nome do curso por extenso nunca aparece aqui.
+ * ⚠️ A SIGLA É O `codigo` DO CURSO (spec 021: *"`cursos.ID_Curso` já É a sigla"*) e fica só no título do bloco, sem se repetir em
+ * cada linha. O nome do curso por extenso nunca aparece aqui.
  *
  * ⚠️ UMA LINHA POR CURSO E NOME, E NÃO POR CURRÍCULO (spec 043, pedido de Bernardo Villas Boas, 15/12/2026): a disciplina
  * que existe em dois currículos aparece uma vez, e marcar a linha marca todas as versões. O que o painel devolve continua
@@ -90,7 +90,7 @@ export function PainelDeDisciplinas({
         <div className="flex max-h-72 flex-col gap-3 overflow-y-auto">
           {emBlocosPorCurso(visiveis).map(({ sigla, linhas }) => (
             <section key={sigla} aria-label={sigla} data-slot="disciplinas-do-curso">
-              <h3 className="text-texto-suave text-xs font-semibold">{sigla}</h3>
+              <h2 className="text-texto-suave text-xs font-semibold">{sigla}</h2>
               <ul className="flex flex-col gap-1">
                 {linhas.map((d) => {
                   const id = `disciplina-${d.versoes[0]?.id}`;
@@ -111,7 +111,7 @@ export function PainelDeDisciplinas({
                       />
                       <div className="flex flex-col">
                         <label htmlFor={id} className="text-texto">
-                          {d.nome} ({d.sigla})
+                          {d.nome}
                         </label>
                         {marca === "parte" ? (
                           <span
