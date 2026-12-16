@@ -441,7 +441,7 @@ test.describe("spec 042 · o período da ficha ↔ as semanas do cronograma", ()
     expect(await celulas()).toEqual({ "2026-04-06": 0, "2026-04-13": 0 });
   });
 
-  test("no cronograma: o botão leva o período; semana nova o estende; digitar sobre o 0 substitui", async ({
+  test("no cronograma: gravar leva o período sozinho; semana nova o estende; digitar sobre o 0 substitui", async ({
     page,
   }) => {
     test.setTimeout(120_000);
@@ -466,22 +466,22 @@ test.describe("spec 042 · o período da ficha ↔ as semanas do cronograma", ()
     await expect(celula("2026-04-06")).toHaveText("0", { timeout: 20_000 });
     await expect(celula("2026-04-06")).toHaveAttribute("data-tom", "disciplina");
 
-    await page.locator('[data-slot="levar-periodos"]').click();
-    await page.getByRole("alertdialog").getByRole("button", { name: "Levar os períodos" }).click();
-    await expect(page.locator('[data-slot="periodos-divergentes"]')).toHaveCount(0, {
-      timeout: 20_000,
-    });
+    /* Spec 044 (item 3): a diferença que já existia só é avisada, sem botão de levar. */
+    const divergentes = page.locator('[data-slot="periodos-divergentes"]');
+    await expect(divergentes).toBeVisible();
+    await expect(divergentes.getByRole("button")).toHaveCount(0);
     const periodo = async () => {
       const g = await lerGradeDaTurma(amostra.turmaUmId, amostra.disciplinaComUeId);
       return [g.previsaoInicio, g.previsaoTermino];
     };
-    expect(await periodo()).toEqual(["2026-04-06", "2026-04-17"]);
 
-    // Digitar 4 sobre o 0 grava 4, e não 40.
+    // Digitar 4 sobre o 0 grava 4, e não 40 — e só trocar o número já leva o período à turma.
     await celula("2026-04-06").click();
     await page.keyboard.type("4");
     await page.keyboard.press("Enter");
     await expect(page.locator('[data-slot="aviso-da-grade"]')).toContainText("Gravado: 4 TA");
+    expect(await periodo()).toEqual(["2026-04-06", "2026-04-17"]);
+    await expect(divergentes).toHaveCount(0, { timeout: 20_000 });
 
     // Uma semana nova no fim estende o término até a sexta-feira dela.
     await celula("2026-04-27").click();
@@ -492,7 +492,7 @@ test.describe("spec 042 · o período da ficha ↔ as semanas do cronograma", ()
     );
     expect(await periodo()).toEqual(["2026-04-06", "2026-05-01"]);
 
-    /* TC-001: outra pessoa encurta o término na ficha; apagar uma semana do MEIO não devolve a data do cronograma. */
+    /* Spec 044 (D-6; substitui a TC-001): a ficha muda por fora; qualquer escrita na disciplina devolve o período do cronograma. */
     await servico()
       .from("turma_disciplina")
       .update({ previsao_termino: "2026-04-15" })
@@ -503,7 +503,35 @@ test.describe("spec 042 · o período da ficha ↔ as semanas do cronograma", ()
     await page.keyboard.press("Enter");
     await expect(page.locator('[data-slot="aviso-da-grade"]')).toContainText("Semana sem aula");
     expect(await celulas()).toEqual({ "2026-04-06": 4, "2026-04-27": 2 });
-    expect(await periodo()).toEqual(["2026-04-06", "2026-04-15"]);
+    expect(await periodo()).toEqual(["2026-04-06", "2026-05-01"]);
+
+    /* Item 6: a segunda-feira vira feriado; a próxima escrita começa o período no primeiro dia útil, e nada diverge. */
+    const feriado = {
+      ano: 2026,
+      data: "2026-04-06",
+      descricao: `Feriado da spec 044 ${PROCESSO}`,
+      impacto: "dia_inteiro",
+    };
+    const { data: linhaDoFeriado, error: erroDoFeriado } = await servico()
+      .from("feriados")
+      .insert(feriado)
+      .select("id")
+      .single();
+    expect(erroDoFeriado).toBeNull();
+    try {
+      await servico()
+        .from("feriado_turma")
+        .insert({ feriado_id: linhaDoFeriado!.id, turma_id: amostra.turmaUmId });
+      await celula("2026-04-06").click();
+      await page.keyboard.type("5");
+      await page.keyboard.press("Enter");
+      await expect(page.locator('[data-slot="aviso-da-grade"]')).toContainText("Gravado: 5 TA");
+      expect(await periodo()).toEqual(["2026-04-07", "2026-05-01"]);
+      await expect(divergentes).toHaveCount(0);
+    } finally {
+      await servico().from("feriado_turma").delete().eq("feriado_id", linhaDoFeriado!.id);
+      await servico().from("feriados").delete().eq("id", linhaDoFeriado!.id);
+    }
   });
 
   test("criar do currículo realça o período e a lista fica; a 1ª célula não encolhe a ficha", async ({
@@ -564,7 +592,17 @@ test.describe("spec 042 · o período da ficha ↔ as semanas do cronograma", ()
     await page.keyboard.press("Enter");
     await expect(page.locator('[data-slot="aviso-da-grade"]')).toContainText("Gravado: 4 TA");
     expect(await naFicha()).toEqual(["2026-04-06", "2026-04-24"]);
-    await expect(page.locator('[data-slot="periodos-divergentes"]')).toBeVisible();
+    /* Spec 044 (D-7): as outras semanas do período nascem com 0, e nada fica divergindo. A linha é a que a criação fez. */
+    const { data: nova } = await banco
+      .from("cronograma_linhas")
+      .select("id")
+      .eq("turma_id", amostra.turmaUmId)
+      .eq("disciplina_id", amostra.disciplinaComUeId)
+      .eq("status", "ativo")
+      .single();
+    linhaId = (nova as { id: string }).id;
+    expect(await celulas()).toEqual({ "2026-04-06": 4, "2026-04-13": 0, "2026-04-20": 0 });
+    await expect(page.locator('[data-slot="periodos-divergentes"]')).toHaveCount(0);
   });
 
   test("quem não edita o cronograma grava o período, e as semanas ficam como estavam", async ({
@@ -572,10 +610,10 @@ test.describe("spec 042 · o período da ficha ↔ as semanas do cronograma", ()
   }) => {
     test.setTimeout(120_000);
     const admin = EMAIL;
-    const encarregado = emailDeTeste("turmadisc-op", PROCESSO);
-    await criarConta(encarregado, `USR-TDISCO-${PROCESSO}`, "encarregado_administracao_academica");
+    const operador = emailDeTeste("turmadisc-op", PROCESSO);
+    await criarConta(operador, `USR-TDISCO-${PROCESSO}`, "operador");
     try {
-      EMAIL = encarregado;
+      EMAIL = operador;
       await irASecaoDaTurma(page, CODIGO_DA_TURMA_UM);
       await abrirDetalhe(page, DISCIPLINA_COM_UE.nome);
       await digitarPeriodo(page, "2026-04-06", "2026-04-24");
@@ -588,7 +626,7 @@ test.describe("spec 042 · o período da ficha ↔ as semanas do cronograma", ()
       ).toBe("2026-04-06");
     } finally {
       EMAIL = admin;
-      await apagarConta(encarregado);
+      await apagarConta(operador);
     }
   });
 });

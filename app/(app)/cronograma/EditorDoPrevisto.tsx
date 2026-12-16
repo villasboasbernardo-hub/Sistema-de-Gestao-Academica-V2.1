@@ -162,7 +162,6 @@ export function EditorDoPrevisto(props: Props) {
 
       <AvisoDosPeriodos
         turmaId={props.turmaId}
-        turmaCodigo={props.turmaCodigo}
         divergentes={props.divergentes}
         semSemanas={props.semSemanas}
         ocupado={ocupado}

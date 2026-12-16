@@ -260,7 +260,7 @@ export type ResultadoDoPeriodo =
 /*
  * ⚠️ **O PERÍODO E AS SEMANAS DO CRONOGRAMA ANDAM JUNTOS** (spec 042): gravado o período, as semanas dele ficam realçadas
  * no previsto com 0, e as de fora saem. Semana com tempos digitados só sai com confirmação, pedida ANTES de gravar
- * qualquer coisa. Quem não edita o cronograma (só o Admin edita) grava o período e recebe o aviso.
+ * qualquer coisa. Quem não edita o cronograma (o Operador, por exemplo) grava o período e recebe o aviso.
  */
 export async function definirPeriodoDaTurma(entrada: unknown): Promise<ResultadoDoPeriodo> {
   const conferido = esquemaDePeriodoDaTurma.safeParse(entrada);
@@ -341,7 +341,7 @@ export async function definirPeriodoDaTurma(entrada: unknown): Promise<Resultado
     const fora = new Set([...plano.retirarVazias, ...plano.retirarComTempos].map((c) => c.semana))
       .size;
     if (novas + fora > 0 && !editaCronograma) {
-      mensagem = `${gravado} As semanas do cronograma não mudaram: o seu perfil não edita o cronograma. Peça ao administrador.`;
+      mensagem = `${gravado} As semanas do cronograma não mudaram: o seu perfil não edita o cronograma. Peça ao Encarregado ou ao Ajudante da Administração Acadêmica.`;
     } else if (novas + fora > 0) {
       const falhou = await gravarRealce(supabase, linha.turma_id, plano);
       mensagem =

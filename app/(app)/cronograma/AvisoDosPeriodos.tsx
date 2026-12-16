@@ -1,16 +1,11 @@
 /**
- * As diferenças entre o período da página da turma e as semanas do cronograma (spec 042, FR-006) — parte do editor do
- * Previsto. A pessoa escolhe o que levar, disciplina a disciplina ou tudo.
+ * As diferenças entre o período da página da turma e as semanas do cronograma — parte do editor do Previsto.
  *
- * ⚠️ Nada aqui muda sozinho: a diferença pode ser uma data que outra pessoa digitou de propósito na página da turma.
+ * ⚠️ **SÓ INFORMA** (spec 044, item 3; substitui o FR-006 da spec 042): toda escrita no cronograma leva o período sozinha, e
+ *    aqui só sobra a diferença de antes dessa regra, ou a data gravada direto na página da turma. Não há botão de levar.
  */
-import { DialogoConfirmacao } from "@/components/ciaara/dialogo-confirmacao";
 import { Button } from "@/components/ui/button";
-import {
-  levarPeriodosDoCronograma,
-  realcarPeriodosDaFicha,
-  type RespostaDoCronograma,
-} from "@/lib/acoes/cronograma";
+import { realcarPeriodosDaFicha, type RespostaDoCronograma } from "@/lib/acoes/cronograma";
 import type { MudancaDePeriodo } from "@/lib/dominio/cronograma/periodos";
 import { dataParaLeitura } from "@/lib/formato/data";
 
@@ -21,14 +16,12 @@ const emTexto = (inicio: string | null, termino: string | null): string =>
 
 export function AvisoDosPeriodos({
   turmaId,
-  turmaCodigo,
   divergentes,
   semSemanas,
   ocupado,
   executar,
 }: {
   readonly turmaId: string;
-  readonly turmaCodigo: string;
   readonly divergentes: readonly MudancaDePeriodo[];
   readonly semSemanas: readonly string[];
   readonly ocupado: boolean;
@@ -46,8 +39,9 @@ export function AvisoDosPeriodos({
               {quantas(divergentes.length)} com período diferente na página da turma.
             </summary>
             <p className="text-texto-suave mt-1 text-xs">
-              Leve o período das semanas daqui para a página da turma. Se a página da turma é que
-              está certa, abra-a e grave o período de novo: as semanas daqui mudam.
+              Gravar qualquer tempo da disciplina aqui leva o período das semanas dela para a página
+              da turma. Se a página da turma é que está certa, grave o período lá: as semanas daqui
+              mudam.
             </p>
             <ul className="text-texto-suave mt-1 flex flex-col gap-1 text-xs">
               {divergentes.map((d) => (
@@ -56,48 +50,10 @@ export function AvisoDosPeriodos({
                     {d.nome}: {emTexto(d.de.inicio, d.de.termino)} →{" "}
                     {emTexto(d.para.inicio, d.para.termino)}
                   </span>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={ocupado}
-                    aria-label={`Levar o período de ${d.nome}`}
-                    onClick={() =>
-                      executar(() =>
-                        levarPeriodosDoCronograma({ turmaId, disciplinas: [d.disciplinaId] }),
-                      )
-                    }
-                    data-slot="levar-periodo"
-                  >
-                    Levar
-                  </Button>
                 </li>
               ))}
             </ul>
           </details>
-          <DialogoConfirmacao
-            titulo="Levar todos os períodos para a página da turma?"
-            consequencia={`O início e o término de ${quantas(divergentes.length)} da ${turmaCodigo} passam a ser os das semanas realçadas aqui, inclusive onde alguém digitou outra data. O cronograma não muda.`}
-            rotuloConfirmar="Levar os períodos"
-            aoConfirmar={() =>
-              executar(() =>
-                levarPeriodosDoCronograma({
-                  turmaId,
-                  disciplinas: divergentes.map((d) => d.disciplinaId),
-                }),
-              )
-            }
-          >
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={ocupado}
-              data-slot="levar-periodos"
-            >
-              Levar todos
-            </Button>
-          </DialogoConfirmacao>
         </div>
       ) : null}
       {semSemanas.length > 0 ? (

@@ -2,15 +2,18 @@
  * A ligação entre o período da disciplina na turma (`turma_disciplina`) e as semanas do cronograma previsto
  * (`cronograma_celulas`) — spec 042, Bloco 26. A regra é de `lib/dominio/cronograma/periodos.ts`; aqui só se lê e se grava.
  *
- * ⚠️ **A PERMISSÃO É DO BANCO, DOS DOIS LADOS**: o período pede `disciplinas:editar`; a célula, `cronograma:editar` (só o
- *    Admin). Quem só tem a primeira grava o período e recebe o aviso de que as semanas ficaram como estavam.
+ * ⚠️ **A PERMISSÃO É DO BANCO, DOS DOIS LADOS**: o período pede `disciplinas:editar`; a célula, `cronograma:editar` (Admin,
+ *    Encarregado e Ajudante da Adm. Acadêmica, spec 044). Quem só tem a primeira grava o período e recebe o aviso de que as
+ *    semanas ficaram como estavam.
  * ⚠️ **NÃO É SERVER ACTION**: recebe o cliente da sessão de quem grava e é chamado pelas ações, que conferem a turma arquivada.
  * ⚠️ **NADA É APAGADO** (regra 4): a semana que sai fica inativa, com a trilha do gatilho.
  */
+import { COLUNAS_DA_ABRANGENCIA, linhasComAbrangencia } from "@/lib/calendario/abrangencia";
+import { datasQueAlcancam } from "@/lib/dominio/calendario";
 import {
   linhasDaDisciplina,
   linhasEditaveis,
-  periodosADivergir,
+  periodosAposEscrita,
   planoDoRealce,
   semanasSemAula,
   type MudancaDePeriodo,
@@ -33,7 +36,33 @@ export type LigacaoDaTurma = {
   readonly linhas: readonly LinhaDaLigacao[];
   readonly celulas: readonly CelulaDoPrevisto[];
   readonly ficha: readonly PeriodoDaDisciplina[];
+  /** Os feriados e licenças de dia inteiro do calendário que alcançam a turma: deslocam o início (spec 044, item 6). */
+  readonly feriados: ReadonlySet<string>;
 };
+
+/**
+ * As datas de dia inteiro do calendário que alcançam a turma. ⚠️ Sem conseguir ler, vazio: o início fica na segunda, como era
+ * antes da spec 044 — não vale recusar a edição por isso (`RN-DEG-01`).
+ */
+export async function lerFeriadosDaTurma(
+  supabase: Cliente,
+  turmaId: string,
+): Promise<ReadonlySet<string>> {
+  const { data } = await lerTodasAsPaginas((f) =>
+    supabase
+      .from("feriados")
+      .select(`data, ${COLUNAS_DA_ABRANGENCIA}`, contagemNaPrimeira(f))
+      .eq("status", "ativo")
+      .eq("impacto", "dia_inteiro")
+      .order("id")
+      .range(f.de, f.ate),
+  );
+  return new Set(
+    datasQueAlcancam(linhasComAbrangencia<{ data: string }>(data as unknown[] | null), turmaId).map(
+      (d) => d.slice(0, 10),
+    ),
+  );
+}
 
 /** O período de cada disciplina ativa na ficha da turma; `null` quando a leitura falha. */
 export async function lerPeriodosDaFicha(
@@ -70,7 +99,7 @@ export async function lerLigacaoDaTurma(
   supabase: Cliente,
   turmaId: string,
 ): Promise<LigacaoDaTurma | { readonly erro: string }> {
-  const [turma, linhas, celulas, ficha] = await Promise.all([
+  const [turma, linhas, celulas, ficha, feriados] = await Promise.all([
     supabase.from("turmas").select("data_inicio, data_termino").eq("id", turmaId).maybeSingle(),
     supabase
       .from("cronograma_linhas")
@@ -87,6 +116,7 @@ export async function lerLigacaoDaTurma(
         .range(f.de, f.ate),
     ),
     lerPeriodosDaFicha(supabase, turmaId),
+    lerFeriadosDaTurma(supabase, turmaId),
   ]);
   const erro = turma.error ?? linhas.error ?? celulas.error;
   if (erro || ficha === null || !turma.data)
@@ -104,6 +134,7 @@ export async function lerLigacaoDaTurma(
       (c) => ({ linhaId: c.linha_id, semana: c.semana, ta: c.ta }),
     ),
     ficha,
+    feriados,
   };
 }
 
@@ -114,8 +145,8 @@ export type PeriodosLevados = {
 };
 
 /**
- * Cronograma → turma: grava na ficha o período que sai das semanas realçadas. Com `disciplinas`, só o delas.
- * Com `antes` (o cronograma lido antes da edição), só muda a ponta que a edição mudou.
+ * Cronograma → turma: grava na ficha o período que sai das semanas realçadas. `disciplinas` são as tocadas pela escrita, e
+ * `antes`, o cronograma lido antes dela (`periodosAposEscrita`); sem as duas, todas.
  * ⚠️ `origem_periodo = 'manual'`: o `CHECK` do banco não tem outro valor para período gravado pelo sistema, e é ele que
  *    faz o gatilho conferir as datas da turma.
  */
@@ -127,13 +158,7 @@ export async function levarPeriodosParaAFicha(
 ): Promise<PeriodosLevados> {
   const lida = await lerLigacaoDaTurma(supabase, turmaId);
   if ("erro" in lida) return { gravados: [], erro: lida.erro };
-  const mudancas = periodosADivergir({
-    ...lida,
-    ficha: lida.ficha.filter(
-      (f) => disciplinas === undefined || disciplinas.includes(f.disciplinaId),
-    ),
-    ...(antes ? { antes } : {}),
-  });
+  const mudancas = periodosAposEscrita(lida, disciplinas, antes);
   const respostas = await Promise.all(
     mudancas.map((m) =>
       supabase
