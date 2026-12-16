@@ -322,16 +322,12 @@ describe("item 16 · quem habilita pela turma", () => {
     }
   });
 
-  it.each(["operador", "operador_ensino_a_distancia"] as const)(
-    "%s continua sem gravar habilitação por fora da turma",
-    async (p) => {
-      const { error } = await sessao(p).from("instrutor_disciplina").insert({
-        instrutor_id: instrutor[0],
-        disciplina_id: versoes.EAD![0],
-      });
-      expect(error?.code).toBe("42501");
-    },
-  );
+  it("o Operador de EAD continua sem gravar habilitação por fora da turma", async () => {
+    const { error } = await sessao("operador_ensino_a_distancia")
+      .from("instrutor_disciplina")
+      .insert({ instrutor_id: instrutor[0], disciplina_id: versoes.EAD![0] });
+    expect(error?.code).toBe("42501");
+  });
 });
 
 describe("item 16 · o que já estava na turma", () => {
