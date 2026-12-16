@@ -33,6 +33,7 @@ import {
 } from "@/components/ciaara/paineis-da-pagina";
 import { SePodeVer } from "@/components/ciaara/SePodeVer";
 import { permissoesDoPerfil, pode } from "@/lib/autorizacao/matriz";
+import { restritoAEad } from "@/lib/dominio/exigencias-do-perfil";
 import { escalaDeLinhas } from "@/lib/dominio/antiguidade";
 import { capacitacaoDoCadastro } from "@/lib/dominio/capacitacao-didatica";
 import { graficosDeInstrutores } from "@/lib/dominio/graficos-instrutor";
@@ -190,6 +191,7 @@ export default async function Instrutores({
     })),
   );
   const permissoes = await permissoesDoPerfil(usuario?.perfil ?? null);
+  const soEad = restritoAEad(usuario?.escopoCurso);
 
   if (error) {
     return (
@@ -355,6 +357,13 @@ export default async function Instrutores({
           {parametros.situacao === "inativo" ? "inativo(s)" : "ativo(s)"}
         </p>
 
+        {soEad && (
+          <p className="text-texto-suave text-sm" role="status" data-slot="instrutores-so-ead">
+            O cadastro está inteiro, mas habilitações, designações e carga contam só EAD e
+            semipresencial, que é o seu acesso.
+          </p>
+        )}
+
         {habilitacoesRes.error && (
           <p
             className="text-texto-suave text-sm"
@@ -385,7 +394,11 @@ export default async function Instrutores({
             <EstadoVazio
               motivo="sem-dado"
               titulo="Nenhum instrutor neste recorte"
-              detalhe="O seu perfil lê o cadastro inteiro: não é falta de acesso. Afrouxe ou limpe os filtros."
+              detalhe={
+                soEad
+                  ? "O seu acesso é só a EAD e semipresencial: habilitação e designação em curso presencial não entram nos filtros. Afrouxe ou limpe os filtros."
+                  : "O seu perfil lê o cadastro inteiro: não é falta de acesso. Afrouxe ou limpe os filtros."
+              }
             />
           ) : (
             <EstadoVazio

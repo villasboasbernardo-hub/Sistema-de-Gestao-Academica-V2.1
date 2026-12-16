@@ -31,16 +31,18 @@ select results_eq(
      where recurso = 'horarios' and acao = 'ler' and permitido order by perfil::text$$,
   $$values ('admin'), ('ajudante_administracao_academica'), ('ajudante_orientacao_pedagogica'),
            ('chefe_departamento_ensino'), ('encarregado_administracao_academica'),
-           ('encarregado_curso'), ('encarregado_orientacao_pedagogica'), ('operador'),
+           ('encarregado_curso'), ('encarregado_ensino_a_distancia'),
+           ('encarregado_orientacao_pedagogica'), ('operador'), ('operador_ensino_a_distancia'),
            ('visualizacao')$$,
-  'FR-024 · doc 01 §2.5: `horarios.ler` para os NOVE perfis — a coluna L aparece em todas'
+  'FR-024 · doc 01 §2.5: `horarios.ler` para os ONZE perfis (nove, mais os dois do Bloco 25) — a coluna L aparece em todas'
 );
 
 select results_eq(
   $$select perfil::text from public.perfil_permissao
      where recurso = 'horarios' and acao = 'criar' and permitido order by perfil::text$$,
   $$values ('admin'), ('ajudante_administracao_academica'),
-           ('encarregado_administracao_academica'), ('operador')$$,
+           ('encarregado_administracao_academica'), ('encarregado_ensino_a_distancia'),
+           ('operador'), ('operador_ensino_a_distancia')$$,
   'FR-024 · doc 01 §2.5: `horarios.criar` para os QUATRO — ADM, E11, A11 (LCED) e OPE (LCE)'
 );
 
@@ -48,7 +50,8 @@ select results_eq(
   $$select perfil::text from public.perfil_permissao
      where recurso = 'horarios' and acao = 'editar' and permitido order by perfil::text$$,
   $$values ('admin'), ('ajudante_administracao_academica'),
-           ('encarregado_administracao_academica'), ('operador')$$,
+           ('encarregado_administracao_academica'), ('encarregado_ensino_a_distancia'),
+           ('operador'), ('operador_ensino_a_distancia')$$,
   'FR-024 · doc 01 §2.5: `horarios.editar` para os mesmos QUATRO'
 );
 
@@ -58,7 +61,7 @@ select results_eq(
   $$select perfil::text from public.perfil_permissao
      where recurso = 'horarios' and acao = 'desativar' and permitido order by perfil::text$$,
   $$values ('admin'), ('ajudante_administracao_academica'),
-           ('encarregado_administracao_academica')$$,
+           ('encarregado_administracao_academica'), ('encarregado_ensino_a_distancia')$$,
   'FR-024 · doc 01 §2.5: `horarios.desativar` para os TRES — o Operador tem LCE, sem o D'
 );
 
@@ -68,7 +71,8 @@ select results_eq(
   $$select perfil::text from public.perfil_permissao
      where recurso = 'turmas' and acao = 'criar' and permitido order by perfil::text$$,
   $$values ('admin'), ('ajudante_administracao_academica'),
-           ('encarregado_administracao_academica'), ('operador')$$,
+           ('encarregado_administracao_academica'), ('encarregado_ensino_a_distancia'),
+           ('operador'), ('operador_ensino_a_distancia')$$,
   'FR-025 · doc 01 §2.5 emendado: `turmas.criar` passa a incluir o Operador — quatro perfis'
 );
 
@@ -76,7 +80,8 @@ select results_eq(
   $$select perfil::text from public.perfil_permissao
      where recurso = 'turmas' and acao = 'editar' and permitido order by perfil::text$$,
   $$values ('admin'), ('ajudante_administracao_academica'),
-           ('encarregado_administracao_academica'), ('operador')$$,
+           ('encarregado_administracao_academica'), ('encarregado_ensino_a_distancia'),
+           ('operador'), ('operador_ensino_a_distancia')$$,
   'FR-025 · e `turmas.editar` continua com os mesmos quatro, como ja estava'
 );
 
@@ -85,7 +90,7 @@ select results_eq(
   $$select perfil::text from public.perfil_permissao
      where recurso = 'cursos' and acao = 'desativar' and permitido order by perfil::text$$,
   $$values ('admin'), ('ajudante_administracao_academica'),
-           ('encarregado_administracao_academica')$$,
+           ('encarregado_administracao_academica'), ('encarregado_ensino_a_distancia')$$,
   'FR-017 · doc 01 §2.5: `cursos.desativar` so para Admin, Encarregado e Ajudante da Divisao'
 );
 
@@ -98,16 +103,18 @@ select is_empty(
      where permitido
        and (   (recurso = 'horarios' and acao = 'desativar'
                 and perfil::text not in ('admin', 'encarregado_administracao_academica',
-                                         'ajudante_administracao_academica'))
+                                         'ajudante_administracao_academica', 'encarregado_ensino_a_distancia'))
             or (recurso = 'horarios' and acao in ('criar', 'editar')
                 and perfil::text not in ('admin', 'encarregado_administracao_academica',
-                                         'ajudante_administracao_academica', 'operador'))
+                                         'ajudante_administracao_academica', 'operador',
+                                         'encarregado_ensino_a_distancia', 'operador_ensino_a_distancia'))
             or (recurso = 'turmas' and acao = 'criar'
                 and perfil::text not in ('admin', 'encarregado_administracao_academica',
-                                         'ajudante_administracao_academica', 'operador'))
+                                         'ajudante_administracao_academica', 'operador',
+                                         'encarregado_ensino_a_distancia', 'operador_ensino_a_distancia'))
             or (recurso = 'cursos' and acao = 'desativar'
                 and perfil::text not in ('admin', 'encarregado_administracao_academica',
-                                         'ajudante_administracao_academica')))$$,
+                                         'ajudante_administracao_academica', 'encarregado_ensino_a_distancia')))$$,
   'I-6 · nenhum perfil fora dos nomeados no doc 01 recebeu as permissoes desta fatia'
 );
 

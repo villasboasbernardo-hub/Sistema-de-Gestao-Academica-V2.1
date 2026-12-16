@@ -32,6 +32,13 @@ export type AlocacaoDeSala = {
   readonly fim: string;
 };
 
+/** Sala ocupada por turma que a pessoa não vê: só a sala e o período (Bloco 25, spec 041, D-6). */
+export type OcupacaoAnonima = {
+  readonly salaId: string;
+  readonly inicio: string;
+  readonly fim: string;
+};
+
 export type CelulaDeSala = {
   readonly segunda: string;
   readonly turmas: readonly {
@@ -40,6 +47,8 @@ export type CelulaDeSala = {
     readonly rotulo: string;
     readonly classificacao: string | null;
   }[];
+  /** Ocupada por turma fora do acesso de quem lê: não é livre, e a tela não diz por quem. */
+  readonly ocupadaPorOutra: boolean;
   /** Duas ou mais turmas numa sala FÍSICA. */
   readonly sobreposta: boolean;
 };
@@ -65,14 +74,23 @@ export type GradeDeSalas = {
   readonly sobreposicoes: readonly Sobreposicao[];
 };
 
+/** Como a tela chama a turma que ocupa a sala e a pessoa não vê. */
+export const TURMA_FORA_DO_ACESSO = "turma fora do seu acesso";
+
 export function gradeDeSalas(entrada: {
   readonly semanas: readonly SemanaDaGrade[];
   readonly salas: readonly SalaDaGrade[];
   readonly alocacoes: readonly AlocacaoDeSala[];
+  readonly foraDoAlcance?: readonly OcupacaoAnonima[];
 }): GradeDeSalas {
   const sobreposicoes: Sobreposicao[] = [];
   const linhas = entrada.salas.map((sala) => {
     const daSala = entrada.alocacoes.filter((a) => a.salaId === sala.id);
+    const deOutras = new Set(
+      (entrada.foraDoAlcance ?? [])
+        .filter((o) => o.salaId === sala.id)
+        .flatMap((o) => segundasDaJanela(o.inicio, o.fim)),
+    );
     const celulas: CelulaDeSala[] = entrada.semanas.map((s) => {
       const turmas = daSala
         .filter((a) => segundasDaJanela(a.inicio, a.fim).includes(s.segunda))
@@ -82,19 +100,23 @@ export function gradeDeSalas(entrada: {
           rotulo: a.cursoCodigo,
           classificacao: a.classificacao,
         }));
-      const sobreposta = !sala.virtual && turmas.length > 1;
+      const ocupadaPorOutra = deOutras.has(s.segunda);
+      const sobreposta = !sala.virtual && turmas.length + (ocupadaPorOutra ? 1 : 0) > 1;
       if (sobreposta)
         sobreposicoes.push({
           salaNome: sala.nome,
           segunda: s.segunda,
-          turmas: turmas.map((t) => t.rotulo),
+          turmas: [
+            ...turmas.map((t) => t.rotulo),
+            ...(ocupadaPorOutra ? [TURMA_FORA_DO_ACESSO] : []),
+          ],
         });
-      return { segunda: s.segunda, turmas, sobreposta };
+      return { segunda: s.segunda, turmas, ocupadaPorOutra, sobreposta };
     });
     const faixasLivres: FaixaLivre[] = [];
     let aberta: { de: string; ate: string; semanas: number } | null = null;
     for (const c of celulas) {
-      if (c.turmas.length === 0) {
+      if (c.turmas.length === 0 && !c.ocupadaPorOutra) {
         if (aberta === null) aberta = { de: c.segunda, ate: c.segunda, semanas: 1 };
         else {
           aberta.ate = c.segunda;

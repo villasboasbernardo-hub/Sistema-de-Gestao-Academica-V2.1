@@ -1,5 +1,5 @@
 /**
- * `FR-005` e `FR-040.1` — os nove perfis em português, agrupados por divisão (D-1).
+ * `FR-005` e `FR-040.1` — os onze perfis em português, agrupados por divisão (D-1).
  *
  * ⚠️ **A GUARDA VALE NOS DOIS SENTIDOS, e só uma delas o compilador dá.** `Record<Perfil, …>` já
  * impede **perfil no enum e sem rótulo**: acrescentar um valor ao banco e regenerar o contrato faz
@@ -24,8 +24,8 @@ import { Constants } from "@/lib/tipos/database";
 const NO_ENUM = Constants.public.Enums.perfil_usuario;
 
 describe("`FR-005` · os perfis declarados e o enum do banco não divergem", () => {
-  it("há nove perfis no enum — controle positivo, para a varredura não medir uma lista vazia", () => {
-    expect(NO_ENUM.length).toBe(9);
+  it("há onze perfis no enum — controle positivo, para a varredura não medir uma lista vazia", () => {
+    expect(NO_ENUM.length).toBe(11);
   });
 
   it("todo perfil do enum tem rótulo declarado", () => {
@@ -73,9 +73,9 @@ describe("`FR-005` · o rótulo em português", () => {
 });
 
 describe("`FR-040.1` · o agrupamento por divisão", () => {
-  it("os nove aparecem no agrupamento, sem sobrar nem faltar", () => {
+  it("os onze aparecem no agrupamento, sem sobrar nem faltar", () => {
     const agrupados = perfisPorDivisao().flatMap((g) => g.perfis.map((p) => p.valor));
-    expect(agrupados.length).toBe(9);
+    expect(agrupados.length).toBe(11);
     expect([...agrupados].sort()).toEqual([...NO_ENUM].sort());
   });
 
@@ -92,6 +92,20 @@ describe("`FR-040.1` · o agrupamento por divisão", () => {
 
   it("⚠️ `admin` fica na divisão TÉCNICO — ele é papel técnico, sem cargo regimental", () => {
     expect(divisaoDoPerfil("admin" satisfies Perfil)).toBe("Técnico");
+  });
+
+  it("Bloco 25 · os dois da Divisão de Ensino a Distância existem, com o nome pedido, numa divisão só", () => {
+    const grupo = perfisPorDivisao().find((g) => g.divisao.startsWith("CIAARA-13"));
+    expect(grupo?.perfis).toEqual([
+      {
+        valor: "encarregado_ensino_a_distancia",
+        rotulo: "Encarregado da Divisão de Ensino a Distância",
+      },
+      {
+        valor: "operador_ensino_a_distancia",
+        rotulo: "Operador da Divisão de Ensino a Distância",
+      },
+    ]);
   });
 
   it("os dois da CIAARA-11 ficam juntos", () => {

@@ -13,7 +13,7 @@
  * ⚠️ **NENHUMA PALAVRA "instrutor" APARECE NO CÓDIGO DESTE ARQUIVO.** A varredura lê código **sem
  * comentário**, então esta explicação é segura; um `instrutorId` entre as propriedades não seria.
  *
- * ⚠️ **OS NOVE PERFIS SAEM DE `perfisPorDivisao()`, o mesmo ponto único das outras telas** (`FR-040.1`,
+ * ⚠️ **TODOS OS PERFIS SAEM DE `perfisPorDivisao()`, o mesmo ponto único das outras telas** (`FR-040.1`,
  * decisão D-1). Oferecer um subconjunto deixaria perfis sem caminho de atribuição pela tela.
  */
 import { perfisPorDivisao } from "@/lib/dominio/perfis";
@@ -74,12 +74,15 @@ export function SeletorDePerfil({
 export function SeletorDeEscopo({
   valor,
   aoMudar,
-  restringe,
+  fixo,
+  nota,
 }: {
   readonly valor: string;
   readonly aoMudar: (valor: string) => void;
-  /** O escopo restringe este perfil? Quando não, a tela diz que ele é inerte em vez de esconder. */
-  readonly restringe: boolean;
+  /** O perfil tem escopo próprio: a lista mostra o valor e não deixa trocar. */
+  readonly fixo: boolean;
+  /** O que o escopo faz para este perfil, quando não é o óbvio. */
+  readonly nota: string | null;
 }) {
   return (
     <div className="flex flex-col gap-1">
@@ -90,10 +93,12 @@ export function SeletorDeEscopo({
         id="escopo-da-conta"
         name="escopo"
         required
+        disabled={fixo}
         value={valor}
         onChange={(evento) => aoMudar(evento.target.value)}
         className={CAMPO}
       >
+        {valor === "" ? <option value="">Escolha o escopo</option> : null}
         {Constants.public.Enums.escopo_curso.map((e) => (
           <option key={e} value={e}>
             {ROTULO_DO_ESCOPO[e] ?? e}
@@ -102,14 +107,10 @@ export function SeletorDeEscopo({
       </select>
       {/*
         ⚠️ **ESCONDER O CAMPO SERIA PIOR**: quem administra procuraria o escopo, não o acharia, e
-           concluiria que a tela está incompleta. Dizer que ele não muda nada é a informação.
-        veste: o aviso de que o campo é inerte para este perfil — texto de apoio, não valor
+           concluiria que a tela está incompleta. Dizer o que ele faz é a informação.
+        veste: o que o escopo faz para este perfil — texto de apoio, não valor
       */}
-      {!restringe ? (
-        <span className="text-texto-tenue text-xs">
-          Para este perfil o escopo não altera o que a pessoa vê.
-        </span>
-      ) : null}
+      {nota ? <span className="text-texto-tenue text-xs">{nota}</span> : null}
     </div>
   );
 }
