@@ -84,3 +84,18 @@ Só as tabelas em que algum número mudou. «—» = o perfil não existia.
 | `vw_turmas_arquivadas` | 26 → 11 | 26 → 11 | — → 11 | 0 → 11 | — → 11 | 26 → 11 |
 | `vw_turmas_rotulo` | 59 → 21 | 59 → 21 | — → 21 | 0 → 21 | — → 21 | 59 → 21 |
 | `vw_unidades_ensino_execucao` | 1025 → 118 | 1025 → 118 | — → 118 | 0 → 118 | — → 118 | 1025 → 118 |
+
+## No remoto, na aplicação de 15/12/2026
+
+Contagens lidas no banco remoto em transação só de leitura, com a sessão simulada de cada conta, logo antes e logo depois
+das duas migrations.
+
+| Conta | Escopo | Cursos | Turmas | Presenciais | Aulas | Avaliações | Atividades | Cronograma | Salas |
+|---|---|---|---|---|---|---|---|---|---|
+| `USR-ADMIN-001` (Admin) | geral | 25 → 25 | 59 → 59 | 38 → 38 | 3969 → 3969 | 437 → 437 | 1613 → 1613 | 614 → 614 | 26 → 26 |
+| `USR-MUSU6S8S` (Encarregado) | geral | 25 → 25 | 59 → 59 | 38 → 38 | 3969 → 3969 | 437 → 437 | 1613 → 1613 | 614 → 614 | 26 → 26 |
+| `USR-MUV6I3FN` (Ajudante) | geral | 25 → 25 | 59 → 59 | 38 → 38 | 3969 → 3969 | 437 → 437 | 1613 → 1613 | 614 → 614 | 26 → 26 |
+| `USR-MXOZ4ISN` (Ajudante) | EAD / semipresencial | 25 → 7 | 59 → 21 | 38 → **0** | 3969 → 6 | 437 → 3 | 1613 → 1 | 614 → 208 | 26 → 6 |
+
+A matriz dos perfis novos tem as linhas do espelho (48 e 32), nenhuma policy de `DELETE` e nenhuma tabela de `public` sem
+RLS. O cadastro de conta com os perfis novos não foi exercitado no remoto.

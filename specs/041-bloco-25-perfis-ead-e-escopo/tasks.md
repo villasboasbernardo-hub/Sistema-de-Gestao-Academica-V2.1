@@ -12,5 +12,6 @@
 - [x] T009a Portão do crítico, volta 1: sem turma presencial vazada; 1 bloqueio (sala ocupada saía livre) e 7 achados
       deste bloco, corrigidos menos o dos avisos de instrutor (D-10, decisão)
 - [x] T009b Portão do crítico, volta 2: os sete achados corrigidos, nenhum novo
-- [ ] T010 PR, CI e preview
-- [ ] T011 Aplicação no remoto — **só depois do "aprovado" de Bernardo** (portão 9.4)
+- [x] T010 PR #122, CI e preview
+- [x] T011 Aplicação no remoto em 15/12/2026, com o "aprovado" de Bernardo (portão 9.4), e merge em `e465205`
+- [ ] T012 Cadastrar pela tela uma conta com cada perfil novo, em Production — de Bernardo
