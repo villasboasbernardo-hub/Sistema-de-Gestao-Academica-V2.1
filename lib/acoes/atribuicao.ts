@@ -115,6 +115,7 @@ export async function removerInstrutorDaTurma(entrada: unknown): Promise<Resulta
   return definirInstrutoresDaTurma({
     turmaDisciplinaId,
     instrutores: restantes.map((id) => ({ instrutorId: id, chPrevistaTempos: null })),
-    unidades: null,
+    /* `[]`: com `null`, a divisão por unidade de quem saiu ficaria pela metade e o banco recusaria (spec 043). */
+    unidades: [],
   });
 }

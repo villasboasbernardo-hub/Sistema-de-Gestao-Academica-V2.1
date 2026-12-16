@@ -53,9 +53,9 @@ async function preencherObrigatorios(
   valores: { nome: string; om: string; especialidade?: string },
 ) {
   await page.locator('select[name="posto_graduacao"]').selectOption("CT");
-  await page.locator('input[name="esp_hab_obs"]').fill(valores.especialidade ?? "-EF");
+  await page.locator('select[name="esp_hab_obs"]').selectOption(valores.especialidade ?? "EF");
   await page.locator('input[name="nome_completo"]').fill(valores.nome);
-  await page.locator('input[name="categoria"]').fill("Militar");
+  await page.locator('select[name="categoria"]').selectOption("Militar da Ativa");
   await page.locator('input[name="om"]').fill(valores.om);
 }
 
@@ -147,6 +147,11 @@ test.describe("`RN-INST-03` delimitado · especialidade de militar em cadastro n
     await expect(
       page.locator('[data-slot="formulario-de-instrutor"]').getByRole("alert"),
     ).toHaveText("Informe a especialidade/habilitação: ela é obrigatória no cadastro de militar.");
+    /* A recusa não apaga o que foi preenchido (spec 043). */
+    await expect(page.locator('select[name="categoria"]')).toHaveValue("Militar da Ativa");
+    await expect(page.locator('input[name="nome_completo"]')).toHaveValue(
+      `Militar Sem Especialidade ${PROCESSO}`,
+    );
     const { count } = await servico()
       .from("instrutores")
       .select("id", { count: "exact", head: true })
@@ -691,6 +696,8 @@ test.describe("`FR-022` e `FR-011` · painel de disciplinas, confirmação e a p
 
   test.afterAll(async () => {
     await limparInstrutores(PROCESSO, "H");
+    /* O segundo currículo do caso da spec 043; as disciplinas dele saíram na linha acima. */
+    await servico().from("curriculos").delete().eq("codigo", `CRV-${amostra.marcador}-2`);
   });
 
   const vinculosDe = async (codigo: string) => {
@@ -753,6 +760,98 @@ test.describe("`FR-022` e `FR-011` · painel de disciplinas, confirmação e a p
     const depoisDeDesmarcar = await vinculosDe(codigo);
     expect(depoisDeDesmarcar, "desmarcar apagou o vínculo (RN-INST-05)").toHaveLength(1);
     expect(depoisDeDesmarcar[0]?.status).toBe("inativo");
+  });
+
+  test("spec 043 · a disciplina de dois currículos é UMA linha, e marcá-la habilita nos dois", async ({
+    page,
+  }) => {
+    const codigo = amostra.codigos.cmg;
+    const sigla = `CUR-${amostra.marcador}`;
+    const banco = servico();
+    const { data: original } = await banco
+      .from("disciplinas")
+      .select("id, curso_id, nome_disciplina")
+      .eq("codigo", `DIS-${amostra.marcador}`)
+      .single();
+    const primeira = original as unknown as {
+      id: string;
+      curso_id: string;
+      nome_disciplina: string;
+    };
+    /* O currículo 2, com o mesmo nome e o ponto final que o de 2027 traz. */
+    const { data: curriculo, error: erroDoCurriculo } = await banco
+      .from("curriculos")
+      .insert({
+        codigo: `CRV-${amostra.marcador}-2`,
+        curso_id: primeira.curso_id,
+        versao: 2,
+        vigente_de: "2099-01-01",
+        duracao_dias: 200,
+      })
+      .select("id")
+      .single();
+    expect(erroDoCurriculo, "o segundo currículo não foi semeado").toBeNull();
+    const { error } = await banco.from("disciplinas").insert({
+      codigo: `DIS-${amostra.marcador}-2`,
+      curso_id: primeira.curso_id,
+      curriculo_id: curriculo?.id as string,
+      cod_disciplina: `${amostra.marcador}-2`,
+      nome_disciplina: `${primeira.nome_disciplina}.`,
+      carga_horaria_tempos: 30,
+    });
+    expect(error, "a disciplina do segundo currículo não foi semeada").toBeNull();
+
+    await entrar(page, EMAIL_ADMIN, `/instrutores/${codigo}`);
+    await abrirEdicaoDoInstrutor(page);
+    const painel = page.locator('[data-slot="painel-de-disciplinas"]');
+    await painel.getByLabel("Buscar disciplina ou sigla do curso").fill(sigla);
+    const caixa = painel.getByRole("checkbox", { name: new RegExp(sigla) });
+    await expect(caixa, "a disciplina se repetiu por currículo").toHaveCount(1);
+    await expect(painel.locator('[data-slot="curriculos-da-disciplina"]')).toContainText(
+      "Currículo 2 (vigência 2099)",
+    );
+    await caixa.check();
+    await gravar(page);
+    expect((await vinculosDe(codigo)).map((v) => v.status)).toEqual(["ativo", "ativo"]);
+
+    await voltarAFichaDoInstrutor(page);
+    await page.reload();
+    await expect(page.locator('[data-slot="disciplinas-habilitadas"] li')).toHaveCount(1);
+
+    /* Habilitado só num dos currículos: a linha fica em parte, e gravar sem mexer nela não completa. */
+    const { data: ins } = await banco
+      .from("instrutores")
+      .select("id")
+      .eq("codigo", codigo)
+      .single();
+    await banco
+      .from("instrutor_disciplina")
+      .update({ status: "inativo" })
+      .eq("instrutor_id", ins?.id as string)
+      .eq("disciplina_id", primeira.id);
+    const situacoes = async () => (await vinculosDe(codigo)).map((v) => v.status).sort();
+    const reabrir = async () => {
+      await page.reload();
+      await painel.getByLabel("Buscar disciplina ou sigla do curso").fill(sigla);
+    };
+    await abrirEdicaoDoInstrutor(page);
+    await reabrir();
+    await expect(caixa).toHaveJSProperty("indeterminate", true);
+    await gravar(page);
+    expect(await situacoes(), "gravar sem mexer completou a habilitação").toEqual([
+      "ativo",
+      "inativo",
+    ]);
+
+    await reabrir();
+    await caixa.click();
+    await gravar(page);
+    expect(await situacoes()).toEqual(["ativo", "ativo"]);
+
+    await reabrir();
+    await caixa.uncheck();
+    await gravar(page);
+    expect(await situacoes()).toEqual(["inativo", "inativo"]);
   });
 
   test("Enter num campo, ou na busca do painel, não grava sem confirmação", async ({ page }) => {
@@ -926,7 +1025,7 @@ test.describe("`SC-006` · o alerta de faixa avisa, nomeia a semana e não bloqu
 
     await abrirFicha(page, codigo);
     await abrirEdicaoDoInstrutor(page);
-    await expect(page.locator('input[name="esp_hab_obs"]')).toHaveValue("");
+    await expect(page.locator('select[name="esp_hab_obs"]')).toHaveValue("");
     await page
       .locator('[data-slot="rodape-do-formulario"]')
       .getByRole("button", { name: "Gravar alterações", exact: true })
@@ -947,6 +1046,61 @@ test.describe("`SC-006` · o alerta de faixa avisa, nomeia a semana e não bloqu
       .single();
     expect(data?.esp_hab_obs).toBeNull();
     expect(data?.editado_em, "a gravação não chegou ao banco").not.toBeNull();
+  });
+
+  test("spec 043 · escolaridade e especialidade se escolhem na lista; o valor antigo fica até alguém trocar", async ({
+    page,
+  }) => {
+    const codigo = amostra.codigos.cmg;
+    const gravado = async () => {
+      const { data } = await servico()
+        .from("instrutores")
+        .select("esp_hab_obs, nivel_escolaridade")
+        .eq("codigo", codigo)
+        .single();
+      return data;
+    };
+    const gravar = async () => {
+      await page
+        .locator('[data-slot="rodape-do-formulario"]')
+        .getByRole("button", { name: "Gravar alterações", exact: true })
+        .click();
+      const dialogo = page.getByRole("alertdialog");
+      await dialogo.getByRole("button", { name: "Gravar", exact: true }).click();
+      await expect(dialogo).toHaveCount(0);
+      await expect(page.getByText("Alterações gravadas.")).toBeVisible({ timeout: 15_000 });
+    };
+    await servico()
+      .from("instrutores")
+      .update({ esp_hab_obs: "(XX-YY)", nivel_escolaridade: null })
+      .eq("codigo", codigo);
+
+    await abrirFicha(page, codigo);
+    await abrirEdicaoDoInstrutor(page);
+    const especialidade = page.locator('select[name="esp_hab_obs"]');
+    const escolaridade = page.locator('select[name="nivel_escolaridade"]');
+    await expect(especialidade).toHaveValue("(XX-YY)");
+    await expect(page.locator("#esp_hab_obs-aviso")).toContainText("fora da lista");
+
+    /* `CA` muda de nome com o círculo, e trocar o posto não perde a especialidade escolhida. */
+    const posto = page.locator('select[name="posto_graduacao"]');
+    const ca = especialidade.locator('option[value="CA"]');
+    await expect(ca).toHaveText("CA - Corpo da Armada");
+    await posto.selectOption("SO");
+    await expect(ca).toHaveText("CA - Caldeira");
+    await expect(especialidade).toHaveValue("(XX-YY)");
+    await posto.selectOption("CMG");
+
+    await escolaridade.selectOption("Mestrado");
+    await gravar();
+    expect(await gravado()).toEqual({ esp_hab_obs: "(XX-YY)", nivel_escolaridade: "Mestrado" });
+
+    /* ⚠️ Depois de gravar, o campo tem de mostrar o gravado: se voltasse ao valor de antes, a gravação seguinte o desfaria. */
+    await expect(escolaridade).toHaveValue("Mestrado");
+    await especialidade.selectOption("T");
+    await gravar();
+    expect(await gravado()).toEqual({ esp_hab_obs: "(T)", nivel_escolaridade: "Mestrado" });
+    await expect(especialidade).toHaveValue("T");
   });
 
   test("`FR-017` · docência há mais de um ano sem capacitação alerta, e quem tem capacitação não", async ({

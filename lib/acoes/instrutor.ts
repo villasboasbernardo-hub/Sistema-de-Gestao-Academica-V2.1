@@ -286,6 +286,13 @@ export async function sincronizarHabilitacoes(dados: unknown): Promise<Resultado
     .eq("id", conferido.data.instrutorId)
     .maybeSingle();
   revalidatePath("/instrutores");
+  /*
+   * ⚠️ AS TELAS QUE OFERECEM A LISTA DE HABILITADOS (spec 043): a ficha da turma e o DSA, sob `/turmas`, e o cronograma.
+   *    Sem isto, a página já visitada podia abrir com a lista velha. A outra ABA aberta é avisada por
+   *    `AtualizarAoHabilitar`, que o servidor não alcança.
+   */
+  revalidatePath("/turmas", "layout");
+  revalidatePath("/cronograma");
   if (data?.codigo) revalidatePath(`/instrutores/${data.codigo}`);
   return { ok: true, codigo: data?.codigo ?? "" };
 }

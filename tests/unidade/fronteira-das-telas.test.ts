@@ -155,6 +155,8 @@ const FOLHAS_DE_CLIENTE: Readonly<Record<string, string>> = {
     "«Parar dia» e «Desfazer»: formulário e confirmação são interação; as ações chegam por propriedade",
 
   // ── Épico 5 (c): instrutores ───────────────────────────────────────────────────────────────
+  "app/(app)/instrutores/AtualizarAoHabilitar.tsx":
+    "escuta o aviso de habilitação gravada em outra aba (spec 043); não desenha nada",
   "app/(app)/instrutores/FiltrosDeInstrutores.tsx": "os filtros da listagem, na URL",
   /*
    * ⚠️ **AS TRÊS FOLHAS DO LANÇAMENTO (spec 013, PR 2).** `EscolhaSimples` existe por causa da

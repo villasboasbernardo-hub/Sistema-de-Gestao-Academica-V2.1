@@ -19,6 +19,7 @@ import { anoEscolhido } from "@/lib/navegacao/ano-da-tela";
 import { lerParametros } from "@/lib/navegacao/esquema";
 import { criarClienteDeServidor } from "@/lib/supabase/server";
 
+import { AtualizarAoHabilitar } from "../instrutores/AtualizarAoHabilitar";
 import { AbasDoCronograma } from "./AbasDoCronograma";
 import { CalendarioProens } from "./CalendarioProens";
 import { modoValido, visaoValida } from "./consulta";
@@ -56,6 +57,7 @@ export default async function Cronograma({
 
   return (
     <section className="flex flex-col gap-4" data-slot="cronograma">
+      <AtualizarAoHabilitar />
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h1 className="text-texto text-xl font-semibold">Cronograma</h1>

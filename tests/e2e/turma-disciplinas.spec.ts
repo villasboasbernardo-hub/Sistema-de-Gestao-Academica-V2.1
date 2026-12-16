@@ -20,10 +20,12 @@ import { createClient } from "@supabase/supabase-js";
 
 import { apagarConta, chaveLocal, criarConta, emailDeTeste, entrar } from "./conta-de-teste";
 import { abrirLinha, conferirQueALinhaAlterna, linhaExpansivel } from "./linha-expansivel";
+import { abrirEdicaoDoInstrutor } from "./navegar-instrutores";
 import { clicarNaTurmaDaLista } from "./navegar-turmas";
 import {
   codigoDaTurmaDois,
   codigoDaTurmaUm,
+  definirHabilitacao,
   disciplinaComUe,
   disciplinaSemUe,
   lerGradeDaTurma,
@@ -619,6 +621,32 @@ test.describe("`FR-041` · os cinco casos do rateio, na seção da turma", () =>
 
     await expect(page.locator('[data-slot="parcela"]')).toHaveText("12 tempos");
     await expect(page.locator('[data-slot="soma-do-rateio"]')).toContainText("integral");
+    /* Spec 043: com um só não há o que dividir — a pergunta só existe a partir de dois. */
+    await expect(page.locator('[data-slot="modo-do-rateio"]')).toHaveCount(0);
+  });
+
+  test("spec 043 · a pergunta aparece no segundo instrutor e some ao voltar para um, que fica com a carga inteira no banco", async ({
+    page,
+  }) => {
+    await irASecaoDaTurma(page, CODIGO_DA_TURMA_DOIS);
+    await abrirDetalhe(page, DISCIPLINA_SEM_UE.nome);
+    for (let i = 0; i < 2; i++) await acrescentarInstrutor(page);
+
+    const dialogo = page.locator(DIALOGO_DOS_INSTRUTORES);
+    const pergunta = dialogo.locator('[data-slot="modo-do-rateio"]');
+    await expect(pergunta).toBeVisible();
+    /* O caso que discrimina: o tempo digitado com dois não pode sobreviver escondido quando sobra um. */
+    await dialogo.getByRole("radio", { name: /Informar os tempos/ }).check();
+    await dialogo.locator('input[type="number"]').first().fill("5");
+    await dialogo.getByRole("button", { name: "Tirar" }).nth(1).click();
+
+    await expect(pergunta).toHaveCount(0);
+    await expect(dialogo.locator('input[type="number"]')).toHaveCount(0);
+    await expect(dialogo.locator('[data-slot="parcela"]')).toHaveText("12 tempos");
+
+    await dialogo.getByRole("button", { name: "Gravar", exact: true }).click();
+    await expect(dialogo).toHaveCount(0);
+    await expect(page.locator(`${DETALHE} [data-slot="parcela-gravada"]`)).toHaveText("12 tempos");
   });
 
   test("⚠️ por TA digitados: a SOMA ERRADA é recusada, com os dois números", async ({ page }) => {
@@ -664,7 +692,7 @@ test.describe("`FR-041` · os cinco casos do rateio, na seção da turma", () =>
     await irASecaoDaTurma(page, CODIGO_DA_TURMA_UM);
     await abrirDetalhe(page, DISCIPLINA_SEM_UE.nome);
 
-    await acrescentarInstrutor(page);
+    for (let i = 0; i < 2; i++) await acrescentarInstrutor(page);
 
     await expect(page.getByRole("radio", { name: /Informar os tempos/ })).toBeVisible();
     await expect(page.getByRole("radio", { name: /unidades de ensino/ })).toHaveCount(0);
@@ -729,5 +757,183 @@ test.describe("`FR-028`, `SC-005` · a execução POR DISCIPLINA, e o rodapé qu
      *    carregado. **Afirmar aqui que ele aparece seria afirmar sobre o que não foi medido.**
      */
     await expect(page.locator('[data-slot="lancamentos-sem-unidade"]')).toHaveCount(0);
+  });
+});
+
+test.describe("spec 043, FR-009 · o cartão nasce com a divisão gravada", () => {
+  /** Abre o cartão da disciplina com UE, na turma dois. */
+  async function abrirCartao(page: Page) {
+    const dialogo = page.locator(DIALOGO_DOS_INSTRUTORES);
+    await page.locator(`${DETALHE} [data-slot="editar-instrutores"]`).click();
+    await expect(dialogo).toBeVisible();
+    return dialogo;
+  }
+  async function gravarCartao(page: Page): Promise<void> {
+    const dialogo = page.locator(DIALOGO_DOS_INSTRUTORES);
+    await dialogo.getByRole("button", { name: "Gravar", exact: true }).click();
+    await expect(dialogo).toHaveCount(0);
+  }
+  /** Cada uma das duas unidades (5 tempos) com um instrutor. */
+  async function dividirPorUnidade(page: Page): Promise<void> {
+    const dialogo = page.locator(DIALOGO_DOS_INSTRUTORES);
+    await dialogo.getByRole("radio", { name: /unidades de ensino/ }).check();
+    for (const i of [0, 1]) {
+      await dialogo
+        .locator('[data-slot="unidades-por-instrutor"] li')
+        .nth(i)
+        .locator('[data-slot="seletor-instrutor"]')
+        .click();
+      await page.locator('[data-slot="popover-content"]').getByRole("option").nth(i).click();
+    }
+  }
+
+  test("tempos informados e unidades voltam no cartão, gravar sem mexer não muda nada, e voltar a um é aceito", async ({
+    page,
+  }) => {
+    test.slow();
+    const gravadas = page.locator(`${DETALHE} [data-slot="parcela-gravada"]`);
+    await irASecaoDaTurma(page, CODIGO_DA_TURMA_DOIS);
+    await abrirDetalhe(page, DISCIPLINA_COM_UE.nome);
+
+    let dialogo = await abrirCartao(page);
+    for (let i = 0; i < 2; i++) await acrescentarInstrutor(page);
+    await dialogo.getByRole("radio", { name: /Informar os tempos/ }).check();
+    await dialogo.locator('input[type="number"]').nth(0).fill("7");
+    await dialogo.locator('input[type="number"]').nth(1).fill("3");
+    await gravarCartao(page);
+    /* ⚠️ `isChecked`, sem espera: reaberto na hora, o cartão já tem de trazer a divisão nova (crítico, TC-014). */
+    dialogo = await abrirCartao(page);
+    expect(await dialogo.getByRole("radio", { name: /Informar os tempos/ }).isChecked()).toBe(true);
+    await expect(gravadas).toHaveText(["7 tempos", "3 tempos"]);
+    await gravarCartao(page);
+    await page.reload();
+    await expect(gravadas, "gravar sem mexer apagou a divisão").toHaveText([
+      "7 tempos",
+      "3 tempos",
+    ]);
+
+    dialogo = await abrirCartao(page);
+    await dividirPorUnidade(page);
+    await gravarCartao(page);
+    await expect(gravadas).toHaveText(["5 tempos", "5 tempos"]);
+
+    /* O beco da volta 1 do crítico: por unidade, tirar o segundo era recusado, sem saída na tela. */
+    dialogo = await abrirCartao(page);
+    await expect(dialogo.getByRole("radio", { name: /unidades de ensino/ })).toBeChecked();
+    await dialogo.getByRole("button", { name: "Tirar" }).nth(1).click();
+    await gravarCartao(page);
+    await expect(gravadas).toHaveText(["10 tempos"]);
+
+    /* E trocar «pelas unidades» por «igualmente» muda de verdade. */
+    dialogo = await abrirCartao(page);
+    await acrescentarInstrutor(page);
+    await dividirPorUnidade(page);
+    await gravarCartao(page);
+    dialogo = await abrirCartao(page);
+    await dialogo.getByRole("radio", { name: /Dividir igualmente/ }).check();
+    await gravarCartao(page);
+    await page.reload();
+    dialogo = await abrirCartao(page);
+    await expect(dialogo.getByRole("radio", { name: /Dividir igualmente/ })).toBeChecked();
+  });
+
+  test("quem perdeu a habilitação continua na turma até alguém tirar", async ({ page }) => {
+    const habilitacao = (status: "ativo" | "inativo") =>
+      definirHabilitacao(amostra.disciplinaComUeId, amostra.instrutores[0]!, status);
+    const gravadas = page.locator(`${DETALHE} [data-slot="parcela-gravada"]`);
+    await irASecaoDaTurma(page, CODIGO_DA_TURMA_DOIS);
+    await abrirDetalhe(page, DISCIPLINA_COM_UE.nome);
+    /* O caso de cima pode ter rodado noutro processo: a turma chega a dois por aqui. */
+    const faltam = 2 - (await gravadas.count());
+    if (faltam > 0) {
+      for (let n = 0; n < faltam; n++) await acrescentarInstrutor(page);
+      await gravarCartao(page);
+    }
+    await expect(gravadas).toHaveCount(2);
+
+    await habilitacao("inativo");
+    try {
+      await page.reload();
+      await expect(gravadas).toHaveCount(2);
+      await expect(page.locator(`${DETALHE} [data-slot="sem-habilitacao"]`)).toHaveCount(1);
+      await abrirCartao(page);
+      await gravarCartao(page);
+      await page.reload();
+      await expect(gravadas, "gravar sem mexer tirou quem perdeu a habilitação").toHaveCount(2);
+    } finally {
+      await habilitacao("ativo");
+    }
+  });
+});
+
+test.describe("spec 043 · a habilitação gravada aparece no cartão sem F5", () => {
+  /** Marca ou desmarca a disciplina sem UE na ficha do 3º instrutor, e grava. */
+  async function trocarHabilitacao(page: Page, marcada: boolean): Promise<void> {
+    const codigo = `${DISCIPLINA_SEM_UE.nome.replace(" Disciplina sem unidades", "")}-3`;
+    await page.goto(`/instrutores/${encodeURIComponent(codigo)}`);
+    await abrirEdicaoDoInstrutor(page);
+    await page.getByLabel("Buscar disciplina ou sigla do curso").fill(DISCIPLINA_SEM_UE.nome);
+    await page
+      .locator('[data-slot="painel-de-disciplinas"]')
+      .getByRole("checkbox")
+      .setChecked(marcada);
+    await page.getByRole("button", { name: "Gravar alterações", exact: true }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Gravar", exact: true })
+      .click();
+    await expect(page.getByText("Alterações gravadas.")).toBeVisible({ timeout: 15_000 });
+  }
+
+  /** Quantos o seletor do cartão aberto oferece. Abre e fecha só a lista, nunca a página. */
+  async function oferecidos(page: Page): Promise<number> {
+    const seletor = page.locator(`${DIALOGO_DOS_INSTRUTORES} [data-slot="seletor-instrutor"]`);
+    await seletor.first().click();
+    const opcoes = page.locator('[data-slot="popover-content"]').getByRole("option");
+    await expect(opcoes.first()).toBeVisible();
+    const quantos = await opcoes.count();
+    await seletor.first().click();
+    await expect(page.locator('[data-slot="popover-content"]')).toHaveCount(0);
+    return quantos;
+  }
+
+  test("em OUTRA aba, com o cartão da turma aberto, nos dois sentidos", async ({
+    page,
+    context,
+  }) => {
+    test.slow();
+    await irASecaoDaTurma(page, CODIGO_DA_TURMA_UM);
+    await abrirDetalhe(page, DISCIPLINA_SEM_UE.nome);
+    await page.locator(`${DETALHE} [data-slot="editar-instrutores"]`).click();
+    expect(await oferecidos(page), "a amostra tem três habilitados").toBe(3);
+
+    const outra = await context.newPage();
+    await trocarHabilitacao(outra, false);
+    await expect
+      .poll(() => oferecidos(page), { message: "a lista só mudaria com F5", timeout: 20_000 })
+      .toBe(2);
+
+    await trocarHabilitacao(outra, true);
+    await expect
+      .poll(() => oferecidos(page), { message: "a lista só mudaria com F5", timeout: 20_000 })
+      .toBe(3);
+    await outra.close();
+  });
+
+  test("na MESMA aba, voltando à turma pelo menu", async ({ page }) => {
+    test.slow();
+    await irASecaoDaTurma(page, CODIGO_DA_TURMA_UM);
+    await trocarHabilitacao(page, false);
+
+    await page
+      .getByRole("navigation", { name: "Navegação principal" })
+      .getByRole("link", { name: "Turmas", exact: true })
+      .click();
+    await clicarNaTurmaDaLista(page, CODIGO_DA_TURMA_UM);
+    await abrirDetalhe(page, DISCIPLINA_SEM_UE.nome);
+    await page.locator(`${DETALHE} [data-slot="editar-instrutores"]`).click();
+    expect(await oferecidos(page)).toBe(2);
+
+    await trocarHabilitacao(page, true);
   });
 });

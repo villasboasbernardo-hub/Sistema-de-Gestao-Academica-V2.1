@@ -26,6 +26,8 @@ export function CampoDeEscolha({
   opcoes,
   vazio,
   obrigatorio = false,
+  aviso,
+  aoMudar,
 }: {
   readonly id: string;
   readonly rotulo: string;
@@ -34,14 +36,20 @@ export function CampoDeEscolha({
   /** O rótulo da opção sem valor. */
   readonly vazio: string;
   readonly obrigatorio?: boolean;
+  /** Frase sob o campo, para o valor antigo que a lista não tem. */
+  readonly aviso?: string | undefined;
+  /** Para outro campo que depende deste; o valor segue no formulário, sem controle. */
+  readonly aoMudar?: (valor: string) => void;
 }) {
   return (
     <div className="flex flex-col gap-1">
       <CampoObrigatorio para={id} rotulo={rotulo} obrigatorio={obrigatorio} />
       <select
         {...propsDoControle(id, obrigatorio)}
+        {...(aviso ? { "aria-describedby": `${id}-aviso` } : {})}
         name={id}
         defaultValue={valor}
+        onChange={aoMudar ? (e) => aoMudar(e.target.value) : undefined}
         className={CAMPO}
       >
         <option value="">{vazio}</option>
@@ -51,6 +59,11 @@ export function CampoDeEscolha({
           </option>
         ))}
       </select>
+      {aviso ? (
+        <p id={`${id}-aviso`} className="text-atrasado-tinta text-xs" data-slot="fora-da-lista">
+          {aviso}
+        </p>
+      ) : null}
     </div>
   );
 }

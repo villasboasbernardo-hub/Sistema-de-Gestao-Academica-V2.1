@@ -51,6 +51,7 @@ import {
 import { motivoDoImpedimento } from "@/lib/dominio/exclusao-de-instrutor";
 import { DICA_SEM_LEITURA } from "@/lib/dominio/exclusao-permanente";
 import { mediaSemanalDaAtribuicao } from "@/lib/dominio/media-semanal";
+import { agruparPorCursoENome, resumoDasVersoes } from "@/lib/dominio/habilitacao-por-curso";
 import { disciplinasSoHabilitadas } from "@/lib/dominio/so-habilitado";
 import { anoEscolhido } from "@/lib/navegacao/ano-da-tela";
 import { lerParametros } from "@/lib/navegacao/esquema";
@@ -227,12 +228,22 @@ export default async function FichaDoInstrutor({
         );
   const habilitadasEmLeitura = vinculosRes.error
     ? null
-    : habilitadas.flatMap((id) => {
-        const d = doCatalogo.get(id);
-        return d
-          ? [{ nome: d.nome, sigla: d.sigla, soHabilitado: soHabilitadas?.has(id) ?? false }]
-          : [];
-      });
+    : /*
+       * Spec 043: uma linha por curso e nome, como no painel da edição. ⚠️ A marca «só habilitado» só vale quando NENHUMA
+       *    das versões habilitadas tem atribuição no ano — a da turma de 2026 é do currículo de 2026.
+       */
+      agruparPorCursoENome(
+        habilitadas.flatMap((id) => {
+          const d = doCatalogo.get(id);
+          return d ? [d] : [];
+        }),
+      ).map((g) => ({
+        chave: g.chave,
+        nome: g.nome,
+        sigla: g.sigla,
+        curriculos: resumoDasVersoes(g.versoes),
+        soHabilitado: soHabilitadas !== null && g.versoes.every((v) => soHabilitadas.has(v.id)),
+      }));
   // ⚠️ Falha de leitura é "—", não zero (`RN-DEG-01`): zero afirmaria que não houve aula.
   const ministrada = cargaRes.error ? null : Number(cargaRes.data?.ta_ministrado_ano ?? 0);
   const prevista = cargaRes.error ? null : Number(cargaRes.data?.ta_previsto_ano ?? 0);

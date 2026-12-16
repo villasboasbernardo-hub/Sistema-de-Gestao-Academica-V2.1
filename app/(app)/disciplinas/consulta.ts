@@ -41,6 +41,8 @@ export type InstrutorDaLinha = {
   readonly codigo: string;
   readonly nome: string;
   readonly temposPrevistos: number | null;
+  /** Os tempos informados à mão (caso 4 do `FR-041`); `null` quando a parcela é calculada. */
+  readonly temposInformados: number | null;
 };
 
 /**
@@ -72,6 +74,8 @@ export type UnidadeDaLinha = {
   readonly topico: string;
   readonly chPrevistaTempos: number;
   readonly ativa: boolean;
+  /** Quem ficou com a unidade NESTA turma (caso 5 do `FR-041`); `null` sem divisão por unidade. */
+  readonly instrutorId: string | null;
 };
 
 /** Um item de avaliação do currículo da disciplina (spec 014, FR-038). */
@@ -116,6 +120,13 @@ export type LinhaDaGradeDeDisciplinas = {
   readonly instrutores: readonly InstrutorDaLinha[];
   /** Quem pode ser atribuído. Vazio = ninguém habilitado, e a tela oferece o caminho de habilitar. */
   readonly habilitados: readonly HabilitadoDaLinha[];
+  /**
+   * Os habilitados E quem já está atribuído, em antiguidade (spec 043, FR-009). Quem perdeu a habilitação continua na
+   * turma até alguém tirá-lo: fora desta lista, ele sumia do cartão e a gravação seguinte o retirava sem aviso.
+   */
+  readonly doCartao: readonly HabilitadoDaLinha[];
+  /** A divisão gravada foi lida? `false` esconde a edição: gravar por cima do que não se leu apagaria a divisão. */
+  readonly divisaoLida: boolean;
   readonly unidades: readonly UnidadeDaLinha[];
   /** As avaliações do currículo da disciplina, ativas e inativas (regra 4: a inativa continua na lista). */
   readonly avaliacoesDoCurriculo: readonly ItemDoCurriculoDaLinha[];
@@ -190,6 +201,18 @@ function nomeDaFicha(f: FichaCrua): string {
     nomeCompleto: f.nome_completo ?? "",
     nomeDeGuerra: f.nome_guerra,
   });
+}
+
+function paraOSeletor(f: FichaCrua): HabilitadoDaLinha {
+  return {
+    instrutorId: f.id,
+    codigo: f.codigo ?? "",
+    nome: nomeDaFicha(f),
+    pg: f.posto_graduacao ?? "",
+    especialidade: f.esp_hab_obs,
+    nomeCompleto: f.nome_completo ?? "",
+    nomeDeGuerra: f.nome_guerra,
+  };
 }
 
 export async function lerGradeDeDisciplinas(filtro: {
@@ -345,6 +368,7 @@ export async function lerGradeDeDisciplinas(filtro: {
       topico: u.topico,
       chPrevistaTempos: Number(u.ch_prevista_tempos),
       ativa: u.status === "ativo",
+      instrutorId: null,
     });
     unidadesPorDisciplina.set(u.disciplina_id, lista);
   }
@@ -403,15 +427,7 @@ export async function lerGradeDeDisciplinas(filtro: {
   for (const f of fichasOrdenadas) {
     for (const disciplinaId of disciplinasDoHabilitado.get(f.id) ?? []) {
       const lista = habilitadosPorDisciplina.get(disciplinaId) ?? [];
-      lista.push({
-        instrutorId: f.id,
-        codigo: f.codigo ?? "",
-        nome: nomeDaFicha(f),
-        pg: f.posto_graduacao ?? "",
-        especialidade: f.esp_hab_obs,
-        nomeCompleto: f.nome_completo ?? "",
-        nomeDeGuerra: f.nome_guerra,
-      });
+      lista.push(paraOSeletor(f));
       habilitadosPorDisciplina.set(disciplinaId, lista);
     }
   }
@@ -422,6 +438,9 @@ export async function lerGradeDeDisciplinas(filtro: {
     { turmaDisciplinaId: string; inicio: string | null; termino: string | null; executados: number }
   >();
   const instrutoresPorDisciplina = new Map<string, InstrutorDaLinha[]>();
+  const doCartaoPorDisciplina = new Map<string, HabilitadoDaLinha[]>();
+  const donoDaUnidade = new Map<string, string>();
+  let divisaoLida = true;
 
   if (turmaEscolhida) {
     const [gradeRes, execucaoRes] = await Promise.all([
@@ -462,21 +481,48 @@ export async function lerGradeDeDisciplinas(filtro: {
       // ⚠️ **A ORDEM É A DA ANTIGUIDADE, e ela vem da VIEW**, não de um `order by` nome. É a mesma
       //    escala que o rateio usa; ordenar aqui de outro jeito faria a tela mostrar as parcelas em
       //    ordem diferente da que as gerou.
-      const atribuicoesRes = await supabase
-        .from("vw_instrutor_carga_prevista")
-        .select("turma_disciplina_id, disciplina_id, instrutor_id, tempos_previstos")
-        .in("turma_disciplina_id", idsDaGrade);
-
-      const idsDeInstrutores = [
-        ...new Set((atribuicoesRes.data ?? []).map((a) => a.instrutor_id as string)),
-      ];
+      // ⚠️ A view diz a PARCELA; a divisão gravada (o que foi informado à mão e quem tem cada unidade) está nas tabelas,
+      //    e o editor precisa dela para nascer como está no banco (spec 043, FR-009).
+      const [atribuicoesRes, informadosRes, donosRes] = await Promise.all([
+        supabase
+          .from("vw_instrutor_carga_prevista")
+          .select("turma_disciplina_id, disciplina_id, instrutor_id, tempos_previstos")
+          .in("turma_disciplina_id", idsDaGrade),
+        supabase
+          .from("turma_disciplina_instrutor")
+          .select("turma_disciplina_id, instrutor_id, ch_prevista_tempos")
+          .in("turma_disciplina_id", idsDaGrade)
+          .eq("status", "ativo")
+          .not("ch_prevista_tempos", "is", null),
+        supabase
+          .from("turma_disciplina_unidade")
+          .select("unidade_ensino_id, instrutor_id")
+          .in("turma_disciplina_id", idsDaGrade)
+          .eq("status", "ativo"),
+      ]);
+      divisaoLida =
+        atribuicoesRes.error === null && informadosRes.error === null && donosRes.error === null;
+      const informados = new Map(
+        (informadosRes.data ?? []).map((i) => [
+          `${i.turma_disciplina_id}|${i.instrutor_id}`,
+          Number(i.ch_prevista_tempos),
+        ]),
+      );
+      for (const u of donosRes.data ?? []) donoDaUnidade.set(u.unidade_ensino_id, u.instrutor_id);
 
       const nomes = new Map<string, { codigo: string; nome: string }>();
-      if (idsDeInstrutores.length > 0) {
+      const noCartao = new Map<string, Set<string>>();
+      for (const [id, dele] of disciplinasDoHabilitado) noCartao.set(id, new Set(dele));
+      for (const a of atribuicoesRes.data ?? []) {
+        const id = a.instrutor_id as string;
+        const dele = noCartao.get(id) ?? new Set<string>();
+        noCartao.set(id, dele.add(a.disciplina_id as string));
+      }
+      if (noCartao.size > 0) {
         const instrutoresRes = await supabase
           .from("vw_instrutores")
           .select(COLUNAS_DO_NOME)
-          .in("id", idsDeInstrutores)
+          .in("id", [...noCartao.keys()])
           // ⚠️ A ordem é pedida ao BANCO mesmo aqui, onde só se lê o nome: a guarda do `SC-002.1`
           //    cobra `ordem_antiguidade` em **toda** leitura de lista de instrutor, e ela está certa
           //    — uma leitura sem ordem hoje vira uma lista exibida sem ordem amanhã.
@@ -484,6 +530,11 @@ export async function lerGradeDeDisciplinas(filtro: {
         for (const bruta of instrutoresRes.data ?? []) {
           const i = bruta as unknown as FichaCrua;
           nomes.set(i.id, { codigo: i.codigo ?? "", nome: nomeDaFicha(i) });
+          for (const disciplinaId of noCartao.get(i.id) ?? []) {
+            const lista = doCartaoPorDisciplina.get(disciplinaId) ?? [];
+            lista.push(paraOSeletor(i));
+            doCartaoPorDisciplina.set(disciplinaId, lista);
+          }
         }
       }
 
@@ -496,6 +547,7 @@ export async function lerGradeDeDisciplinas(filtro: {
           codigo: identificacao?.codigo ?? "",
           nome: identificacao?.nome ?? "(instrutor sem ficha legível)",
           temposPrevistos: a.tempos_previstos === null ? null : Number(a.tempos_previstos),
+          temposInformados: informados.get(`${a.turma_disciplina_id}|${a.instrutor_id}`) ?? null,
         });
         instrutoresPorDisciplina.set(disciplinaId, lista);
       }
@@ -515,7 +567,10 @@ export async function lerGradeDeDisciplinas(filtro: {
     : disciplinas;
 
   const linhas: LinhaDaGradeDeDisciplinas[] = visiveis.map((d) => {
-    const unidades = unidadesPorDisciplina.get(d.id) ?? [];
+    const unidades = (unidadesPorDisciplina.get(d.id) ?? []).map((u) => ({
+      ...u,
+      instrutorId: donoDaUnidade.get(u.id) ?? null,
+    }));
     const daTurma = porTurmaDisciplina.get(d.id);
     return {
       disciplinaId: d.id,
@@ -536,6 +591,8 @@ export async function lerGradeDeDisciplinas(filtro: {
       temposExecutados: daTurma?.executados ?? 0,
       instrutores: instrutoresPorDisciplina.get(d.id) ?? [],
       habilitados: habilitadosPorDisciplina.get(d.id) ?? [],
+      doCartao: doCartaoPorDisciplina.get(d.id) ?? habilitadosPorDisciplina.get(d.id) ?? [],
+      divisaoLida,
       unidades,
       avaliacoesDoCurriculo: itensPorDisciplina.get(d.id) ?? [],
       avisoDaSoma:

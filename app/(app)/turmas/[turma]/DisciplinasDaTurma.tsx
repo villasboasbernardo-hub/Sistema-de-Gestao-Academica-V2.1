@@ -356,6 +356,8 @@ export function DisciplinasDaTurma({
                 modoDaDisciplina={l.modoAtribuicaoPadrao}
                 atribuidos={l.instrutores}
                 habilitados={l.habilitados}
+                doCartao={l.doCartao}
+                divisaoLida={l.divisaoLida}
                 unidades={l.unidades}
                 escala={escala}
                 podeEditar={podeEditar}

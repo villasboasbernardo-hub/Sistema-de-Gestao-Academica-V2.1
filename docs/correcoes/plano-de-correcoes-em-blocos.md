@@ -1062,6 +1062,25 @@ squash pelo PR #124.
 | **PEND-042-8** | **TC-017: a mensagem da grade e a do editor podem mostrar períodos diferentes ao mesmo tempo**, quando uma é mais antiga que a outra | Nada |
 | **PEND-042-9** | **TC-018: a disciplina com período na ficha e sem linha no cronograma** não aparece em aviso nenhum. Ligado à `PEND-042-6` | Decisão de Bernardo |
 | **PEND-042-10** | **TC-019: excluir o cronograma com a lista «Confira» aberta** deixa a lista na tela, e o «Criar cronograma» só volta depois de «Conferido». Nenhum dado se perde | Nada |
+## Bloco 27 — habilitação por curso, e o cartão de instrutores (spec 043)
+
+Aberto em 15/12/2026, a pedido de Bernardo Villas Boas. Ramo `feat/habilitacao-por-curso`, spec
+`specs/043-bloco-27-habilitacao-por-curso/`. **Sem migration.** A disciplina de vários currículos vira uma linha por curso; o
+cartão da turma só pergunta como dividir a partir de dois instrutores; a habilitação gravada aparece sem F5; e Escolaridade, Categoria e
+Especialidade/Habilitação viram seleção no cadastro do instrutor.
+
+### Pendências nomeadas do Bloco 27
+
+| # | O que fica | Depende de |
+|---|---|---|
+| **PEND-043-1** | **A disciplina criada à mão, ou com nome novo, num currículo não herda a habilitação** das outras versões: alguém precisa marcar a linha (que aparece como parcial). A cópia de currículo já herda. Herdar sempre pede gatilho ou mudança na RPC — migration que altera, portão 9.4 | Decisão de Bernardo |
+| **PEND-043-2** | **Nomes que diferem em mais que o ponto continuam em linhas separadas**: *TFM* × *TREINAMENTO FÍSICO MILITAR*, *INFO. APLICADA* × *INFORMÁTICA APLICADA*, *NAVEGAÇÃO - SISTEMAS* × *NAVEGAÇÃO: SISTEMAS*. Juntá-los é corrigir o nome no cadastro | Correção de cadastro |
+| **PEND-043-3** | **Vínculo ativo com disciplina ou curso desativado impediria gravar a ficha do instrutor** (o formulário manda todos os vínculos ativos, e a RPC recusa). Anterior ao bloco; 0 casos na cópia local do remoto de 15/12/2026 | Nada |
+| **PEND-043-4** | **Reserva com habilitação**: 4 cadastros têm *(RM1-ME)*, *(RM1-MT)*, *(RM1-FR)* e *(RM1-HN)*, fora da lista. Um campo só não guarda as duas coisas: manter a combinação como opção, ficar só com *RM1*, ou separar em dois campos (migration). A **categoria** *Militar* (2) fica como está até nova decisão. E as listas podem ir para `config_listas`, editáveis pelo Admin (migration) | Decisão de Bernardo |
+| **PEND-043-6** | **Conferir as siglas com a relação oficial da Marinha**: `CA` de praça (*Caldeira*, por Bernardo, contra *Controle Aéreo*, na v2.0); as que a v2.0 nomeia com dois sentidos (`AV` Aviação/FN, `MO` Motores/Motorista, `CO` Comunicações/Cozinheiro); e se outra sigla muda entre oficial e praça | Relação oficial, que Bernardo envia |
+| **PEND-043-7** | **Achados do crítico que já existiam na `main`** (15/12/2026): a página da turma e a lista de turmas passam da largura em 390 px; a busca do painel de disciplinas não ignora acento; turma, DSA, ficha e lista de instrutores levam de 2,4 a 2,9 s na cópia local; a recusa do cadastro não marca nem foca o campo; sair da edição do instrutor não avisa da mudança perdida; o botão só com ícone tem 32 px | Bloco próprio |
+| **PEND-043-8** | **Dois casos raros do cartão de instrutores** (crítico, volta 2): o que se digita some se outra aba gravar a divisão da mesma disciplina e, depois, uma habilitação; e, com uma unidade desativada depois da divisão, o cartão soma só as ativas e o banco aceita a soma menor (0 casos na cópia de 15/12/2026) | Junto do próximo ajuste do cartão |
+| **PEND-043-5** | **Campos que continuam livres por não terem lista definida**: Organização militar, Departamento/Divisão, Área de conhecimento, Formação, Última avaliação de desempenho, Órgão emissor. A spec 016 herdada manda OM, Departamento e Formação ficarem livres (`FR-014`) | Decisão de Bernardo |
 
 ---
 
