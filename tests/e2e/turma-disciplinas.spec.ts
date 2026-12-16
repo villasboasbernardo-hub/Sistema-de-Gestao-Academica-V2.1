@@ -16,8 +16,9 @@
  * mudaria todas as outras — sintoma mudo, que aparece semanas depois, na turma do lado.
  */
 import { expect, test, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
 
-import { apagarConta, criarConta, emailDeTeste, entrar } from "./conta-de-teste";
+import { apagarConta, chaveLocal, criarConta, emailDeTeste, entrar } from "./conta-de-teste";
 import { abrirLinha, conferirQueALinhaAlterna, linhaExpansivel } from "./linha-expansivel";
 import { clicarNaTurmaDaLista } from "./navegar-turmas";
 import {
@@ -332,6 +333,261 @@ test.describe("⚠️ CRITÉRIO 4 · o período é DAQUELA turma, e de mais nenh
     // A coluna da própria seção passa a mostrar o período, sem `reload`.
     // ⚠️ A célula do período é EXIBIÇÃO: DD/MM/AAAA. O `fill` acima continua em ISO, que é o valor.
     await expect(page.locator(SECAO)).toContainText("01/04/2026");
+  });
+});
+
+/*
+ * Spec 042 (Bloco 26): o período da ficha e as semanas do cronograma andam juntos. Medido no BANCO, não só na tela.
+ * A turma T1 vai de 02/03 a 30/06/2026; 06/04, 13/04, 20/04 e 27/04 são segundas-feiras.
+ */
+test.describe("spec 042 · o período da ficha ↔ as semanas do cronograma", () => {
+  const servico = () =>
+    createClient(chaveLocal("API_URL"), chaveLocal("SECRET_KEY"), {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+  let linhaId = "";
+
+  async function celulas(): Promise<Record<string, number>> {
+    const { data, error } = await servico()
+      .from("cronograma_celulas")
+      .select("semana, ta")
+      .eq("linha_id", linhaId)
+      .eq("status", "ativo")
+      .order("semana");
+    if (error) throw new Error(error.message);
+    return Object.fromEntries(
+      (data as { semana: string; ta: number }[]).map((c) => [c.semana, c.ta]),
+    );
+  }
+
+  async function limpar(): Promise<void> {
+    await servico().from("cronograma_celulas").delete().eq("turma_id", amostra.turmaUmId);
+    await servico().from("cronograma_linhas").delete().eq("turma_id", amostra.turmaUmId);
+  }
+
+  async function digitarPeriodo(page: Page, inicio: string, termino: string): Promise<void> {
+    await page.locator('[data-slot="editar-periodo"]').click();
+    await page.locator('input[name="previsao_inicio"]').fill(inicio);
+    await page.locator('input[name="previsao_termino"]').fill(termino);
+    await page.locator('[data-slot="gravar-periodo"]').click();
+  }
+
+  test.beforeEach(async () => {
+    await limpar();
+    await servico()
+      .from("turma_disciplina")
+      .update({ previsao_inicio: null, previsao_termino: null, origem_periodo: "nao_informado" })
+      .eq("turma_id", amostra.turmaUmId)
+      .eq("disciplina_id", amostra.disciplinaComUeId);
+    const { data, error } = await servico()
+      .from("cronograma_linhas")
+      .insert({
+        turma_id: amostra.turmaUmId,
+        tipo: "disciplina",
+        disciplina_id: amostra.disciplinaComUeId,
+        rotulo: DISCIPLINA_COM_UE.nome,
+        ordem: 1,
+      })
+      .select("id")
+      .single();
+    if (error) throw new Error(`falha ao semear a linha do cronograma: ${error.message}`);
+    linhaId = (data as { id: string }).id;
+  });
+  test.afterAll(limpar);
+
+  test("gravar o período realça as semanas com 0; encurtá-lo sobre tempos digitados pede confirmação", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await irASecaoDaTurma(page, CODIGO_DA_TURMA_UM);
+    await abrirDetalhe(page, DISCIPLINA_COM_UE.nome);
+    await digitarPeriodo(page, "2026-04-06", "2026-04-24");
+    await expect(
+      page.getByRole("status").filter({ hasText: "3 semana(s) realçada(s)" }),
+    ).toBeVisible();
+    expect(await celulas()).toEqual({ "2026-04-06": 0, "2026-04-13": 0, "2026-04-20": 0 });
+
+    await servico()
+      .from("cronograma_celulas")
+      .update({ ta: 5 })
+      .eq("linha_id", linhaId)
+      .eq("semana", "2026-04-20");
+
+    // Encurtar deixa 5 TA de fora: a tela pergunta, e NADA foi gravado ainda.
+    await digitarPeriodo(page, "2026-04-06", "2026-04-17");
+    const aviso = page.locator('[data-slot="confirmar-semanas"]');
+    await expect(aviso).toContainText("5 TA");
+    await expect(aviso).toContainText("20/04/2026");
+    await expect(page.locator('input[name="previsao_termino"]')).toHaveValue("2026-04-17");
+    expect(
+      (await lerGradeDaTurma(amostra.turmaUmId, amostra.disciplinaComUeId)).previsaoTermino,
+    ).toBe("2026-04-24");
+    expect(await celulas()).toEqual({ "2026-04-06": 0, "2026-04-13": 0, "2026-04-20": 5 });
+
+    await page.locator('[data-slot="gravar-periodo"]').click();
+    await expect(page.getByRole("status").filter({ hasText: "1 retirada(s)" })).toBeVisible();
+    expect(await celulas()).toEqual({ "2026-04-06": 0, "2026-04-13": 0 });
+    expect(
+      (await lerGradeDaTurma(amostra.turmaUmId, amostra.disciplinaComUeId)).previsaoTermino,
+    ).toBe("2026-04-17");
+
+    /* TC-007: limpar as duas datas volta a «não informado», e o cronograma fica como está. */
+    await digitarPeriodo(page, "", "");
+    await expect(page.getByRole("status").filter({ hasText: "Sem as duas datas" })).toBeVisible();
+    const limpo = await lerGradeDaTurma(amostra.turmaUmId, amostra.disciplinaComUeId);
+    expect([limpo.previsaoInicio, limpo.origemPeriodo]).toEqual([null, "nao_informado"]);
+    expect(await celulas()).toEqual({ "2026-04-06": 0, "2026-04-13": 0 });
+  });
+
+  test("no cronograma: o botão leva o período; semana nova o estende; digitar sobre o 0 substitui", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const { error } = await servico()
+      .from("cronograma_celulas")
+      .insert(
+        ["2026-04-06", "2026-04-13"].map((semana) => ({
+          linha_id: linhaId,
+          turma_id: amostra.turmaUmId,
+          semana,
+          ta: 0,
+        })),
+      );
+    expect(error).toBeNull();
+
+    await irASecaoDaTurma(page, CODIGO_DA_TURMA_UM);
+    await page.locator('[data-slot="abrir-o-cronograma"]').first().click();
+    const linha = page.locator('[data-slot="grade-do-cronograma"] tr[data-tipo="disciplina"]', {
+      hasText: DISCIPLINA_COM_UE.nome,
+    });
+    const celula = (semana: string) => linha.locator(`td[data-semana="${semana}"]`);
+    await expect(celula("2026-04-06")).toHaveText("0", { timeout: 20_000 });
+    await expect(celula("2026-04-06")).toHaveAttribute("data-tom", "disciplina");
+
+    await page.locator('[data-slot="levar-periodos"]').click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Levar os períodos" }).click();
+    await expect(page.locator('[data-slot="periodos-divergentes"]')).toHaveCount(0, {
+      timeout: 20_000,
+    });
+    const periodo = async () => {
+      const g = await lerGradeDaTurma(amostra.turmaUmId, amostra.disciplinaComUeId);
+      return [g.previsaoInicio, g.previsaoTermino];
+    };
+    expect(await periodo()).toEqual(["2026-04-06", "2026-04-17"]);
+
+    // Digitar 4 sobre o 0 grava 4, e não 40.
+    await celula("2026-04-06").click();
+    await page.keyboard.type("4");
+    await page.keyboard.press("Enter");
+    await expect(page.locator('[data-slot="aviso-da-grade"]')).toContainText("Gravado: 4 TA");
+
+    // Uma semana nova no fim estende o término até a sexta-feira dela.
+    await celula("2026-04-27").click();
+    await page.keyboard.type("2");
+    await page.keyboard.press("Enter");
+    await expect(page.locator('[data-slot="aviso-da-grade"]')).toContainText(
+      "06/04/2026 a 01/05/2026",
+    );
+    expect(await periodo()).toEqual(["2026-04-06", "2026-05-01"]);
+
+    /* TC-001: outra pessoa encurta o término na ficha; apagar uma semana do MEIO não devolve a data do cronograma. */
+    await servico()
+      .from("turma_disciplina")
+      .update({ previsao_termino: "2026-04-15" })
+      .eq("turma_id", amostra.turmaUmId)
+      .eq("disciplina_id", amostra.disciplinaComUeId);
+    await celula("2026-04-13").click();
+    await page.keyboard.press("Delete");
+    await page.keyboard.press("Enter");
+    await expect(page.locator('[data-slot="aviso-da-grade"]')).toContainText("Semana sem aula");
+    expect(await celulas()).toEqual({ "2026-04-06": 4, "2026-04-27": 2 });
+    expect(await periodo()).toEqual(["2026-04-06", "2026-04-15"]);
+  });
+
+  test("criar do currículo realça o período e a lista fica; a 1ª célula não encolhe a ficha", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const banco = servico();
+    const naFicha = async () => {
+      const g = await lerGradeDaTurma(amostra.turmaUmId, amostra.disciplinaComUeId);
+      return [g.previsaoInicio, g.previsaoTermino];
+    };
+    await banco
+      .from("turma_disciplina")
+      .update({
+        previsao_inicio: "2026-04-06",
+        previsao_termino: "2026-04-24",
+        origem_periodo: "manual",
+      })
+      .eq("turma_id", amostra.turmaUmId)
+      .eq("disciplina_id", amostra.disciplinaComUeId);
+    await banco
+      .from("cronograma_linhas")
+      .update({ status: "inativo" })
+      .eq("turma_id", amostra.turmaUmId);
+
+    await irASecaoDaTurma(page, CODIGO_DA_TURMA_UM);
+    await page.locator('[data-slot="abrir-o-cronograma"]').first().click();
+    await page.locator('[data-slot="criar-cronograma"]').click();
+    await page.locator('[data-slot="confirmar-criacao"]').click();
+
+    /* TC-015: a grade aparece e a lista CONTINUA na tela até a pessoa fechar. */
+    const confira = page.locator('[data-slot="avisos-da-criacao"]');
+    await expect(page.locator('[data-slot="grade-do-cronograma"]')).toHaveAttribute(
+      "data-modo",
+      "previsto",
+      { timeout: 20_000 },
+    );
+    await page.waitForTimeout(4_000);
+    // O cronograma grava o nome da disciplina em maiúsculas.
+    await expect(confira).toContainText(DISCIPLINA_COM_UE.nome, { ignoreCase: true });
+    await page.locator('[data-slot="fechar-avisos-da-criacao"]').click();
+    await expect(confira).toHaveCount(0);
+
+    /* TC-014: disciplina sem nenhuma semana; a primeira célula não encolhe o período que a ficha já tinha. */
+    const { error } = await banco
+      .from("cronograma_celulas")
+      .update({ status: "inativo" })
+      .eq("turma_id", amostra.turmaUmId);
+    expect(error).toBeNull();
+    await page.reload();
+    const celula = page
+      .locator('[data-slot="grade-do-cronograma"] tr[data-tipo="disciplina"]', {
+        hasText: DISCIPLINA_COM_UE.nome,
+      })
+      .locator('td[data-semana="2026-04-06"]');
+    await celula.click();
+    await page.keyboard.type("4");
+    await page.keyboard.press("Enter");
+    await expect(page.locator('[data-slot="aviso-da-grade"]')).toContainText("Gravado: 4 TA");
+    expect(await naFicha()).toEqual(["2026-04-06", "2026-04-24"]);
+    await expect(page.locator('[data-slot="periodos-divergentes"]')).toBeVisible();
+  });
+
+  test("quem não edita o cronograma grava o período, e as semanas ficam como estavam", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const admin = EMAIL;
+    const encarregado = emailDeTeste("turmadisc-op", PROCESSO);
+    await criarConta(encarregado, `USR-TDISCO-${PROCESSO}`, "encarregado_administracao_academica");
+    try {
+      EMAIL = encarregado;
+      await irASecaoDaTurma(page, CODIGO_DA_TURMA_UM);
+      await abrirDetalhe(page, DISCIPLINA_COM_UE.nome);
+      await digitarPeriodo(page, "2026-04-06", "2026-04-24");
+      await expect(
+        page.getByRole("status").filter({ hasText: "não edita o cronograma" }),
+      ).toBeVisible();
+      expect(await celulas()).toEqual({});
+      expect(
+        (await lerGradeDaTurma(amostra.turmaUmId, amostra.disciplinaComUeId)).previsaoInicio,
+      ).toBe("2026-04-06");
+    } finally {
+      EMAIL = admin;
+      await apagarConta(encarregado);
+    }
   });
 });
 

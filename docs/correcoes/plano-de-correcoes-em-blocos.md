@@ -1041,6 +1041,28 @@ Aberto em 15/12/2026, a pedido de Bernardo Villas Boas. Ramo `fix/BLOCO-25-perfi
 função de alcance (**portão 9.4**) e só vai ao remoto depois do "aprovado" de Bernardo. As leituras adotadas como mais
 restritivas (D-1 a D-11) estão na §5 da spec e dependem da confirmação dele.
 
+## Bloco 26 — o período da disciplina e o cronograma andam juntos (spec 042)
+
+Aberto em 15/12/2026, a pedido de Bernardo Villas Boas. Ramo `fix/BLOCO-26-periodos-e-cronograma`, spec
+`specs/042-bloco-26-periodos-e-cronograma/`. **Sem migration.** As decisões adotadas por padrão (D-1 a D-10) estão na §3 da
+spec. **Encerrado em 15/12/2026**: aprovado por Bernardo Villas Boas, com as três escolhas abaixo, e mesclado na `main` por
+squash pelo PR #124.
+
+### Pendências nomeadas do Bloco 26
+
+| # | O que fica | Depende de |
+|---|---|---|
+| **PEND-042-1** | **Quem digita os tempos.** O pedido fala no operador; só o Admin tem `cronograma:editar`. Dar a permissão a outros perfis é linha da matriz `perfil_permissao` (migration, portão 9.4) | **Decidido em 15/12/2026:** só o Admin digita |
+| **PEND-042-2** | **Segunda e sexta, ou dia útil.** O período usa a segunda e a sexta da semana, sem descontar feriado | **Decidido em 15/12/2026:** segunda e sexta |
+| **PEND-042-3** | **Os períodos de 2027 no remoto.** O botão do editor resolve turma a turma; uma carga de uma vez é escrita no remoto | **Decidido em 15/12/2026:** pelo botão, turma a turma |
+| **PEND-042-4** | **Mudar as datas da turma não refaz os períodos.** A diferença aparece no aviso do editor do Previsto | Nada |
+| **PEND-042-5** | **TC-008: a média semanal do instrutor divide por `disciplinas.semanas`**, e não pelas semanas do período. Mudar altera o resultado da view em tela (portão 9.4) | Decisão de Bernardo |
+| **PEND-042-6** | **TC-006: «Incluir linha» não oferece disciplina** — retirar uma disciplina do cronograma só tem volta excluindo e recriando. Anterior ao bloco (spec 035) | Decisão de Bernardo |
+| **PEND-042-7** | **TC-010: as células da grade não recebem foco pelo teclado.** Anterior ao bloco; ver `PEND-039-6` | Nada |
+| **PEND-042-8** | **TC-017: a mensagem da grade e a do editor podem mostrar períodos diferentes ao mesmo tempo**, quando uma é mais antiga que a outra | Nada |
+| **PEND-042-9** | **TC-018: a disciplina com período na ficha e sem linha no cronograma** não aparece em aviso nenhum. Ligado à `PEND-042-6` | Decisão de Bernardo |
+| **PEND-042-10** | **TC-019: excluir o cronograma com a lista «Confira» aberta** deixa a lista na tela, e o «Criar cronograma» só volta depois de «Conferido». Nenhum dado se perde | Nada |
+
 ---
 
 ## Fora do plano

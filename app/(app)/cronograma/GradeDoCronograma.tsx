@@ -328,6 +328,8 @@ export function GradeDoCronograma({
                           aria-label={`TA de ${l.rotulo} na semana de ${semana.faixa}`}
                           className="bg-superficie text-texto w-full border-0 p-1 text-center outline-none"
                           defaultValue={editando.texto}
+                          /* Spec 042: a semana realçada abre com «0»; selecionado, o número digitado o substitui. */
+                          onFocus={(e) => e.target.select()}
                           onKeyDown={(e) => {
                             if (e.key === "Enter" || e.key === "Tab") {
                               e.preventDefault();
