@@ -29,6 +29,8 @@ const SEMANAS = ["2026-04-06", "2026-04-13", "2026-04-20"] as const;
 
 let ADMIN = "";
 let VISU = "";
+let AJUDANTE = "";
+let ENCARREGADO = "";
 let S: DsaSemeado;
 let P = 0;
 let turmaId = "";
@@ -165,6 +167,10 @@ test.beforeAll(async ({}, info) => {
   VISU = emailDeTeste("cronograma-visu", P);
   await criarConta(ADMIN, `USR-CRG-${P}`);
   await criarConta(VISU, `USR-CRGV-${P}`, "visualizacao", "geral");
+  AJUDANTE = emailDeTeste("cronograma-aju", P);
+  ENCARREGADO = emailDeTeste("cronograma-enc", P);
+  await criarConta(AJUDANTE, `USR-CRGA-${P}`, "ajudante_administracao_academica", "geral");
+  await criarConta(ENCARREGADO, `USR-CRGE-${P}`, "encarregado_administracao_academica", "geral");
   S = await semearDsa(P, ADMIN);
   const { data } = await banco()
     .from("turmas")
@@ -186,6 +192,8 @@ test.afterAll(async () => {
   await limparDsa(S);
   await apagarConta(ADMIN);
   await apagarConta(VISU);
+  await apagarConta(AJUDANTE);
+  await apagarConta(ENCARREGADO);
 });
 
 async function irAoCronograma(page: Page, email: string): Promise<void> {
@@ -1000,11 +1008,39 @@ test("TC-024 · por disciplina, num ano sem nada, a frase acompanha o modo", asy
   await expect(vazio).toContainText("Nenhum tempo lançado no DSA neste ano", { timeout: 20_000 });
 });
 
-test("US9 · excluir o cronograma: exclusão LÓGICA — as linhas ficam inativas, e o botão de criar volta", async ({
+test("spec 044, item 5 · o Ajudante retira uma linha pela tela: ela e a carga ficam inativas", async ({
+  page,
+}) => {
+  const { data: antes } = await banco()
+    .from("cronograma_linhas")
+    .select("id")
+    .eq("turma_id", turmaId)
+    .eq("rotulo", ROTULO_DA_DISCIPLINA)
+    .eq("status", "ativo");
+  expect(antes).toHaveLength(1);
+  const linha = (antes as { id: string }[])[0]!.id;
+  await irAoCronograma(page, AJUDANTE);
+  await escolherTurma(page);
+  await linhaDaDisciplina(page).locator('[data-slot="escolher-linha"]').click();
+  await page.locator('[data-slot="retirar-linha"]').click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Retirar" }).click();
+  await expect(linhaDaDisciplina(page)).toHaveCount(0, { timeout: 20_000 });
+  const { data: depois } = await banco()
+    .from("cronograma_linhas")
+    .select("status, cronograma_celulas(status)")
+    .eq("id", linha)
+    .single();
+  const lida = depois as unknown as { status: string; cronograma_celulas: { status: string }[] };
+  expect(lida.status).toBe("inativo");
+  expect(lida.cronograma_celulas.length).toBeGreaterThan(0);
+  expect(lida.cronograma_celulas.every((c) => c.status === "inativo")).toBe(true);
+});
+
+test("US9 · excluir o cronograma, como Encarregado: exclusão LÓGICA — as linhas ficam inativas, e o botão de criar volta", async ({
   page,
 }) => {
   test.setTimeout(120_000);
-  await irAoCronograma(page, ADMIN);
+  await irAoCronograma(page, ENCARREGADO);
   await escolherTurma(page);
   await page.locator('[data-slot="excluir-cronograma"]').click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Excluir o cronograma" }).click();

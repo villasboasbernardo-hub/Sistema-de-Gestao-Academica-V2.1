@@ -16,6 +16,7 @@ const CODIGO = "9280028";
 const NOME = "Instrutor Da Ficha Do Operador";
 const OM = "OM-B28";
 let operador = "";
+let OUTRA = "";
 
 const limpar = async () => {
   await servico.from("instrutores").delete().eq("codigo", CODIGO);
@@ -66,6 +67,12 @@ test("do menu à ficha: edita as listas e a grade, e o dado pessoal fica como es
   await expect(page.locator('textarea[name="preferencia"]')).toHaveValue("Sem preferência");
 
   await page.locator('select[name="categoria"]').selectOption("TTC");
+  /* «Outra» abre o catálogo, e o escolhido vai para a sigla junto com a reserva. */
+  await page.locator('select[name="esp_hab_obs"]').selectOption("__outra__");
+  const doCatalogo = page.locator('select[name="esp_hab_obs_outra"]');
+  OUTRA = (await doCatalogo.locator("option").nth(1).getAttribute("value")) ?? "";
+  expect(OUTRA).toMatch(/^[A-Z]+$/);
+  await doCatalogo.selectOption(OUTRA);
   /* Só teclado: uma vez é preferência, duas é nunca. */
   await page.getByRole("button", { name: "Segunda-feira, manhã: Indiferente" }).focus();
   await page.keyboard.press("Space");
@@ -88,7 +95,7 @@ test("do menu à ficha: edita as listas e a grade, e o dado pessoal fica como es
     .single();
   expect(data).toEqual({
     categoria: "TTC",
-    esp_hab_obs: "(RM1-FR)",
+    esp_hab_obs: `(RM1-${OUTRA})`,
     om: OM,
     preferencia: "Sem preferência",
     telefone: "(21) 90000-0000",

@@ -393,6 +393,27 @@ describe("spec 044, item 5 · quem lança tempos no cronograma", () => {
     expect(data).toEqual([{ ta: 5 }]);
   });
 
+  it.each(["encarregado", "ajudante"] as const)(
+    "%s retira a linha e a carga dela, e devolve; o Operador não muda nenhuma",
+    async (conta) => {
+      const id = await linhaId();
+      const mudar = async (c: Conta, tabela: string, coluna: string, status: string) => {
+        const r = await sessao(c)
+          .from(tabela)
+          .update({ status } as never)
+          .eq(coluna, id)
+          .select("id");
+        expect(r.error).toBeNull();
+        return (r.data ?? []).length;
+      };
+      expect(await mudar("operadorGeral", "cronograma_linhas", "id", "inativo")).toBe(0);
+      for (const status of ["inativo", "ativo"]) {
+        expect(await mudar(conta, "cronograma_linhas", "id", status)).toBe(1);
+        expect(await mudar(conta, "cronograma_celulas", "linha_id", status)).toBeGreaterThan(0);
+      }
+    },
+  );
+
   it.each(["operadorGeral", "encarregadoEad", "operadorEad"] as const)(
     "%s NÃO: 42501 na célula, linha completa",
     async (conta) => {
