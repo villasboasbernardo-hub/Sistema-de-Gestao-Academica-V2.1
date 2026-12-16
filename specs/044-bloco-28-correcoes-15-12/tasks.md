@@ -15,10 +15,10 @@
 - [x] T050 itens 7 e 8 · [x] T051 item 17 · [x] T052 item 16
 
 ## Fase 3
-- [ ] T060 item 10 · [ ] T061 itens 12 e 13 · [ ] T062 item 14 · [ ] T063 item 15
+- [x] T060 item 10 · [x] T061 itens 12 e 13 · [x] T062 item 14 · [x] T063 item 15
 
 ## Fase 4
-- [ ] T070 item 11
+- [x] T070 item 11
 
 ## Fase 5
 - [ ] T080 verificação local completa e a rodada contra um banco sem as migrations

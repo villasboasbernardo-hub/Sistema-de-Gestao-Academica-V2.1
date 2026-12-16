@@ -3,7 +3,7 @@
 -- Data local do responsável: 16/12/2026.
 --
 -- ⚠️ PORTÃO 9.4: muda dado em uso. Não vai ao remoto sem o "aprovado" de Bernardo Villas Boas. Antes, depois e reversão:
---    `specs/044-…/banco.md` §6.
+--    `specs/044-…/banco.md` §7.
 --
 -- `Militar da Ativa` vira `Militar da ativa`, e `SCNS` vira `Servidor Civil`. Só muda a linha que ainda tem o texto antigo. A tela
 -- já lê as duas grafias como a mesma, então esta migration pode entrar em qualquer ordem com o código.

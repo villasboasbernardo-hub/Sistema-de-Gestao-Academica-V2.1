@@ -86,15 +86,45 @@ Nenhuma `RN-*` do documento 04 muda. A faixa de CH docente é a mesma (`RN-2027-
 - **D-15 (item 17).** A herança acontece no nascimento da disciplina (à mão ou por cópia) e soma: não tira habilitação de ninguém.
   Renomear uma disciplina depois não herda. Currículo desativado não passa habilitação.
 
-### Fases 3 e 4 *(a confirmar na implementação)*
+### Fase 3
 
-- **D-16 (item 10).** Só a linha `instrutores:editar` do Operador muda. O dado pessoal continua na função que confere o perfil.
-- **D-17 (item 12).** «SCNS» é trocado por «Servidor Civil» no dado; o código lê os dois enquanto a migration não entrar.
-- **D-18 (item 15).** A reserva ganha coluna própria e opcional (RM1, RM2, RM3, T, e RM1/RM2/RM3 com T). `regime_trabalho` não
-  entra nisso.
-- **D-19 (item 14).** A grade é guardada em coluna estruturada; a coluna `preferencia` fica como está.
-- **D-20 (item 11).** A célula que o banco não consulta, ou que o escopo nega, aparece travada e com o motivo. Ligar criar,
-  editar, excluir ou arquivar liga também visualizar; desligar visualizar desliga as outras.
+- **D-16 (item 10).** Só `instrutores:editar` do Operador muda. Pela mesma permissão ele também desativa e reativa o instrutor e
+  marca habilitações na ficha. Cadastrar e excluir continuam fora. O dado pessoal segue com os três perfis de hoje, e gravar a
+  ficha não o toca. O Operador restrito a EAD e o Operador de EAD não ganham nada.
+- **D-17 (item 12).** As categorias são Militar da ativa, Servidor Civil, TTC e MMN. A sigla TTC fica gravada e aparece como «Tarefa
+  por Tempo Certo (TTC)». «Militar da Ativa» e «SCNS» são trocados no dado por migration própria; a tela lê as duas grafias, e por
+  isso a ordem de entrada não importa.
+- **D-24 (itens 12 e 13).** Especialidade, categoria e OM vêm do que existe nos cadastros, com «Outra». NS e EBTT entram na
+  especialidade. O valor antigo fora da lista continua aparecendo até alguém trocá-lo.
+- **D-18 (item 15). Muda a forma prevista: não há coluna nova.** A tela mostra dois campos, especialidade e reserva, e grava o texto
+  único de hoje (`esp_hab_obs`), como «(RM1-FR)». Os 183 textos do remoto se separam sem ambiguidade, e uma segunda coluna criaria
+  duas fontes para a mesma sigla em mais de dez leituras. Funciona sem migration. `regime_trabalho` não entra nisso.
+- **D-25 (item 15).** A sigla se monta num lugar só (`lib/dominio/sigla-do-instrutor.ts`): praça da ativa «SO-HN»; reserva «SO
+  (RM1-FR)»; IM, FN e EN entre parênteses; oficial da Armada sem nada. O instrutor 55 tem «CA» gravado: a tela não mostra, e o
+  dado fica.
+- **D-19 (item 14).** A grade é coluna estruturada; o texto `preferencia` fica como está e vira observação ao lado dela. Cada célula
+  traz palavra e símbolo, além da cor.
+
+**A conferir com a relação oficial** (nada foi adivinhado): o instrutor 14, com «MT», que não está no catálogo; os onze com (RM2-T)
+(87, 89, 90, 126, 127, 170, 173, 174, 178, 182 e 183), que são da reserva e estão como Militar da ativa; o 55, com «CA»; e os 14
+cadastros sem especialidade.
+
+### Fase 4 (item 11)
+
+- **D-20.** A célula que não se muda aparece travada e com o motivo, na dica e no nome lido pelo leitor de tela. Ligar criar ou editar
+  liga também visualizar; desligar visualizar desliga as outras do módulo.
+- **D-26.** «Excluir» e «Arquivar» não viram ações novas, que ninguém leria. Excluir é, no banco, a permissão de criar do mesmo
+  módulo, e a célula diz isso. Arquivar é `desativar` (cursos e regimes de horário), o recurso próprio (currículo e turma) ou a
+  permissão de editar (instrutor e sala).
+- **D-27.** Só do Admin: contas de usuário, a própria tabela de permissões, excluir linha do calendário e excluir turma com
+  lançamentos. «Todas as permissões» não as alcança, nem o que o alcance de EAD nega aos dois perfis da Divisão de EAD.
+- **D-28.** A conta de outro perfil com alcance só de EAD perde o que vale para todas as turmas, ainda que o perfil tenha a permissão
+  ligada: a tabela é por perfil, e o alcance é da conta.
+- **D-29.** A mudança fica na tela até Gravar, com confirmação que diz o que passa e o que deixa de poder. Grava tudo ou nada.
+- **D-30.** As recusas que citavam perfis pelo nome («só o Admin e o Encarregado…») passam a falar da permissão, porque a lista agora
+  muda pela tela.
+- **D-31.** `planejamento_anual` está na matriz e nenhuma tela o usa; `horarios:ler` está na matriz e nenhuma policy o consulta. Não
+  viram interruptor.
 
 ## 4. O que resta do aviso «período diferente na página da turma» *(insumo do item 4)*
 

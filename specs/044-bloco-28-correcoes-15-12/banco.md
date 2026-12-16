@@ -10,8 +10,12 @@ com 114 migrations dos dois lados (a última, `20261215183224`).
 | `20261216031528_licenca_de_todas_e_cronograma_da_adm.sql` | **altera permissão** (matriz, três policies, uma função) | 2 e 5 |
 | `20261216043410_mesma_disciplina_do_curso.sql` | **só acrescenta** (quatro funções) | 8 e 17 |
 | `20261216043420_habilitar_pela_turma_e_heranca.sql` | **altera permissão e função** (matriz, `criar_disciplina`, `criar_curriculo`; três funções novas) | 16 e 17 |
+| `20261216101504_operador_edita_instrutor.sql` | **altera permissão e função** (matriz, `app.pode`, `permissoes_negadas_pelo_escopo`; uma função nova) | 10 |
+| `20261216101530_disponibilidade_semanal.sql` | **só acrescenta** (uma coluna) | 14 |
+| `20261216101540_categoria_de_instrutor_unica.sql` | **altera dado de cadastro** (169 fichas) | 12 |
+| `20261216101550_matriz_editavel.sql` | **altera permissão e função** (trava e trilha da matriz) | 11 |
 
-O item 1 não tem migration: o parâmetro nasce quando alguém liga o alerta. Os itens 3 e 6 também não: são código.
+O item 1 não tem migration: o parâmetro nasce quando alguém liga o alerta. Os itens 3, 6, 7, 13 e 15 também não: são código.
 
 ## 2. Licença de todas as turmas e cronograma da Adm. Acadêmica
 
@@ -212,3 +216,138 @@ tempo da disciplina no cronograma resolve a dela.
 São só estas porque as demais versões já têm os mesmos habilitados. Nenhuma ficou de fora por ter sido tirada antes. **Proposta:**
 [`carga-habilitacoes.sql`](carga-habilitacoes.sql). Só soma, e não devolve a habilitação que alguém tirou. Sem ela, as duas pessoas
 aparecem na ficha como habilitadas «só em parte das turmas do curso», e marcar a linha completa.
+
+## 6. O Operador edita a ficha do instrutor (item 10) — altera permissão e função
+
+**Desenho**
+
+1. `instrutores:editar` ligado para o Operador. A mesma permissão cobre desativar e reativar o instrutor e marcar as disciplinas a
+   que ele está habilitado. Cadastrar e excluir instrutor pedem `instrutores:criar`, que o Operador não tem.
+2. O dado pessoal não muda de mãos: as colunas continuam sem privilégio, e a função que as grava confere o perfil.
+3. A ficha vale para todas as turmas. Por isso a nova `app.negado_ao_escopo_ead` a nega ao Operador restrito a EAD e ao Operador de
+   EAD. `app.pode` passa a consultá-la no lugar de `app.efeito_fora_da_turma`, que continua valendo dentro dela.
+
+**O caso que discrimina:** a mesma sessão do Operador grava a ficha e é recusada no dado pessoal, que fica igual. O Operador
+restrito a EAD não grava nada. O Encarregado de EAD, que já editava, continua.
+
+**Efeito na matriz:** `instrutores:editar` passa a ligado para o Operador (no remoto, uma conta ativa). Nenhuma outra linha muda de
+valor. Nenhuma linha de cadastro muda.
+
+**Sem a migration:** o botão Editar não aparece para o Operador, como hoje.
+
+**Reversão** (depois de reverter o §9, que usa a função)
+
+```sql
+update public.perfil_permissao set permitido = false where perfil = 'operador' and recurso = 'instrutores' and acao = 'editar';
+do $$ begin
+  execute replace(pg_get_functiondef('app.pode'::regproc),
+                  'app.negado_ao_escopo_ead(v_perfil, p_recurso, p_acao)', 'app.efeito_fora_da_turma(p_recurso, p_acao)');
+  execute replace(pg_get_functiondef('public.permissoes_negadas_pelo_escopo'::regproc),
+                  'app.negado_ao_escopo_ead(p.perfil, p.recurso, p.acao)', 'app.efeito_fora_da_turma(p.recurso, p.acao)');
+end $$;
+drop function app.negado_ao_escopo_ead(public.perfil_usuario, text, text);
+```
+
+## 7. A categoria com uma grafia só (item 12) — altera dado de cadastro
+
+**O que muda**, lido no remoto em 16/12/2026 (183 instrutores):
+
+| Categoria | Antes | Depois |
+|---|---|---|
+| `Militar da Ativa` | 163 | 0 |
+| `Militar da ativa` | 2 (códigos 182 e 183) | 165 |
+| `SCNS` | 6 (códigos 17 a 22) | 0 |
+| `Servidor Civil` | 0 | 6 |
+| `TTC` | 6 | 6 |
+| `MMN` | 6 | 6 |
+
+São 169 fichas. A condição é o texto antigo: a ficha que alguém já tiver trocado pela tela não é tocada, e aplicar de novo não muda
+nada. O gatilho da auditoria fica desligado só nesta migration; ligado, ele apagaria o nome de quem editou por último (12 fichas).
+
+**Sem a migration** (ou com ela em qualquer ordem): a tela lê as duas grafias como a mesma, no filtro, no gráfico e no formulário.
+Gravar a ficha de um cadastro antigo já leva a grafia nova.
+
+**Reversão**
+
+```sql
+alter table public.instrutores disable trigger trg_instrutores_auditoria;
+update public.instrutores set categoria = 'Militar da Ativa' where categoria = 'Militar da ativa' and codigo not in ('182', '183');
+update public.instrutores set categoria = 'SCNS' where categoria = 'Servidor Civil';
+alter table public.instrutores enable trigger trg_instrutores_auditoria;
+```
+
+A reversão volta ao retrato acima se for feita antes de cadastro novo: a ficha criada ou editada depois também recebe o texto antigo.
+
+## 8. Preferências e restrições por dia e turno (item 14) — só acrescenta
+
+**Desenho:** a coluna `instrutores.disponibilidade_semanal`, `jsonb`, nasce `{}`. As chaves são as dez combinações de segunda a
+sexta com manhã e tarde; os valores, `preferencia` e `nunca`. A célula ausente é indiferente. Um `CHECK` recusa o resto. A tela lê e
+grava pelas mesmas policies de `instrutores`.
+
+**O que já existe não se perde:** a coluna de texto `preferencia` fica como está e continua na ficha, como observação. No remoto, 2
+fichas a têm, com «Sem preferência». Só a ficha e o formulário a leem; o cronograma e o DSA não leem nem uma nem outra.
+
+**O caso que discrimina:** `nunca` na segunda de manhã entra; no sábado, ou com outro valor, dá `23514` (pgTAP 164).
+
+**Sem a migration:** a grade não aparece, e o formulário grava como hoje.
+
+**Reversão** (apaga as grades preenchidas depois)
+
+```sql
+alter table public.instrutores drop column disponibilidade_semanal;
+create or replace function public.capacidades_do_banco()
+returns text[]
+language sql immutable set search_path to 'pg_catalog', 'public'
+as $$ select array['mesma_disciplina', 'habilitar_na_turma']; $$;
+```
+
+## 9. A matriz de permissões editada pela tela (item 11) — altera permissão e função
+
+**Desenho**
+
+1. Quem grava continua sendo só o Admin, pelas policies que já existem (`app.eh_admin()`). Nenhuma policy da matriz muda.
+2. Gatilho novo em `perfil_permissao`, que vale também para chamada direta: as linhas do Admin não mudam nem se apagam; `usuarios` e
+   `exclusao_de_turma_com_registros` não passam a outro perfil; os dois perfis de EAD não recebem o que o alcance deles nega; e a
+   linha não troca de perfil, recurso ou ação.
+3. A trilha `permissoes_alteracoes` guarda o valor antes e depois, quem e quando. Só de acréscimo, gravada por gatilho, lida por quem
+   tem `auditoria:ler`.
+4. `public.travas_da_matriz()` diz à tela o que está travado e por quê, com a mesma regra do gatilho.
+
+**O caso que discrimina:** a mesma linha é recusada ao Encarregado e aceita ao Admin; o Admin é recusado na linha dele, em
+`usuarios` e em `parametros` para o Encarregado de EAD; e `calendario:criar` entra para o Operador e não para o Operador de EAD. O
+pgTAP 165 confere que cada interruptor da tela é um par que alguma policy ou função consulta, e que nenhum par consultado ficou de
+fora.
+
+**Efeito na matriz:** nenhum valor muda ao aplicar.
+
+⚠️ **O que muda de natureza:** até aqui, mudar uma permissão exigia migration. Depois desta, o Admin muda pela tela, e a migration
+futura que mexer numa linha precisa considerar o que ele escolheu.
+
+**Sem a migration:** a tabela aparece só para leitura, com aviso.
+
+**Reversão**
+
+```sql
+drop trigger trg_perfil_permissao_trava on public.perfil_permissao;
+drop trigger trg_perfil_permissao_trilha on public.perfil_permissao;
+drop function public.travas_da_matriz();
+drop function app.guardar_matriz();
+drop function app.registrar_mudanca_da_matriz();
+drop function app.trava_da_permissao(public.perfil_usuario, text, text);
+drop table public.permissoes_alteracoes;
+drop function app.permissoes_alteracoes_imutavel();
+create or replace function public.capacidades_do_banco()
+returns text[]
+language sql immutable set search_path to 'pg_catalog', 'public'
+as $$ select array['mesma_disciplina', 'habilitar_na_turma', 'disponibilidade_semanal']; $$;
+```
+
+O que o Admin tiver mudado pela tela continua valendo; a trilha se apaga com a tabela, e convém copiá-la antes.
+
+## 10. Reversão das migrations das Fases 3 e 4
+
+Ordem: §9, §7, §8, §6.
+
+**Reversão executada** em 16/12/2026, no banco local parado na migration `20261216043420`, com seis fichas de prova: aplicadas as
+quatro, revertidas e comparadas com o antes, policies, corpo e privilégio das funções, permissões ligadas, colunas, gatilhos,
+restrições, categoria e carimbo de edição das fichas saíram **iguais**. Sobram na matriz só linhas desligadas.
