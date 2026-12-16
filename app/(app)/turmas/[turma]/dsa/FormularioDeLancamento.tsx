@@ -215,7 +215,7 @@ export type FormularioDeLancamentoProps = {
   readonly opcoesDaAtividade?: OpcoesDaAtividade;
   /** Spec 040 (TC-014): o dia (ou parte dele) parado, dito ao abrir (`avisoDeDiaParado`). */
   readonly avisoDoDia?: string | null;
-  /** Spec 040 (TC-004): abre a *Licença ou parada* no dia e no tempo escolhidos. Ausente, o botão não existe. */
+  /** Spec 040 (TC-004): abre a *Licença* no dia e no tempo escolhidos. Ausente, o botão não existe. */
   readonly aoPararDia?: (ta: number) => void;
   readonly lancar: (entrada: unknown) => Promise<ResultadoDaAcao>;
   readonly aoFechar: () => void;
@@ -861,7 +861,7 @@ export function FormularioDeLancamento({
             onClick={() => aoPararDia(Number(ta))}
             data-slot="licenca-ou-parada"
           >
-            Licença ou parada
+            Licença
           </Button>
         ) : null}
       </div>

@@ -93,8 +93,8 @@ export default async function Atividades({
           <div className="flex flex-col gap-1">
             <h1 className="text-texto text-xl font-semibold">Atividades</h1>
             <p className="text-texto-suave text-sm">
-              Feriados, licenças e paradas, de todas as turmas ou de uma. O dia inteiro bloqueia
-              aula nova e desconta capacidade do saldo das turmas que alcança.
+              Feriados e licenças, de todas as turmas ou de uma. O dia inteiro bloqueia aula nova e
+              desconta capacidade do saldo das turmas que alcança.
               {podeCriarNoCalendario
                 ? ""
                 : " O seu perfil para o dia das turmas que alcança; o de todas as turmas é da Administração Acadêmica."}

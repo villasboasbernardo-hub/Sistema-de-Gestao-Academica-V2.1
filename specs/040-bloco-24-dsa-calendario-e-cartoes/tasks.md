@@ -45,4 +45,6 @@
   - o 9º era corrida do teste novo (TC-019 e TC-022), consertada e verde
   - build final, prazos normais: `bloco-15`, `bloco-22-dsa` e `excluir-no-calendario` verdes (14). Nessa execução o teste novo reprovou
     em 2 dos 3 casos, porque os três dividiam a mesma semana; com uma semana por caso, 3 de 3 em duas execuções seguidas na mesma base
-- [ ] T017 Push, PR, CI, preview e entrega
+- [x] T017 Push, PR #123, CI e preview
+- [x] T018 «Parada» vira «licença» nos textos de tela (D-10), com a guarda `licenca-e-nao-parada.test.ts`
+- [ ] T019 CI e preview do commit novo, e o «aprovado»

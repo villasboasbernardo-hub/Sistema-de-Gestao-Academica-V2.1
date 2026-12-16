@@ -422,7 +422,7 @@ export function BarraDoDsa({
           ) : podeLancar ? (
             <DialogoConfirmacao
               titulo="Limpar a semana?"
-              consequencia={`Todos os lançamentos desta turma na semana saem da grade, pela mesma exclusão do cartão. O que estava salvo só sai de vez ${noSalvar}, e «Descartar rascunho» desfaz. A atividade de todas as turmas e as paradas do Calendário ficam.`}
+              consequencia={`Todos os lançamentos desta turma na semana saem da grade, pela mesma exclusão do cartão. O que estava salvo só sai de vez ${noSalvar}, e «Descartar rascunho» desfaz. A atividade de todas as turmas e as licenças do Calendário ficam.`}
               rotuloConfirmar="Limpar a semana"
               aoConfirmar={() =>
                 iniciar(async () => {

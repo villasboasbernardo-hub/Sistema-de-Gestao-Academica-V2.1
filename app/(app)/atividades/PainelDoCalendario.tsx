@@ -68,7 +68,7 @@ function consequenciaDeDesativar(l: LinhaDoCalendario): string {
 function consequenciaDeDesfazer(l: LinhaDoCalendario): string {
   const oQue = l.impacto === "dia_inteiro" ? "o dia" : "esses tempos";
   const onde = l.turmaId === null ? "em todas as turmas" : `na turma ${l.abrangencia}`;
-  return `Isso libera ${oQue} ${onde}. A parada fica inativa — nada é apagado.`;
+  return `Isso libera ${oQue} ${onde}. A licença fica inativa — nada é apagado.`;
 }
 
 export function PainelDoCalendario({
@@ -142,8 +142,8 @@ export function PainelDoCalendario({
       responder(
         r.ok
           ? l.impacto === "dia_inteiro"
-            ? "Parada desfeita: o dia está liberado."
-            : "Parada desfeita: os tempos estão liberados."
+            ? "Licença desfeita: o dia está liberado."
+            : "Licença desfeita: os tempos estão liberados."
           : r.erro,
         !r.ok,
       );
@@ -199,7 +199,7 @@ export function PainelDoCalendario({
           detalhe={
             podeCriar
               ? "Cadastre os feriados e as licenças do ano pelo botão acima."
-              : "Nenhum feriado, licença ou parada neste ano."
+              : "Nenhum feriado ou licença neste ano."
           }
         />
       ) : (
@@ -239,7 +239,7 @@ export function PainelDoCalendario({
                   </td>
                   <td className="py-1 pr-3">
                     {l.origem === "parada" && l.tempos
-                      ? `Parada de parte do dia (${l.tempos.inicio === l.tempos.fim ? `tempo ${l.tempos.inicio}` : `tempos ${l.tempos.inicio} a ${l.tempos.fim}`})`
+                      ? `Licença de parte do dia (${l.tempos.inicio === l.tempos.fim ? `tempo ${l.tempos.inicio}` : `tempos ${l.tempos.inicio} a ${l.tempos.fim}`})`
                       : ROTULO_DO_IMPACTO[l.impacto]}
                   </td>
                   <td className="py-1 pr-3">{l.situacao === "ativo" ? "Ativo" : "Inativo"}</td>
@@ -297,7 +297,7 @@ export function PainelDoCalendario({
                             daTurma: podeDesfazerDaTurma,
                           }) ? null : (
                           <DialogoConfirmacao
-                            titulo={`Desfazer a parada de ${dataParaLeitura(l.data)}?`}
+                            titulo={`Desfazer a licença de ${dataParaLeitura(l.data)}?`}
                             consequencia={consequenciaDeDesfazer(l)}
                             rotuloConfirmar="Desfazer"
                             aoConfirmar={() => desfazer(l)}

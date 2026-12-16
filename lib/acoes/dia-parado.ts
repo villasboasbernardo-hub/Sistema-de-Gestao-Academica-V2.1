@@ -223,7 +223,7 @@ export async function pararDia(entrada: unknown): Promise<ResultadoDaParada> {
       : supabase.from("turmas").select("id, curso_id").eq("id", p.turmaId).maybeSingle(),
   ]);
   if (!tipo || tipo.ativo === false)
-    return { ok: false, erro: "Escolha um tipo de parada da lista." };
+    return { ok: false, erro: "Escolha um tipo de licença da lista." };
   const meta = (tipo.metadados ?? {}) as { pode_global?: boolean; aceita_tr?: boolean };
   if (global && meta.pode_global === false) {
     return { ok: false, erro: `O tipo ${tipo.valor} é só de uma turma; escolha a turma.` };
@@ -394,7 +394,7 @@ export async function desfazerParada(
     .select("codigo");
   if (error) return { ok: false, erro: traduzirRecusa(error as ErroDoBanco) };
   if (!data || data.length === 0)
-    return { ok: false, erro: "O seu perfil não pode desfazer esta parada." };
+    return { ok: false, erro: "O seu perfil não pode desfazer esta licença." };
   revalidar();
   return { ok: true };
 }

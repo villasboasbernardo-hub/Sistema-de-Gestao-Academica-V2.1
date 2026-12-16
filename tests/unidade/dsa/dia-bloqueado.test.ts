@@ -65,13 +65,13 @@ describe("RN-EVT-04 · qual dia está bloqueado", () => {
 describe("RN-EVT-04 · a frase da recusa", () => {
   it("diz o motivo e como resolver, com as palavras da decisão", () => {
     expect(mensagemDeDiaBloqueado("Data Magna")).toBe(
-      "Dia bloqueado: Data Magna. Para lançar, desfaça a parada ou ajuste o calendário.",
+      "Dia bloqueado: Data Magna. Para lançar, desfaça a licença ou ajuste o calendário.",
     );
   });
 
   it("o ponto final do motivo não vira ponto duplo", () => {
     expect(mensagemDeDiaBloqueado("Licença de pagamento.")).toBe(
-      "Dia bloqueado: Licença de pagamento. Para lançar, desfaça a parada ou ajuste o calendário.",
+      "Dia bloqueado: Licença de pagamento. Para lançar, desfaça a licença ou ajuste o calendário.",
     );
   });
 });
@@ -79,7 +79,7 @@ describe("RN-EVT-04 · a frase da recusa", () => {
 describe("RN-EVT-04 · lançar e mover uma aula", () => {
   it("lançar no dia bloqueado é recusado; em dia livre, não", () => {
     expect(recusaDeAulaNoDia({ data: QUARTA, feriados: [feriado()] })).toBe(
-      "Dia bloqueado: Data Magna. Para lançar, desfaça a parada ou ajuste o calendário.",
+      "Dia bloqueado: Data Magna. Para lançar, desfaça a licença ou ajuste o calendário.",
     );
     expect(recusaDeAulaNoDia({ data: "2026-04-07", feriados: [feriado()] })).toBeNull();
   });
@@ -189,7 +189,7 @@ describe("spec 014 · a recusa de aula em tempo parado (emenda D-AA-13)", async 
 
   it("a frase traz o tipo e o motivo", () => {
     expect(mensagemDeTempoParado(parte)).toBe(
-      "Tempo bloqueado: LA — Licença da turma. Para lançar, desfaça a parada ou ajuste o calendário.",
+      "Tempo bloqueado: LA — Licença da turma. Para lançar, desfaça a licença ou ajuste o calendário.",
     );
     expect(mensagemDeTempoParado(inteiro)).toContain("Dia bloqueado: NT — Treinamento");
   });
@@ -260,7 +260,7 @@ describe("spec 040 (item 4) · a parada sobre parada, os tempos do regime e o av
   it("só os tempos do regime: 8 a 9 cabe em nove, e 9 a 10 é recusado; sem regime, não recusa", () => {
     expect(recusaDeTempoForaDoRegime({ taInicial: 8, tempos: 2, temposDoRegime: 9 })).toBeNull();
     expect(recusaDeTempoForaDoRegime({ taInicial: 9, tempos: 2, temposDoRegime: 9 })).toBe(
-      "Nesta semana a turma tem 9 tempos por dia: a parada vai do 1º ao 9º.",
+      "Nesta semana a turma tem 9 tempos por dia: a licença vai do 1º ao 9º.",
     );
     expect(recusaDeTempoForaDoRegime({ taInicial: 9, tempos: 2, temposDoRegime: null })).toBeNull();
   });
@@ -271,7 +271,7 @@ describe("spec 040 (item 4) · a parada sobre parada, os tempos do regime e o av
       avisoDeDiaParado({ bloqueio: "Parado — LP: Pagamento.", paradas: [parada(null, null)] }),
     ).toBe("Dia parado: LP — Pagamento (dia inteiro). Não aceita aula; os outros tipos, sim.");
     expect(avisoDeDiaParado({ bloqueio: null, paradas: [parada(6, 4)] })).toBe(
-      "Parte do dia parada: LP — Pagamento (tempos 6 a 9). Esses tempos não aceitam aula; os outros tipos, sim.",
+      "Parte do dia com licença: LP — Pagamento (tempos 6 a 9). Esses tempos não aceitam aula; os outros tipos, sim.",
     );
     expect(avisoDeDiaParado({ bloqueio: "Data Magna", paradas: [parada(null, null)] })).toContain(
       "Data Magna (dia inteiro); LP — Pagamento (dia inteiro)",
@@ -280,10 +280,10 @@ describe("spec 040 (item 4) · a parada sobre parada, os tempos do regime e o av
 
   it("a pergunta diz os lançamentos, as paradas, ou os dois", () => {
     expect(perguntaDaParada({ lancamentos: 2, paradas: [] })).toBe(
-      "Há 2 lançamento(s) neste dia; eles ficam, e a parada impede aula nova.",
+      "Há 2 lançamento(s) neste dia; eles ficam, e a licença impede aula nova.",
     );
     expect(perguntaDaParada({ lancamentos: 0, paradas: ["LP — X (dia inteiro)"] })).toBe(
-      "Já há parada nesse dia: LP — X (dia inteiro).",
+      "Já há bloqueio nesse dia: LP — X (dia inteiro).",
     );
   });
 });

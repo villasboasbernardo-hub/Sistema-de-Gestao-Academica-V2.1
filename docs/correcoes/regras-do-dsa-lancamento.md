@@ -79,7 +79,7 @@ Nenhuma linha acima foi apagada: as emendas valem a partir desta data.)*
 
 ## Emendas da spec 040 (Bloco 24, 15/12/2026)
 
-- **A licença e a parada também se lançam pelo cartão**: o botão *Licença ou parada*, ao lado dos tipos, abre o mesmo
+- **A licença também se lança pelo cartão**: o botão *Licença* (a tela não diz «parada»; spec 040, D-10), ao lado dos tipos, abre o mesmo
   formulário do *Parar dia* da barra (RD-6, que continua) com o dia e o tempo da célula. Grava pela mesma ação, na hora, fora da
   minuta. Só os tempos do regime da semana; com lançamento (salvo ou da minuta) ou outra parada no dia, pede confirmação.
 - **O cartão aberto em dia parado avisa no topo.** A recusa continua a da `RN-EVT-04`: só aula.

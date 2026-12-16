@@ -22,7 +22,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
  *
  * ⚠️ **COM O PÉ, O DIÁLOGO NÃO TEM RESPIRO EMBAIXO** (TC-019): o respiro é o do pé. A margem negativa que o compensava
  *    encolhia o formulário, e o pé grudado subia por cima do último campo, com uma faixa vazia abaixo dele. Sem o pé
- *    (a *Licença ou parada*, a leitura incompleta), o respiro é o de sempre.
+ *    (a *Licença*, a leitura incompleta), o respiro é o de sempre.
  */
 export const CLASSE_DO_CARTAO =
   "max-h-[90vh] min-w-0 grid-cols-[minmax(0,1fr)] gap-2 overflow-y-auto scroll-pb-20 p-5 has-[[data-slot=pe-do-cartao]]:pb-0 sm:max-w-2xl";

@@ -405,7 +405,7 @@ export default async function SemanaDoDsa({
     };
   });
   /*
-   * Spec 040 (item 4): o *Parar dia* da barra e a *Licença ou parada* do cartão recebem o MESMO objeto. Os tempos são os do
+   * Spec 040 (item 4): o *Parar dia* da barra e a *Licença* do cartão recebem o MESMO objeto. Os tempos são os do
    * regime da semana (não os da grade, que cresce com o lançamento fora dele); sem regime, os 12 que o banco aceita.
    */
   const diasDaParada = lida.semana.dias.map((d) => d.data);

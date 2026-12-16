@@ -110,7 +110,7 @@ test("US4 · parar os tempos 6 e 7 da sexta bloqueia só eles, e desfazer devolv
   expect(gravada).toEqual({ status: "ativo", ta_inicial: 6, tempos: 2, prevista: true });
 
   await chip.locator('[data-slot="desfazer-parada"]').click();
-  await expect(page.locator('[data-slot="resposta-do-desfazer"]')).toHaveText("Parada desfeita.");
+  await expect(page.locator('[data-slot="resposta-do-desfazer"]')).toHaveText("Licença desfeita.");
   await expect(page.locator("[data-parada]", { hasText: MOTIVO })).toHaveCount(0);
   const { data: desfeita } = await banco()
     .from("dias_parados")
@@ -182,6 +182,6 @@ test("SC-012 · LA NÃO prevista consome Tempo Reserva (+2), sai no papel e volt
     .locator("[data-parada]", { hasText: motivo })
     .locator('[data-slot="desfazer-parada"]')
     .click();
-  await expect(page.locator('[data-slot="resposta-do-desfazer"]')).toHaveText("Parada desfeita.");
+  await expect(page.locator('[data-slot="resposta-do-desfazer"]')).toHaveText("Licença desfeita.");
   await expect.poll(trDaTurma).toBe(antes);
 });

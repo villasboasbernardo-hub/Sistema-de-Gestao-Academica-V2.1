@@ -125,7 +125,7 @@ export function ParadasDaSemana({
         r.ok
           ? p.destino === "feriado"
             ? "Feriado desfeito: o dia está liberado."
-            : "Parada desfeita."
+            : "Licença desfeita."
           : r.erro,
       );
       if (r.ok) router.refresh();
@@ -149,7 +149,7 @@ export function ParadasDaSemana({
             {p.global && !podeDesfazerGlobal ? null : (
               <BotaoDeIcone
                 acao="desfazer"
-                rotulo={`Desfazer a parada de ${dataParaLeitura(p.data)}`}
+                rotulo={`Desfazer a licença de ${dataParaLeitura(p.data)}`}
                 variante="fantasma"
                 className="size-6"
                 onClick={() => desfazer(p)}

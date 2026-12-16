@@ -1061,6 +1061,7 @@ o TC-023 ficou registrado como pendência.
 | **PEND-040-5** | **Liberar a gravação geral do calendário para Operador e Ajudante?** Hoje eles param só a turma que alcançam; a linha do calendário e a parada de todas as turmas são de Encarregado e Admin, por policy. Desenho da migration, **não criada**: em `perfil_permissao`, `calendario.criar` e `calendario.editar` para `operador` e `ajudante_administracao_academica` (cobre `feriados`, `feriado_turma` e `dias_parados` sem turma); e `atividades_globais.criar`, se a parada global também puder consumir Tempo Reserva. As policies não mudam. ⚠️ O Operador de escopo estreito passaria a parar turmas que não alcança: se não for o desejado, a policy teria de olhar o escopo | Decisão de Bernardo |
 | **PEND-040-6** | **O alerta de faixa no ano seguinte**: adotado que só o vigente alerta (D-2). Permitir também o próximo ano é trocar uma condição em `semanasAVencer` | Decisão de Bernardo |
 | **PEND-040-7** | **TC-023: desfazer a parada pede confirmação no Calendário e não pede na faixa do DSA** (comportamento anterior ao bloco). Igualar é pôr a mesma confirmação em `ControleDeParadas.tsx` | Decisão de Bernardo |
+| **PEND-040-8** | **O rótulo do tipo NT ainda diz «Parada de turma (outro motivo)»** (D-10: a tela diz «licença»). É dado de `config_listas`, e não texto do código: muda por migration ou pela tela de configuração, com o texto que Bernardo escolher. | Decisão de Bernardo |
 
 ---
 

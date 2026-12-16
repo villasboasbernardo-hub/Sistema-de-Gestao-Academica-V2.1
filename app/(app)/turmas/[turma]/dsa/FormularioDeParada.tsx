@@ -2,7 +2,7 @@
 
 /**
  * O formulário da parada e da licença no DSA — UM só, aberto por dois lugares (spec 040, item 4): o ícone *Parar dia* da
- * barra (Bloco 15, D-19) e o botão *Licença ou parada* do cartão de lançamento, com o dia e o tempo da célula.
+ * barra (Bloco 15, D-19) e o botão *Licença* do cartão de lançamento, com o dia e o tempo da célula.
  *
  * > *"no lançamento dos DSA não é possível fazer o lançamento de licença pagamento o que é uma atividade de rotina pros
  * > cursos"* — Bernardo Villas Boas, 15/12/2026
@@ -161,7 +161,7 @@ export function FormularioDeParada({
         />
         <EscolhaSimples
           id="parada-tipo"
-          rotulo="Tipo de parada"
+          rotulo="Tipo de licença"
           opcoes={tipos.map((t) => ({ valor: t.id, rotulo: t.rotulo }))}
           valor={tipoId}
           aoMudar={mudar(setTipoId)}
@@ -256,7 +256,7 @@ export function FormularioDeParada({
           Cancelar
         </Button>
         <Button type="submit" size="sm" disabled={gravando} data-slot="gravar-parada">
-          {gravando ? "Gravando…" : "Registrar parada"}
+          {gravando ? "Gravando…" : "Registrar licença"}
         </Button>
       </DialogFooter>
     </form>

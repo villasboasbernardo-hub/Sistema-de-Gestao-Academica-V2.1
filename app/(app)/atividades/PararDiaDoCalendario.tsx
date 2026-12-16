@@ -104,7 +104,7 @@ function FormularioDaParada({
     iniciar(async () => {
       setRecusa(null);
       if (!todas && turmaId === "") {
-        setRecusa("Escolha a turma da parada.");
+        setRecusa("Escolha a turma da licença.");
         return;
       }
       const r = await pararDia({
@@ -181,7 +181,7 @@ function FormularioDaParada({
         />
       </label>
       <label className="flex flex-col gap-1">
-        <span className="text-texto-suave text-xs">Tipo de parada</span>
+        <span className="text-texto-suave text-xs">Tipo de licença</span>
         <select
           id="calendario-parada-tipo"
           value={tipoId}
@@ -260,7 +260,7 @@ function FormularioDaParada({
           Cancelar
         </Button>
         <Button type="submit" size="sm" disabled={gravando} data-slot="gravar-parada-calendario">
-          {gravando ? "Gravando…" : "Registrar parada"}
+          {gravando ? "Gravando…" : "Registrar licença"}
         </Button>
       </DialogFooter>
     </form>

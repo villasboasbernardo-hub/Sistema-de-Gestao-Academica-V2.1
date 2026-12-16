@@ -118,13 +118,13 @@ describe("o Desfazer da parada no Calendário", () => {
   it("o nome traz a data, os tempos e a turma", () => {
     const base = { data: "10/06/2026", tempos: null, turma: "CUR-A 2026" };
     expect(rotuloDeDesfazerParada(base)).toBe(
-      "Desfazer a parada de 10/06/2026 da turma CUR-A 2026",
+      "Desfazer a licença de 10/06/2026 da turma CUR-A 2026",
     );
     expect(rotuloDeDesfazerParada({ ...base, tempos: { inicio: 5, fim: 8 } })).toBe(
-      "Desfazer a parada de 10/06/2026 (tempos 5 a 8) da turma CUR-A 2026",
+      "Desfazer a licença de 10/06/2026 (tempos 5 a 8) da turma CUR-A 2026",
     );
     expect(rotuloDeDesfazerParada({ ...base, turma: null })).toBe(
-      "Desfazer a parada de 10/06/2026 de todas as turmas",
+      "Desfazer a licença de 10/06/2026 de todas as turmas",
     );
   });
 });

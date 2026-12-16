@@ -69,7 +69,7 @@ export type Alcance = "dia" | "tempo";
 export function mensagemDeDiaBloqueado(motivo: string, alcance: Alcance = "dia"): string {
   const limpo = motivo.trim().replace(/[.\s]+$/u, "");
   const sujeito = alcance === "dia" ? "Dia bloqueado" : "Tempo bloqueado";
-  return `${sujeito}: ${limpo}. Para lançar, desfaça a parada ou ajuste o calendário.`;
+  return `${sujeito}: ${limpo}. Para lançar, desfaça a licença ou ajuste o calendário.`;
 }
 
 /**
@@ -208,7 +208,7 @@ export function recusaDeTempoForaDoRegime(entrada: {
 }): string | null {
   const { taInicial, tempos, temposDoRegime } = entrada;
   if (temposDoRegime === null || taInicial + tempos - 1 <= temposDoRegime) return null;
-  return `Nesta semana a turma tem ${temposDoRegime} tempos por dia: a parada vai do 1º ao ${temposDoRegime}º.`;
+  return `Nesta semana a turma tem ${temposDoRegime} tempos por dia: a licença vai do 1º ao ${temposDoRegime}º.`;
 }
 
 /** O aviso do cartão de lançamento aberto num dia parado (spec 040, TC-014) — a `RN-EVT-04` não muda: só aula é recusada. */
@@ -228,7 +228,7 @@ export function avisoDeDiaParado(entrada: {
   if (itens.length === 0) return null;
   return entrada.bloqueio !== null || inteiraNaLista
     ? `Dia parado: ${itens.join("; ")}. Não aceita aula; os outros tipos, sim.`
-    : `Parte do dia parada: ${itens.join("; ")}. Esses tempos não aceitam aula; os outros tipos, sim.`;
+    : `Parte do dia com licença: ${itens.join("; ")}. Esses tempos não aceitam aula; os outros tipos, sim.`;
 }
 
 /** A pergunta antes de parar um dia que já tem lançamento ou parada. */
@@ -239,8 +239,8 @@ export function perguntaDaParada(jaHa: {
   const frases: string[] = [];
   if (jaHa.lancamentos > 0)
     frases.push(
-      `Há ${jaHa.lancamentos} lançamento(s) neste dia; eles ficam, e a parada impede aula nova.`,
+      `Há ${jaHa.lancamentos} lançamento(s) neste dia; eles ficam, e a licença impede aula nova.`,
     );
-  if (jaHa.paradas.length > 0) frases.push(`Já há parada nesse dia: ${jaHa.paradas.join("; ")}.`);
+  if (jaHa.paradas.length > 0) frases.push(`Já há bloqueio nesse dia: ${jaHa.paradas.join("; ")}.`);
   return frases.join(" ");
 }

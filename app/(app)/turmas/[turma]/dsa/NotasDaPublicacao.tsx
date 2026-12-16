@@ -25,8 +25,8 @@ export function NotasDaPublicacao({
           className="text-atrasado-tinta text-sm font-medium"
           data-slot="alterado-desde-a-publicacao"
         >
-          Alterado desde a publicação: o papel de hoje não é mais o publicado (calendário, parada ou
-          sincronização). Faça uma alteração para republicar.
+          Alterado desde a publicação: o papel de hoje não é mais o publicado (calendário, licença
+          ou sincronização). Faça uma alteração para republicar.
         </p>
       ) : null}
       {situacao.travada ? (

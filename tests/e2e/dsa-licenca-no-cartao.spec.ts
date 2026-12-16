@@ -117,7 +117,7 @@ test("Operador: da célula à LP de dia inteiro em quatro interações; o cronog
   test.setTimeout(180_000);
   await abrirASemana(page, OPERADOR);
 
-  /* 1 · a célula; 2 · Licença ou parada; 3 · o motivo; 4 · Registrar. O dia, a LP e o dia inteiro já vêm escolhidos. */
+  /* 1 · a célula; 2 · Licença; 3 · o motivo; 4 · Registrar. O dia, a LP e o dia inteiro já vêm escolhidos. */
   await celula(page, 5, TERCA).click();
   await cartao(page).locator('[data-slot="licenca-ou-parada"]').click();
   await expect(cartao(page).locator("#parada-dia")).toHaveValue(TERCA);
@@ -162,7 +162,7 @@ test("Operador: da célula à LP de dia inteiro em quatro interações; o cronog
     .getByRole("button", { name: "Desfazer" })
     .click();
   await expect(page.locator('[data-slot="resposta-do-calendario"]')).toHaveText(
-    "Parada desfeita: o dia está liberado.",
+    "Licença desfeita: o dia está liberado.",
   );
   await expect(linha).toHaveCount(0);
   expect((await paradasDe(motivo("inteiro")))?.map((x) => x.status)).toEqual(["inativo"]);
@@ -251,7 +251,7 @@ test("a aula que está só na minuta também pede confirmação, e «Parar dia»
   await form.locator("#calendario-parada-dia").fill(SEGUNDA);
   await form.locator("#calendario-parada-motivo").fill(motivo("calendário"));
   await form.locator('[data-slot="gravar-parada-calendario"]').click();
-  await expect(form.getByRole("alert")).toHaveText("Escolha a turma da parada.");
+  await expect(form.getByRole("alert")).toHaveText("Escolha a turma da licença.");
   await form.locator('[data-slot="seletor-turma"]').click();
   await page.getByRole("option", { name: S.turmaComRelogio, exact: true }).click();
   await form.locator('[data-slot="gravar-parada-calendario"]').click();

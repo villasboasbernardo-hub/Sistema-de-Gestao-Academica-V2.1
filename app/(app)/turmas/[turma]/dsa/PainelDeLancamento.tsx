@@ -125,7 +125,7 @@ export type PainelDeLancamentoProps = {
   readonly podeAtividadeGlobal?: boolean;
   /** RA-4 (Bloco 18): as salas do «Local» e o «Cumpre» da atividade — o formulário e o cartão. */
   readonly opcoesDaAtividade?: OpcoesDaAtividade;
-  /** Spec 040 (TC-004): a *Licença ou parada* do cartão — o mesmo objeto do *Parar dia* da barra. `null` = sem o botão. */
+  /** Spec 040 (TC-004): a *Licença* do cartão — o mesmo objeto do *Parar dia* da barra. `null` = sem o botão. */
   readonly paradas?: ParadasDoDsa | null;
   readonly lancar: (entrada: unknown) => Promise<ResultadoDaAcao>;
   /** As três do PR 4 — ausentes, a grade fica só de leitura. */
@@ -231,7 +231,7 @@ export function PainelDeLancamento({
   const [celula, definirCelula] = React.useState<{
     dia: string;
     ta: number;
-    /** Spec 040 (TC-004): o cartão mostra a *Licença ou parada* no lugar do lançamento. */
+    /** Spec 040 (TC-004): o cartão mostra a *Licença* no lugar do lançamento. */
     parada?: boolean;
   } | null>(null);
   const [fatoId, definirFato] = React.useState<string | null>(null);
@@ -462,7 +462,7 @@ export function PainelDeLancamento({
             {/* Spec 040 (TC-016): o dia UMA vez, no título. */}
             <DialogTitle data-slot="alvo-do-lancamento">
               {celula
-                ? `${celula.parada === true ? "Licença ou parada" : "Lançar"} em ${dataComDiaDaSemana(celula.dia)}`
+                ? `${celula.parada === true ? "Licença" : "Lançar"} em ${dataComDiaDaSemana(celula.dia)}`
                 : ""}
             </DialogTitle>
             <DialogDescription className="sr-only">

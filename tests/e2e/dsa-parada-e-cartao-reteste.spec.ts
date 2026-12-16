@@ -279,7 +279,7 @@ test("TC-020 · a parada de semana publicada não se desfaz pelo Calendário; co
   await abrirOCalendario(calendario);
   await botao(calendario).click();
   await confirmar(calendario).click();
-  await expect(resposta).toHaveText("Parada desfeita: o dia está liberado.");
+  await expect(resposta).toHaveText("Licença desfeita: o dia está liberado.");
   expect(await situacao()).toEqual({ status: "inativo" });
 });
 
@@ -298,7 +298,7 @@ test("TC-021 e TC-024 · sem Desfazer na arquivada, o nome traz a turma, e só a
     ).toHaveCount(0);
     await expect(
       page.locator(`[data-linha="${daAtiva}"]`).getByRole("button", {
-        name: `Desfazer a parada de 29/06/2026 da turma ${S.turmaComRelogio}`,
+        name: `Desfazer a licença de 29/06/2026 da turma ${S.turmaComRelogio}`,
         exact: true,
       }),
     ).toBeVisible();

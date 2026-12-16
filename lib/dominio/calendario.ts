@@ -119,5 +119,5 @@ export function rotuloDeDesfazerParada(parada: {
     t === null
       ? parada.data
       : `${parada.data} (${t.inicio === t.fim ? `tempo ${t.inicio}` : `tempos ${t.inicio} a ${t.fim}`})`;
-  return `Desfazer a parada de ${quando} ${parada.turma === null ? "de todas as turmas" : `da turma ${parada.turma}`}`;
+  return `Desfazer a licença de ${quando} ${parada.turma === null ? "de todas as turmas" : `da turma ${parada.turma}`}`;
 }

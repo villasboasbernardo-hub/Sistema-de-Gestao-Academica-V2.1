@@ -23,7 +23,7 @@ Nenhuma `RN-*` muda. **Sem migration**, sem pacote novo, nada escrito no remoto.
 | **1** | TC-007, TC-008 | O TA fora do DSA contava no cronograma sem dizer de onde vinha, e não contava na ficha nem na lista de instrutores | Conta nos três, sempre com o aviso: *"25 TA fora do DSA: Conteúdo Ministrado EAD (12/01/2026)."* — o texto da observação gravada, com tempos e data. Também na impressão do cronograma. Tabela e total da ficha fecham entre si e com o cronograma | `lib/cronograma/ler-ta-fora-do-dsa.ts`, `lib/dominio/ta-fora-do-dsa.ts`, `carga-do-instrutor.ts`, `ministrado.ts`; fichas e telas do cronograma |
 | **2** | TC-010 | O alerta de faixa nomeava semanas que já passaram e outros anos | Só o ano vigente, da semana corrente em diante. Um filtro só, com a data de hoje por parâmetro, na ficha e em Avisos | `semanasAVencer` (`lib/dominio/carga-semanal.ts`) |
 | **3** | TC-006, TC-005 | A aba Calendário só existia para quem grava no calendário; a parada de uma turma não aparecia nela | Operador e Ajudante veem a aba inteira e param ou desfazem o dia **das turmas que alcançam**; a parada por turma sai na lista, com a turma e os tempos | `app/(app)/atividades/` (`page.tsx`, `calendario.ts`, `PainelDoCalendario.tsx`, `PararDiaDoCalendario.tsx`) |
-| **4** | TC-004 | A licença só se lançava pelo ícone da barra | Botão **Licença ou parada** no cartão, com o dia e o tempo da célula, dia inteiro ou parte. Grava pela mesma `pararDia` | `FormularioDeParada.tsx` (o mesmo na barra), `PainelDeLancamento.tsx` |
+| **4** | TC-004 | A licença só se lançava pelo ícone da barra | Botão **Licença** no cartão, com o dia e o tempo da célula, dia inteiro ou parte. Grava pela mesma `pararDia` | `FormularioDeParada.tsx` (o mesmo na barra), `PainelDeLancamento.tsx` |
 | | TC-001, TC-002 | A LP não contava na linha LP sem regime gravado na semana; a de parte do dia não contava | Regime nulo é o do curso; a parcial conta os tempos gravados; um tempo nunca conta duas vezes, nem com o feriado do dia | `app/(app)/cronograma/leitura.ts`, `fatosDeReserva` (`executado.ts`) |
 | | TC-011 | A aula que estava só na minuta não pedia confirmação | A pergunta conta o salvo e a minuta (`vw_ocupacao_do_dsa`) | `lib/acoes/dia-parado.ts` |
 | | TC-012 | Aceitava tempo que o regime não tem e parada sobre parada, calada | Só os tempos do regime da semana (na tela e na ação); a sobreposição pede confirmação e diz qual parada é | `recusaDeTempoForaDoRegime`, `paradasSobrepostas` (`dia-bloqueado.ts`) |
@@ -55,12 +55,16 @@ O TC-023 (confirmação ao desfazer pela faixa do DSA) fica como `PEND-040-7`.
 - **D-4 (item 4):** a LP vem escolhida no formulário da parada, na barra, no cartão e no calendário.
 - **D-5 (item 4):** com feriado e licença de dia inteiro no mesmo dia, o dia conta uma vez, e o feriado prevalece.
 - **D-6 (item 4):** no dia parado, o tipo Aula continua oferecido: o aviso diz e a ação recusa, como a `RN-EVT-04` manda.
-- **D-7 (item 4):** «Licença ou parada» é o décimo botão do cartão, ao lado dos nove tipos. Não é tipo de lançamento: grava na
+- **D-7 (item 4):** «Licença» é o décimo botão do cartão, ao lado dos nove tipos. Não é tipo de lançamento: grava na
   hora, fora da minuta, e o formulário diz isso.
 - **D-8 (item 5):** disciplina por extenso e quem ministra continuam no título do cartão de edição (Bloco 15, FR-006.3), e a
   ordem dos campos (08/10/2026) não muda: só o que é raro foi para o fim, recolhido.
 - **D-9 (item 5):** o alerta da aula sem UE (palavras do comando de 08/10/2026) ficou em uma linha: *"Sem UE: não entra no
   controle por UE. Tópico obrigatório."* O aviso e a exigência do tópico são os mesmos.
+- **D-10 (pedido de Bernardo Villas Boas na conferência do preview, 15/12/2026):** nenhum texto de tela diz «parada», que tem
+  outro significado na instituição; a tela diz **«licença»**. Só o texto mudou: regra, siglas, banco e nomes internos
+  (`dias_parados`, `pararDia`) são os mesmos, e o *Parar dia* e o «Dia parado» continuam. `licenca-e-nao-parada.test.ts` guarda.
+  Fica de fora o rótulo do tipo **NT** («Parada de turma (outro motivo)»), que é dado do banco (`PEND-040-8`).
 
 ## 4. Critérios de sucesso
 
@@ -79,4 +83,4 @@ O TC-023 (confirmação ao desfazer pela faixa do DSA) fica como `PEND-040-7`.
 
 ## 5. Fora do bloco
 
-Registrado no plano, Bloco 24 (`PEND-040-1` a `PEND-040-7`).
+Registrado no plano, Bloco 24 (`PEND-040-1` a `PEND-040-8`).
