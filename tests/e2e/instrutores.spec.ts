@@ -1038,8 +1038,8 @@ test.describe("`SC-006` · o alerta de faixa avisa, nomeia a semana e não bloqu
     await abrirAvisosPeloSininho(page);
     const aviso = avisoDaChave(page, `instrutores:acima-da-faixa:${amostra.codigos.ctMaisAntigo}`);
     await expect(aviso).toContainText("Carga semanal prevista acima da faixa do regime");
-    /* Bloco 30 (item 10): em Avisos, um resumo por instrutor — quantas semanas e o pico —, e não uma linha por semana. */
-    await expect(aviso).toContainText(quantasSemanas(semanasAVencerDaAmostra(4)));
+    /* Bloco 30 (item 10): em Avisos, um resumo por instrutor, e a semana do ano que vem também conta (a ficha é por ano). */
+    await expect(aviso).toContainText(quantasSemanas(4));
     await expect(aviso).toContainText(
       /Pico de 14 h na semana de \d{2}\/\d{2}\/\d{4}, para o máximo de 12 h\./,
     );
@@ -1255,7 +1255,7 @@ test.describe("`SC-006` · o alerta de faixa avisa, nomeia a semana e não bloqu
     );
     await expect(alerta).toContainText("Carga semanal prevista acima da faixa do regime");
     /* Spec 040 (item 2): «não mais ao que já passou» — conta da corrente em diante, e as quatro anteriores não. */
-    await expect(alerta).toContainText(quantasSemanas(semanasAVencerDaAmostra(5)));
+    await expect(alerta).toContainText(quantasSemanas(5));
     await expect(alerta).toContainText(/Pico de 25 h na semana de .*, para o máximo de 12 h\./);
   });
 

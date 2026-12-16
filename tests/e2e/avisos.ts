@@ -12,7 +12,11 @@ export async function abrirAvisosPeloSininho(page: Page): Promise<void> {
   await page.locator('[data-slot="sininho-de-avisos"]').click();
   await expect(page).toHaveURL(/\/avisos(\?|$)/);
   await expect(page.locator('[data-slot="pagina-de-avisos"]')).toBeVisible();
-  /* Os quadros dos módulos nascem fechados (Bloco 30, item 10): abre-se cada um, como a pessoa faz. */
+  await abrirOsQuadros(page);
+}
+
+/** Os quadros dos módulos nascem fechados (Bloco 30, item 10): abre-se cada um, como a pessoa faz. */
+export async function abrirOsQuadros(page: Page): Promise<void> {
   const fechados = page.locator('[data-slot="pagina-de-avisos"] details:not([open]) > summary');
   for (let restam = await fechados.count(); restam > 0; restam--) await fechados.first().click();
 }
