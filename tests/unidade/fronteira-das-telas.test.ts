@@ -279,6 +279,8 @@ const FOLHAS_DE_CLIENTE: Readonly<Record<string, string>> = {
   "app/(app)/perfil/senha/FormularioDeSenhaNova.tsx":
     "trocar a própria senha, com a recusa em português",
   "app/(app)/admin/salas/AcoesDeSala.tsx": "desativar e reativar sala, com o diálogo das turmas",
+  // Spec 044, item 1.
+  "app/(app)/admin/alertas/InterruptorDoAlerta.tsx": "ligar e desligar o alerta de faixa semanal",
   // Bloco 18 (spec 033, RA-1, FR-001.3): o catálogo de tipos de atividade, em diálogo.
   "app/(app)/admin/tipos-de-atividade/NovoTipoDeAtividade.tsx":
     "Novo tipo de atividade, em diálogo (nome e classificação padrão)",

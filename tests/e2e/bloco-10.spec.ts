@@ -25,6 +25,7 @@ import {
   semearBloco2,
   type Bloco2Semeado,
 } from "./bloco-2-de-teste";
+import { prenderAlertaDeFaixa } from "./alerta-de-faixa-de-teste";
 import { apagarConta, criarConta, emailDeTeste, entrar } from "./conta-de-teste";
 import { abrirAbaDoCurso, irAoCursoPorClique } from "./navegar-curso";
 import { irAFichaDaTurma } from "./navegar-turmas";
@@ -678,44 +679,50 @@ test.describe("RT-6 · o ano da turma (conferência de 24/10/2026)", () => {
   test("FR-004 · no ano da turma de outro ano, a janela é o período da turma; o alerta lilás é só do ano vigente e do que falta", async ({
     page,
   }) => {
-    await entrar(page, EMAIL, "/inicio");
-    await MENU(page).getByRole("link", { name: "Instrutores", exact: true }).click();
-    await expect.poll(() => new URL(page.url()).pathname).toBe("/instrutores");
-    await abrirPainelDeFiltros(page);
-    await page.getByLabel("Buscar por nome").fill(INS_A.toLowerCase());
-    await page.locator(`a[href="/instrutores/${INS_A}"]`).click();
+    /* Spec 044 (item 1): o alerta nasce desligado. */
+    const soltar = await prenderAlertaDeFaixa(true);
+    try {
+      await entrar(page, EMAIL, "/inicio");
+      await MENU(page).getByRole("link", { name: "Instrutores", exact: true }).click();
+      await expect.poll(() => new URL(page.url()).pathname).toBe("/instrutores");
+      await abrirPainelDeFiltros(page);
+      await page.getByLabel("Buscar por nome").fill(INS_A.toLowerCase());
+      await page.locator(`a[href="/instrutores/${INS_A}"]`).click();
 
-    const carga = page.locator('[data-slot="carga-do-instrutor"]');
-    const tabela = page.locator('[data-slot="atribuicoes-previstas"]');
-    const alerta = page.locator('[data-slot="alerta-conformidade"][data-tom="conformidade"]');
-    const linhaDa = (chave: "T1" | "T2") =>
-      tabela.locator("tbody tr").filter({ hasText: ANUAL.turmas[chave]!.codigo });
-    const titulo = (ano: number) => `Carga semanal prevista acima da faixa do regime em ${ano}`;
+      const carga = page.locator('[data-slot="carga-do-instrutor"]');
+      const tabela = page.locator('[data-slot="atribuicoes-previstas"]');
+      const alerta = page.locator('[data-slot="alerta-conformidade"][data-tom="conformidade"]');
+      const linhaDa = (chave: "T1" | "T2") =>
+        tabela.locator("tbody tr").filter({ hasText: ANUAL.turmas[chave]!.codigo });
+      const titulo = (ano: number) => `Carga semanal prevista acima da faixa do regime em ${ano}`;
 
-    // O ano corrente (controle): a T1, com a previsão dentro do período dela.
-    await expect(carga).toContainText(`Carga horária de ${ANO}`, { timeout: 15_000 });
-    await expect(linhaDa("T1")).toContainText(intervalo(PREVISAO));
-    /*
-     * ⚠️ Spec 040 (item 2; Bernardo Villas Boas, 15/12/2026): o alerta é do ano vigente e do que ainda será executado. A
-     *    previsão da T1 é de março: até lá o alerta a nomeia; depois, nenhum — o dia em que o teste roda decide.
-     */
-    const porVir = semanasNoAno(
-      { inicio: semanaIsoDe(hojeNaCiaara())!.segunda, termino: PREVISAO.termino },
-      ANO,
-    ).filter((s) => semanasNoAno(PREVISAO, ANO).includes(s));
-    await expect(alerta).toHaveCount(porVir.length > 0 ? 1 : 0);
-    if (porVir.length > 0) await expect(alerta).toContainText(titulo(ANO));
-    expect(await semanasDoAlerta(alerta), "o alerta nomeou semana que já passou").toEqual(porVir);
+      // O ano corrente (controle): a T1, com a previsão dentro do período dela.
+      await expect(carga).toContainText(`Carga horária de ${ANO}`, { timeout: 15_000 });
+      await expect(linhaDa("T1")).toContainText(intervalo(PREVISAO));
+      /*
+       * ⚠️ Spec 040 (item 2; Bernardo Villas Boas, 15/12/2026): o alerta é do ano vigente e do que ainda será executado. A
+       *    previsão da T1 é de março: até lá o alerta a nomeia; depois, nenhum — o dia em que o teste roda decide.
+       */
+      const porVir = semanasNoAno(
+        { inicio: semanaIsoDe(hojeNaCiaara())!.segunda, termino: PREVISAO.termino },
+        ANO,
+      ).filter((s) => semanasNoAno(PREVISAO, ANO).includes(s));
+      await expect(alerta).toHaveCount(porVir.length > 0 ? 1 : 0);
+      if (porVir.length > 0) await expect(alerta).toContainText(titulo(ANO));
+      expect(await semanasDoAlerta(alerta), "o alerta nomeou semana que já passou").toEqual(porVir);
 
-    // O ano da T2.
-    await escolherAno(page, ANO + 1);
-    await expect(carga).toContainText(`Carga horária de ${ANO + 1}`);
-    await expect(tabela).toContainText(ANUAL.turmas.T2!.codigo);
-    await expect
-      .soft(linhaDa("T2"), "a «Janela prevista» saiu do período da turma")
-      .toContainText(intervalo(PERIODO_T2));
-    /* Spec 040 (item 2): em outro ano, nenhum alerta — adotado pela letra do pedido; antes, as semanas da T2. */
-    await expect(alerta, "o alerta de faixa saiu em ano que não é o vigente").toHaveCount(0);
+      // O ano da T2.
+      await escolherAno(page, ANO + 1);
+      await expect(carga).toContainText(`Carga horária de ${ANO + 1}`);
+      await expect(tabela).toContainText(ANUAL.turmas.T2!.codigo);
+      await expect
+        .soft(linhaDa("T2"), "a «Janela prevista» saiu do período da turma")
+        .toContainText(intervalo(PERIODO_T2));
+      /* Spec 040 (item 2): em outro ano, nenhum alerta — adotado pela letra do pedido; antes, as semanas da T2. */
+      await expect(alerta, "o alerta de faixa saiu em ano que não é o vigente").toHaveCount(0);
+    } finally {
+      await soltar();
+    }
   });
 
   test("o filtro Curso de Instrutores: o habilitado (sem ano) OU o designado no ano; com «Selecionado: Sim», só o designado", async ({

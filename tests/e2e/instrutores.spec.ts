@@ -12,6 +12,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { expect, test, type Page } from "@playwright/test";
 
 import { abrirAvisosPeloSininho, avisoDaChave, avisosDoSujeito } from "./avisos";
+import { prenderAlertaDeFaixa } from "./alerta-de-faixa-de-teste";
 import { apagarConta, chaveLocal, criarConta, emailDeTeste, entrar } from "./conta-de-teste";
 import { abrirPainel, escolherAno } from "./paineis";
 import { mudarSituacaoDoCurso, semearCursoInativavel } from "./curso-de-teste";
@@ -954,6 +955,16 @@ test.describe("`SC-006` · o alerta de faixa avisa, nomeia a semana e não bloqu
     amostra = await semearInstrutores(PROCESSO, "C", { comCargaPrevista: true });
   });
 
+  /* Spec 044 (item 1): o alerta nasce desligado; estes casos o ligam, e um de cada vez. */
+  let soltar: (() => Promise<void>) | undefined;
+  test.beforeEach(async () => {
+    soltar = await prenderAlertaDeFaixa(true);
+  });
+  test.afterEach(async () => {
+    await soltar?.();
+    soltar = undefined;
+  });
+
   test.afterAll(async () => {
     await limparInstrutores(PROCESSO, "C");
   });
@@ -1019,6 +1030,67 @@ test.describe("`SC-006` · o alerta de faixa avisa, nomeia a semana e não bloqu
     await expect
       .poll(() => new URL(page.url()).pathname)
       .toBe(`/instrutores/${amostra.codigos.ctMaisAntigo}`);
+  });
+
+  test("spec 044 · o alerta nasce desligado; o Admin liga e desliga em Administração › Alertas, e o Operador só vê", async ({
+    page,
+  }) => {
+    const codigo = amostra.codigos.ctMaisAntigo;
+    await servico()
+      .from("config_parametros")
+      .delete()
+      .eq("chave", "instrutores.alerta_de_faixa_semanal");
+
+    const naFicha = page.locator('[data-slot="alerta-conformidade"]');
+    const chave = `instrutores:acima-da-faixa:${codigo}`;
+    const noResumo = () =>
+      page.evaluate(async () => {
+        const r = await fetch("/avisos/resumo");
+        return ((await r.json()) as { chaves: string[] }).chaves;
+      });
+    await abrirFicha(page, codigo);
+    await expect(page.locator('[data-slot="carga-prevista"]')).toHaveText("56 TA");
+    await expect(naFicha).toHaveCount(0);
+    expect(await noResumo()).not.toContain(chave);
+
+    const chaveDoAlerta = page.locator('[data-slot="interruptor-do-alerta"]');
+    const abrirAlertas = async () => {
+      await page
+        .getByRole("navigation", { name: "Navegação principal" })
+        .getByRole("link", { name: "Administração", exact: true })
+        .click();
+      await page
+        .getByRole("navigation", { name: "Administração" })
+        .getByRole("link", { name: "Alertas", exact: true })
+        .click();
+      await expect(page.locator('[data-slot="alerta-configuravel"]')).toBeVisible();
+    };
+    await abrirAlertas();
+    await expect(chaveDoAlerta).toHaveAttribute("aria-checked", "false");
+    await chaveDoAlerta.click();
+    await expect(chaveDoAlerta).toHaveAttribute("aria-checked", "true");
+    expect(await noResumo()).toContain(chave);
+
+    await chaveDoAlerta.click();
+    await expect(chaveDoAlerta).toHaveAttribute("aria-checked", "false");
+    expect(await noResumo()).not.toContain(chave);
+    const { data } = await servico()
+      .from("config_parametros")
+      .select("valor")
+      .eq("chave", "instrutores.alerta_de_faixa_semanal");
+    expect(data, "uma linha só, com o valor novo").toEqual([{ valor: "false" }]);
+
+    const operador = emailDeTeste("instrutores-alerta-op", PROCESSO);
+    await criarConta(operador, `USR-INS-ALO-${PROCESSO}`, "operador", "geral");
+    try {
+      await page.context().clearCookies();
+      await entrar(page, operador, "/inicio");
+      await abrirAlertas();
+      await expect(page.locator('[data-slot="alerta-configuravel"]')).toContainText("Desligado");
+      await expect(chaveDoAlerta).toHaveCount(0);
+    } finally {
+      await apagarConta(operador);
+    }
   });
 
   test("`RN-INST-03` emendado · militar sem especialidade salva a própria ficha, e o campo segue nulo", async ({

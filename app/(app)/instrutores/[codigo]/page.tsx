@@ -43,6 +43,7 @@ import { NomeInstrutor } from "@/components/ciaara/nome-instrutor";
 import { permissoesDoPerfil, pode } from "@/lib/autorizacao/matriz";
 import { restritoAEad } from "@/lib/dominio/exigencias-do-perfil";
 import { usuarioDaSessao } from "@/lib/autorizacao/sessao";
+import { alertaDeFaixaLigado, CHAVE_DO_ALERTA_DE_FAIXA } from "@/lib/dominio/alerta-de-faixa";
 import { alertaAcimaDaFaixa } from "@/lib/dominio/alertas-instrutor";
 import {
   cargaPorSemana,
@@ -153,45 +154,51 @@ export default async function FichaDoInstrutor({
   const escolha = await anoEscolhido(String(valores.ano));
   const ano = escolha.ano;
   const podeExcluir = pode(permissoes, "instrutores", "criar");
-  const [cargaRes, atribuicoesRes, vinculosRes, impedimentosRes, turmasRes] = await Promise.all([
-    supabase
-      .from("vw_instrutor_carga_anual")
-      .select("ta_ministrado_ano, ta_previsto_ano, faixa_semanal_min, faixa_semanal_max")
-      .eq("instrutor_id", instrutor.id)
-      .eq("ano", ano)
-      .maybeSingle(),
-    supabase
-      .from("vw_instrutor_carga_prevista")
-      /*
-       * ⚠️ O PERÍODO DA TURMA VEM EMBUTIDO (spec 029, item 4, `FR-004`): a janela da carga é a previsão recortada por
-       *    ele (`janelaDaCarga`), na mesma leitura — nenhuma consulta a mais. A view não muda (D-11).
-       */
-      .select(
-        "atribuicao_id, ano, turma_id, disciplina_id, nome_disciplina, curso_codigo, turma_codigo, previsao_inicio, previsao_termino, tempos_previstos, semanas, media_semanal, turma:turmas!turma_disciplina_turma_id_fkey(data_inicio, data_termino)",
-      )
-      .eq("instrutor_id", instrutor.id)
-      /*
-       * ⚠️ SÓ AS ATRIBUIÇÕES DAS TURMAS DO ANO (RT-6, conferência do PR #90, 24/10/2026): *"o ano de qualquer
-       *    informação ligada a turma é o ANO DA TURMA, nunca a data do registro ou a janela da atribuição"*. A coluna
-       *    `ano` da view é o ano da turma (migration `20261024213231`). Isto SUBSTITUI a CHK005 (15/09/2026), que
-       *    trazia também toda janela que tocasse o ano: a atribuição de uma turma de 2027 com janela em 2026 entrava na
-       *    carga e no alerta de 2026. A lista, a marca "só habilitado" e o alerta de faixa saem desta mesma leitura.
-       */
-      .eq("ano", ano)
-      // A ordem base, pela previsão; a tabela é reordenada pela janela da carga (`pelaJanela`, spec 029 item 4).
-      .order("previsao_inicio"),
-    supabase
-      .from("instrutor_disciplina")
-      .select("disciplina_id")
-      .eq("instrutor_id", instrutor.id)
-      .eq("status", "ativo"),
-    // A exceção única à regra 4 (autorização de Bernardo Villas Boas, 15/09/2026): só pergunta quem pode.
-    podeExcluir
-      ? supabase.rpc("impedimentos_de_exclusao_do_instrutor", { p_instrutor_id: instrutor.id })
-      : Promise.resolve(null),
-    /* As turmas do ano (RT-6): o ministrado por disciplina é o das turmas DELE, como na view anual. */
-    supabase.from("turmas").select("id, codigo, curso:cursos(codigo)").eq("ano_letivo", ano),
-  ]);
+  const [cargaRes, atribuicoesRes, vinculosRes, impedimentosRes, turmasRes, alertaRes] =
+    await Promise.all([
+      supabase
+        .from("vw_instrutor_carga_anual")
+        .select("ta_ministrado_ano, ta_previsto_ano, faixa_semanal_min, faixa_semanal_max")
+        .eq("instrutor_id", instrutor.id)
+        .eq("ano", ano)
+        .maybeSingle(),
+      supabase
+        .from("vw_instrutor_carga_prevista")
+        /*
+         * ⚠️ O PERÍODO DA TURMA VEM EMBUTIDO (spec 029, item 4, `FR-004`): a janela da carga é a previsão recortada por
+         *    ele (`janelaDaCarga`), na mesma leitura — nenhuma consulta a mais. A view não muda (D-11).
+         */
+        .select(
+          "atribuicao_id, ano, turma_id, disciplina_id, nome_disciplina, curso_codigo, turma_codigo, previsao_inicio, previsao_termino, tempos_previstos, semanas, media_semanal, turma:turmas!turma_disciplina_turma_id_fkey(data_inicio, data_termino)",
+        )
+        .eq("instrutor_id", instrutor.id)
+        /*
+         * ⚠️ SÓ AS ATRIBUIÇÕES DAS TURMAS DO ANO (RT-6, conferência do PR #90, 24/10/2026): *"o ano de qualquer
+         *    informação ligada a turma é o ANO DA TURMA, nunca a data do registro ou a janela da atribuição"*. A coluna
+         *    `ano` da view é o ano da turma (migration `20261024213231`). Isto SUBSTITUI a CHK005 (15/09/2026), que
+         *    trazia também toda janela que tocasse o ano: a atribuição de uma turma de 2027 com janela em 2026 entrava na
+         *    carga e no alerta de 2026. A lista, a marca "só habilitado" e o alerta de faixa saem desta mesma leitura.
+         */
+        .eq("ano", ano)
+        // A ordem base, pela previsão; a tabela é reordenada pela janela da carga (`pelaJanela`, spec 029 item 4).
+        .order("previsao_inicio"),
+      supabase
+        .from("instrutor_disciplina")
+        .select("disciplina_id")
+        .eq("instrutor_id", instrutor.id)
+        .eq("status", "ativo"),
+      // A exceção única à regra 4 (autorização de Bernardo Villas Boas, 15/09/2026): só pergunta quem pode.
+      podeExcluir
+        ? supabase.rpc("impedimentos_de_exclusao_do_instrutor", { p_instrutor_id: instrutor.id })
+        : Promise.resolve(null),
+      /* As turmas do ano (RT-6): o ministrado por disciplina é o das turmas DELE, como na view anual. */
+      supabase.from("turmas").select("id, codigo, curso:cursos(codigo)").eq("ano_letivo", ano),
+      supabase
+        .from("config_parametros")
+        .select("chave, valor")
+        .eq("chave", CHAVE_DO_ALERTA_DE_FAIXA)
+        .eq("status", "ativo"),
+    ]);
   const turmasDoAno = new Map(
     (
       (turmasRes.data ?? []) as unknown as {
@@ -357,8 +364,9 @@ export default async function FichaDoInstrutor({
           minimo: Number(cargaRes.data.faixa_semanal_min),
           maximo: Number(cargaRes.data.faixa_semanal_max),
         };
+  /* Spec 044 (item 1): o alerta é desligável e nasce desligado; a carga e a faixa continuam na ficha. */
   const alertaDeFaixa =
-    ativo && janelasDoAno !== null
+    alertaDeFaixaLigado(alertaRes.data) && ativo && janelasDoAno !== null
       ? alertaAcimaDaFaixa(
           semanasAcimaDaFaixa(
             semanasAVencer(
