@@ -159,7 +159,7 @@ export async function salvarAlteracaoDoDsa(entrada: unknown): Promise<RespostaDa
   };
 }
 
-/** Descartar rascunho (RP-0): desfaz o que não foi salvo — inativa, nunca apaga. */
+/** Descartar rascunho (RP-0): desfaz o que não foi salvo — inativa, nunca apaga. Na alteração, desiste dela inteira (spec 046). */
 export async function descartarRascunhoDoDsa(entrada: unknown): Promise<RespostaDaPublicacao> {
   const conferido = esquemaDaSemanaDoDsa.safeParse(entrada);
   if (!conferido.success) return { ok: false, erro: "Dados inválidos." };
@@ -175,6 +175,16 @@ export async function descartarRascunhoDoDsa(entrada: unknown): Promise<Resposta
   });
   if (error) return recusa(error as ErroDoBanco);
   revalidar();
+  const { data: ultimo } = await supabase
+    .from("dsa_eventos_da_semana")
+    .select("tipo")
+    .eq("turma_id", turmaId)
+    .eq("ano", ano)
+    .eq("semana", semana)
+    .order("ocorrido_em", { ascending: false })
+    .limit(1);
+  if (ultimo?.[0]?.tipo === "alteracao_descartada")
+    return { ok: true, mensagem: "Alteração desfeita: a semana voltou a Publicado." };
   const n = Number(data ?? 0);
   return {
     ok: true,

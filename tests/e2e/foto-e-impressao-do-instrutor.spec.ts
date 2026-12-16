@@ -72,6 +72,14 @@ test("a ficha sem dado civil, com foto, e o papel com os campos em branco", asyn
   await expect(page.getByText("Identificação civil")).toHaveCount(0);
   expect(await page.content()).not.toContain(CPF);
 
+  /* O nome e o tipo dizem JPG, o conteúdo não: quem recusa é o servidor. */
+  await page.locator('input[name="foto"]').setInputFiles({
+    name: "falsa.jpg",
+    mimeType: "image/jpeg",
+    buffer: Buffer.from("isto não é uma imagem"),
+  });
+  await expect(page.getByText("não é uma imagem JPG ou PNG de verdade")).toBeVisible();
+
   /* O botão abre a janela de arquivos, e escolher já envia. */
   const janela = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Enviar foto" }).click();
@@ -95,5 +103,6 @@ test("a ficha sem dado civil, com foto, e o papel com os campos em branco", asyn
   await page.goBack();
   await page.locator('[data-slot="abrir-edicao-do-instrutor"]').click();
   await page.getByRole("button", { name: "Remover foto" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Remover" }).click();
   await expect(page.getByText("voltou às iniciais")).toBeVisible();
 });

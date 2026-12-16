@@ -14,7 +14,7 @@ import { traduzirRecusa, type ErroDoBanco } from "@/lib/acoes/traducao-de-recusa
 import { AVISO_SEM_CAPACIDADE, bancoTem } from "@/lib/banco/capacidades";
 import { BALDE_DE_FOTOS_DE_INSTRUTOR } from "@/lib/supabase/avatar";
 import { criarClienteDeServidor } from "@/lib/supabase/server";
-import { esquemaDaFoto } from "@/lib/validacao/perfil";
+import { recusaDaFoto } from "@/lib/validacao/perfil";
 
 type Resultado = { readonly ok: true } | { readonly ok: false; readonly erro: string };
 
@@ -45,8 +45,8 @@ export async function enviarFotoDoInstrutor(
   const arquivo = dados.get("foto");
   if (!(arquivo instanceof File) || arquivo.size === 0)
     return falha("Escolha um arquivo de imagem.");
-  const conferido = esquemaDaFoto.safeParse({ tipo: arquivo.type, tamanho: arquivo.size });
-  if (!conferido.success) return falha(conferido.error.issues[0]?.message ?? "Arquivo inválido.");
+  const recusa = await recusaDaFoto(arquivo);
+  if (recusa !== null) return falha(recusa);
   if (!(await bancoTem("foto_do_instrutor"))) return falha(AVISO_SEM_CAPACIDADE);
 
   const caminho = `${id.data}/foto`;

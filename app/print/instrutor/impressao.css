@@ -20,12 +20,13 @@
   break-inside: avoid;
 }
 
-/* A lista de disciplinas pode passar de uma folha. */
-.ficha-impressa section[data-slot="disciplinas-habilitadas"] {
-  break-inside: auto;
-}
-
 @media print {
+  /* O fundo da tela é cinza; no papel, é o da folha. */
+  html,
+  body {
+    background: transparent;
+  }
+
   .ficha-impressa {
     padding: 0;
   }

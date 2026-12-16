@@ -188,6 +188,12 @@ export function BarraDoDsa({
    * minuta*.
    */
   const emAlteracao = situacao.podeSalvarAlteracao;
+  /* Spec 046 (item 7): na alteração, descartar é desistir dela inteira, e a semana volta a Publicado. */
+  const encerraAlteracao = emAlteracao && contaSoPublicada;
+  const mudancas =
+    situacao.rascunhos === 0
+      ? null
+      : `${situacao.rascunhos} mudança${situacao.rascunhos === 1 ? "" : "s"}`;
   const noSalvar = !emAlteracao
     ? "no «Salvar minuta»"
     : contaSoPublicada
@@ -272,7 +278,7 @@ export function BarraDoDsa({
       const texto =
         r.criados === 0
           ? `Nenhum dia novo: os ${r.pulados.length} dias úteis desta semana já têm Estudo Individual, ou são feriado de dia inteiro.`
-          : `Estudo Individual lançado em ${r.criados} dia(s).` +
+          : `Estudo Individual lançado em ${r.criados} dia${r.criados === 1 ? "" : "s"}.` +
             (r.pulados.length > 0
               ? ` ${r.pulados.length} pulado(s) — já tinham, ou são feriado.`
               : "") +
@@ -699,18 +705,20 @@ export function BarraDoDsa({
               {/* Descartar rascunho — o destrutivo por último (RT-1). */}
               {situacao.podeDescartar ? (
                 <DialogoConfirmacao
-                  titulo="Descartar o rascunho da semana?"
-                  consequencia={
-                    emAlteracao && contaSoPublicada
-                      ? `As ${situacao.rascunhos} mudança(s) desta alteração serão desfeitas, salvas ou não — o que já conta continua como estava. Nada é apagado.`
-                      : `As ${situacao.rascunhos} mudança(s) não salvas serão desfeitas — o que estava salvo continua como estava. Nada é apagado.`
+                  titulo={
+                    encerraAlteracao ? "Desistir da alteração?" : "Descartar o rascunho da semana?"
                   }
-                  rotuloConfirmar="Descartar"
+                  consequencia={
+                    encerraAlteracao
+                      ? `A semana volta a Publicado, como estava.${mudancas === null ? "" : ` As mudanças desta alteração (${situacao.rascunhos}), salvas ou não, saem da grade.`} Nada é apagado.`
+                      : `O que falta salvar (${mudancas ?? "nada"}) sai da grade, e o que estava salvo continua como estava. Nada é apagado.`
+                  }
+                  rotuloConfirmar={encerraAlteracao ? "Desistir" : "Descartar"}
                   aoConfirmar={() => executar(descartar)}
                 >
                   <BotaoDeIcone
                     acao="descartar"
-                    rotulo="Descartar rascunho"
+                    rotulo={encerraAlteracao ? "Desistir da alteração" : "Descartar rascunho"}
                     disabled={ocupado}
                     data-slot="descartar-rascunho"
                   />

@@ -85,7 +85,7 @@ export function EscolhaDaSemana({
         acao="voltar"
         rotulo="Semana anterior"
         ladoDaDica="right"
-        variante="padrao"
+        variante="fantasma"
         className="size-10 [&_svg]:size-6"
         onClick={() => void definirSemana(anterior)}
         data-acao="semana-anterior"
@@ -131,7 +131,7 @@ export function EscolhaDaSemana({
         acao="avancar"
         rotulo="Semana seguinte"
         ladoDaDica="left"
-        variante="padrao"
+        variante="fantasma"
         className="size-10 [&_svg]:size-6"
         onClick={() => void definirSemana(seguinte)}
         data-acao="semana-seguinte"

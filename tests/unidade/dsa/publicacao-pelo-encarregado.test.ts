@@ -25,6 +25,32 @@ const ev = (tipo: TipoDeEvento, hora: number, numero: number | null = null): Eve
 });
 const publicada = [ev("salvo", 8), ev("publicado", 9, 0), ev("alteracao_iniciada", 10)];
 
+describe("desistir da alteração", () => {
+  it("⚠️ a semana volta a Publicado, travada, e não fica em alteração para sempre", () => {
+    const s = situacaoDaSemana(
+      [...publicada, ev("salvo", 11), ev("alteracao_descartada", 12)],
+      0,
+      false,
+      0,
+    );
+    expect([s.situacao, s.travada, s.podeFazerAlteracao, s.podePublicarAlteracao]).toEqual([
+      "publicado",
+      true,
+      true,
+      false,
+    ]);
+  });
+  it("pode desistir sem ter mexido em nada; no banco sem a regra nova, só com rascunho", () => {
+    expect(situacaoDaSemana(publicada, 0, false, 0).podeDescartar).toBe(true);
+    expect(situacaoDaSemana(publicada, 0, false, null).podeDescartar).toBe(false);
+  });
+  it("o descarte de antes desta regra não fecha a alteração antiga", () => {
+    expect(
+      situacaoDaSemana([...publicada, ev("rascunho_descartado", 11)], 0, false, 0).travada,
+    ).toBe(false);
+  });
+});
+
 describe("o que ainda não foi salvo na alteração", () => {
   it("⚠️ rascunho já salvo espera a publicação, e não é «não salvo»", () => {
     const s = situacaoDaSemana([...publicada, ev("salvo", 11)], 3, false, 0);
@@ -97,7 +123,7 @@ describe("as semanas que esperam publicação", () => {
   it("alteração só iniciada, ou salva e descartada, não espera", () => {
     const aberta = [e(40, "publicado", 8), e(40, "alteracao_iniciada", 9)];
     expect(chaves(aberta)).toEqual([]);
-    expect(chaves([...aberta, e(40, "salvo", 10), e(40, "rascunho_descartado", 11)])).toEqual([]);
+    expect(chaves([...aberta, e(40, "salvo", 10), e(40, "alteracao_descartada", 11)])).toEqual([]);
   });
   it("publicada, sai da lista", () => {
     expect(chaves([e(51, "salvo", 8), e(51, "publicado", 9)])).toEqual([]);

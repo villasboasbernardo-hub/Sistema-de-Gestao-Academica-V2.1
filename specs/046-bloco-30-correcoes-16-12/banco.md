@@ -20,12 +20,17 @@ Todas, menos a última, recriam `public.capacidades_do_banco()` com o seu nome.
 EAD. `app.registrar_evento_do_dsa` a exige para publicar e para publicar alteração. `salvar_semana_do_dsa`, na semana em alteração,
 guarda e não registra: os rascunhos só viram salvos ao publicar, por `registrar_alteracao_do_dsa`.
 
+*Descartar*, na alteração, grava o evento novo `alteracao_descartada`, que volta a travar a semana. Por isso mudam a lista de tipos da
+trilha, `semana_do_dsa_travada`, `descartar_rascunho_do_dsa` e `publicar_semana_do_dsa` (só a lista de eventos que ela consulta). O
+descarte antigo não é relido: alteração que estava aberta continua aberta, e agora dá para desistir dela.
+
 **O caso que discrimina.** O Operador publica: antes, aceito; agora, `42501`. Ele salva uma alteração: antes, a carga mudava; agora, só
 muda quando o Encarregado publica (`supabase/tests/167_publicacao_pelo_encarregado.sql`).
 
 **Dado.** Nenhuma linha muda. A alteração salva antes continua contando.
 
-**Reversão.** Recriar `app.registrar_evento_do_dsa` e `public.salvar_semana_do_dsa` com o texto de
+**Reversão.** Recriar `app.registrar_evento_do_dsa`, `app.semana_do_dsa_travada`, `public.salvar_semana_do_dsa`,
+`public.descartar_rascunho_do_dsa` e `public.publicar_semana_do_dsa` com o texto de
 `20261023161631_publicacao_do_dsa_estrutura.sql`, e depois:
 
 ```sql
@@ -37,7 +42,8 @@ drop function app.semana_do_dsa_em_alteracao(uuid, smallint, smallint);
 update public.perfil_permissao set permitido = false where recurso = 'publicacao_do_dsa';
 ```
 
-Alteração salva e ainda não publicada nesse momento vira rascunho comum: salvar de novo a registra.
+A lista de tipos da trilha fica como está, porque a trilha é imutável e pode já ter o evento novo. A semana em que alguém desistiu da
+alteração reaparece em alteração. Alteração salva e ainda não publicada nesse momento vira rascunho comum: salvar de novo a registra.
 
 ## 3. Palestras do PROENS 2027
 

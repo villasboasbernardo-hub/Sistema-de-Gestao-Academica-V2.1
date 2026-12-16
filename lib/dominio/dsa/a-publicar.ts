@@ -43,10 +43,7 @@ export function semanasAPublicar(
     const ultima = ordem[salvo];
     if (ultima === undefined || salvo < trava) continue;
     const alteracao = ordem[trava]?.tipo === "alteracao_iniciada";
-    if (alteracao) {
-      /* Descartar desfaz a alteração inteira: nada mais espera. */
-      if (ordem.at(-1)?.tipo === "rascunho_descartado") continue;
-    } else {
+    if (!alteracao) {
       if (trava >= 0) continue;
       if ((datasDaSemanaIso(ultima.ano, ultima.semana).at(-1) ?? "") < hoje) continue;
     }

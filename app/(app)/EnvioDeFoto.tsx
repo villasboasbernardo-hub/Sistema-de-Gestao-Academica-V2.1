@@ -33,6 +33,7 @@
 import { useRef, useState } from "react";
 
 import { BotaoDeIcone } from "@/components/ciaara/botao-de-icone";
+import { DialogoConfirmacao } from "@/components/ciaara/dialogo-confirmacao";
 import { Avatar, AvatarImagem, AvatarRecuo } from "@/components/ui/avatar";
 import { Label } from "@/components/ui/label";
 import { iniciaisDoNome } from "@/lib/dominio/iniciais-do-nome";
@@ -164,12 +165,14 @@ export function EnvioDeFoto({
              prometeria uma ação que não muda nada, e quem clicasse ficaria sem saber se funcionou.
         */}
         {temFoto ? (
-          <BotaoDeIcone
-            acao="remover-foto"
-            rotulo="Remover foto"
-            onClick={remover}
-            disabled={ocupado}
-          />
+          <DialogoConfirmacao
+            titulo="Remover a foto?"
+            consequencia="A imagem volta às iniciais do nome. Para ter a foto de novo, é preciso enviá-la outra vez."
+            rotuloConfirmar="Remover"
+            aoConfirmar={() => void remover()}
+          >
+            <BotaoDeIcone acao="remover-foto" rotulo="Remover foto" disabled={ocupado} />
+          </DialogoConfirmacao>
         ) : null}
       </div>
 

@@ -27,7 +27,20 @@ import { ehLinhaFixaDoEstudoIndividual } from "./impressao";
 import { ROTULO_DO_APOIO, ROTULO_DO_APOIO_ATE_O_BLOCO_16 } from "./rotulos";
 
 export type TipoDeEvento =
-  "salvo" | "rascunho_descartado" | "publicado" | "alteracao_iniciada" | "alteracao_publicada";
+  | "salvo"
+  | "rascunho_descartado"
+  | "publicado"
+  | "alteracao_iniciada"
+  | "alteracao_publicada"
+  | "alteracao_descartada";
+
+/** Os eventos que travam ou destravam a semana: o último deles diz se ela está publicada ou em alteração (spec 046, item 7). */
+export const EVENTOS_DE_TRAVA = [
+  "publicado",
+  "alteracao_publicada",
+  "alteracao_iniciada",
+  "alteracao_descartada",
+] as const satisfies readonly TipoDeEvento[];
 
 export type EventoDaSemana = {
   readonly tipo: TipoDeEvento;
@@ -107,9 +120,9 @@ export function situacaoDaSemana(
 ): SituacaoDaSemana {
   const ordem = [...eventos].sort((a, b) => a.ocorridoEm.localeCompare(b.ocorridoEm));
   const publicacoes = ordem.filter(ehPublicacao);
-  const ultimoDeTrava = [...ordem]
-    .reverse()
-    .find((e) => ehPublicacao(e) || e.tipo === "alteracao_iniciada");
+  const ultimoDeTrava = ordem.findLast((e) =>
+    (EVENTOS_DE_TRAVA as readonly TipoDeEvento[]).includes(e.tipo),
+  );
   const publicada = publicacoes.length > 0;
   const emAlteracao = ultimoDeTrava?.tipo === "alteracao_iniciada";
   const travada = publicada && !emAlteracao;
@@ -159,7 +172,8 @@ export function situacaoDaSemana(
       justificativa: e.justificativa,
     })),
     podeSalvar: !travada && !emAlteracao,
-    podeDescartar: !travada && rascunhos > 0,
+    /* Com a regra nova (`porSalvar`), desistir da alteração encerra a alteração, mesmo sem nada mexido. */
+    podeDescartar: !travada && (rascunhos > 0 || (emAlteracao && porSalvar !== null)),
     podeGerarPrevia: !publicada && situacao === "registrado",
     podePublicar: !publicada && situacao === "registrado",
     podeFazerAlteracao: travada,

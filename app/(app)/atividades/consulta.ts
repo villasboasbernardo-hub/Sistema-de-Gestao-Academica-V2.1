@@ -29,6 +29,7 @@ import {
 } from "@/lib/dominio/atividades/limites-das-turmas";
 import type { AtividadeDaLista } from "@/lib/dominio/atividades/lista";
 import { externoComOm } from "@/lib/dominio/atividades/responsavel";
+import { EVENTOS_DE_TRAVA } from "@/lib/dominio/dsa/publicacao";
 import { semanasTravadas } from "@/lib/dominio/dsa/semanas-travadas";
 import { nomeEmTexto } from "@/lib/dominio/nome-instrutor";
 import type { TetosDaTurma } from "@/lib/dominio/tetos-da-turma";
@@ -50,7 +51,7 @@ export const FRASE_DA_FALHA_DA_LISTA =
   "A leitura das atividades falhou. Tente de novo; se persistir, procure o suporte.";
 
 const COLUNAS_DA_LISTA =
-  "id, codigo, data, ta_inicial, tempos_consumidos, categoria_normativa, conta_como, subtipo, escopo, descricao, quantidade_alunos, turma_id, instrutor_id, responsavel_externo, responsavel_externo_om, local, disciplina_id, atividade_prevista_id, apoinst_id, tipo:config_listas!atividades_nao_letivas_tipo_atividade_id_fkey(valor, rotulo_exibicao), disciplina:disciplinas!atividades_nao_letivas_disciplina_id_fkey(codigo, cod_disciplina, nome_disciplina), prevista:aec_previstas_curriculo!atividades_nao_letivas_atividade_prevista_id_fkey(nome), apoinst:apoinst_planejadas!atividades_nao_letivas_apoinst_id_fkey(nome)";
+  "id, codigo, data, ta_inicial, tempos_consumidos, categoria_normativa, conta_como, subtipo, escopo, descricao, quantidade_alunos, turma_id, instrutor_id, responsavel_externo, responsavel_externo_om, local, disciplina_id, atividade_prevista_id, apoinst_id, tipo:config_listas!atividades_nao_letivas_tipo_atividade_id_fkey(valor, rotulo_exibicao), disciplina:disciplinas!atividades_nao_letivas_disciplina_id_fkey(codigo, cod_disciplina, nome_disciplina), prevista:aec_previstas_curriculo!atividades_nao_letivas_atividade_prevista_id_fkey(nome), apoinst_evento_id, apoinst:apoinst_planejadas!atividades_nao_letivas_apoinst_id_fkey(nome), evento:apoinst_eventos!atividades_nao_letivas_apoinst_evento_id_fkey(atividade)";
 
 /** A turma como a lista a conhece: o código e o curso (a sigla), para a coluna e os filtros. */
 export type TurmaDaLista = {
@@ -122,6 +123,7 @@ function paraAtividade(
   );
   const prevista = um(b.prevista as Embutido<{ nome: string }>);
   const apoinst = um(b.apoinst as Embutido<{ nome: string }>);
+  const evento = um(b.evento as Embutido<{ atividade: string }>);
   const turmaId = b.escopo === "global" ? null : ((b.turma_id as string | null) ?? null);
   const turma = turmaId === null ? null : (turmas.get(turmaId) ?? null);
   const instrutor = (b.instrutor_id as string | null) ?? null;
@@ -157,7 +159,8 @@ function paraAtividade(
       : null,
     atividadePrevistaId: (b.atividade_prevista_id as string | null) ?? null,
     apoinstId: (b.apoinst_id as string | null) ?? null,
-    vinculoNome: prevista?.nome ?? apoinst?.nome ?? null,
+    apoinstEventoId: (b.apoinst_evento_id as string | null) ?? null,
+    vinculoNome: prevista?.nome ?? apoinst?.nome ?? evento?.atividade ?? null,
   };
 }
 
@@ -240,7 +243,7 @@ export async function lerAtividades(
             .from("dsa_eventos_da_semana")
             .select("turma_id, ano, semana, tipo, ocorrido_em", contagemNaPrimeira(f))
             .in("turma_id", turmasDasLinhas)
-            .in("tipo", ["publicado", "alteracao_iniciada", "alteracao_publicada"])
+            .in("tipo", [...EVENTOS_DE_TRAVA])
             .order("ocorrido_em")
             .order("id")
             .range(f.de, f.ate),

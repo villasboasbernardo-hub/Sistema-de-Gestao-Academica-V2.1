@@ -28,7 +28,7 @@ import { conferirConfirmacao, regraDaSenhaEmPortugues } from "@/lib/dominio/poli
 import { BALDE_DE_AVATARES } from "@/lib/supabase/avatar";
 import { criarClienteDeServidor } from "@/lib/supabase/server";
 import {
-  esquemaDaFoto,
+  recusaDaFoto,
   esquemaDaPropriaSenha,
   esquemaDoProprioCadastro,
 } from "@/lib/validacao/perfil";
@@ -103,8 +103,8 @@ export async function enviarFoto(dados: FormData): Promise<ResultadoDePerfil> {
     return falha("Escolha um arquivo de imagem.");
   }
 
-  const conferido = esquemaDaFoto.safeParse({ tipo: arquivo.type, tamanho: arquivo.size });
-  if (!conferido.success) return falha(primeiraMensagem(conferido.error.issues));
+  const recusa = await recusaDaFoto(arquivo);
+  if (recusa !== null) return falha(recusa);
 
   const sessao = await quemPede();
   if (!sessao) return falha("Sua sessão expirou. Entre de novo.");

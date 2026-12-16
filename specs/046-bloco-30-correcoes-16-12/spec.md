@@ -53,11 +53,14 @@ Nenhuma `RN-*` do documento 04 muda: os limites de AEC, TAD e TR e a faixa de ca
 
 **Item 7**
 
-- **D-8.** *Descartar*, na alteração, desfaz a alteração inteira, e o diálogo avisa.
+- **D-8.** *Descartar*, na alteração, é desistir dela: desfaz tudo e a semana volta a Publicado, mesmo sem nada mexido. O diálogo avisa.
 - **D-9.** Publicar com mudança ainda não salva salva antes, em nome de quem publica.
 - **D-10.** A alteração salva antes da migration continua contando.
 - **D-11.** A função que assina vem do cadastro de responsáveis pelo nome; sem ele, é o rótulo do perfil. O posto que falta fica vazio.
-- **D-12.** O aviso de publicar vale do ano vigente em diante; a semana passada nunca publicada fica «encerrada sem publicar».
+- **D-12.** O aviso de publicar vale do ano vigente em diante, para turma ativa ou planejada; a semana passada nunca publicada fica «encerrada sem publicar».
+
+- **D-24.** Na semana publicada, a tela mostra as assinaturas do papel publicado.
+- **D-25.** Com palestra ou ApoInst a cumprir na turma, o campo «Cumpre» do lançamento já vem à vista.
 
 **Item 9**
 
@@ -82,6 +85,7 @@ Nenhuma `RN-*` do documento 04 muda: os limites de AEC, TAD e TR e a faixa de ca
 
 - **SC-001.** Operador salva e não vê *Publicar*; pela API, publicar é recusado com `42501`.
 - **SC-002.** Alteração salva não muda a carga da disciplina; publicada, muda.
+- **SC-007.** Semana salva de turma planejada avisa quem publica; desistir da alteração devolve a semana a Publicado.
 - **SC-003.** Palestra lançada para amanhã aparece *Planejada*; excluída do DSA, volta a *A cumprir*.
 - **SC-004.** Em 01/01, turma terminada no ano anterior não tem aviso nenhum.
 - **SC-005.** Turma que começa em 20 dias está no topo; em 21, não.

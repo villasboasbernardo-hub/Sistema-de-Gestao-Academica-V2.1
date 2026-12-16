@@ -2,7 +2,8 @@
  * As semanas do DSA salvas que esperam publicação — spec 046 (item 7): o sininho e o «precisa publicar» do Início leem daqui.
  *
  * ⚠️ SÓ PARA QUEM PUBLICA (`publicacao_do_dsa.editar`): quem chama confere a permissão e não chama sem ela.
- * ⚠️ SÓ O ANO DE HOJE EM DIANTE, e só turma ativa e não arquivada: alerta de ano passado não pede ação.
+ * ⚠️ SÓ O ANO DE HOJE EM DIANTE, e só turma ativa ou planejada, não arquivada: a semana da turma que ainda não
+ *    começou também se publica, e sem o aviso ela começaria sem DSA. Alerta de ano passado não pede ação.
  * ⚠️ «NÃO LI» É `null`, e não lista vazia (gotcha 4).
  */
 import "server-only";
@@ -26,7 +27,7 @@ export async function lerSemanasAPublicar(
           "turma_id, ano, semana, tipo, ocorrido_em, turma:turmas!inner(codigo, status)",
           contagemNaPrimeira(f),
         )
-        .eq("turma.status", "ativa")
+        .in("turma.status", ["ativa", "planejada"])
         .gte("ano", Number(hoje.slice(0, 4)))
         .order("ocorrido_em")
         .order("id")

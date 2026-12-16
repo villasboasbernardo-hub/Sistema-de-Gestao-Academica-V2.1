@@ -50,6 +50,7 @@ function linha(parcial: Partial<AtividadeDaLista> & { readonly codigo: string })
     disciplinaRotulo: null,
     atividadePrevistaId: null,
     apoinstId: null,
+    apoinstEventoId: null,
     vinculoNome: null,
     ...parcial,
   };
@@ -124,6 +125,8 @@ describe("o vínculo (RA-3): do currículo = a AEC prevista OU a APOINST; avulsa
   it("cada caso", () => {
     expect(vinculoDaLinha(linha({ codigo: "v1", atividadePrevistaId: "p1" }))).toBe("do_curriculo");
     expect(vinculoDaLinha(linha({ codigo: "v2", apoinstId: "ap1" }))).toBe("do_curriculo");
+    /* Spec 046: a APOINST do PROENS saía como «Avulsa». */
+    expect(vinculoDaLinha(linha({ codigo: "v4", apoinstEventoId: "ev1" }))).toBe("do_curriculo");
     expect(vinculoDaLinha(linha({ codigo: "v3" }))).toBe("avulsa");
   });
 

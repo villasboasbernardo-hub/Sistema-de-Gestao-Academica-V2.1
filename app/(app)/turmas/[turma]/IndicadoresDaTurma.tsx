@@ -409,7 +409,7 @@ export function IndicadoresDaTurma({
                 percentual === null ? (
                   <Frase slot="sem-prevista">Sem carga curricular lançada.</Frase>
                 ) : andamento.semLancamentos ? (
-                  <Frase slot="sem-lancamentos">Ainda sem lançamentos.</Frase>
+                  <Frase slot="sem-lancamentos">Nenhuma aula dada ainda.</Frase>
                 ) : null
               }
             />
@@ -473,7 +473,7 @@ export function IndicadoresDaTurma({
                       <span data-andamento="saldo-em-dias">{emDias(saldoEmDias ?? 0)}</span>
                     </span>
                     {andamento.semanaDeAula !== null ? (
-                      <span data-andamento="semana-de-aula">
+                      <span data-andamento="semana-de-aula" className="block">
                         uma semana de aula = {andamento.semanaDeAula} TA
                       </span>
                     ) : null}

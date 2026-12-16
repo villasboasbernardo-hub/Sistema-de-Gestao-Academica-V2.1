@@ -11,6 +11,8 @@
 --   3. `rascunhos_por_salvar_na_semana`: os rascunhos mexidos depois do último Salvar, para a tela separar «não salvo» de «salvo e por
 --      publicar».
 --   4. `assinantes_do_dsa`: o nome de quem salvou por último e de quem está na sessão, para as assinaturas.
+--   5. *Descartar* na semana em alteração encerra a alteração (evento novo `alteracao_descartada`): a semana volta a Publicado. Sem ele, a
+--      alteração desistida ficava aberta para sempre. ⚠️ Evento próprio, e não releitura do `rascunho_descartado`: a trilha antiga não muda.
 --
 -- ⚠️ NENHUM DADO MUDA: a alteração já salva antes desta migration foi registrada na hora, e continua contando.
 -- =====================================================================================================
@@ -49,6 +51,23 @@ end;
 $$;
 
 -- ------------------------------------------------------------------------------------------------ 2. a alteração só conta publicada
+alter table public.dsa_eventos_da_semana drop constraint dsa_eventos_tipo_valido;
+alter table public.dsa_eventos_da_semana add constraint dsa_eventos_tipo_valido
+  check (tipo in ('salvo', 'rascunho_descartado', 'publicado', 'alteracao_iniciada', 'alteracao_publicada', 'alteracao_descartada'));
+
+create or replace function app.semana_do_dsa_travada(p_turma uuid, p_ano smallint, p_semana smallint)
+returns boolean
+language sql stable security definer set search_path to 'pg_catalog', 'public'
+as $$
+  select coalesce((
+    select e.tipo <> 'alteracao_iniciada'
+      from public.dsa_eventos_da_semana e
+     where e.turma_id = p_turma and e.ano = p_ano and e.semana = p_semana
+       and e.tipo in ('publicado', 'alteracao_publicada', 'alteracao_iniciada', 'alteracao_descartada')
+     order by e.ocorrido_em desc, e.criado_em desc
+     limit 1), false);
+$$;
+
 create or replace function app.semana_do_dsa_em_alteracao(p_turma uuid, p_ano smallint, p_semana smallint)
 returns boolean
 language sql stable security definer set search_path to 'pg_catalog', 'public'
@@ -57,7 +76,7 @@ as $$
     select e.tipo = 'alteracao_iniciada'
       from public.dsa_eventos_da_semana e
      where e.turma_id = p_turma and e.ano = p_ano and e.semana = p_semana
-       and e.tipo in ('publicado', 'alteracao_publicada', 'alteracao_iniciada')
+       and e.tipo in ('publicado', 'alteracao_publicada', 'alteracao_iniciada', 'alteracao_descartada')
      order by e.ocorrido_em desc, e.criado_em desc
      limit 1), false);
 $$;
@@ -81,6 +100,69 @@ begin
   end if;
   perform app.registrar_evento_do_dsa(p_turma, p_ano, p_semana, 'salvo');
   return v_total;
+end;
+$$;
+
+create or replace function public.descartar_rascunho_do_dsa(p_turma uuid, p_ano smallint, p_semana smallint, p_de date, p_ate date)
+returns integer
+language plpgsql set search_path to 'pg_catalog', 'public'
+as $$
+declare
+  v_r     record;
+  v_total integer := 0;
+begin
+  for v_r in select * from app.rascunhos_da_semana(p_turma, p_de, p_ate) loop
+    perform app.marcar_excluido(v_r.tabela, v_r.id);
+    v_total := v_total + 1;
+  end loop;
+  perform app.registrar_evento_do_dsa(p_turma, p_ano, p_semana,
+    case when app.semana_do_dsa_em_alteracao(p_turma, p_ano, p_semana) then 'alteracao_descartada' else 'rascunho_descartado' end);
+  return v_total;
+end;
+$$;
+
+-- O corpo é o de antes; só a lista dos eventos que travam ganhou `alteracao_descartada` (publicar depois de desistir é recusado).
+create or replace function public.publicar_semana_do_dsa(p_turma uuid, p_ano smallint, p_semana smallint, p_de date, p_ate date,
+                                                         p_retrato jsonb, p_justificativa text default null)
+returns smallint
+language plpgsql set search_path to 'pg_catalog', 'public'
+as $$
+declare
+  v_ultimo text;
+  v_numero smallint;
+begin
+  if jsonb_typeof(p_retrato) is distinct from 'object' then
+    raise exception 'Retrato invalido' using errcode = '22023', hint = 'operacoes_invalidas';
+  end if;
+  select e.tipo into v_ultimo
+    from public.dsa_eventos_da_semana e
+   where e.turma_id = p_turma and e.ano = p_ano and e.semana = p_semana
+     and e.tipo in ('publicado', 'alteracao_publicada', 'alteracao_iniciada', 'alteracao_descartada')
+   order by e.ocorrido_em desc, e.criado_em desc limit 1;
+
+  if v_ultimo is null then
+    -- D-18: salva é NÃO TER RASCUNHO — o que existe nasce salvo (RP-8); o evento «salvo» não é exigido.
+    if exists (select 1 from app.rascunhos_da_semana(p_turma, p_de, p_ate)) then
+      raise exception 'Salve a semana antes de publicar.' using errcode = '23514', hint = 'semana_do_dsa_nao_salva';
+    end if;
+    perform app.registrar_evento_do_dsa(p_turma, p_ano, p_semana, 'publicado', 0::smallint, null, p_retrato);
+    return 0;
+  elsif v_ultimo = 'alteracao_iniciada' then
+    if length(btrim(coalesce(p_justificativa, ''))) < 10 then
+      raise exception 'Escreva a justificativa da alteração (ao menos 10 caracteres).'
+        using errcode = '23514', hint = 'alteracao_sem_justificativa';
+    end if;
+    perform app.aplicar_rascunhos_da_semana(p_turma, p_de, p_ate);
+    select coalesce(max(e.numero), 0) + 1 into v_numero
+      from public.dsa_eventos_da_semana e
+     where e.turma_id = p_turma and e.ano = p_ano and e.semana = p_semana and e.tipo = 'alteracao_publicada';
+    perform app.registrar_evento_do_dsa(p_turma, p_ano, p_semana, 'alteracao_publicada', v_numero, p_justificativa,
+                                        p_retrato);
+    return v_numero;
+  else
+    raise exception 'A semana já está publicada: use «Fazer alteração».'
+      using errcode = '23514', hint = 'semana_do_dsa_publicada';
+  end if;
 end;
 $$;
 

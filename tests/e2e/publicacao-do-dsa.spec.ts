@@ -22,7 +22,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-import { apagarConta, chaveLocal, criarConta, emailDeTeste } from "./conta-de-teste";
+import { apagarConta, chaveLocal, criarConta, emailDeTeste, entrar } from "./conta-de-teste";
 import { limparDsa, semearDsa, type DsaSemeado } from "./dsa-de-teste";
 import { irAFichaDaTurma } from "./navegar-turmas";
 import { escolherDisciplinaEUnidade, irParaASemanaDoDia, salvarASemana } from "./percurso-do-dsa";
@@ -486,16 +486,19 @@ test("RP-9 · Fazer alteração → lançar → «Salvar alteração»: guarda e
   await page.locator('[data-slot="descartar-rascunho"]').click();
   await page
     .locator('[data-slot="dialogo-confirmacao"]')
-    .getByRole("button", { name: "Descartar" })
+    .getByRole("button", { name: "Desistir" })
     .click();
-  await expect(resposta).toContainText("Rascunho descartado");
+  await expect(resposta).toContainText("a semana voltou a Publicado");
   await expect(naoSalvos).toHaveCount(0);
-  await expect(selo).toHaveAttribute("data-selo", "Em alteração");
+  await expect(selo).toHaveAttribute("data-selo", "Publicado");
   await expect(naGrade(descartada)).toHaveCount(0);
   await expect(naGrade(daAlteracao)).toHaveCount(0);
   await expect(naGrade(daOriginal).first()).toBeVisible();
   expect(await aulaNoBanco(descartada)).toEqual([{ status: "inativo", salvo: false }]);
   expect(await taDaTurma()).toBe(antes + 1);
+  /* Desistir encerra a alteração: para mexer de novo, começa outra. */
+  await page.locator('[data-slot="fazer-alteracao"]').click();
+  await expect(selo).toHaveAttribute("data-selo", "Em alteração");
 
   /* Publicar alteração, com justificativa: o que falta salvar é salvo junto, e só agora conta. */
   await lancarAula(page, 3, TERCA_DA_ALTERACAO, refeita);
@@ -534,4 +537,28 @@ test("RP-9 · Fazer alteração → lançar → «Salvar alteração»: guarda e
   await expect(cartaoNoPapel(descartada)).toHaveCount(0);
   /* A assinatura escrita no diálogo ficou no papel publicado. */
   await expect(page.locator('[data-slot="dsa-assinaturas"]')).toContainText("Auxiliar do Percurso");
+});
+
+/* Spec 046 (item 7): a turma que ainda não começou também tem semana a publicar, e sem o aviso ela começaria sem DSA. */
+test("a semana salva de uma turma planejada avisa quem publica", async ({ page }) => {
+  const turma = await idDaTurma();
+  const anoQueVem = new Date().getFullYear() + 1;
+  const mudar = await banco().from("turmas").update({ status: "planejada" }).eq("id", turma);
+  expect(mudar.error).toBeNull();
+  try {
+    const evento = await banco()
+      .from("dsa_eventos_da_semana")
+      .insert({ turma_id: turma, ano: anoQueVem, semana: 10, tipo: "salvo" });
+    expect(evento.error).toBeNull();
+    await entrar(page, ADMIN, "/inicio");
+    /* As chaves dos avisos, e não a tarja: ela mostra só as primeiras semanas. */
+    const { chaves } = (await (await page.request.get("/avisos/resumo")).json()) as {
+      chaves: string[];
+    };
+    expect(
+      chaves.filter((c) => c.includes(`precisa_publicar:${S.turmaComRelogio}:${anoQueVem}-10`)),
+    ).toHaveLength(1);
+  } finally {
+    await banco().from("turmas").update({ status: "ativa" }).eq("id", turma);
+  }
 });

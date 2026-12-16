@@ -228,18 +228,6 @@ export function montarAvisos(entrada: EntradaDaCentral): readonly Aviso[] {
     }
   }
 
-  for (const regra of entrada.doCadastro) {
-    for (const i of regra.instrutores) {
-      avisos.push({
-        chave: chaveDoAviso("instrutores", regra.chave, i.codigo),
-        modulo: "instrutores",
-        titulo: `${i.nome}: ${regra.titulo}`,
-        detalhe: null,
-        destino: enderecoDoInstrutor(i.codigo),
-      });
-    }
-  }
-
   for (const i of entrada.doInstrutor) {
     for (const a of i.alertas) {
       avisos.push({
@@ -250,12 +238,28 @@ export function montarAvisos(entrada: EntradaDaCentral): readonly Aviso[] {
         destino: enderecoDoInstrutor(i.codigo),
       });
     }
+  }
+
+  /* As pendências de cadastro vêm depois do que tem prazo. */
+  for (const i of entrada.doInstrutor) {
     if (i.capacitacaoACorrigir !== null) {
       avisos.push({
         chave: chaveDoAviso("instrutores", "capacitacao_a_corrigir", i.codigo),
         modulo: "instrutores",
         titulo: `${i.nome}: Capacitação didática a corrigir`,
         detalhe: `«${i.capacitacaoACorrigir}» não está na lista de capacitações; escolha na lista.`,
+        destino: enderecoDoInstrutor(i.codigo),
+      });
+    }
+  }
+
+  for (const regra of entrada.doCadastro) {
+    for (const i of regra.instrutores) {
+      avisos.push({
+        chave: chaveDoAviso("instrutores", regra.chave, i.codigo),
+        modulo: "instrutores",
+        titulo: `${i.nome}: ${regra.titulo}`,
+        detalhe: null,
         destino: enderecoDoInstrutor(i.codigo),
       });
     }

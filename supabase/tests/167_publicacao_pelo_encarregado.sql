@@ -4,7 +4,7 @@
 -- `tests/invariantes/rls/publicacao-do-dsa.test.ts`.
 -- =====================================================================================
 begin;
-select plan(9);
+select plan(13);
 
 select results_eq(
   $$select perfil::text from public.perfil_permissao where recurso = 'publicacao_do_dsa' and acao = 'editar' and permitido
@@ -62,6 +62,20 @@ select is(
   public.publicar_semana_do_dsa((select turma from _t), 2046::smallint, 10::smallint, '2046-03-05', '2046-03-10', '{"dados":{}}',
     'Mudança de quatro tempos')::int, 1, 'publica a ALT 1');
 select is(pg_temp.ch(), 4::bigint, '⚠️ publicada, a alteração conta');
+
+-- Desistir: a semana volta a Publicado, o que foi salvo na alteração sai, e publicar depois é recusado.
+select public.iniciar_alteracao_do_dsa((select turma from _t), 2046::smallint, 10::smallint);
+select public.gravar_rascunho_do_dsa(jsonb_build_array(jsonb_build_object(
+  'acao', 'atualizar', 'tabela', 'registros_aula', 'id', 'b1670000-0000-0000-0000-000000000001',
+  'campos', jsonb_build_object('tempos_consumidos', 6))));
+select public.salvar_semana_do_dsa((select turma from _t), 2046::smallint, 10::smallint, '2046-03-05', '2046-03-10');
+select is(public.descartar_rascunho_do_dsa((select turma from _t), 2046::smallint, 10::smallint, '2046-03-05', '2046-03-10'), 1,
+  'desistir da alteração desfaz a mudança salva');
+select ok(public.dsa_travado_na_data((select turma from _t), '2046-03-07'), '⚠️ e a semana volta a publicada');
+select is(pg_temp.ch(), 4::bigint, 'a CH fica a da ALT 1');
+select throws_ok(
+  $$select public.publicar_semana_do_dsa((select turma from _t), 2046::smallint, 10::smallint, '2046-03-05', '2046-03-10', '{"dados":{}}',
+    'Publicar depois de desistir')$$, '23514', null, 'publicar depois de desistir é recusado');
 
 select * from finish();
 rollback;

@@ -98,8 +98,8 @@ export function sinaisDaDisciplina(
             ? "Começa hoje e não tem instrutor."
             : "Começa hoje."
           : semInstrutor
-            ? `Começa em ${faltam} dia(s) e não tem instrutor.`
-            : `Começa em ${faltam} dia(s).`,
+            ? `Começa em ${faltam} dia${faltam === 1 ? "" : "s"} e não tem instrutor.`
+            : `Começa em ${faltam} dia${faltam === 1 ? "" : "s"}.`,
     });
   }
 

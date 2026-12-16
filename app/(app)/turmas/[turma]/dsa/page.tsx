@@ -505,17 +505,26 @@ export default async function SemanaDoDsa({
     /* A tela mostra todas as linhas da semana, para que se possa lançar num tempo que o papel ainda não tem. */
     minimoDeTempos: lida.semana.linhas,
   });
+  /* Publicada e travada, quem assina é quem assinou: as do papel publicado, e não as de quem abre a tela (spec 046, item 7). */
+  const doPapelPublicado = situacaoDaPublicacao.travada
+    ? (
+        publicacao.eventos.findLast((e) => e.numero === situacaoDaPublicacao.versaoVigente)
+          ?.dados as { readonly assinaturas?: typeof montado.assinaturas } | null | undefined
+      )?.assinaturas
+    : undefined;
   const documento = {
     ...montado,
-    assinaturas: await lerAssinaturasDaSemana(supabase, {
-      turmaId,
-      ano: escolha.ano,
-      numero: escolha.numero,
-      responsaveis: extras.responsaveis,
-      cadastradas: montado.assinaturas,
-      publica: podePublicar,
-      porSalvar: situacaoDaPublicacao.naoSalvos > 0,
-    }),
+    assinaturas:
+      doPapelPublicado ??
+      (await lerAssinaturasDaSemana(supabase, {
+        turmaId,
+        ano: escolha.ano,
+        numero: escolha.numero,
+        responsaveis: extras.responsaveis,
+        cadastradas: montado.assinaturas,
+        publica: podePublicar,
+        porSalvar: situacaoDaPublicacao.naoSalvos > 0,
+      })),
   };
   const assinaturas = documento.assinaturas;
   const impresso = documento.dias;
