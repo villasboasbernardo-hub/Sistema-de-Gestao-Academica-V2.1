@@ -126,6 +126,19 @@ cadastros sem especialidade.
 - **D-31.** `planejamento_anual` está na matriz e nenhuma tela o usa; `horarios:ler` está na matriz e nenhuma policy o consulta. Não
   viram interruptor.
 
+### Depois da rodada do crítico (16/12/2026)
+
+- **D-32 (TC-001).** Há permissões que o banco só aceita junto com outra. Ligar uma liga a outra, desligar a outra desliga a primeira,
+  e a confirmação mostra as duas. A lista é `DEPENDE_DE`, em `lib/dominio/matriz-de-permissoes.ts`. Quando a segunda permissão só faz
+  falta em parte do uso, nada liga sozinho: a linha da tabela diz.
+- **D-33.** Duas gravações no mesmo perfil ao mesmo tempo: a segunda é recusada, a tela avisa e se atualiza. A mudança recusada se
+  refaz à mão.
+
+**A conferir por Bernardo, sem mudança no código:**
+
+- **TC-002.** «Só visualização» liga também a Auditoria, porque ela é uma permissão de visualizar como as outras.
+- **TC-003.** Uma letra de diferença junta dois nomes de disciplina (D-13). Nenhum caso nos dados de hoje junta o que não devia.
+
 ## 4. O que resta do aviso «período diferente na página da turma» *(insumo do item 4)*
 
 O aviso fica no editor do Previsto, só informa e não tem botão. Ele aparece quando:

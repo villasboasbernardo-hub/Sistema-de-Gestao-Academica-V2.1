@@ -320,6 +320,9 @@ as $$ select array['mesma_disciplina', 'habilitar_na_turma']; $$;
 pgTAP 165 confere que cada interruptor da tela é um par que alguma policy ou função consulta, e que nenhum par consultado ficou de
 fora.
 
+A segunda de duas gravações sobre a mesma leitura é recusada com `permissoes_mudaram`, e a primeira fica (pgTAP 165 e RLS com duas
+sessões ao mesmo tempo). Nenhum perfil tem hoje uma permissão ligada sem aquela de que ela depende (pgTAP 165).
+
 **Efeito na matriz:** nenhum valor muda ao aplicar.
 
 ⚠️ **O que muda de natureza:** até aqui, mudar uma permissão exigia migration. Depois desta, o Admin muda pela tela, e a migration
