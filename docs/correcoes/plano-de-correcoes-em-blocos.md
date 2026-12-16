@@ -1034,19 +1034,27 @@ TC-010, TC-013 e TC-014 (spec §2); as decisões adotadas por padrão (D-1 a D-7
 | **PEND-039-11** | **TC-025: a impressão da visão por disciplina em A3** corta a coluna Instrutor quando a lista é longa e não traz «CH distribuída» (as semanas e o TOTAL saem). Anterior ao bloco (spec 035). Causa, pelo relatório da 2ª volta do reteste de 15/12/2026: `app/(app)/cronograma/TabelaDoAno.tsx:233` (`whitespace-nowrap` nas colunas finais) com `app/print/cronograma/impressao.css:54`. Sugestão: tratar junto com a `PEND-039-10` | Decisão de Bernardo |
 | **PEND-039-12** | **A impressão em A3 das visões do ano perde o TOTAL quando a tabela passa de 53 semanas.** Duas entradas reais: (1) a turma cujo período entra no ano seguinte ou começa no anterior, que alarga os três modos (anterior ao bloco, spec 035: `semanasDoAnoLetivo`); (2) a aula lançada fora do ano das turmas, que pela D-3 acrescenta uma coluna por semana no Executado e na Comparação (o lançamento fora do período avisa e não recusa, TC-037 da spec 038). Medido em 15/12/2026: cada semana tem 36 px; 53 semanas somam 2.261,5 px e o limite é 2.267,7; com 58, a tabela tem 2.441,5. Na cópia local do remoto, 2026 e 2027 têm 50 semanas: faltam quatro a mais para passar. Na tela, a tabela rola e nada some. Sugestão: tratar com a `PEND-039-10` (dividir em folhas, com o TOTAL na última) | Decisão de Bernardo |
 
+## Bloco 25 — os perfis da Divisão de EAD e o acesso só a EAD/semipresencial (spec 041)
+
+Aberto em 15/12/2026, a pedido de Bernardo Villas Boas. Ramo `fix/BLOCO-25-perfis-ead-e-escopo`, spec
+`specs/041-bloco-25-perfis-ead-e-escopo/`. **Duas migrations**, `20261215183223` e `20261215183224`: a segunda muda policy e
+função de alcance (**portão 9.4**) e só vai ao remoto depois do "aprovado" de Bernardo. As leituras adotadas como mais
+restritivas (D-1 a D-11) estão na §5 da spec e dependem da confirmação dele.
+
 ## Bloco 26 — o período da disciplina e o cronograma andam juntos (spec 042)
 
 Aberto em 15/12/2026, a pedido de Bernardo Villas Boas. Ramo `fix/BLOCO-26-periodos-e-cronograma`, spec
-`specs/042-bloco-26-periodos-e-cronograma/`. **Sem migration.** As decisões adotadas por padrão (D-1 a D-8) estão na §3 da
-spec. Situação: no portão.
+`specs/042-bloco-26-periodos-e-cronograma/`. **Sem migration.** As decisões adotadas por padrão (D-1 a D-10) estão na §3 da
+spec. **Encerrado em 15/12/2026**: aprovado por Bernardo Villas Boas, com as três escolhas abaixo, e mesclado na `main` por
+squash pelo PR #124.
 
 ### Pendências nomeadas do Bloco 26
 
 | # | O que fica | Depende de |
 |---|---|---|
-| **PEND-042-1** | **Quem digita os tempos.** O pedido fala no operador; só o Admin tem `cronograma:editar`. Dar a permissão a outros perfis é linha da matriz `perfil_permissao` (migration, portão 9.4) | Decisão de Bernardo |
-| **PEND-042-2** | **Segunda e sexta, ou dia útil.** O período usa a segunda e a sexta da semana, sem descontar feriado | Decisão de Bernardo |
-| **PEND-042-3** | **Os períodos de 2027 no remoto.** O botão do editor resolve turma a turma; uma carga de uma vez é escrita no remoto | Decisão de Bernardo |
+| **PEND-042-1** | **Quem digita os tempos.** O pedido fala no operador; só o Admin tem `cronograma:editar`. Dar a permissão a outros perfis é linha da matriz `perfil_permissao` (migration, portão 9.4) | **Decidido em 15/12/2026:** só o Admin digita |
+| **PEND-042-2** | **Segunda e sexta, ou dia útil.** O período usa a segunda e a sexta da semana, sem descontar feriado | **Decidido em 15/12/2026:** segunda e sexta |
+| **PEND-042-3** | **Os períodos de 2027 no remoto.** O botão do editor resolve turma a turma; uma carga de uma vez é escrita no remoto | **Decidido em 15/12/2026:** pelo botão, turma a turma |
 | **PEND-042-4** | **Mudar as datas da turma não refaz os períodos.** A diferença aparece no aviso do editor do Previsto | Nada |
 | **PEND-042-5** | **TC-008: a média semanal do instrutor divide por `disciplinas.semanas`**, e não pelas semanas do período. Mudar altera o resultado da view em tela (portão 9.4) | Decisão de Bernardo |
 | **PEND-042-6** | **TC-006: «Incluir linha» não oferece disciplina** — retirar uma disciplina do cronograma só tem volta excluindo e recriando. Anterior ao bloco (spec 035) | Decisão de Bernardo |

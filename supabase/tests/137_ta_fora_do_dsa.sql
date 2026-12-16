@@ -220,7 +220,8 @@ select is(
 select is(
   (select array_agg(perfil::text order by perfil::text) from public.perfil_permissao
     where recurso = 'ta_fora_do_dsa' and acao = 'editar' and permitido),
-  array['admin', 'ajudante_administracao_academica', 'encarregado_administracao_academica'],
+  array['admin', 'ajudante_administracao_academica', 'encarregado_administracao_academica',
+        'encarregado_ensino_a_distancia'],
   'D-COR-3 · só o trio registra TA fora do DSA'
 );
 select ok(

@@ -10,6 +10,7 @@
 import { notFound } from "next/navigation";
 
 import { permissoesDoPerfil, pode } from "@/lib/autorizacao/matriz";
+import { restritoAEad } from "@/lib/dominio/exigencias-do-perfil";
 import { usuarioDaSessao } from "@/lib/autorizacao/sessao";
 import { dataParaLeitura } from "@/lib/formato/data";
 import { hojeNaCiaara } from "@/lib/formato/ano-corrente";
@@ -166,7 +167,16 @@ export default async function ImpressaoDoCronograma({
     );
   } else {
     recorte = `Alocação por sala ${ano}`;
-    corpo = <Salas supabase={supabase} turmas={turmas.dados} podeEditar={false} impressao />;
+    corpo = (
+      <Salas
+        supabase={supabase}
+        turmas={turmas.dados}
+        ano={ano}
+        restritoAEad={restritoAEad(usuario?.escopoCurso)}
+        podeEditar={false}
+        impressao
+      />
+    );
   }
 
   return (

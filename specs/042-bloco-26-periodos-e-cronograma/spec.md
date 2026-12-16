@@ -55,6 +55,9 @@ Server Actions de `lib/acoes/cronograma.ts` e `lib/acoes/disciplina.ts`.
 
 ## 4. Dúvidas para Bernardo
 
+**Respondidas em 15/12/2026, por Bernardo Villas Boas:** valem as escolhas atuais — só o Admin digita os tempos (Q-1), segunda e
+sexta (Q-2), e as 130 disciplinas de 2027 pelo botão, turma a turma (Q-3).
+
 - **Q-1 — permissão.** O pedido diz que *o operador* digita os tempos, e na matriz medida no banco **local** (cópia do
   remoto, 15/12/2026) só o **Admin** tem `cronograma:editar`; Operador, Encarregado e Ajudante têm `disciplinas:editar`. Dar
   o cronograma a eles é mudança de permissão (portão 9.4), e não foi feita.

@@ -8,6 +8,7 @@
  */
 import { EstadoVazio } from "@/components/ciaara/EstadoVazio";
 import { permissoesDoPerfil, pode } from "@/lib/autorizacao/matriz";
+import { restritoAEad } from "@/lib/dominio/exigencias-do-perfil";
 import { usuarioDaSessao } from "@/lib/autorizacao/sessao";
 
 import { FormularioDeCurso } from "../FormularioDeCurso";
@@ -32,7 +33,7 @@ export default async function NovoCurso() {
   return (
     <section className="flex flex-col gap-4">
       <h1 className="text-texto text-lg font-semibold">Novo curso</h1>
-      <FormularioDeCurso modo="novo" />
+      <FormularioDeCurso modo="novo" soEad={restritoAEad(usuario?.escopoCurso)} />
     </section>
   );
 }

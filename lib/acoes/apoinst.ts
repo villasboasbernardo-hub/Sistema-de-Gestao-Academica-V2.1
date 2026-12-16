@@ -45,7 +45,7 @@ export type ResultadoDaApoinst =
   { readonly ok: true } | { readonly ok: false; readonly erro: string };
 
 const SEM_PERMISSAO =
-  "O seu perfil não planeja APOINST. Quem planeja é o Admin, o Encarregado ou o Ajudante da Administração Acadêmica.";
+  "O seu perfil não planeja APOINST. Quem planeja é o Admin, o Encarregado ou o Ajudante da Administração Acadêmica, ou o Encarregado da Divisão de Ensino a Distância.";
 
 const NAO_ENCONTRADA = "A APOINST não existe mais, ou o seu perfil não a alcança.";
 

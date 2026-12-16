@@ -35,13 +35,8 @@ import {
   ROTULO_DA_CLASSIFICACAO,
 } from "@/lib/dominio/classificacoes-de-curso";
 import { confirmacaoDaGravacao } from "@/lib/dominio/confirmacao-de-gravacao";
+import { modalidadesOferecidas } from "@/lib/dominio/modalidades";
 import type { AnoAcimaDoLimite } from "@/lib/dominio/limite-de-turmas";
-
-const MODALIDADES = [
-  { valor: "presencial", rotulo: "Presencial" },
-  { valor: "ead", rotulo: "EAD" },
-  { valor: "semipresencial", rotulo: "Semipresencial" },
-] as const;
 
 export type CursoNoFormulario = {
   readonly codigo: string;
@@ -86,6 +81,8 @@ const REGIME_INICIAL = {
 
 export type FormularioDeCursoProps = {
   readonly modo: "novo" | "edicao";
+  /** A conta só alcança EAD e semipresencial: «Presencial» não é oferecido, porque o banco o recusa (Bloco 25). */
+  readonly soEad: boolean;
   readonly inicial?: CursoNoFormulario;
   /** As turmas do curso, para o diálogo do `FR-014.2`. Zero no modo `novo`. */
   readonly turmasDoCurso?: number;
@@ -96,6 +93,7 @@ export type FormularioDeCursoProps = {
 
 export function FormularioDeCurso({
   modo,
+  soEad,
   inicial,
   turmasDoCurso = 0,
   exemploDeTurma,
@@ -296,7 +294,7 @@ export function FormularioDeCurso({
             className="border-borda bg-superficie text-texto rounded-ciaara h-9 border px-2 text-sm"
           >
             <option value="">Escolha a modalidade</option>
-            {MODALIDADES.map((m) => (
+            {modalidadesOferecidas(soEad).map((m) => (
               <option key={m.valor} value={m.valor}>
                 {m.rotulo}
               </option>

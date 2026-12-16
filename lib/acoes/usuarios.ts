@@ -17,7 +17,7 @@ import { randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
 
 import { traduzirRecusa, type ErroDoBanco } from "@/lib/acoes/traducao-de-recusas";
-import { conferirExigenciasDoPerfil } from "@/lib/dominio/exigencias-do-perfil";
+import { conferirExigenciasDoPerfil, escopoDaConta } from "@/lib/dominio/exigencias-do-perfil";
 import { gerarSenhaTemporaria } from "@/lib/dominio/senha-gerada";
 import { vereditoSobreConta } from "@/lib/dominio/ultimo-admin";
 import { criarClienteAdministrativo } from "@/lib/supabase/admin";
@@ -215,7 +215,7 @@ export async function cadastrarUsuario(
       nome,
       nome_exibicao: nome,
       perfil,
-      escopo_curso: escopoCurso,
+      escopo_curso: escopoDaConta(perfil, escopoCurso),
     })
     .select("id")
     .single();
@@ -403,7 +403,7 @@ export async function editarPerfilEEscopo(dados: unknown): Promise<Resultado> {
     .from("usuarios")
     // ⚠️ `instrutor_id` NÃO entra no `update`: a tela deixou de oferecer o vínculo, e mandá-lo
     //    como `null` apagaria em silêncio o que a conta já tem.
-    .update({ perfil, escopo_curso: escopoCurso })
+    .update({ perfil, escopo_curso: escopoDaConta(perfil, escopoCurso) })
     .eq("id", usuarioId);
   if (error) return falha(traduzirRecusa(error as ErroDoBanco));
 

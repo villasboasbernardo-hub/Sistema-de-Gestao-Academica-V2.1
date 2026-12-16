@@ -39,7 +39,7 @@ select is(
 select set_eq(
   $$select perfil::text from public.perfil_permissao where recurso = 'cronograma' and acao = 'ler' and permitido$$,
   $$select unnest(enum_range(null::public.perfil_usuario))::text$$,
-  'C-10 · cronograma:ler nos nove perfis');
+  'C-10 · cronograma:ler em todos os perfis');
 select set_eq(
   $$select perfil::text from public.perfil_permissao where recurso = 'cronograma' and acao = 'editar' and permitido$$,
   $$values ('admin')$$,

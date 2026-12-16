@@ -7521,6 +7521,14 @@ export type Database = {
         Args: { p_avaliacao_id: string; p_prova_id: string }
         Returns: string
       }
+      ocupacao_de_salas_fora_do_alcance: {
+        Args: { p_ano: number }
+        Returns: {
+          fim: string
+          inicio: string
+          sala_id: string
+        }[]
+      }
       ocupacao_para_conflitos: {
         Args: { p_ate: string; p_de: string }
         Returns: {
@@ -7534,6 +7542,13 @@ export type Database = {
           ta_final: number
           ta_inicial: number
           turma_id: string
+        }[]
+      }
+      permissoes_negadas_pelo_escopo: {
+        Args: never
+        Returns: {
+          acao: string
+          recurso: string
         }[]
       }
       protecao_das_vigencias_por_atividade_global: {
@@ -7770,6 +7785,8 @@ export type Database = {
         | "operador"
         | "encarregado_curso"
         | "visualizacao"
+        | "encarregado_ensino_a_distancia"
+        | "operador_ensino_a_distancia"
       periodo_dia: "manha" | "tarde"
       regime_trabalho_docente: "20h" | "40h" | "dedicacao_exclusiva"
       situacao_pendencia_cronograma: "aberta" | "resolvida" | "sem_objeto"
@@ -7996,6 +8013,8 @@ export const Constants = {
         "operador",
         "encarregado_curso",
         "visualizacao",
+        "encarregado_ensino_a_distancia",
+        "operador_ensino_a_distancia",
       ],
       periodo_dia: ["manha", "tarde"],
       regime_trabalho_docente: ["20h", "40h", "dedicacao_exclusiva"],

@@ -33,14 +33,24 @@ export async function permissoesDoPerfil(perfil: string | null): Promise<Permiss
   if (!perfil) return new Set<string>();
 
   const supabase = await criarClienteDeServidor();
-  const { data, error } = await supabase
-    .from("perfil_permissao")
-    .select("recurso, acao, permitido")
-    .eq("perfil", perfil)
-    .eq("permitido", true);
+  const [{ data, error }, negadas] = await Promise.all([
+    supabase
+      .from("perfil_permissao")
+      .select("recurso, acao, permitido")
+      .eq("perfil", perfil)
+      .eq("permitido", true),
+    // O que o escopo EAD da conta retira do perfil (Bloco 25): a mesma regra de `app.pode()`, dita pelo banco. Se a
+    // leitura falhar, a tela oferece a ação e o banco a recusa.
+    supabase.rpc("permissoes_negadas_pelo_escopo"),
+  ]);
 
   if (error || !data) return new Set<string>();
-  return new Set(data.map((l) => chave(l.recurso, l.acao)));
+  const fora = new Set(
+    ((negadas.data ?? []) as { recurso: string; acao: string }[]).map((l) =>
+      chave(l.recurso, l.acao),
+    ),
+  );
+  return new Set(data.map((l) => chave(l.recurso, l.acao)).filter((c) => !fora.has(c)));
 }
 
 /** `pode('instrutores', 'editar')` — o mesmo par que `app.pode()` avalia no banco. */

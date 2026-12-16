@@ -40,13 +40,8 @@ import {
 } from "@/lib/dominio/protecao-de-vigencia";
 import { naturezaDaSala, ROTULO_DA_NATUREZA, type Sala } from "@/lib/dominio/salas";
 import { LIMITE_DA_OBSERVACAO_DA_TURMA } from "@/lib/validacao/turma";
+import { modalidadesOferecidas } from "@/lib/dominio/modalidades";
 import { FRASE_DA_ESCOLHA_TRAVADA, aceitaRegimeNomeado } from "@/lib/dominio/regime-da-turma";
-
-const MODALIDADES = [
-  { valor: "presencial", rotulo: "Presencial" },
-  { valor: "ead", rotulo: "EAD" },
-  { valor: "semipresencial", rotulo: "Semipresencial" },
-] as const;
 
 const SITUACOES = [
   { valor: "planejada", rotulo: "Planejada" },
@@ -88,6 +83,8 @@ const VAZIO: TurmaNoFormulario = {
 
 export type FormularioDeTurmaProps = {
   readonly modo: "novo" | "edicao";
+  /** A conta só alcança EAD e semipresencial: «Presencial» não é oferecido, porque o banco o recusa (Bloco 25). */
+  readonly soEad: boolean;
   /** No modo `novo`, o curso vem do caminho. Na edição, é o curso atual da turma. */
   readonly cursoId: string;
   readonly codigoAtual?: string;
@@ -132,6 +129,7 @@ export type FormularioDeTurmaProps = {
 
 export function FormularioDeTurma({
   modo,
+  soEad,
   cursoId,
   codigoAtual,
   inicial,
@@ -335,7 +333,7 @@ export function FormularioDeTurma({
             className="border-borda bg-superficie text-texto rounded-ciaara h-9 border px-2 text-sm"
           >
             <option value="">Escolha a modalidade</option>
-            {MODALIDADES.map((m) => (
+            {modalidadesOferecidas(soEad).map((m) => (
               <option key={m.valor} value={m.valor}>
                 {m.rotulo}
               </option>
