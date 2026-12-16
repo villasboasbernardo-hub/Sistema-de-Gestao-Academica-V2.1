@@ -10,8 +10,9 @@
  * *"`cursos.ID_Curso` já É a sigla"*). O nome do curso por extenso nunca aparece aqui.
  *
  * ⚠️ UMA LINHA POR CURSO E NOME, E NÃO POR CURRÍCULO (spec 043, pedido de Bernardo Villas Boas, 15/12/2026): a disciplina
- * que existe em dois currículos aparece uma vez, com os currículos ao lado, e marcar a linha marca todas as versões. O
- * que o painel devolve continua sendo o conjunto de disciplinas (uma por currículo), que é o que o banco grava.
+ * que existe em dois currículos aparece uma vez, e marcar a linha marca todas as versões. O que o painel devolve continua
+ * sendo o conjunto de disciplinas (uma por currículo), que é o que o banco grava.
+ * ⚠️ AGRUPADAS POR CURSO, SEM CURRÍCULO NEM VIGÊNCIA AO LADO (spec 044, item 7).
  *
  * ⚠️ A BUSCA COMPARA NOME E SIGLA, SEM DIFERENCIAR MAIÚSCULA (spec 019, `FR-003`), e é estado efêmero:
  * o texto digitado antes de marcar não faz sentido num link.
@@ -29,8 +30,8 @@ import { useState } from "react";
 import {
   agruparPorCursoENome,
   alternarGrupo,
+  emBlocosPorCurso,
   marcaDoGrupo,
-  resumoDasVersoes,
   type VersaoDaDisciplina,
 } from "@/lib/dominio/habilitacao-por-curso";
 
@@ -86,47 +87,49 @@ export function PainelDeDisciplinas({
           Nenhuma disciplina corresponde a “{busca}”.
         </p>
       ) : (
-        <ul className="flex max-h-72 flex-col gap-1 overflow-y-auto">
-          {visiveis.map((d) => {
-            const id = `disciplina-${d.versoes[0]?.id}`;
-            const marca = marcaDoGrupo(d, marcadas);
-            const curriculos = resumoDasVersoes(d.versoes);
-            const soEm =
-              marca === "parte"
-                ? resumoDasVersoes(d.versoes.filter((v) => marcadas.has(v.id)))
-                : null;
-            return (
-              <li key={d.chave} className="flex items-start gap-2 text-sm">
-                <input
-                  id={id}
-                  type="checkbox"
-                  checked={marca === "todas"}
-                  /* O estado "em parte" não tem atributo no HTML: só a propriedade do elemento. */
-                  ref={(caixa) => {
-                    if (caixa) caixa.indeterminate = marca === "parte";
-                  }}
-                  onChange={() => aoMudar(alternarGrupo(d, marcadas))}
-                  aria-describedby={curriculos ? `${id}-curriculos` : undefined}
-                  className="accent-marca mt-0.5 size-4 shrink-0"
-                />
-                <div className="flex flex-col">
-                  <label htmlFor={id} className="text-texto">
-                    {d.nome} ({d.sigla})
-                  </label>
-                  {curriculos ? (
-                    <span
-                      id={`${id}-curriculos`}
-                      className="text-texto-suave text-xs"
-                      data-slot="curriculos-da-disciplina"
-                    >
-                      {soEm ? `${curriculos} — habilitado só em: ${soEm}` : curriculos}
-                    </span>
-                  ) : null}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        <div className="flex max-h-72 flex-col gap-3 overflow-y-auto">
+          {emBlocosPorCurso(visiveis).map(({ sigla, linhas }) => (
+            <section key={sigla} aria-label={sigla} data-slot="disciplinas-do-curso">
+              <h3 className="text-texto-suave text-xs font-semibold">{sigla}</h3>
+              <ul className="flex flex-col gap-1">
+                {linhas.map((d) => {
+                  const id = `disciplina-${d.versoes[0]?.id}`;
+                  const marca = marcaDoGrupo(d, marcadas);
+                  return (
+                    <li key={d.chave} className="flex items-start gap-2 text-sm">
+                      <input
+                        id={id}
+                        type="checkbox"
+                        checked={marca === "todas"}
+                        /* O estado "em parte" não tem atributo no HTML: só a propriedade do elemento. */
+                        ref={(caixa) => {
+                          if (caixa) caixa.indeterminate = marca === "parte";
+                        }}
+                        onChange={() => aoMudar(alternarGrupo(d, marcadas))}
+                        aria-describedby={marca === "parte" ? `${id}-parte` : undefined}
+                        className="accent-marca mt-0.5 size-4 shrink-0"
+                      />
+                      <div className="flex flex-col">
+                        <label htmlFor={id} className="text-texto">
+                          {d.nome} ({d.sigla})
+                        </label>
+                        {marca === "parte" ? (
+                          <span
+                            id={`${id}-parte`}
+                            className="text-texto-suave text-xs"
+                            data-slot="habilitado-em-parte"
+                          >
+                            Habilitado só em parte das turmas do curso. Marque para completar.
+                          </span>
+                        ) : null}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
       )}
     </fieldset>
   );

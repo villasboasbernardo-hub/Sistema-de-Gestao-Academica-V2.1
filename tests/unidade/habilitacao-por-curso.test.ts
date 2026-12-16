@@ -11,8 +11,8 @@ import {
   agruparPorCursoENome,
   alternarGrupo,
   chaveDoNome,
+  emBlocosPorCurso,
   marcaDoGrupo,
-  resumoDasVersoes,
 } from "@/lib/dominio/habilitacao-por-curso";
 
 const versao = (id: string, nome: string, numero: number | null, cursoId = "caho") => ({
@@ -32,9 +32,9 @@ describe("chaveDoNome — o que conta como o mesmo nome", () => {
     expect(chaveDoNome("INGLÊS   TÉCNICO")).toBe(chaveDoNome("INGLÊS TÉCNICO"));
   });
 
-  it("não junta nome diferente: sigla, abreviação, acento e pontuação do meio contam", () => {
-    expect(chaveDoNome("TFM.")).not.toBe(chaveDoNome("TREINAMENTO FÍSICO MILITAR"));
-    expect(chaveDoNome("NAVEGAÇÃO - SISTEMAS")).not.toBe(chaveDoNome("NAVEGAÇÃO: SISTEMAS"));
+  it("número e algarismo romano contam; pontuação, acento e abreviação conhecida, não", () => {
+    expect(chaveDoNome("TFM.")).toBe(chaveDoNome("TREINAMENTO FÍSICO MILITAR"));
+    expect(chaveDoNome("NAVEGAÇÃO - SISTEMAS")).toBe(chaveDoNome("NAVEGAÇÃO: SISTEMAS"));
     expect(chaveDoNome("HIDROGRAFIA I")).not.toBe(chaveDoNome("HIDROGRAFIA II"));
   });
 });
@@ -54,10 +54,6 @@ describe("o currículo desativado (versão 0) não faz a linha ficar em parte", 
   it("faltando uma em uso, ou só com a desativada, é parte", () => {
     expect(marcaDoGrupo(grupo!, new Set(["velha", "a"]))).toBe("parte");
     expect(marcaDoGrupo(grupo!, new Set(["velha"]))).toBe("parte");
-  });
-
-  it("no texto, ele vem por último", () => {
-    expect(resumoDasVersoes(grupo!.versoes)?.split(" · ").at(-1)).toContain("Currículo 0");
   });
 });
 
@@ -117,13 +113,16 @@ describe("marcar e desmarcar a linha", () => {
   });
 });
 
-describe("resumoDasVersoes", () => {
-  it("diz os currículos, do mais antigo ao mais novo, sem repetir", () => {
-    const v = [versao("d1", "MARÉS", 1), versao("d3", "MARÉS", 3)];
-    expect(resumoDasVersoes(v)).toBe("Currículo 1 (vigência 2021) · Currículo 3 (vigência 2023)");
-  });
-
-  it("curso de um currículo só não diz nada", () => {
-    expect(resumoDasVersoes([versao("d1", "MARÉS", null)])).toBeNull();
+describe("emBlocosPorCurso", () => {
+  it("um bloco por curso, na ordem das linhas, sem perder nenhuma", () => {
+    const linhas = agruparPorCursoENome([
+      versao("1", "TOPOGRAFIA", 1, "caho"),
+      versao("2", "ACÚSTICA", 1, "caho"),
+      versao("3", "TOPOGRAFIA", 1, "c-ap-fr"),
+    ]);
+    expect(emBlocosPorCurso(linhas).map((b) => [b.sigla, b.linhas.map((l) => l.nome)])).toEqual([
+      ["C-AP-FR", ["TOPOGRAFIA"]],
+      ["CAHO", ["ACÚSTICA", "TOPOGRAFIA"]],
+    ]);
   });
 });

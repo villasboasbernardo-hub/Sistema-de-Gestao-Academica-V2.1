@@ -19,6 +19,7 @@
 import { NomeInstrutor } from "@/components/ciaara/nome-instrutor";
 import { rotuloDoRegime } from "@/lib/constantes/instrutor";
 import { CAPACITACOES_DIDATICAS, rotuloDasCapacitacoes } from "@/lib/dominio/capacitacao-didatica";
+import { emBlocosPorCurso } from "@/lib/dominio/habilitacao-por-curso";
 import { dataParaLeitura } from "@/lib/formato/data";
 
 import type { ValoresFuncionais } from "../campos";
@@ -56,8 +57,6 @@ export function FichaEmLeitura({
         readonly chave: string;
         readonly nome: string;
         readonly sigla: string;
-        /** Em quais currículos, quando o curso tem mais de um (spec 043). */
-        readonly curriculos: string | null;
         /** Sem atribuição que conte no ano mostrado (FR-013.4 da spec 016; NQ-4). */
         readonly soHabilitado?: boolean;
       }[]
@@ -163,27 +162,25 @@ export function FichaEmLeitura({
         ) : habilitadas.length === 0 ? (
           <p className="text-texto-suave">—</p>
         ) : (
-          <ul className="text-texto flex flex-col gap-0.5">
-            {habilitadas.map((d) => (
-              <li key={d.chave}>
-                {d.nome} ({d.sigla})
-                {d.curriculos ? (
-                  <span
-                    className="text-texto-suave ml-2 text-xs"
-                    data-slot="curriculos-da-disciplina"
-                  >
-                    {d.curriculos}
-                  </span>
-                ) : null}
-                {/* FR-013.4 · NQ-4: a habilitação sem atribuição no ano, por disciplina. */}
-                {d.soHabilitado ? (
-                  <span className="text-texto-suave ml-2 text-xs" data-slot="so-habilitado">
-                    só habilitado — não gera CH prevista
-                  </span>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+          /* Spec 044, item 7: por curso, só o nome da disciplina — sem currículo nem vigência ao lado. */
+          emBlocosPorCurso(habilitadas).map(({ sigla, linhas }) => (
+            <div key={sigla} data-slot="disciplinas-do-curso">
+              <h3 className="text-texto-suave text-xs font-semibold">{sigla}</h3>
+              <ul className="text-texto flex flex-col gap-0.5">
+                {linhas.map((d) => (
+                  <li key={d.chave}>
+                    {d.nome}
+                    {/* FR-013.4 · NQ-4: a habilitação sem atribuição no ano, por disciplina. */}
+                    {d.soHabilitado ? (
+                      <span className="text-texto-suave ml-2 text-xs" data-slot="so-habilitado">
+                        só habilitado — não gera CH prevista
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
         )}
       </section>
     </div>

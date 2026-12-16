@@ -809,9 +809,8 @@ test.describe("`FR-022` e `FR-011` · painel de disciplinas, confirmação e a p
     await painel.getByLabel("Buscar disciplina ou sigla do curso").fill(sigla);
     const caixa = painel.getByRole("checkbox", { name: new RegExp(sigla) });
     await expect(caixa, "a disciplina se repetiu por currículo").toHaveCount(1);
-    await expect(painel.locator('[data-slot="curriculos-da-disciplina"]')).toContainText(
-      "Currículo 2 (vigência 2099)",
-    );
+    /* Spec 044, item 7: nem currículo nem vigência ao lado. */
+    await expect(painel).not.toContainText(/currículo|vigência/i);
     await caixa.check();
     await gravar(page);
     expect((await vinculosDe(codigo)).map((v) => v.status)).toEqual(["ativo", "ativo"]);
