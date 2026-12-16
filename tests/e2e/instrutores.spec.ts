@@ -512,13 +512,13 @@ test.describe("`FR-025` a `FR-028` · a tela pelo percurso de quem usa (quicksta
       page.locator('[data-slot="indicadores-de-instrutores"] [data-slot="card-kpi"]'),
     ).toHaveCount(3);
     await expect(page.locator('[data-slot="grafico-de-instrutores"]')).toHaveCount(9);
-    // Spec 022 (item 7): sem teto de fatias, a escolaridade vai para a pizza do `FR-026.2` — três de barras, seis de pizza.
+    // Spec 022 (item 7): sem teto de fatias, a escolaridade vai para a pizza; spec 046 (item 2): a capacitação sai dela — quatro de barras, cinco de pizza.
     await expect(
       page.locator('[data-slot="grafico-de-instrutores"][data-forma="barras"]'),
-    ).toHaveCount(3);
+    ).toHaveCount(4);
     await expect(
       page.locator('[data-slot="grafico-de-instrutores"][data-forma="pizza"]'),
-    ).toHaveCount(6);
+    ).toHaveCount(5);
 
     // Toda barra traz o valor escrito; o status de seleção pinta as duas barras com cores diferentes.
     const status = page.locator('[data-chave="status-de-selecao"]');

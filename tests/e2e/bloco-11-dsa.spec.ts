@@ -815,7 +815,11 @@ test("FR-008 · a nova ordem: os DSA publicados logo abaixo do cabeçalho, antes
     page.locator('[data-slot="cabecalho-do-app"] [data-slot="ano-do-painel-escolha"]'),
   ).toBeVisible();
   await expect(cabecalho.locator('[data-slot="ano-do-painel-escolha"]')).toHaveCount(0);
-  await expect(cabecalho.locator('[data-slot="abrir-filtros"]')).toBeVisible();
+  /* Spec 046 (item 1): os Filtros ficam na linha da semana, e o título só para o leitor de tela. */
+  await expect(
+    page.locator('[data-slot="escolha-da-semana"] [data-slot="abrir-filtros"]'),
+  ).toBeVisible();
+  expect((await cabecalho.boundingBox())?.height ?? 0).toBeLessThanOrEqual(1);
   await expect(cabecalho, "a frase do panorama continua no cabeçalho").not.toContainText(
     "Panorama das turmas",
   );
