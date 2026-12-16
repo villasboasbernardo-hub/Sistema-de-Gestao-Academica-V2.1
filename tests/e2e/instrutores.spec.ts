@@ -1049,7 +1049,8 @@ test.describe("`SC-006` · o alerta de faixa avisa, nomeia a semana e não bloqu
         return ((await r.json()) as { chaves: string[] }).chaves;
       });
     await abrirFicha(page, codigo);
-    await expect(page.locator('[data-slot="carga-prevista"]')).toHaveText("56 TA");
+    /* Os 56 TA da janela de 14 h por semana e 15 da disciplina dividida: a carga existe, e mesmo assim não há alerta. */
+    await expect(page.locator('[data-slot="carga-prevista"]')).toHaveText("71 TA");
     await expect(naFicha).toHaveCount(0);
     expect(await noResumo()).not.toContain(chave);
 
