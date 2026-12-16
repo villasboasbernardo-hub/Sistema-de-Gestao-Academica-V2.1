@@ -196,6 +196,8 @@ diferente *(decisão de 17/09/2026)*. ⚠️ **Medido no histórico em
    ALTERA o que existe (muda ou apaga dado, mexe em RLS/policy/permissão, muda regra RN- ou recria view/função
    mudando o resultado de algo já em tela) continua sendo PORTÃO: parar e mostrar o desenho antes do remoto."*
    O pedido de permissão do `supabase db push --linked` é o `ask` de `.claude/settings.json`.
+   ⚠️ **O MERGE NA `main` JÁ APLICA AS MIGRATIONS NO REMOTO, SOZINHO, em menos de 1 minuto** (integração do Supabase com o GitHub,
+   medido em 16/12/2026 no merge do #127). O "aprovado" e o backup **conferido** (o arquivo termina em `RESET ALL`) vêm ANTES do merge.
 10. **Não regressão se prova por invariante**, nunca por diff com a saída histórica de um curso.
     **A CAHO 2026 foi rejeitada como padrão-ouro** (Bernardo, 10/08/2026) — não reabrir.
 11. **`RNF-NORM-04` permanece rejeitado** (sequenciamento pedagógico de técnica de ensino): não gera

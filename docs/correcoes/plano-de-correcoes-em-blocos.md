@@ -1122,7 +1122,7 @@ Especialidade/Habilitação viram seleção no cadastro do instrutor.
 
 ---
 
-## Bloco 28 — dezoito correções de 15/12/2026 (spec 044) — 🟨 EM ANDAMENTO
+## Bloco 28 — dezoito correções de 15/12/2026 (spec 044) — ✅ EM PRODUÇÃO em 16/12/2026 (#127); o item 9 é o Bloco 29 (spec 045)
 
 Pedido de Bernardo Villas Boas, 15/12/2026. Os dezoito itens, as decisões por padrão e as tarefas estão em
 [`specs/044-bloco-28-correcoes-15-12/`](../../specs/044-bloco-28-correcoes-15-12/spec.md). As migrations alteram matriz,
