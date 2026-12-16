@@ -518,7 +518,7 @@ function porChave(
     case "curriculo_em_uso":
       return (
         "Este currículo é seguido por turma que já tem lançamento: só o Admin, o Encarregado e o Ajudante da " +
-        "Administração Acadêmica o corrigem, com justificativa. Completar o que estava vazio é livre."
+        "Administração Acadêmica e o Encarregado da Divisão de Ensino a Distância o corrigem, com justificativa. Completar o que estava vazio é livre."
       );
     case "justificativa_obrigatoria":
       return "Este currículo é seguido por turma que já tem lançamento: a correção precisa de justificativa.";
@@ -537,7 +537,7 @@ function porChave(
     case "curriculo_com_turma_nao_arquivada":
       return "Este currículo ainda é seguido por turma não arquivada: arquive as turmas antes.";
     case "arquivamento_de_curriculo_sem_permissao":
-      return "Só o Admin, o Encarregado e o Ajudante da Administração Acadêmica arquivam currículo.";
+      return "Só o Admin, o Encarregado e o Ajudante da Administração Acadêmica e o Encarregado da Divisão de Ensino a Distância arquivam currículo.";
 
     // ── Spec 035 (Épico 7) — o cronograma previsto ─────────────────────────────────────────────────
     case "cronograma_sem_permissao":

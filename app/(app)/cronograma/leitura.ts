@@ -13,7 +13,11 @@
 import { COLUNAS_DA_ABRANGENCIA, linhasComAbrangencia } from "@/lib/calendario/abrangencia";
 import { escalaDeLinhas, type EscalaDeAntiguidade } from "@/lib/dominio/antiguidade";
 import { alcancaTurma } from "@/lib/dominio/calendario";
-import type { AlocacaoDeSala, SalaDaGrade } from "@/lib/dominio/cronograma/alocacao-de-salas";
+import type {
+  AlocacaoDeSala,
+  OcupacaoAnonima,
+  SalaDaGrade,
+} from "@/lib/dominio/cronograma/alocacao-de-salas";
 import {
   executadoDaTurma,
   fatosDeReserva,
@@ -789,6 +793,24 @@ export async function lerAlocacoes(
         origem: a.origem,
       };
     }),
+    erro: erroDe(error),
+  };
+}
+
+/**
+ * As salas ocupadas por turma que a pessoa não vê, sem dizer qual (Bloco 25). Vazio para quem não é restrito a EAD.
+ */
+export async function lerOcupacaoForaDoAlcance(
+  supabase: Cliente,
+  ano: number,
+): Promise<Resultado<readonly OcupacaoAnonima[]>> {
+  const { data, error } = await supabase.rpc("ocupacao_de_salas_fora_do_alcance", { p_ano: ano });
+  return {
+    dados: ((data ?? []) as { sala_id: string; inicio: string; fim: string }[]).map((o) => ({
+      salaId: o.sala_id,
+      inicio: o.inicio,
+      fim: o.fim,
+    })),
     erro: erroDe(error),
   };
 }

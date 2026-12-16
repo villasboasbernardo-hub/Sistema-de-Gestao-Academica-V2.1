@@ -30,7 +30,7 @@ select ok(
   'Gotcha 10 · vw_apoinst_eventos_execucao com security_invoker');
 select set_eq(
   $$select perfil::text from public.perfil_permissao where recurso = 'apoinst_eventos' and acao = 'editar' and permitido$$,
-  $$values ('admin'), ('encarregado_administracao_academica')$$,
+  $$values ('admin'), ('encarregado_administracao_academica'), ('encarregado_ensino_a_distancia')$$,
   'D-E20 · apoinst_eventos:editar no Admin e no Encarregado');
 select ok(
   (select count(*) from public.cursos) > 0 or (select count(*) from public.apoinst_eventos) = 0,
@@ -86,7 +86,8 @@ select col_is_null('public', 'correcoes_de_curriculo', 'justificativa',
   'D-E22 · a justificativa da correção do currículo passou a ser opcional');
 select set_eq(
   $$select perfil::text from public.perfil_permissao where recurso = 'correcao_de_curriculo' and acao = 'editar' and permitido$$,
-  $$values ('admin'), ('encarregado_administracao_academica'), ('ajudante_administracao_academica'), ('operador')$$,
+  $$values ('admin'), ('encarregado_administracao_academica'), ('ajudante_administracao_academica'), ('operador'),
+           ('encarregado_ensino_a_distancia'), ('operador_ensino_a_distancia')$$,
   'D-E22 · correcao_de_curriculo:editar nos quatro perfis (o Operador entrou)');
 
 select * from finish();

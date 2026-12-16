@@ -41,6 +41,7 @@ import { cargaPorDisciplina } from "@/lib/dominio/cronograma/carga-do-instrutor"
 import { enderecoDoCronogramaDoInstrutor } from "@/lib/navegacao/endereco-de-turma";
 import { NomeInstrutor } from "@/components/ciaara/nome-instrutor";
 import { permissoesDoPerfil, pode } from "@/lib/autorizacao/matriz";
+import { restritoAEad } from "@/lib/dominio/exigencias-do-perfil";
 import { usuarioDaSessao } from "@/lib/autorizacao/sessao";
 import { alertaAcimaDaFaixa } from "@/lib/dominio/alertas-instrutor";
 import {
@@ -405,6 +406,7 @@ export default async function FichaDoInstrutor({
         prevista={prevista}
         avisoForaDoDsa={avisoForaDoDsa(foraRes.dados)}
         linhas={linhasDaCarga}
+        soEad={restritoAEad(usuario?.escopoCurso)}
       />
     </>
   );

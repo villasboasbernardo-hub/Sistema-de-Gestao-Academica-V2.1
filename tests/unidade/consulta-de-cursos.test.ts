@@ -209,6 +209,17 @@ describe("`FR-047` · quem enxerga o catálogo inteiro, e quem não", () => {
     expect(alcanceDoPerfil("operador", "expedito")).toBe("recortado");
   });
 
+  it("Bloco 25 · o escopo EAD recorta QUALQUER perfil, e os dois da Divisão de EAD nascem recortados", () => {
+    for (const perfil of ["admin", "encarregado_administracao_academica", "visualizacao"]) {
+      expect(alcanceDoPerfil(perfil, "ead_semipresencial"), perfil).toBe("recortado");
+      // Outro escopo não recorta estes perfis: é o caso que discrimina.
+      expect(alcanceDoPerfil(perfil, "expedito"), perfil).toBe("todos");
+    }
+    for (const perfil of ["encarregado_ensino_a_distancia", "operador_ensino_a_distancia"]) {
+      expect(alcanceDoPerfil(perfil, "ead_semipresencial"), perfil).toBe("recortado");
+    }
+  });
+
   it("⚠️ perfil desconhecido e sessão ausente caem em `recortado` — o erro seguro", () => {
     // Errar para "recortado" diz "você não vê" onde caberia "ainda não existe": impreciso e honesto.
     // Errar para "todos" afirmaria "não há curso cadastrado" a quem só não alcança nenhum.

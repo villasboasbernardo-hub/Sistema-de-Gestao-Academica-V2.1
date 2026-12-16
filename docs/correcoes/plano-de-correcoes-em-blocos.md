@@ -1040,7 +1040,7 @@ TC-010, TC-013 e TC-014 (spec §2); as decisões adotadas por padrão (D-1 a D-7
 | **PEND-039-11** | **TC-025: a impressão da visão por disciplina em A3** corta a coluna Instrutor quando a lista é longa e não traz «CH distribuída» (as semanas e o TOTAL saem). Anterior ao bloco (spec 035). Causa, pelo relatório da 2ª volta do reteste de 15/12/2026: `app/(app)/cronograma/TabelaDoAno.tsx:233` (`whitespace-nowrap` nas colunas finais) com `app/print/cronograma/impressao.css:54`. Sugestão: tratar junto com a `PEND-039-10` | Decisão de Bernardo |
 | **PEND-039-12** | **A impressão em A3 das visões do ano perde o TOTAL quando a tabela passa de 53 semanas.** Duas entradas reais: (1) a turma cujo período entra no ano seguinte ou começa no anterior, que alarga os três modos (anterior ao bloco, spec 035: `semanasDoAnoLetivo`); (2) a aula lançada fora do ano das turmas, que pela D-3 acrescenta uma coluna por semana no Executado e na Comparação (o lançamento fora do período avisa e não recusa, TC-037 da spec 038). Medido em 15/12/2026: cada semana tem 36 px; 53 semanas somam 2.261,5 px e o limite é 2.267,7; com 58, a tabela tem 2.441,5. Na cópia local do remoto, 2026 e 2027 têm 50 semanas: faltam quatro a mais para passar. Na tela, a tabela rola e nada some. Sugestão: tratar com a `PEND-039-10` (dividir em folhas, com o TOTAL na última) | Decisão de Bernardo |
 
-## Bloco 24 — fora do DSA, alerta de faixa, calendário, licença no DSA e cartões (spec 040) — 🟨 NO PORTÃO DO RETESTE
+## Bloco 24 — fora do DSA, alerta de faixa, calendário, licença no DSA e cartões (spec 040) — 🟨 PR #123, À ESPERA DO «APROVADO»
 
 Aberto em 15/12/2026, a pedido de Bernardo Villas Boas, sobre o teste crítico `docs/critica/2026-12-15-1217-dsa-calendario/`.
 Ramo `fix/BLOCO-24-dsa-calendario-e-cartoes`, spec `specs/040-bloco-24-dsa-calendario-e-cartoes/`. **Sem migration.** Entram
@@ -1063,6 +1063,13 @@ o TC-023 ficou registrado como pendência.
 | **PEND-040-7** | **TC-023: desfazer a parada pede confirmação no Calendário e não pede na faixa do DSA** (comportamento anterior ao bloco). Igualar é pôr a mesma confirmação em `ControleDeParadas.tsx` | Decisão de Bernardo |
 | **PEND-040-8** | **O rótulo do tipo NT ainda diz «Parada de turma (outro motivo)»** (D-10: a tela diz «licença»). É dado de `config_listas`, e não texto do código: muda por migration ou pela tela de configuração, com o texto que Bernardo escolher. | Decisão de Bernardo |
 | **PEND-040-9** | **A marca «· sessão 2» da prova na grade, no papel e na ficha** (D-11 tirou o termo só do cartão). Está no retrato das semanas publicadas: trocá-la as marcaria como «alterado desde a publicação» | Decisão de Bernardo |
+
+## Bloco 25 — os perfis da Divisão de EAD e o acesso só a EAD/semipresencial (spec 041)
+
+Aberto em 15/12/2026, a pedido de Bernardo Villas Boas. Ramo `fix/BLOCO-25-perfis-ead-e-escopo`, spec
+`specs/041-bloco-25-perfis-ead-e-escopo/`. **Duas migrations**, `20261215183223` e `20261215183224`: a segunda muda policy e
+função de alcance (**portão 9.4**) e só vai ao remoto depois do "aprovado" de Bernardo. As leituras adotadas como mais
+restritivas (D-1 a D-11) estão na §5 da spec e dependem da confirmação dele.
 
 ---
 

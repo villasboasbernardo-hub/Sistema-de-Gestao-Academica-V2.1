@@ -332,6 +332,34 @@ test.describe("`FR-033` a `FR-037` · cadastrar conta e o primeiro acesso", () =
       "recusou e ainda assim criou a conta",
     ).toHaveCount(0);
   });
+
+  test("Bloco 25 · os dois perfis da Divisão de EAD se cadastram, com o escopo fixo em EAD", async ({
+    page,
+  }) => {
+    await entrar(page, EMAIL_ADMIN);
+    await page.getByRole("link", { name: "Cadastrar usuário" }).click();
+
+    const perfil = page.getByLabel("Perfil de acesso");
+    const escopo = page.locator("#escopo-da-conta");
+    for (const rotulo of [
+      "Encarregado da Divisão de Ensino a Distância",
+      "Operador da Divisão de Ensino a Distância",
+    ]) {
+      await perfil.selectOption({ label: rotulo });
+      await expect(escopo).toHaveValue("ead_semipresencial");
+      await expect(escopo).toBeDisabled();
+    }
+    // Controle: em outro perfil o escopo volta a ser escolha.
+    await perfil.selectOption("operador");
+    await expect(escopo).toBeEnabled();
+
+    const email = `operador-ead-${Date.now().toString(36)}@ciaara.teste`;
+    await perfil.selectOption("operador_ensino_a_distancia");
+    await page.getByLabel("Nome completo").fill("Operador de EAD da Prova");
+    await page.getByLabel("E-mail").fill(email);
+    await page.getByRole("button", { name: "Cadastrar usuário" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Senha temporária" })).toBeVisible();
+  });
 });
 
 test.describe("`FR-046` e `D-USR-6` · as quatro ações da linha, e a exclusão permanente", () => {

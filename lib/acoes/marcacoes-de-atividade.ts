@@ -40,7 +40,7 @@ export type ResultadoDaMarcacao =
   { readonly ok: true } | { readonly ok: false; readonly erro: string };
 
 const SEM_PERMISSAO =
-  "O seu perfil não marca atividade à mão. Quem marca é o Admin, o Encarregado ou o Ajudante da Administração Acadêmica.";
+  "O seu perfil não marca atividade à mão. Quem marca é o Admin, o Encarregado ou o Ajudante da Administração Acadêmica, ou o Encarregado da Divisão de Ensino a Distância.";
 
 const POLICY_NAO_CONFERIDA =
   "O banco recusou a marcação — por permissão do perfil ou por o curso da turma estar fora de oferta —, e não foi " +

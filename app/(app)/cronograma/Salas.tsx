@@ -9,6 +9,7 @@ import { EstadoVazio } from "@/components/ciaara/EstadoVazio";
 import {
   gradeDeSalas,
   textoDasSemanasLivres,
+  TURMA_FORA_DO_ACESSO,
   turmasSemSala,
 } from "@/lib/dominio/cronograma/alocacao-de-salas";
 import { faixasContiguas, gruposDeMes } from "@/lib/dominio/cronograma/cabecalho";
@@ -19,22 +20,28 @@ import { diaMes } from "@/lib/formato/data";
 import { CLASSE_DA_CATEGORIA } from "./CalendarioProens";
 import type { TurmaDoCronograma } from "./consulta";
 import { AlocacoesDoAdmin } from "./DialogoDeAlocacao";
-import { lerAlocacoes, lerSalas, type Cliente } from "./leitura";
+import { lerAlocacoes, lerOcupacaoForaDoAlcance, lerSalas, type Cliente } from "./leitura";
 
 export async function Salas({
   supabase,
   turmas,
+  ano,
+  restritoAEad,
   podeEditar,
   impressao = false,
 }: {
   readonly supabase: Cliente;
   readonly turmas: readonly TurmaDoCronograma[];
+  readonly ano: number;
+  /** A conta só alcança EAD e semipresencial: há sala ocupada que ela não vê (Bloco 25). */
+  readonly restritoAEad: boolean;
   readonly podeEditar: boolean;
   readonly impressao?: boolean;
 }) {
-  const [salas, alocacoes] = await Promise.all([
+  const [salas, alocacoes, deOutras] = await Promise.all([
     lerSalas(supabase),
     lerAlocacoes(supabase, turmas),
+    restritoAEad ? lerOcupacaoForaDoAlcance(supabase, ano) : { dados: [], erro: null },
   ]);
   const semanas = semanasDoAnoLetivo(turmas);
   if (semanas.length === 0) {
@@ -46,9 +53,14 @@ export async function Salas({
       />
     );
   }
-  const usadas = new Set(alocacoes.dados.map((a) => a.salaId));
+  const usadas = new Set([...alocacoes.dados, ...deOutras.dados].map((a) => a.salaId));
   const salasDaGrade = salas.filter((s) => s.ativa || usadas.has(s.id));
-  const grade = gradeDeSalas({ semanas, salas: salasDaGrade, alocacoes: alocacoes.dados });
+  const grade = gradeDeSalas({
+    semanas,
+    salas: salasDaGrade,
+    alocacoes: alocacoes.dados,
+    foraDoAlcance: deOutras.dados,
+  });
   const semSala = turmasSemSala(
     turmas.filter((t) => !t.arquivada),
     alocacoes.dados,
@@ -56,15 +68,24 @@ export async function Salas({
   const classeDaSobreposicao = CLASSE_DA_CATEGORIA[TOKEN_DA_SOBREPOSICAO] ?? "";
   const arquivadas = new Set(turmas.filter((t) => t.arquivada).map((t) => t.id));
   const rotuloDasTurmas = (c: (typeof grade.linhas)[number]["celulas"][number]) =>
-    c.turmas
-      .map((t) => (arquivadas.has(t.turmaId) ? `${t.rotulo} (arquivada)` : t.rotulo))
-      .join(" / ");
+    [
+      ...c.turmas.map((t) => (arquivadas.has(t.turmaId) ? `${t.rotulo} (arquivada)` : t.rotulo)),
+      ...(c.ocupadaPorOutra ? [TURMA_FORA_DO_ACESSO] : []),
+    ].join(" / ");
+  const ocupada = (c: (typeof grade.linhas)[number]["celulas"][number]) =>
+    c.turmas.length > 0 || c.ocupadaPorOutra;
 
   return (
     <div className="flex flex-col gap-6" data-slot="alocacao-por-sala">
       {alocacoes.erro ? (
         <p role="alert" className="text-conflito-tinta text-sm">
           {alocacoes.erro}
+        </p>
+      ) : null}
+      {deOutras.erro ? (
+        <p role="alert" className="text-conflito-tinta text-sm" data-slot="ocupacao-nao-lida">
+          Não foi possível ler as salas ocupadas pelas turmas fora do seu acesso: uma semana em
+          branco pode estar ocupada.
         </p>
       ) : null}
       {grade.sobreposicoes.length > 0 ? (
@@ -134,11 +155,11 @@ export async function Salas({
                   {/* D-E19: a turma ocupa UMA faixa mesclada da primeira à última semana contígua; a sobreposição quebra. */}
                   {faixasContiguas(
                     l.celulas.map((c) =>
-                      c.turmas.length === 0
+                      !ocupada(c)
                         ? null
                         : c.sobreposta
                           ? `sobreposta:${c.segunda}`
-                          : (c.turmas[0]?.alocacaoId ?? null),
+                          : (c.turmas[0]?.alocacaoId ?? TURMA_FORA_DO_ACESSO),
                     ),
                   ).map((f) => {
                     const c = l.celulas[f.de]!;
@@ -146,24 +167,28 @@ export async function Salas({
                       ? classeDaSobreposicao
                       : c.turmas[0]
                         ? (CLASSE_DA_CATEGORIA[tokenDaCategoria(c.turmas[0].classificacao)] ?? "")
-                        : "";
+                        : c.ocupadaPorOutra
+                          ? "bg-superficie-2 text-texto-suave"
+                          : "";
                     const ate = l.celulas[f.de + f.semanas - 1]!;
                     return (
                       <td
                         key={c.segunda}
                         colSpan={f.semanas}
-                        data-ocupada={c.turmas.length > 0 ? "sim" : "nao"}
+                        data-ocupada={ocupada(c) ? "sim" : "nao"}
                         data-sobreposta={c.sobreposta ? "sim" : "nao"}
                         data-semanas={f.semanas}
                         title={rotuloDasTurmas(c)}
                         aria-label={
-                          c.turmas.length
+                          ocupada(c)
                             ? `${l.sala.nome}, ${f.semanas === 1 ? `semana de ${diaMes(c.segunda)}` : `de ${diaMes(c.segunda)} a ${diaMes(ate.segunda)}`}: ${rotuloDasTurmas(c)}${c.sobreposta ? " — sobreposição" : ""}`
                             : undefined
                         }
                         className={`border-borda border-l border-b px-0.5 text-center text-[10px] leading-tight ${classe}`}
                       >
-                        {c.turmas.length > 0 ? rotuloDasTurmas(c) : ""}
+                        {c.turmas.length === 0 && c.ocupadaPorOutra
+                          ? "ocupada"
+                          : rotuloDasTurmas(c)}
                       </td>
                     );
                   })}
@@ -183,6 +208,15 @@ export async function Salas({
             />{" "}
             LIVRE (em branco)
           </li>
+          {deOutras.dados.length > 0 ? (
+            <li className="flex items-center gap-1">
+              <span
+                aria-hidden
+                className="border-borda bg-superficie-2 inline-block h-3 w-5 rounded-sm border"
+              />{" "}
+              OCUPADA por turma fora do seu acesso
+            </li>
+          ) : null}
           {Object.entries({
             regular: "REGULARES",
             expedito: "EXPEDITOS",
