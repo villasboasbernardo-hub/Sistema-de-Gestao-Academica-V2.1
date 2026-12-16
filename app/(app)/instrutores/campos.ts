@@ -5,7 +5,7 @@
  * `"use client"` exporta vira referência de cliente, e a página de servidor que importasse esta lista
  * de lá receberia um marcador, e não a lista. As páginas e a folha leem daqui.
  *
- * ⚠️ NENHUM CAMPO DE CARGA HORÁRIA (`FR-015`), e o dado pessoal em lista separada (`FR-032`).
+ * ⚠️ NENHUM CAMPO DE CARGA HORÁRIA (`FR-015`), e nenhuma identificação civil (spec 046, item 3).
  */
 
 export const CAMPOS_FUNCIONAIS = [
@@ -38,31 +38,15 @@ export const CAMPOS_FUNCIONAIS = [
   "area_conhecimento",
 ] as const;
 
-export const CAMPOS_PESSOAIS = [
-  "cpf",
-  "rg",
-  "orgao_emissor",
-  "telefone",
-  "retelma",
-  "endereco_logradouro",
-  "endereco_numero",
-  "endereco_complemento",
-  "endereco_bairro",
-  "endereco_cidade",
-  "endereco_estado",
-  "endereco_cep",
-] as const;
-
 export type CampoFuncional = (typeof CAMPOS_FUNCIONAIS)[number];
-export type CampoPessoal = (typeof CAMPOS_PESSOAIS)[number];
 export type ValoresFuncionais = Readonly<Record<CampoFuncional, string>>;
-export type ValoresPessoais = Readonly<Record<CampoPessoal, string>>;
 
 /** O que a lista de colunas da ficha pede ao banco, sem PII. */
 export const COLUNAS_FUNCIONAIS = CAMPOS_FUNCIONAIS.join(", ");
 
-/** O que a ficha pede à visão com porteiro — só as 12, mais o `id`. */
-export const COLUNAS_PESSOAIS = ["id", ...CAMPOS_PESSOAIS].join(", ");
+/** O que a ficha lê, na tela e no papel. Literal, porque o tipo da leitura sai do texto. */
+export const COLUNAS_DA_FICHA =
+  "id, codigo, status, posto_graduacao, esp_hab_obs, nome_completo, categoria, om, nome_guerra, nip, data_nascimento, dep_divisao, data_assuncao_setor, email, regime_trabalho, nivel_escolaridade, formacao_principal_secundaria, capacitacoes_didaticas, capacitacao_didatica_a_corrigir, data_inicio_docencia_mb, data_inicio_docencia_ciaara, ultima_avaliacao_desempenho, data_avaliacao_desempenho, preferencia, antiguidade_declarada, area_conhecimento";
 
 /** Converte uma linha do banco em valores de formulário: `null` vira texto vazio, nunca "null". */
 function paraTexto<C extends string>(
@@ -79,6 +63,3 @@ function paraTexto<C extends string>(
 
 export const valoresFuncionaisDe = (linha: Readonly<Record<string, unknown>> | null) =>
   paraTexto(CAMPOS_FUNCIONAIS, linha);
-
-export const valoresPessoaisDe = (linha: Readonly<Record<string, unknown>> | null) =>
-  paraTexto(CAMPOS_PESSOAIS, linha);

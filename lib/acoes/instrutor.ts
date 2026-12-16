@@ -10,9 +10,8 @@
  * tela. Quem decide se a escrita passa é a RLS, o privilégio de coluna e o porteiro da função de
  * dado pessoal — esta camada só recusa cedo e traduz o erro.
  *
- * ⚠️ O DADO PESSOAL NÃO ENTRA NO INSERT NEM NO UPDATE DA TABELA. `authenticated` não tem mais escrita
- * nas 12 colunas (migration `20260915052719`): ele passa por `gravar_dados_pessoais_instrutor`, que
- * recusa quem não lê a PII. Quem não vê, não escreve.
+ * ⚠️ IDENTIFICAÇÃO CIVIL E RESIDÊNCIA NÃO PASSAM POR AQUI (spec 046, item 3). `authenticated` não escreve nas 12 colunas, e o
+ * sistema deixou de pedi-las; o que já está no banco fica como está.
  */
 import { revalidatePath } from "next/cache";
 
@@ -24,7 +23,6 @@ import {
   esquemaDeCriacaoDeInstrutor,
   esquemaDeEdicaoDeInstrutor,
   esquemaDeExclusaoDeInstrutor,
-  esquemaDeGravacaoDePessoais,
   esquemaDeHabilitacoes,
   esquemaDeSituacao,
   ESPECIALIDADE_DE_MILITAR,
@@ -119,7 +117,7 @@ async function comAGrade(dados: { readonly disponibilidade_semanal?: GradeSemana
 /**
  * Cadastra um instrutor. O `codigo` é gerado pelo banco (`FR-007`), e volta para a tela abrir a ficha.
  *
- * ⚠️ SEM DADO PESSOAL. A identificação civil é gravada na ficha, por quem a lê — ver o cabeçalho.
+ * ⚠️ SEM DADO PESSOAL — ver o cabeçalho.
  */
 export async function criarInstrutor(dados: unknown): Promise<ResultadoDeInstrutor> {
   const conferido = esquemaDeCriacaoDeInstrutor.safeParse(dados);
@@ -160,38 +158,6 @@ export async function editarInstrutor(dados: unknown): Promise<ResultadoDeInstru
   revalidatePath("/instrutores");
   revalidatePath(`/instrutores/${linha.codigo}`);
   return { ok: true, codigo: linha.codigo };
-}
-
-/**
- * Grava identificação civil e residência (`FR-032`).
- *
- * ⚠️ O PORTEIRO É DO BANCO. Esta ação não confere perfil: a função recusa com `42501` quem não lê a
- * PII, e a mensagem abaixo só traduz essa recusa.
- */
-export async function gravarDadosPessoaisDoInstrutor(
-  dados: unknown,
-): Promise<ResultadoDeInstrutor> {
-  const conferido = esquemaDeGravacaoDePessoais.safeParse(dados);
-  if (!conferido.success) return falha(primeiraMensagem(conferido.error.issues));
-
-  const supabase = await criarClienteDeServidor();
-  const { error } = await supabase.rpc("gravar_dados_pessoais_instrutor", {
-    p_instrutor_id: conferido.data.id,
-    p_dados: conferido.data.pessoal,
-  });
-  if (error) {
-    if (error.code === "42501") return falha("O seu perfil não grava dado pessoal de instrutor.");
-    return falha(traduzirErro(error));
-  }
-
-  const { data } = await supabase
-    .from("vw_instrutores")
-    .select("codigo")
-    .eq("id", conferido.data.id)
-    .maybeSingle();
-  revalidatePath("/instrutores");
-  if (data?.codigo) revalidatePath(`/instrutores/${data.codigo}`);
-  return { ok: true, codigo: data?.codigo ?? "" };
 }
 
 /**

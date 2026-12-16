@@ -39,6 +39,8 @@ import { lerTaForaDoDsa } from "@/lib/cronograma/ler-ta-fora-do-dsa";
 import { avisoForaDoDsa, somaForaDoDsa } from "@/lib/dominio/ta-fora-do-dsa";
 import { cargaPorDisciplina } from "@/lib/dominio/cronograma/carga-do-instrutor";
 import { enderecoDoCronogramaDoInstrutor } from "@/lib/navegacao/endereco-de-turma";
+import { Avatar, AvatarImagem, AvatarRecuo } from "@/components/ui/avatar";
+import { iniciaisDoNome } from "@/lib/dominio/iniciais-do-nome";
 import { NomeInstrutor } from "@/components/ciaara/nome-instrutor";
 import { permissoesDoPerfil, pode } from "@/lib/autorizacao/matriz";
 import { restritoAEad } from "@/lib/dominio/exigencias-do-perfil";
@@ -54,16 +56,15 @@ import {
 import { motivoDoImpedimento } from "@/lib/dominio/exclusao-de-instrutor";
 import { DICA_SEM_LEITURA } from "@/lib/dominio/exclusao-permanente";
 import { mediaSemanalDaAtribuicao } from "@/lib/dominio/media-semanal";
-import { agruparPorCursoENome } from "@/lib/dominio/habilitacao-por-curso";
 import { disciplinasSoHabilitadas } from "@/lib/dominio/so-habilitado";
 import { hojeNaCiaara } from "@/lib/formato/ano-corrente";
 import { anoEscolhido } from "@/lib/navegacao/ano-da-tela";
 import { lerParametros } from "@/lib/navegacao/esquema";
 import { criarClienteDeServidor } from "@/lib/supabase/server";
 
-import { valoresFuncionaisDe } from "../campos";
-import { comSigla } from "../catalogo";
-import { lerDisponibilidade } from "../listas";
+import { COLUNAS_DA_FICHA, valoresFuncionaisDe } from "../campos";
+import { comSigla, gruposHabilitados } from "../catalogo";
+import { lerDisponibilidade, lerFoto } from "../listas";
 import { AcoesDeInstrutor } from "./AcoesDeInstrutor";
 import { ExcluirInstrutor } from "./ExcluirInstrutor";
 import { CargaDoInstrutor } from "./CargaDoInstrutor";
@@ -90,9 +91,6 @@ type PeriodoEmbutido = {
   readonly data_inicio: string | null;
   readonly data_termino: string | null;
 } | null;
-
-const COLUNAS_DA_FICHA =
-  "id, codigo, status, posto_graduacao, esp_hab_obs, nome_completo, categoria, om, nome_guerra, nip, data_nascimento, dep_divisao, data_assuncao_setor, email, regime_trabalho, nivel_escolaridade, formacao_principal_secundaria, capacitacoes_didaticas, capacitacao_didatica_a_corrigir, data_inicio_docencia_mb, data_inicio_docencia_ciaara, ultima_avaliacao_desempenho, data_avaliacao_desempenho, preferencia, antiguidade_declarada, area_conhecimento";
 
 export default async function FichaDoInstrutor({
   params,
@@ -209,10 +207,11 @@ export default async function FichaDoInstrutor({
       }[]
     ).map((t) => [t.id, t]),
   );
-  const [fatosRes, foraRes, disponibilidade] = await Promise.all([
+  const [fatosRes, foraRes, disponibilidade, foto] = await Promise.all([
     lerFatosPorInstrutor(supabase, [...turmasDoAno.keys()], instrutor.id),
     lerTaForaDoDsa(supabase, { ano, instrutorId: instrutor.id }),
     lerDisponibilidade(supabase, instrutor.id),
+    lerFoto(supabase, instrutor.id),
   ]);
 
   const catalogo = comSigla(
@@ -243,24 +242,7 @@ export default async function FichaDoInstrutor({
         );
   const habilitadasEmLeitura = vinculosRes.error
     ? null
-    : /*
-       * Spec 043: uma linha por curso e nome, como no painel da edição. ⚠️ A marca «só habilitado» só vale quando NENHUMA
-       *    das versões habilitadas tem atribuição no ano — a da turma de 2026 é do currículo de 2026.
-       */
-      /* ⚠️ O catálogo inteiro, e não só as dele: dois nomes parecidos se separam quando estão juntos num currículo. */
-      agruparPorCursoENome([...doCatalogo.values()]).flatMap((g) => {
-        const dele = g.versoes.filter((v) => habilitadas.includes(v.id));
-        return dele.length === 0
-          ? []
-          : [
-              {
-                chave: g.chave,
-                nome: g.nome,
-                sigla: g.sigla,
-                soHabilitado: soHabilitadas !== null && dele.every((v) => soHabilitadas.has(v.id)),
-              },
-            ];
-      });
+    : gruposHabilitados(catalogo, habilitadas, soHabilitadas);
   // ⚠️ Falha de leitura é "—", não zero (`RN-DEG-01`): zero afirmaria que não houve aula.
   /* Spec 040 (item 1): a view anual mais o TA fora do DSA, que ela não conta (PEND-040-1) — com o aviso da origem. */
   const ministrada =
@@ -352,6 +334,7 @@ export default async function FichaDoInstrutor({
       };
     }) ?? null;
 
+  const iniciais = iniciaisDoNome(instrutor.nome_completo ?? "");
   const ativo = instrutor.status === "ativo";
 
   /*
@@ -438,26 +421,34 @@ export default async function FichaDoInstrutor({
   return (
     <section className="flex flex-col gap-5">
       <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-2">
-          <h1 className="text-texto text-lg font-semibold">
-            <NomeInstrutor
-              instrutor={{
-                id: instrutor.id,
-                pg: instrutor.posto_graduacao,
-                especialidade: instrutor.esp_hab_obs,
-                nomeCompleto: instrutor.nome_completo,
-                nomeDeGuerra: instrutor.nome_guerra,
-              }}
-            />
-          </h1>
-          <div className="flex flex-wrap items-center gap-3 text-sm">
-            <span className="text-texto-suave" data-slot="codigo-do-instrutor">
-              Código {instrutor.codigo}
-            </span>
-            <BadgeStatus
-              tom={ativo ? "executado" : "inativo"}
-              rotulo={ativo ? "ativo" : "inativo"}
-            />
+        <div className="flex items-center gap-4">
+          {foto !== null ? (
+            <Avatar className="size-16" data-slot="foto-do-instrutor">
+              {foto.url ? <AvatarImagem src={foto.url} alt="Foto do instrutor" /> : null}
+              <AvatarRecuo className="text-lg">{iniciais}</AvatarRecuo>
+            </Avatar>
+          ) : null}
+          <div className="flex flex-col gap-2">
+            <h1 className="text-texto text-lg font-semibold">
+              <NomeInstrutor
+                instrutor={{
+                  id: instrutor.id,
+                  pg: instrutor.posto_graduacao,
+                  especialidade: instrutor.esp_hab_obs,
+                  nomeCompleto: instrutor.nome_completo,
+                  nomeDeGuerra: instrutor.nome_guerra,
+                }}
+              />
+            </h1>
+            <div className="flex flex-wrap items-center gap-3 text-sm">
+              <span className="text-texto-suave" data-slot="codigo-do-instrutor">
+                Código {instrutor.codigo}
+              </span>
+              <BadgeStatus
+                tom={ativo ? "executado" : "inativo"}
+                rotulo={ativo ? "ativo" : "inativo"}
+              />
+            </div>
           </div>
         </div>
 
@@ -472,6 +463,12 @@ export default async function FichaDoInstrutor({
               data-slot="abrir-o-cronograma-do-instrutor"
             />
           ) : null}
+          <BotaoDeIcone
+            acao="imprimir"
+            rotulo="Imprimir a ficha"
+            href={`/print/instrutor?codigo=${encodeURIComponent(instrutor.codigo)}`}
+            data-slot="imprimir-a-ficha"
+          />
           {podeEditar ? (
             <BotaoDeIcone
               acao="editar"

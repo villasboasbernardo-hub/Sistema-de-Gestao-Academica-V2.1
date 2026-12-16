@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * A foto do avatar (`FR-012` a `FR-014`). Folha — o `"use client"` para aqui.
+ * O envio de uma foto: o avatar da própria conta (`FR-012` a `FR-014`) e o instrutor (spec 046, item 4). Quem grava é a ação
+ * que a página passa. Folha — o `"use client"` para aqui.
  *
  * ⚠️ **A RECUSA POR TIPO E POR TAMANHO ACONTECE ANTES DO ENVIO** (`FR-013`), e essa é a única razão
  * de este componente conferir o arquivo: mandar 2 MB para o servidor só para ouvir *"passou de 2
@@ -34,7 +35,6 @@ import { useRef, useState } from "react";
 import { BotaoDeIcone } from "@/components/ciaara/botao-de-icone";
 import { Avatar, AvatarImagem, AvatarRecuo } from "@/components/ui/avatar";
 import { Label } from "@/components/ui/label";
-import { enviarFoto, removerFoto } from "@/lib/acoes/perfil";
 import { iniciaisDoNome } from "@/lib/dominio/iniciais-do-nome";
 import {
   regraDaFotoEmPortugues,
@@ -42,11 +42,17 @@ import {
   TIPOS_DE_IMAGEM_ACEITOS,
 } from "@/lib/validacao/perfil";
 
-export function FormularioDaFoto({
+type Resposta = { readonly ok: true } | { readonly ok: false; readonly erro: string };
+
+export function EnvioDeFoto({
   nome,
   fotoUrl,
   temFoto,
+  enviar: gravar,
+  remover: retirar,
 }: {
+  readonly enviar: (dados: FormData) => Promise<Resposta>;
+  readonly remover: () => Promise<Resposta>;
   readonly nome: string;
   readonly fotoUrl: string | null;
   readonly temFoto: boolean;
@@ -79,7 +85,7 @@ export function FormularioDaFoto({
     }
 
     setOcupado(true);
-    const resultado = await enviarFoto(dados);
+    const resultado = await gravar(dados);
     if (resultado.ok) {
       setMensagem("Foto atualizada.");
       if (campo.current) campo.current.value = "";
@@ -93,8 +99,8 @@ export function FormularioDaFoto({
     setMensagem(null);
     setErro(null);
     setOcupado(true);
-    const resultado = await removerFoto();
-    if (resultado.ok) setMensagem("Foto removida. O avatar voltou às iniciais.");
+    const resultado = await retirar();
+    if (resultado.ok) setMensagem("Foto removida. A imagem voltou às iniciais.");
     else setErro(resultado.erro);
     setOcupado(false);
   }

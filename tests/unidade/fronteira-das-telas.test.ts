@@ -274,7 +274,7 @@ const FOLHAS_DE_CLIENTE: Readonly<Record<string, string>> = {
   "app/(app)/admin/salas/FormularioDeSala.tsx": "acrescentar sala",
   // Spec 011, 29/09/2026 — o próprio cadastro. Os dois são folha porque escolhem arquivo, mostram
   // recusa e prévia; a página que os contém segue servidor.
-  "app/(app)/perfil/FormularioDaFoto.tsx": "enviar e remover a própria foto",
+  "app/(app)/EnvioDeFoto.tsx": "enviar e remover a foto: da própria conta e do instrutor",
   "app/(app)/perfil/FormularioDoNome.tsx": "editar o próprio nome de exibição",
   "app/(app)/perfil/senha/FormularioDeSenhaNova.tsx":
     "trocar a própria senha, com a recusa em português",

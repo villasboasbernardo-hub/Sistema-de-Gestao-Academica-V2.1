@@ -3,15 +3,14 @@
  * `FR-031` da spec 006; specs 016 e 025 da v2.0).
  *
  * ⚠️ SEM MARCADOR DE CLIENTE, e sem campo nenhum. É a ficha que **todo** perfil que lê instrutor vê;
- * o formulário de edição vem abaixo, na página, só para quem edita. A saída em PDF e a rota de
- * impressão ficam para o Épico 11 (`FR-031`).
+ * o formulário de edição vem abaixo, na página, só para quem edita. A mesma folha serve à
+ * impressão, `/print/instrutor` (spec 046, item 5).
  *
  * ⚠️ AS QUATRO SEÇÕES SÃO AS DO FORMULÁRIO — identificação, lotação e vínculo, formação e
  * capacitação, avaliação e preferências —, na mesma ordem. Ler numa ordem e editar noutra faria a
  * pessoa procurar o campo duas vezes.
  *
- * ⚠️ SEM DADO PESSOAL. Identificação civil e residência aparecem só no formulário, e só para quem o
- * banco entrega a visão com porteiro (`FR-032`).
+ * ⚠️ SEM IDENTIFICAÇÃO CIVIL NEM RESIDÊNCIA (spec 046, item 3): só a ficha impressa as traz, em branco.
  *
  * ⚠️ O NOME SAI POR `NomeInstrutor`, com o nome de guerra em negrito dentro do nome completo
  * (`FR-019`, `FR-027.2`). Campo vazio é "—", nunca espaço em branco que pareça dado faltando na tela.

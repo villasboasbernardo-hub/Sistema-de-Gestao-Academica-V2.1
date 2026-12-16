@@ -3674,6 +3674,7 @@ export type Database = {
           endereco_numero: string | null
           esp_hab_obs: string | null
           formacao_principal_secundaria: string | null
+          foto_caminho: string | null
           id: string
           nip: string | null
           nivel_escolaridade: string | null
@@ -3726,6 +3727,7 @@ export type Database = {
           endereco_numero?: string | null
           esp_hab_obs?: string | null
           formacao_principal_secundaria?: string | null
+          foto_caminho?: string | null
           id?: string
           nip?: string | null
           nivel_escolaridade?: string | null
@@ -3778,6 +3780,7 @@ export type Database = {
           endereco_numero?: string | null
           esp_hab_obs?: string | null
           formacao_principal_secundaria?: string | null
+          foto_caminho?: string | null
           id?: string
           nip?: string | null
           nivel_escolaridade?: string | null

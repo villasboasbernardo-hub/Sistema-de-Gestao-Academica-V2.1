@@ -9,7 +9,7 @@
  * em vez de derrubar o painel (`RN-DEG-01`).
  */
 import { rotuloDoCurriculo } from "@/lib/dominio/curriculos";
-import type { VersaoDaDisciplina } from "@/lib/dominio/habilitacao-por-curso";
+import { agruparPorCursoENome, type VersaoDaDisciplina } from "@/lib/dominio/habilitacao-por-curso";
 
 export type LinhaDeDisciplina = {
   readonly id: string;
@@ -89,5 +89,32 @@ export function comSigla(
             : { versao: 0, rotulo: "currículo desativado" },
       ativa: d.status === "ativo" && cursoInativo.get(d.curso_id) !== true,
     };
+  });
+}
+
+/**
+ * As habilitações do instrutor, uma linha por curso e nome, como no painel da edição (spec 043).
+ *
+ * ⚠️ A marca «só habilitado» só vale quando NENHUMA das versões habilitadas tem atribuição no ano — a da turma de 2026 é do
+ *    currículo de 2026. `soHabilitadas` nulo é "não sei" (RN-DEG-01): nenhuma marca.
+ * ⚠️ O catálogo inteiro entra, e não só as dele: dois nomes parecidos se separam quando estão juntos num currículo.
+ */
+export function gruposHabilitados(
+  catalogo: readonly VersaoDaDisciplina[],
+  habilitadas: readonly string[],
+  soHabilitadas: ReadonlySet<string> | null,
+) {
+  return agruparPorCursoENome(catalogo).flatMap((g) => {
+    const dele = g.versoes.filter((v) => habilitadas.includes(v.id));
+    return dele.length === 0
+      ? []
+      : [
+          {
+            chave: g.chave,
+            nome: g.nome,
+            sigla: g.sigla,
+            soHabilitado: soHabilitadas !== null && dele.every((v) => soHabilitadas.has(v.id)),
+          },
+        ];
   });
 }

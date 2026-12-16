@@ -15,9 +15,10 @@ import { redirect } from "next/navigation";
 
 import { usuarioDaSessao } from "@/lib/autorizacao/sessao";
 import { rotuloDoPerfil } from "@/lib/dominio/perfis";
+import { EnvioDeFoto } from "@/app/(app)/EnvioDeFoto";
+import { enviarFoto, removerFoto } from "@/lib/acoes/perfil";
 import { enderecoDaFoto } from "@/lib/supabase/avatar";
 
-import { FormularioDaFoto } from "./FormularioDaFoto";
 import { FormularioDoNome } from "./FormularioDoNome";
 
 export default async function MeuPerfil() {
@@ -43,7 +44,9 @@ export default async function MeuPerfil() {
         <h2 id="titulo-da-foto" className="text-texto text-sm font-semibold">
           Foto
         </h2>
-        <FormularioDaFoto
+        <EnvioDeFoto
+          enviar={enviarFoto}
+          remover={removerFoto}
           nome={usuario.nomeExibicao ?? usuario.nome}
           fotoUrl={fotoUrl}
           temFoto={Boolean(usuario.avatarCaminho)}
