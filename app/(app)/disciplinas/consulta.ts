@@ -215,6 +215,20 @@ function paraOSeletor(f: FichaCrua): HabilitadoDaLinha {
   };
 }
 
+/**
+ * Os instrutores ativos do cadastro, em antiguidade — de onde se escolhe quem habilitar pela turma (spec 044, item 16).
+ * `null` quando a leitura falhou: a opção não se oferece.
+ */
+export async function lerInstrutoresAtivos(): Promise<readonly HabilitadoDaLinha[] | null> {
+  const supabase = await criarClienteDeServidor();
+  const { data, error } = await supabase
+    .from("vw_instrutores")
+    .select(COLUNAS_DO_NOME)
+    .eq("status", "ativo")
+    .order("ordem_antiguidade");
+  return error ? null : ((data ?? []) as unknown as FichaCrua[]).map(paraOSeletor);
+}
+
 export async function lerGradeDeDisciplinas(filtro: {
   readonly cursoCodigo: string;
   readonly turmaCodigo: string;

@@ -36,6 +36,7 @@ vi.mock("@/lib/acoes/ta-fora-do-dsa", () => ({
 }));
 vi.mock("@/lib/acoes/atribuicao", () => ({
   definirInstrutoresDaTurma: async () => ({ ok: false, erro: "não chamado" }),
+  habilitarNaTurma: async () => ({ ok: false, erro: "não chamado" }),
 }));
 vi.mock("@/components/ciaara/dialogo-de-formulario", () => ({
   /* O conteúdo, aberto e sem o gatilho: é o formulário de dentro que se quer ler. */
@@ -141,6 +142,8 @@ describe("PainelDeInstrutores: a lista de habilitados da linha da turma", () => 
     renderToStaticMarkup(
       createElement(PainelDeInstrutores, {
         turmaDisciplinaId: "td-1",
+        nomeDaDisciplina: "MARÉS",
+        cadastrados: null,
         cargaHorariaTempos: 40,
         modoDaDisciplina: "dividido",
         atribuidos: [],

@@ -408,6 +408,11 @@ function porChave(
       return "A APOINST não muda de turma: desative-a e cadastre outra na turma certa.";
     case "apoinst_antes_do_ano_inicial":
       return "A APOINST planejada vale só para as turmas do ano inicial em diante; as anteriores ficam como estão.";
+    /* Bloco 28 (spec 044, item 16): habilitar um instrutor pela turma. */
+    case "habilitacao_fora_do_escopo":
+      return "Este curso também tem turma presencial, e a habilitação valeria para ela. Peça à Divisão de Administração Acadêmica.";
+    case "instrutor_inativo_ou_inexistente":
+      return "Este instrutor não está mais ativo no cadastro. Recarregue a página e escolha outro.";
     case "apoinst_instrutor_nao_designado":
       return "O instrutor responsável tem de ser designado na disciplina desta turma.";
     case "marcacao_de_atividade_imutavel":

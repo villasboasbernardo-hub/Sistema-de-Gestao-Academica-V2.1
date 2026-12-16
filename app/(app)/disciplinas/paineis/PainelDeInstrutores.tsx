@@ -44,12 +44,15 @@ import {
 } from "@/lib/dominio/dsa/instrutores-da-aula";
 import { explicacaoDoCaso, ratear, type ModoDeAtribuicao } from "@/lib/dominio/rateio-de-carga";
 
+import { anunciarHabilitacao } from "../../instrutores/AtualizarAoHabilitar";
 import type { HabilitadoDaLinha, InstrutorDaLinha, UnidadeDaLinha } from "../consulta";
+import { HabilitarNaTurma } from "./HabilitarNaTurma";
 
 type ModoDaTela = "automatico" | "por_tempos" | "por_unidades";
 
 type PropsDoPainel = {
   readonly turmaDisciplinaId: string;
+  readonly nomeDaDisciplina: string;
   readonly cargaHorariaTempos: number;
   readonly modoDaDisciplina: string;
   readonly atribuidos: readonly InstrutorDaLinha[];
@@ -65,6 +68,11 @@ type PropsDoPainel = {
   readonly podeLerInstrutores: boolean;
   /** A leitura dos habilitados deu certo? Falha não é «nenhum habilitado» (D-16 da spec 029). */
   readonly habilitadosLidos: boolean;
+  /**
+   * Os instrutores ativos do cadastro, para habilitar daqui mesmo (spec 044, item 16). `null` quando o perfil não pode, ou
+   * quando o banco deste ambiente ainda não tem a função: a opção não aparece, e o resto do cartão continua igual.
+   */
+  readonly cadastrados: readonly HabilitadoDaLinha[] | null;
 };
 
 /**
@@ -83,6 +91,7 @@ export function PainelDeInstrutores(props: PropsDoPainel) {
     podeEditar,
     podeLerInstrutores,
     habilitadosLidos,
+    cadastrados,
   } = props;
   const [mensagem, setMensagem] = React.useState<string | null>(null);
   const atribuidosEmOrdem = doCartao.filter((h) =>
@@ -93,6 +102,8 @@ export function PainelDeInstrutores(props: PropsDoPainel) {
    *    atribuído sem leitura, a edição não se oferece (spec 043, FR-009).
    */
   const editavel = podeEditar && divisaoLida && atribuidosEmOrdem.length === atribuidos.length;
+  /* Sem ninguém habilitado, o cartão só tem o que mostrar a quem pode habilitar daqui. */
+  const podeHabilitar = editavel && habilitadosLidos && cadastrados !== null;
 
   return (
     <section aria-labelledby={`instrutores-${turmaDisciplinaId}`} className="flex flex-col gap-2">
@@ -100,7 +111,7 @@ export function PainelDeInstrutores(props: PropsDoPainel) {
         <h3 id={`instrutores-${turmaDisciplinaId}`} className="text-texto text-sm font-semibold">
           Instrutores nesta turma
         </h3>
-        {editavel && doCartao.length > 0 ? (
+        {(editavel && doCartao.length > 0) || podeHabilitar ? (
           <DialogoDeFormulario
             titulo="Instrutores nesta turma"
             largo
@@ -121,7 +132,15 @@ export function PainelDeInstrutores(props: PropsDoPainel) {
                  */
                 key={divisaoGravada(doCartao, atribuidos, props.unidades)}
                 {...props}
+                cadastrados={podeHabilitar ? cadastrados : null}
                 fechar={fechar}
+                aoHabilitar={(nome) => {
+                  setMensagem(
+                    `Cadastro atualizado: ${nome} agora pode ministrar ${props.nomeDaDisciplina} neste curso e entrou nesta turma.`,
+                  );
+                  anunciarHabilitacao();
+                  fechar();
+                }}
                 aoGravar={() => {
                   setMensagem("Instrutores gravados nesta turma.");
                   fechar();
@@ -236,6 +255,7 @@ function modoGravado(
 
 function EditorDeInstrutores({
   turmaDisciplinaId,
+  nomeDaDisciplina,
   cargaHorariaTempos,
   modoDaDisciplina,
   atribuidos,
@@ -245,9 +265,15 @@ function EditorDeInstrutores({
   escala,
   podeEditar,
   podeLerInstrutores,
+  cadastrados,
   fechar,
   aoGravar,
-}: PropsDoPainel & { readonly fechar: () => void; readonly aoGravar: () => void }) {
+  aoHabilitar,
+}: PropsDoPainel & {
+  readonly fechar: () => void;
+  readonly aoGravar: () => void;
+  readonly aoHabilitar: (nome: string) => void;
+}) {
   const unidadesAtivas = unidades.filter((u) => u.ativa);
 
   const [marcados, setMarcados] = React.useState<readonly string[]>(
@@ -268,6 +294,8 @@ function EditorDeInstrutores({
   const [modoEscolhido, setModo] = React.useState<ModoDaTela>(() =>
     modoGravado(atribuidos, unidades),
   );
+  const naTela = JSON.stringify([marcados, tempos, donoEscolhido, modoEscolhido]);
+  const [aoAbrir] = React.useState(naTela);
   /** Quem foi tirado do cartão não fica com unidade nenhuma. */
   const donoDa = (unidadeId: string) => {
     const dono = donoEscolhido[unidadeId] ?? "";
@@ -504,6 +532,20 @@ function EditorDeInstrutores({
         </>
       )}
 
+      {cadastrados ? (
+        <HabilitarNaTurma
+          turmaDisciplinaId={turmaDisciplinaId}
+          nomeDaDisciplina={nomeDaDisciplina}
+          candidatos={cadastrados.filter(
+            (c) => !habilitados.some((h) => h.instrutorId === c.instrutorId),
+          )}
+          escala={escala}
+          podeLerInstrutores={podeLerInstrutores}
+          cartaoMexido={naTela !== aoAbrir}
+          aoHabilitar={aoHabilitar}
+        />
+      ) : null}
+
       {erro ? (
         <p role="alert" className="text-conflito-tinta text-sm">
           {erro}
@@ -513,7 +555,7 @@ function EditorDeInstrutores({
         <Button type="button" variant="ghost" size="sm" onClick={fechar} disabled={gravando}>
           Cancelar
         </Button>
-        {podeEditar ? (
+        {podeEditar && doCartao.length > 0 ? (
           <BotaoDeIcone
             acao="gravar"
             rotulo="Gravar"
