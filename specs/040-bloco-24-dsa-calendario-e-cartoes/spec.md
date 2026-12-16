@@ -65,6 +65,11 @@ O TC-023 (confirmação ao desfazer pela faixa do DSA) fica como `PEND-040-7`.
   outro significado na instituição; a tela diz **«licença»**. Só o texto mudou: regra, siglas, banco e nomes internos
   (`dias_parados`, `pararDia`) são os mesmos, e o *Parar dia* e o «Dia parado» continuam. `licenca-e-nao-parada.test.ts` guarda.
   Fica de fora o rótulo do tipo **NT** («Parada de turma (outro motivo)»), que é dado do banco (`PEND-040-8`).
+- **D-11 (mesmo pedido, 15/12/2026):** «Sessão de aplicação» sai do cartão: os tipos de prova são Avaliação e Vista de prova.
+  A prova de vários dias é lançada como Avaliação em cada dia; com a prova já aplicada, o campo **Dia de aplicação** vem em
+  «Mais um dia de…» e pode ir para «Prova nova». A `RN-AV-12` não muda: uma prova, N dias, em `sessoes_de_aplicacao`, e o «X de Y»
+  conta 1. Fora do cartão a marca «· sessão 2» continua (grade, papel e ficha): trocá-la no papel marcaria como alteradas as
+  semanas já publicadas (`PEND-040-9`).
 
 ## 4. Critérios de sucesso
 
@@ -83,4 +88,4 @@ O TC-023 (confirmação ao desfazer pela faixa do DSA) fica como `PEND-040-7`.
 
 ## 5. Fora do bloco
 
-Registrado no plano, Bloco 24 (`PEND-040-1` a `PEND-040-8`).
+Registrado no plano, Bloco 24 (`PEND-040-1` a `PEND-040-9`).

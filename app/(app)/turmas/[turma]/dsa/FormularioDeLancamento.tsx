@@ -102,7 +102,7 @@ import { demaisParaGravar } from "@/lib/dominio/dsa/demais-instrutores";
 import { tipoPeloItem, tiposParaEscolher } from "@/lib/dominio/dsa/tipo-da-avaliacao";
 import { semQuemMinistra } from "@/lib/dominio/dsa/instrutores-adicionais";
 import { LOCAL_DO_ESTUDO_INDIVIDUAL } from "@/lib/dominio/dsa/rotulos";
-import { provasParaSessaoNoDia } from "@/lib/dominio/dsa/sessao-de-aplicacao";
+import { provasParaSessaoNoDia, ultimaProvaDoItem } from "@/lib/dominio/dsa/sessao-de-aplicacao";
 import type { TempoParaEscolher } from "@/lib/dominio/dsa/tempos-do-dia";
 import type { InstrutorParaExibir } from "@/lib/dominio/nome-instrutor";
 import { regraDoResponsavel } from "@/lib/dominio/responsavel";
@@ -147,7 +147,9 @@ export type AvaliacaoOferecida = {
   readonly titulo: string | null;
   readonly sessoes: readonly number[];
   readonly proximaSessao: number;
-  /** As sessões de APLICAÇÃO ativas (2, 3…; `RN-AV-12`): a seguinte é a que o tipo «Sessão de aplicação» abre. */
+  /** O item do currículo que ela cumpre; nulo = sem item. */
+  readonly itemId: string | null;
+  /** As sessões de APLICAÇÃO ativas (2, 3…; `RN-AV-12`): o «Dia de aplicação» abre a seguinte. */
   readonly sessoesDeAplicacao: readonly number[];
   readonly rotulo: string;
 };
@@ -275,10 +277,13 @@ type Tipo =
   | "Estudo_Individual"
   | "Apoio_Individualizado";
 
+/*
+ * ⚠️ Spec 040 (D-11): «Sessão de aplicação» NÃO é botão. A prova de vários dias é lançada como Avaliação em cada dia, e o
+ *    campo «Dia de aplicação» diz de qual prova é (`RN-AV-12` não muda).
+ */
 const TIPOS: readonly (readonly [Tipo, string])[] = [
   ["aula", "Aula"],
   ["avaliacao", "Avaliação"],
-  ["sessao_aplicacao", "Sessão de aplicação"],
   ["vista_prova", "Vista de prova"],
   ["AEC", "AEC"],
   ["TAD", "TAD"],
@@ -339,7 +344,7 @@ export function FormularioDeLancamento({
   /* RA-4: as salas da lista (o «Local») — vazias, o local é só texto livre, como antes. */
   const salasDaLista = opcoesDaAtividade?.salas ?? [];
   const ehSalaDaLista = (valor: string): boolean => salasDaLista.some((s) => s.valor === valor);
-  const [tipo, definirTipo] = React.useState<Tipo>("aula");
+  const [tipoDoBotao, definirTipo] = React.useState<Tipo>("aula");
   /* Por que o instrutor não veio sugerido — a frase de `frasePara` (`RN-DEG-01`), nunca campo mudo. */
   const [motivoDoInstrutor, definirMotivoDoInstrutor] =
     React.useState<MotivoDoInstrutorVazio>(null);
@@ -354,6 +359,9 @@ export function FormularioDeLancamento({
   );
   const [unidadeId, definirUnidade] = React.useState("");
   const [avaliacaoId, definirAvaliacao] = React.useState("");
+  /* `RN-AV-12` (spec 040, D-11): a Avaliação com a prova escolhida em «Dia de aplicação» grava mais um dia DELA. */
+  const tipo: Tipo =
+    tipoDoBotao === "avaliacao" && avaliacaoId !== "" ? "sessao_aplicacao" : tipoDoBotao;
   const [ta, definirTa] = React.useState(String(taInicial));
   const [tempos, definirTempos] = React.useState(1);
   const [quemMinistra, definirQuemMinistraCru] = React.useState("");
@@ -436,8 +444,14 @@ export function FormularioDeLancamento({
   const unidadesDaDisciplina = unidades.filter((u) => u.disciplinaId === disciplinaId);
   const avaliacoesDaDisciplina = avaliacoesParaVista.filter((a) => a.disciplinaId === disciplinaId);
   const itensDaDisciplina = avaliacoesDoCurriculo.filter((i) => i.disciplinaId === disciplinaId);
-  /* `RN-AV-12`: as provas da disciplina aplicadas no dia ou antes, cada uma com a sessão que abriria. */
-  const provasDaSessao = provasParaSessaoNoDia(avaliacoesParaVista, { disciplinaId, dia });
+  /* `RN-AV-12`: as provas de que este lançamento pode ser mais um dia — as do item escolhido e as sem item. */
+  const provasDoDia = provasParaSessaoNoDia(avaliacoesParaVista, { disciplinaId, dia });
+  const provasDaSessao = provasDoDia.filter((p) => p.itemId === null || p.itemId === itemId);
+  const ofereceOutroDia =
+    tipoDoBotao === "avaliacao" &&
+    disciplinaId !== "" &&
+    (itemId !== "" || itensDaDisciplina.length === 0) &&
+    provasDaSessao.length > 0;
   /* ⚠️ O alerta do item 1c: aula, com disciplina, e SEM unidade. */
   const semUnidade = tipo === "aula" && disciplinaId !== "" && unidadeId === "";
   /* `RN-RESP-1`: a regra do papel principal deste tipo — quem ministra, quem aplica, quem conduz, quem responde. */
@@ -536,7 +550,7 @@ export function FormularioDeLancamento({
    * que a planilha de contingência usa — até 18/10/2026 a tela pré-preenchia à mão, só pela UE, e a planilha
    * sugeria mais do que a tela. ⚠️ **Só na aula**: é dela a cascata, e é ela que exige instrutor.
    */
-  function sugerir(disciplina: string, unidade: string | null, tipoAgora: Tipo = tipo) {
+  function sugerir(disciplina: string, unidade: string | null, tipoAgora: Tipo = tipoDoBotao) {
     const u = unidade === null ? undefined : unidades.find((x) => x.id === unidade);
     /* RD-1, D-3, D-5: só o designado da lista da aula (ATIVO e habilitado) é sugerido. */
     const habilitados = idsDaListaDaAula(instrutores, habilitacoes, disciplina);
@@ -594,6 +608,8 @@ export function FormularioDeLancamento({
   /* O tempo do item é o palpite dos tempos — editável, como todo pré-preenchimento. */
   function escolherItem(id: string): void {
     definirItem(id);
+    /* D-11: a prova já aplicada propõe mais um dia dela; «Prova nova» continua a um clique. */
+    definirAvaliacao(ultimaProvaDoItem(provasDoDia, id)?.id ?? "");
     /* Com item, o instrumento é o dele: o escolhido à mão sai. */
     if (id !== "") definirInstrumento("");
     const i = avaliacoesDoCurriculo.find((x) => x.itemId === id);
@@ -840,8 +856,8 @@ export function FormularioDeLancamento({
               key={valor}
               type="button"
               size="sm"
-              variant={tipo === valor ? "default" : "outline"}
-              aria-pressed={tipo === valor}
+              variant={tipoDoBotao === valor ? "default" : "outline"}
+              aria-pressed={tipoDoBotao === valor}
               onClick={() => escolherTipo(valor)}
               data-tipo={valor}
             >
@@ -1020,37 +1036,8 @@ export function FormularioDeLancamento({
         />
       ) : null}
 
-      {/*
-        `RN-AV-12` (16/10/2026): a prova de que esta é a 2ª, 3ª… sessão — só as aplicadas no dia ou antes. A sessão
-        não é prova nova: o «X de Y» continua contando a prova uma vez.
-      */}
-      {tipo === "sessao_aplicacao" && disciplinaId !== "" ? (
-        <EscolhaSimples
-          faltando={faltando}
-          id="dsa-prova-da-sessao"
-          rotulo="De qual prova é a sessão"
-          obrigatorio
-          textoVazio={
-            provasDaSessao.length === 0
-              ? "Nenhuma prova desta disciplina aplicada até este dia"
-              : "Escolha a prova…"
-          }
-          valor={avaliacaoId}
-          aoMudar={definirAvaliacao}
-          ajudaRecolhida
-          ajuda="A sessão de aplicação é a MESMA prova em outro dia: ela não cria avaliação nova, e quem aplica e fiscaliza são os da prova."
-          opcoes={provasDaSessao.map((a) => ({
-            valor: a.id,
-            rotulo:
-              `${a.rotulo}${a.aplicadaEm ? ` de ${dataParaLeitura(a.aplicadaEm)}` : ""}` +
-              (a.titulo ? ` — ${a.titulo}` : "") +
-              ` · sessão ${a.proximaSessao}`,
-          }))}
-        />
-      ) : null}
-
       {/* Spec 014, FR-032 e FR-039: a avaliação do currículo que esta prova cumpre — obrigatória se a disciplina tem item. */}
-      {tipo === "avaliacao" && disciplinaId !== "" && itensDaDisciplina.length > 0 ? (
+      {tipoDoBotao === "avaliacao" && disciplinaId !== "" && itensDaDisciplina.length > 0 ? (
         <EscolhaSimples
           faltando={faltando}
           id="dsa-item-do-curriculo"
@@ -1060,12 +1047,35 @@ export function FormularioDeLancamento({
           valor={itemId}
           aoMudar={escolherItem}
           ajudaRecolhida
-          ajuda="Lançar uma avaliação já aplicada é permitido, com aviso: passa do previsto do currículo."
+          ajuda="A já aplicada vem como mais um dia da mesma prova. Se for outra prova, escolha «Prova nova»: ela grava com aviso, porque passa do previsto do currículo."
           opcoes={itensDaDisciplina.map((i) => ({
             valor: i.itemId,
             rotulo:
               `${i.rotulo}${i.tempo ? ` — ${i.tempo} TA` : " — tempo não definido"}` +
               (i.aplicada ? " (já aplicada)" : ""),
+          }))}
+        />
+      ) : null}
+
+      {/*
+        `RN-AV-12` (16/10/2026; spec 040, D-11): a prova de vários dias — Avaliação em cada dia, e aqui de qual prova ela é.
+        Só as aplicadas no dia ou antes. Mais um dia não é prova nova: o «X de Y» conta a prova uma vez.
+      */}
+      {ofereceOutroDia ? (
+        <EscolhaSimples
+          faltando={faltando}
+          id="dsa-prova-da-sessao"
+          rotulo="Dia de aplicação"
+          textoVazio="Prova nova"
+          valor={avaliacaoId}
+          aoMudar={definirAvaliacao}
+          ajudaRecolhida
+          ajuda="Prova de vários dias: lance uma Avaliação em cada dia. Os dias ficam registrados na mesma prova, que conta uma vez."
+          opcoes={provasDaSessao.map((a) => ({
+            valor: a.id,
+            rotulo:
+              `Mais um dia de ${a.rotulo}${a.aplicadaEm ? `, iniciada em ${dataParaLeitura(a.aplicadaEm)}` : ""}` +
+              (a.titulo ? ` — ${a.titulo}` : ""),
           }))}
         />
       ) : null}
@@ -1223,7 +1233,7 @@ export function FormularioDeLancamento({
         "sessao_aplicacao" ? (
         /* `RN-AV-12`: a sessão não tem responsável próprio — e dizer isso evita procurar o campo. */
         <p className="text-texto-suave text-sm" data-slot="responsavel-da-sessao">
-          Quem aplica e quem fiscaliza esta sessão são os da prova (a 1ª sessão).
+          Quem aplica e quem fiscaliza são os da prova, como no 1º dia.
         </p>
       ) : tipo === "aula" && listaDaAula.length === 0 ? (
         /*

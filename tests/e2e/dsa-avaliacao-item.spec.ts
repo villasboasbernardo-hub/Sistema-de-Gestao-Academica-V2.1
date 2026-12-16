@@ -184,6 +184,23 @@ test("US6 e US7 · a PM 1 aponta o item, a vista abre a sessão 1 e a 2, e os pa
   expect(prova.outros_instrutores).toEqual(["1ºTen Segundo Nome"]);
   expect(prova.ues_abordadas).toBe("U.E. 1 a 2");
 
+  // ── spec 040, D-11: o item já aplicado propõe mais um dia da MESMA prova, e «Prova nova» devolve os campos ──
+  await abrirCelula(page, "5:4");
+  await page.locator('[data-tipo="avaliacao"]').click();
+  await escolherDisciplina(page, S.codDisciplina);
+  const outroDia = page.locator("#dsa-prova-da-sessao");
+  await expect(outroDia, "sem o item escolhido não há o que perguntar").toHaveCount(0);
+  await item.selectOption({ label: "PM 1 (UE 1) — 2 TA (já aplicada)" });
+  await expect(outroDia).toHaveValue(prova.id);
+  await expect(outroDia.locator("option:checked")).toContainText("Mais um dia de");
+  await expect(page.locator(`${FORMULARIO} [data-slot="responsavel-da-sessao"]`)).toBeVisible();
+  await expect(page.locator("#dsa-tipo-avaliacao")).toHaveCount(0);
+  await outroDia.selectOption({ label: "Prova nova" });
+  await expect(page.locator("#dsa-tipo-avaliacao")).toBeVisible();
+  await expect(page.locator(`${FORMULARIO} [data-slot="responsavel-da-sessao"]`)).toHaveCount(0);
+  await page.locator('[data-slot="fechar-formulario"]').click();
+  await expect(page.locator(FORMULARIO)).toHaveCount(0);
+
   // ── a vista, sessão 1 (sexta, 6º tempo), com quem conduz de fora do cadastro ──
   await abrirCelula(page, "5:4");
   await page.locator('[data-tipo="vista_prova"]').click();

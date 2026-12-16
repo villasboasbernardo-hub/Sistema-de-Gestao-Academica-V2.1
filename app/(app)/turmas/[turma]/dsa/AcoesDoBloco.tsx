@@ -565,8 +565,7 @@ export function AcoesDoBloco({
 
       {ehSessaoDeAplicacao ? (
         <p className="text-texto-suave text-sm" data-slot="responsavel-da-sessao">
-          Quem aplica e quem fiscaliza esta sessão são os da prova: troque-os no lançamento da 1ª
-          sessão.
+          Quem aplica e quem fiscaliza são os da prova: troque-os no lançamento do 1º dia.
         </p>
       ) : null}
 
@@ -772,7 +771,7 @@ export function AcoesDoBloco({
             fato.origem === "vista_prova"
               ? "A segunda data (a vista de prova) sai do DSA. A avaliação em si continua lançada — elas são o mesmo fato."
               : ehSessaoDeAplicacao
-                ? "Só esta sessão de aplicação sai da grade, do DSA impresso e da carga horária. A prova continua lançada, com as outras sessões. A sessão não é apagada do banco: fica inativa, e pode voltar."
+                ? "Só este dia de aplicação sai da grade, do DSA impresso e da carga horária. A prova continua lançada, com os outros dias. Ele não é apagado do banco: fica inativo, e pode voltar."
                 : "O lançamento sai da grade e do DSA impresso, e deixa de contar na carga horária. Ele não é apagado do banco: fica inativo, e pode voltar."
           }
           rotuloConfirmar="Excluir"

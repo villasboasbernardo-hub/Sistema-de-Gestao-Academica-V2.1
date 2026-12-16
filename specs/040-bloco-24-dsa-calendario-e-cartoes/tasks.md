@@ -47,4 +47,5 @@
     em 2 dos 3 casos, porque os três dividiam a mesma semana; com uma semana por caso, 3 de 3 em duas execuções seguidas na mesma base
 - [x] T017 Push, PR #123, CI e preview
 - [x] T018 «Parada» vira «licença» nos textos de tela (D-10), com a guarda `licenca-e-nao-parada.test.ts`
+- [x] T020 «Sessão de aplicação» fora do cartão: «Dia de aplicação» dentro da Avaliação (D-11), sem migration
 - [ ] T019 CI e preview do commit novo, e o «aprovado»

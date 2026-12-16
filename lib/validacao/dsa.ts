@@ -246,7 +246,7 @@ const vistaProva = z
  */
 const sessaoAplicacao = z.object({
   tipo: z.literal("sessao_aplicacao"),
-  avaliacaoId: z.string().uuid("Escolha a prova desta sessão."),
+  avaliacaoId: z.string().uuid("Escolha a prova deste dia de aplicação."),
   turmaId: uuid,
   data,
   taInicial: ta,

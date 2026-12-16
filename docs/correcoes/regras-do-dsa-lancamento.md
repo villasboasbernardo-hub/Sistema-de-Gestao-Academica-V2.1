@@ -84,6 +84,8 @@ Nenhuma linha acima foi apagada: as emendas valem a partir desta data.)*
   minuta. Só os tempos do regime da semana; com lançamento (salvo ou da minuta) ou outra parada no dia, pede confirmação.
 - **O cartão aberto em dia parado avisa no topo.** A recusa continua a da `RN-EVT-04`: só aula.
 - **O cartão tem um pé fixo** com as ações em ícones, no canto inferior esquerdo, a recusa e os avisos; o conteúdo rola.
+- **Prova de vários dias** (D-11): Avaliação em cada dia. O campo *Dia de aplicação* propõe mais um dia da prova já aplicada; *Prova
+  nova* é a outra opção. Não há mais o tipo *Sessão de aplicação* no cartão; a `RN-AV-12` é a mesma.
 - **Cada dado uma vez**: o dia no título; na edição, a disciplina por extenso e quem ministra (Bloco 15, FR-006.3).
 - **Campo raro fica recolhido** — outros instrutores, U.E. abordadas, fiscal, «Cumpre» e o nome livre — e **abre sozinho** com
   valor gravado ou com a recusa dele. Campo obrigatório nunca vai para o recolhido.
