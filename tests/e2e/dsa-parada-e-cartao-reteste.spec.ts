@@ -174,7 +174,17 @@ test("TC-019 e TC-022 · o pé rente e sem cobrir campo, ao criar e ao editar; a
   const tipos = await dialogo
     .locator("[data-tipo]")
     .evaluateAll((bs) => bs.map((b) => b.getAttribute("data-tipo")!));
-  expect(tipos).toHaveLength(9);
+  /* D-11: «Sessão de aplicação» não é botão. */
+  expect(tipos).toEqual([
+    "aula",
+    "avaliacao",
+    "vista_prova",
+    "AEC",
+    "TAD",
+    "TR",
+    "Estudo_Individual",
+    "Apoio_Individualizado",
+  ]);
   for (const tipo of tipos) {
     await dialogo.locator(`[data-tipo="${tipo}"]`).click();
     await conferirOPe(page, dialogo, `criar ${tipo}`);

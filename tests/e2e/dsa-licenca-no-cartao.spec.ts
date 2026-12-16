@@ -288,7 +288,17 @@ test("item 5 · o cartão: ações à vista em todo tipo, o dia uma vez, os camp
   const tipos = await dialogo
     .locator("[data-tipo]")
     .evaluateAll((bs) => bs.map((b) => b.getAttribute("data-tipo")!));
-  expect(tipos.length).toBe(9);
+  /* D-11: «Sessão de aplicação» não é botão. */
+  expect(tipos).toEqual([
+    "aula",
+    "avaliacao",
+    "vista_prova",
+    "AEC",
+    "TAD",
+    "TR",
+    "Estudo_Individual",
+    "Apoio_Individualizado",
+  ]);
   for (const tela of [
     { width: 1366, height: 768 },
     { width: 390, height: 844 },

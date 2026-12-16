@@ -55,7 +55,7 @@ O TC-023 (confirmação ao desfazer pela faixa do DSA) fica como `PEND-040-7`.
 - **D-4 (item 4):** a LP vem escolhida no formulário da parada, na barra, no cartão e no calendário.
 - **D-5 (item 4):** com feriado e licença de dia inteiro no mesmo dia, o dia conta uma vez, e o feriado prevalece.
 - **D-6 (item 4):** no dia parado, o tipo Aula continua oferecido: o aviso diz e a ação recusa, como a `RN-EVT-04` manda.
-- **D-7 (item 4):** «Licença» é o décimo botão do cartão, ao lado dos nove tipos. Não é tipo de lançamento: grava na
+- **D-7 (item 4):** «Licença» é um botão à parte no cartão, ao lado dos oito tipos. Não é tipo de lançamento: grava na
   hora, fora da minuta, e o formulário diz isso.
 - **D-8 (item 5):** disciplina por extenso e quem ministra continuam no título do cartão de edição (Bloco 15, FR-006.3), e a
   ordem dos campos (08/10/2026) não muda: só o que é raro foi para o fim, recolhido.
@@ -80,7 +80,7 @@ O TC-023 (confirmação ao desfazer pela faixa do DSA) fica como `PEND-040-7`.
   `42501` a de todas as turmas e a linha do calendário — `tests/invariantes/rls/calendario.test.ts`.
 - **SC-4:** da célula à LP de dia inteiro gravada em **quatro interações**; com regime de 8 tempos, ela conta 8 TA na linha LP
   do cronograma, e a de 5 a 8 conta 4 — `tests/e2e/dsa-licenca-no-cartao.spec.ts`.
-- **SC-5:** «Lançar» à vista ao abrir qualquer dos nove tipos, em 1366 e em 390 px; a Aula com disciplina escolhida cabe no
+- **SC-5:** «Lançar» à vista ao abrir qualquer dos oito tipos, em 1366 e em 390 px; a Aula com disciplina escolhida cabe no
   cartão em 1366 × 768 sem rolar.
 
 - **SC-6:** o *Desfazer* da parada de turma segue a trava do *Parar dia*: recusado no servidor com a semana publicada, aceito com
