@@ -85,6 +85,20 @@ async function gravar(tabela: string, linha: Record<string, unknown>): Promise<s
   return (data as { id: string }).id;
 }
 
+/** Liga ou desliga a habilitação direto no banco local — o estado de quem a perdeu depois de atribuído (spec 043). */
+export async function definirHabilitacao(
+  disciplinaId: string,
+  instrutorId: string,
+  status: "ativo" | "inativo",
+): Promise<void> {
+  const { error } = await admin
+    .from("instrutor_disciplina")
+    .update({ status })
+    .eq("disciplina_id", disciplinaId)
+    .eq("instrutor_id", instrutorId);
+  if (error) throw new Error(`falha ao mudar a habilitação: ${error.message}`);
+}
+
 /** Apaga o que é desta suíte. ⚠️ **O CURSO FICA** — ver o cabeçalho. */
 export async function limparAmostraDaGrade(processo: number): Promise<void> {
   const MARCA = selo(processo);

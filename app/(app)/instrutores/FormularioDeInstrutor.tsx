@@ -154,17 +154,19 @@ function EscolhaDaLista({
   readonly vazio: string;
   readonly obrigatorio?: boolean;
 }) {
+  const [escolhido, setEscolhido] = useState(valor);
   return (
     <CampoDeEscolha
       id={id}
       rotulo={rotulo}
       valor={valor}
+      aoMudar={setEscolhido}
       opcoes={comValorAntigo(opcoes, valor)}
       vazio={vazio}
       obrigatorio={obrigatorio}
       aviso={
-        foraDaLista(valor, opcoes)
-          ? `"${valor}" é um valor antigo, fora da lista. Fica como está até você escolher outro.`
+        foraDaLista(escolhido, opcoes)
+          ? `"${escolhido}" é um valor antigo, fora da lista. Fica como está até você escolher outro.`
           : undefined
       }
     />

@@ -29,6 +29,7 @@ Nenhuma `RN-*` muda. **Sem migration**, sem pacote novo, nada escrito no remoto.
 | **FR-006** | O *Gravar* desse cartão é só ícone, com nome acessível e dica *Gravar* | `botao-de-icone.tsx` |
 | **FR-007** | Gravar habilitação atualiza, **sem F5**, a lista de habilitados da ficha da turma, do DSA e do cronograma — na mesma aba e em outra aba aberta, sem perder o que está digitado | `lib/acoes/instrutor.ts`, `AtualizarAoHabilitar.tsx` |
 | **FR-008** | No cadastro, **Escolaridade** (5 opções), **Categoria** (4) e **Especialidade/Habilitação** (59 siglas, `HN - Hidrografia e Navegação`: as 57 da v2.0 e 2 de 15/12/2026) são seleção, com as listas que Bernardo já tinha definido na v2.0 (spec herdada 016, `FR-018`, `FR-020`, `FR-023`). O valor antigo fora da lista continua à vista, com aviso, e só muda se alguém trocar | `lib/dominio/opcoes-do-cadastro-de-instrutor.ts`, `FormularioDeInstrutor.tsx` |
+| **FR-009** | O cartão de instrutores nasce com a **divisão gravada** (tempos informados ou unidades de cada um), e gravar sem mexer não muda nada. Trocar o modo, ou voltar a um instrutor, vale de verdade. Quem está atribuído e **perdeu a habilitação** continua no cartão, marcado *sem habilitação*, até alguém tirar. Sem ler a divisão, a edição não se oferece | `app/(app)/disciplinas/consulta.ts`, `PainelDeInstrutores.tsx` |
 
 ### A causa do F5 (FR-007)
 
@@ -58,7 +59,7 @@ O que muda é quantas linhas um clique grava.
 - **D-1:** o ponto final também não conta na comparação. Medido em 15/12/2026 na cópia local do remoto, sobre as 290
   disciplinas ativas de cursos ativos: só com caixa e espaço seriam 226 linhas; com o ponto, 189 (CAHO de 63 para 25,
   C-Ap-HN de 54 para 22). O currículo novo grafou os nomes com ponto.
-- **D-2:** a habilitação parcial que já existe fica como está até alguém clicar (6 linhas, todas na C-Ap-FR).
+- **D-2:** a habilitação parcial que já existe fica como está até alguém clicar (13 linhas na cópia de 15/12/2026, uma delas só por falta no currículo desativado, que não conta).
 - **D-3:** o nome mostrado é o da versão mais nova.
 - **D-4:** no currículo copiado de outro, a habilitação **já** é herdada (migration `20261103140512`). A disciplina criada à
   mão ou com nome novo não herda: `PEND-043-1`.
@@ -89,6 +90,7 @@ conhecimento, Formação, Última avaliação de desempenho e Órgão emissor (`
 - **SC-1:** disciplina em dois currículos do mesmo curso: uma linha; marcar e gravar deixa os dois vínculos ativos.
 - **SC-2:** com um instrutor o cartão não pergunta a divisão e grava a carga inteira; com dois, pergunta.
 - **SC-3:** com a turma aberta numa aba e a habilitação gravada em outra, a lista do cartão muda sem recarregar.
+- **SC-6:** tirar um de dois que dividiam por unidade grava, e o que fica recebe a carga inteira.
 - **SC-5:** depois de gravar, cada seleção mostra o que foi gravado; depois de uma recusa, nada do que foi preenchido some.
 - **SC-4:** a ficha com especialidade fora da lista grava outro campo sem perdê-la.
 

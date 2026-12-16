@@ -97,6 +97,14 @@ const NOME_DA_ESPECIALIDADE: Readonly<Record<string, string>> = {
 };
 
 /**
+ * Oficial ou praça, para o formato e o nome da especialidade. ⚠️ `CB` e `MN` são praças e ficam fora do mapa do FILTRO por
+ * decisão da spec 015 (`circulo-hierarquico.ts`); aqui eles recebem o hífen como as outras.
+ */
+function circuloDaEspecialidade(posto: string): CirculoHierarquico | null {
+  return circuloDoPosto(posto) ?? (/^(CB|MN)$/i.test(posto.trim()) ? "pracas" : null);
+}
+
+/**
  * A sigla que muda de sentido com o círculo (Bernardo Villas Boas, 15/12/2026): `CA` é Corpo da Armada para oficial e
  * Caldeira para praça.
  *
@@ -114,7 +122,7 @@ export const ESPECIALIDADES: readonly OpcaoDoCadastro[] = Object.entries(NOME_DA
 
 /** As mesmas siglas, com o nome que cada uma tem para o posto. Sem oficial nem praça, o rótulo traz os dois sentidos. */
 export function especialidadesDoPosto(posto: string): readonly OpcaoDoCadastro[] {
-  const circulo = circuloDoPosto(posto);
+  const circulo = circuloDaEspecialidade(posto);
   if (circulo === null) return ESPECIALIDADES;
   return ESPECIALIDADES.map((o) => {
     const nome = NOME_POR_CIRCULO[o.valor]?.[circulo];
@@ -160,8 +168,11 @@ export function especialidadeParaGravar({
   readonly gravada: string;
   readonly postoGravado: string;
 }): string {
-  const circulo = circuloDoPosto(posto);
-  if (escolhida === especialidadeNaLista(gravada) && circulo === circuloDoPosto(postoGravado)) {
+  const circulo = circuloDaEspecialidade(posto);
+  if (
+    escolhida === especialidadeNaLista(gravada) &&
+    circulo === circuloDaEspecialidade(postoGravado)
+  ) {
     return gravada;
   }
   if (!Object.hasOwn(NOME_DA_ESPECIALIDADE, escolhida)) return escolhida;

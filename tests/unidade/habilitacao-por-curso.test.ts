@@ -39,6 +39,28 @@ describe("chaveDoNome — o que conta como o mesmo nome", () => {
   });
 });
 
+describe("o currículo desativado (versão 0) não faz a linha ficar em parte", () => {
+  const [grupo] = agruparPorCursoENome([
+    versao("velha", "MARÉS", 0),
+    versao("a", "MARÉS", 2),
+    versao("b", "MARÉS.", 3),
+  ]);
+
+  it("as duas em uso marcadas: inteira, e o clique tira de todas", () => {
+    expect(marcaDoGrupo(grupo!, new Set(["a", "b"]))).toBe("todas");
+    expect([...alternarGrupo(grupo!, new Set(["velha", "a", "b"]))]).toEqual([]);
+  });
+
+  it("faltando uma em uso, ou só com a desativada, é parte", () => {
+    expect(marcaDoGrupo(grupo!, new Set(["velha", "a"]))).toBe("parte");
+    expect(marcaDoGrupo(grupo!, new Set(["velha"]))).toBe("parte");
+  });
+
+  it("no texto, ele vem por último", () => {
+    expect(resumoDasVersoes(grupo!.versoes)?.split(" · ").at(-1)).toContain("Currículo 0");
+  });
+});
+
 describe("agruparPorCursoENome", () => {
   it("as versões da mesma disciplina no mesmo curso viram uma linha, com o nome da mais nova", () => {
     const grupos = agruparPorCursoENome([

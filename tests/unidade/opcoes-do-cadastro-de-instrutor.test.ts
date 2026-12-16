@@ -80,6 +80,8 @@ describe("spec 043, FR-008 · a especialidade gravada e a lista", () => {
 
   it("escolha nova sai no formato do posto: praça com hífen, oficial entre parênteses", () => {
     expect(gravar("HN", "1ºSG")).toBe("-HN");
+    expect(gravar("HN", "CB")).toBe("-HN");
+    expect(gravar("HN", "MN")).toBe("-HN");
     expect(gravar("T", "CT")).toBe("(T)");
     expect(gravar("NS", "SC")).toBe("NS");
     expect(gravar("RM1", "SO")).toBe("(RM1)");

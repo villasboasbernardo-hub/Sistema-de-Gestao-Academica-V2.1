@@ -145,6 +145,8 @@ describe("PainelDeInstrutores: a lista de habilitados da linha da turma", () => 
         modoDaDisciplina: "dividido",
         atribuidos: [],
         habilitados: [],
+        doCartao: [],
+        divisaoLida: true,
         unidades: [],
         escala: ESCALA,
         podeEditar: true,
@@ -179,20 +181,29 @@ describe("PainelDeInstrutores · o cartão só pergunta como dividir a partir de
     nomeCompleto: nome,
     nomeDeGuerra: null,
   });
-  const desenhar = (quantos: number, modoDaDisciplina = "dividido") => {
+  const desenhar = (
+    quantos: number,
+    modoDaDisciplina = "dividido",
+    extra: Record<string, unknown> = {},
+  ) => {
     const habilitados = [pessoa("i-1", "Ana"), pessoa("i-2", "Bia")];
     return renderToStaticMarkup(
       createElement(PainelDeInstrutores, {
         turmaDisciplinaId: "td-1",
         cargaHorariaTempos: 41,
         modoDaDisciplina,
-        atribuidos: habilitados.slice(0, quantos),
+        atribuidos: habilitados
+          .slice(0, quantos)
+          .map((h) => ({ ...h, temposPrevistos: null, temposInformados: null })),
         habilitados,
+        doCartao: habilitados,
+        divisaoLida: true,
         unidades: [],
         escala: ESCALA,
         podeEditar: true,
         podeLerInstrutores: true,
         habilitadosLidos: true,
+        ...extra,
       } as unknown as Parameters<typeof PainelDeInstrutores>[0]),
     );
   };
@@ -218,6 +229,50 @@ describe("PainelDeInstrutores · o cartão só pergunta como dividir a partir de
     expect(html).toContain(PERGUNTA);
     expect(html).toMatch(/data-slot="parcela">21 tempos/);
     expect(html).toMatch(/data-slot="parcela">20 tempos/);
+  });
+
+  const informados = [
+    { ...pessoa("i-1", "Ana"), temposPrevistos: 30, temposInformados: 30 },
+    { ...pessoa("i-2", "Bia"), temposPrevistos: 11, temposInformados: 11 },
+  ];
+
+  it("FR-009 · os tempos informados abrem no cartão, e a lista mostra a parcela do banco", () => {
+    const html = desenhar(2, "dividido", { atribuidos: informados });
+    expect(html).toMatch(/data-slot="parcela-gravada">30 tempos/);
+    expect(html).toMatch(/data-slot="parcela">30 tempos/);
+    expect(html).toMatch(/type="number"[^>]*value="30"/);
+  });
+
+  it("FR-009 · a divisão por unidade abre no cartão, com a soma de cada um", () => {
+    const unidade = (id: string, tempos: number, instrutorId: string) => ({
+      id,
+      codigo: id,
+      numeroUe: id,
+      topico: id,
+      chPrevistaTempos: tempos,
+      ativa: true,
+      instrutorId,
+    });
+    const html = desenhar(2, "dividido", {
+      unidades: [unidade("u1", 25, "i-1"), unidade("u2", 16, "i-2")],
+    });
+    expect(html).toContain('data-slot="unidades-por-instrutor"');
+    expect(html).toMatch(/data-slot="parcela">25 tempos/);
+    expect(html).toMatch(/data-slot="parcela">16 tempos/);
+  });
+
+  it("FR-009 · quem está atribuído sem habilitação continua no cartão, com a marca", () => {
+    const html = desenhar(2, "dividido", { habilitados: [pessoa("i-1", "Ana")] });
+    expect(html.match(/data-slot="parcela">/g)).toHaveLength(2);
+    expect(html.match(/data-slot="sem-habilitacao"/g)).toHaveLength(2);
+  });
+
+  it("FR-009 · sem ler a divisão ou a ficha de alguém atribuído, não se edita", () => {
+    for (const extra of [{ divisaoLida: false }, { doCartao: [pessoa("i-1", "Ana")] }]) {
+      const html = desenhar(2, "dividido", extra);
+      expect(html).not.toContain('data-slot="editor-de-instrutores"');
+      expect(html).toContain('data-slot="divisao-nao-lida"');
+    }
   });
 
   it("o Gravar é só o ícone, com o nome acessível", () => {

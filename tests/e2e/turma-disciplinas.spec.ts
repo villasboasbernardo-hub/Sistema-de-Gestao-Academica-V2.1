@@ -24,6 +24,7 @@ import { clicarNaTurmaDaLista } from "./navegar-turmas";
 import {
   codigoDaTurmaDois,
   codigoDaTurmaUm,
+  definirHabilitacao,
   disciplinaComUe,
   disciplinaSemUe,
   lerGradeDaTurma,
@@ -500,6 +501,112 @@ test.describe("`FR-028`, `SC-005` · a execução POR DISCIPLINA, e o rodapé qu
      *    carregado. **Afirmar aqui que ele aparece seria afirmar sobre o que não foi medido.**
      */
     await expect(page.locator('[data-slot="lancamentos-sem-unidade"]')).toHaveCount(0);
+  });
+});
+
+test.describe("spec 043, FR-009 · o cartão nasce com a divisão gravada", () => {
+  /** Abre o cartão da disciplina com UE, na turma dois. */
+  async function abrirCartao(page: Page) {
+    const dialogo = page.locator(DIALOGO_DOS_INSTRUTORES);
+    await page.locator(`${DETALHE} [data-slot="editar-instrutores"]`).click();
+    await expect(dialogo).toBeVisible();
+    return dialogo;
+  }
+  async function gravarCartao(page: Page): Promise<void> {
+    const dialogo = page.locator(DIALOGO_DOS_INSTRUTORES);
+    await dialogo.getByRole("button", { name: "Gravar", exact: true }).click();
+    await expect(dialogo).toHaveCount(0);
+  }
+  /** Cada uma das duas unidades (5 tempos) com um instrutor. */
+  async function dividirPorUnidade(page: Page): Promise<void> {
+    const dialogo = page.locator(DIALOGO_DOS_INSTRUTORES);
+    await dialogo.getByRole("radio", { name: /unidades de ensino/ }).check();
+    for (const i of [0, 1]) {
+      await dialogo
+        .locator('[data-slot="unidades-por-instrutor"] li')
+        .nth(i)
+        .locator('[data-slot="seletor-instrutor"]')
+        .click();
+      await page.locator('[data-slot="popover-content"]').getByRole("option").nth(i).click();
+    }
+  }
+
+  test("tempos informados e unidades voltam no cartão, gravar sem mexer não muda nada, e voltar a um é aceito", async ({
+    page,
+  }) => {
+    test.slow();
+    const gravadas = page.locator(`${DETALHE} [data-slot="parcela-gravada"]`);
+    await irASecaoDaTurma(page, CODIGO_DA_TURMA_DOIS);
+    await abrirDetalhe(page, DISCIPLINA_COM_UE.nome);
+
+    let dialogo = await abrirCartao(page);
+    for (let i = 0; i < 2; i++) await acrescentarInstrutor(page);
+    await dialogo.getByRole("radio", { name: /Informar os tempos/ }).check();
+    await dialogo.locator('input[type="number"]').nth(0).fill("7");
+    await dialogo.locator('input[type="number"]').nth(1).fill("3");
+    await gravarCartao(page);
+    await expect(gravadas).toHaveText(["7 tempos", "3 tempos"]);
+
+    dialogo = await abrirCartao(page);
+    await expect(dialogo.getByRole("radio", { name: /Informar os tempos/ })).toBeChecked();
+    await gravarCartao(page);
+    await page.reload();
+    await expect(gravadas, "gravar sem mexer apagou a divisão").toHaveText([
+      "7 tempos",
+      "3 tempos",
+    ]);
+
+    dialogo = await abrirCartao(page);
+    await dividirPorUnidade(page);
+    await gravarCartao(page);
+    await expect(gravadas).toHaveText(["5 tempos", "5 tempos"]);
+
+    /* O beco da volta 1 do crítico: por unidade, tirar o segundo era recusado, sem saída na tela. */
+    dialogo = await abrirCartao(page);
+    await expect(dialogo.getByRole("radio", { name: /unidades de ensino/ })).toBeChecked();
+    await dialogo.getByRole("button", { name: "Tirar" }).nth(1).click();
+    await gravarCartao(page);
+    await expect(gravadas).toHaveText(["10 tempos"]);
+
+    /* E trocar «pelas unidades» por «igualmente» muda de verdade. */
+    dialogo = await abrirCartao(page);
+    await acrescentarInstrutor(page);
+    await dividirPorUnidade(page);
+    await gravarCartao(page);
+    dialogo = await abrirCartao(page);
+    await dialogo.getByRole("radio", { name: /Dividir igualmente/ }).check();
+    await gravarCartao(page);
+    await page.reload();
+    dialogo = await abrirCartao(page);
+    await expect(dialogo.getByRole("radio", { name: /Dividir igualmente/ })).toBeChecked();
+  });
+
+  test("quem perdeu a habilitação continua na turma até alguém tirar", async ({ page }) => {
+    const habilitacao = (status: "ativo" | "inativo") =>
+      definirHabilitacao(amostra.disciplinaComUeId, amostra.instrutores[0]!, status);
+    const gravadas = page.locator(`${DETALHE} [data-slot="parcela-gravada"]`);
+    await irASecaoDaTurma(page, CODIGO_DA_TURMA_DOIS);
+    await abrirDetalhe(page, DISCIPLINA_COM_UE.nome);
+    /* O caso de cima pode ter rodado noutro processo: a turma chega a dois por aqui. */
+    const faltam = 2 - (await gravadas.count());
+    if (faltam > 0) {
+      for (let n = 0; n < faltam; n++) await acrescentarInstrutor(page);
+      await gravarCartao(page);
+    }
+    await expect(gravadas).toHaveCount(2);
+
+    await habilitacao("inativo");
+    try {
+      await page.reload();
+      await expect(gravadas).toHaveCount(2);
+      await expect(page.locator(`${DETALHE} [data-slot="sem-habilitacao"]`)).toHaveCount(1);
+      await abrirCartao(page);
+      await gravarCartao(page);
+      await page.reload();
+      await expect(gravadas, "gravar sem mexer tirou quem perdeu a habilitação").toHaveCount(2);
+    } finally {
+      await habilitacao("ativo");
+    }
   });
 });
 

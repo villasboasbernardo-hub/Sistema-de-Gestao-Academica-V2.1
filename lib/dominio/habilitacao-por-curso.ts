@@ -24,7 +24,7 @@ export type VersaoDaDisciplina = {
   readonly cursoId: string;
   /** A sigla do curso (`cursos.codigo`). */
   readonly sigla: string;
-  /** De qual currículo é; `null` quando o curso só tem um. */
+  /** De qual currículo é; `null` quando o curso só tem um. ⚠️ Versão `0` é o currículo desativado (`comSigla`). */
   readonly curriculo: { readonly versao: number; readonly rotulo: string } | null;
 };
 
@@ -39,6 +39,9 @@ export type DisciplinaDoCurso<T extends VersaoDaDisciplina> = {
 
 /** Quanto da linha está marcado. */
 export type MarcaDoGrupo = "todas" | "parte" | "nenhuma";
+
+/** A versão é de currículo em uso? A do desativado não conta para a linha estar completa. */
+const emUso = (v: VersaoDaDisciplina) => v.curriculo?.versao !== 0;
 
 /** O nome pronto para comparar: sem caixa, com espaços simples e sem o ponto final. Nunca é mostrado. */
 export function chaveDoNome(nome: string): string {
@@ -77,9 +80,10 @@ export function marcaDoGrupo(
   grupo: DisciplinaDoCurso<VersaoDaDisciplina>,
   marcadas: ReadonlySet<string>,
 ): MarcaDoGrupo {
-  const quantas = grupo.versoes.filter((v) => marcadas.has(v.id)).length;
-  if (quantas === 0) return "nenhuma";
-  return quantas === grupo.versoes.length ? "todas" : "parte";
+  if (!grupo.versoes.some((v) => marcadas.has(v.id))) return "nenhuma";
+  /* Faltar só no currículo desativado não é faltar: ninguém mais dá aula por ele (spec 043). */
+  const contam = grupo.versoes.some(emUso) ? grupo.versoes.filter(emUso) : grupo.versoes;
+  return contam.every((v) => marcadas.has(v.id)) ? "todas" : "parte";
 }
 
 /** O clique na linha: a que está inteira sai de todas as versões; a vazia ou em parte entra em todas. */
@@ -96,8 +100,9 @@ export function alternarGrupo(
   return proximas;
 }
 
-/** Os currículos das versões, para o texto discreto da linha; `null` quando o curso só tem um. */
+/** Os currículos das versões, o desativado por último, para o texto discreto da linha; `null` quando o curso só tem um. */
 export function resumoDasVersoes(versoes: readonly VersaoDaDisciplina[]): string | null {
-  const rotulos = new Set(versoes.flatMap((v) => (v.curriculo ? [v.curriculo.rotulo] : [])));
+  const emOrdem = [...versoes.filter(emUso), ...versoes.filter((v) => !emUso(v))];
+  const rotulos = new Set(emOrdem.flatMap((v) => (v.curriculo ? [v.curriculo.rotulo] : [])));
   return rotulos.size === 0 ? null : [...rotulos].join(" · ");
 }
