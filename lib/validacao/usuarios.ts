@@ -41,7 +41,7 @@ export const esquemaDeCadastro = z.object({
   nome: z.string().trim().min(3, "Informe o nome completo.").max(200),
   email,
   perfil: z.enum(PERFIS, { message: "Perfil fora do domínio." }),
-  escopoCurso: z.enum(ESCOPOS, { message: "Escopo fora do domínio." }),
+  escopoCurso: z.enum(ESCOPOS, { message: "Escolha o escopo da conta." }),
   // Vínculos de curso: a exigência por perfil é de `lib/dominio/exigencias-do-perfil.ts`; aqui só se
   // garante que são identificadores.
   cursos: z.array(z.string().uuid()).default([]),
@@ -52,7 +52,7 @@ export const esquemaDeDesativacao = z.object({ usuarioId: z.string().uuid() });
 export const esquemaDeEdicao = z.object({
   usuarioId: z.string().uuid(),
   perfil: z.enum(PERFIS, { message: "Perfil fora do domínio." }),
-  escopoCurso: z.enum(ESCOPOS, { message: "Escopo fora do domínio." }),
+  escopoCurso: z.enum(ESCOPOS, { message: "Escolha o escopo da conta." }),
   cursos: z.array(z.string().uuid()).default([]),
 });
 

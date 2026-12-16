@@ -372,6 +372,26 @@ describe("spec 035 · Alocação por sala (US6, FR-014, RN-CONF-01 — alerta, n
     expect(moodle.celulas.every((c) => !c.sobreposta)).toBe(true);
   });
 
+  it("Bloco 25 · a sala ocupada por turma fora do acesso não é livre, e a grade não diz de quem é", () => {
+    const comOutra = gradeDeSalas({
+      semanas: semanasDoAno,
+      salas,
+      alocacoes,
+      foraDoAlcance: [
+        { salaId: salas[0]!.id, inicio: "2027-01-04", fim: "2027-01-15" },
+        { salaId: salas[0]!.id, inicio: "2027-05-24", fim: "2027-05-28" },
+      ],
+    });
+    const lab = comOutra.linhas[0]!;
+    expect(lab.semanasLivres).toBe(grade.linhas[0]!.semanasLivres - 2);
+    expect(lab.celulas[0]).toMatchObject({ turmas: [], ocupadaPorOutra: true, sobreposta: false });
+    expect(comOutra.sobreposicoes[0]!.turmas).toEqual([
+      "C-ESP-GAN",
+      "IALA",
+      "turma fora do seu acesso",
+    ]);
+  });
+
   it("as semanas livres e as faixas LIVRE", () => {
     const lab = grade.linhas[0]!;
     expect(semanasDoAno).toHaveLength(50);

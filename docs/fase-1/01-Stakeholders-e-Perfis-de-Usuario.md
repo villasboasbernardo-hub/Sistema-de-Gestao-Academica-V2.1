@@ -135,6 +135,13 @@ Os perfis abaixo são **exatamente** os da v2.0 v1.3, sem renomeação, sem fus�
 
 > **Nota sobre a contagem "cerca de doze perfis".** O documento 00 da v2.0 (§6.2, ponto 6) fala em *"cerca de doze perfis de usuário organizacionais"*, enquanto esta matriz nomeia **nove**. Os dois números são compatíveis e descrevem coisas diferentes: são **9 perfis** (valores do `ENUM`) e, com o **Operador segmentado por escopo de curso** (5 escopos possíveis), o número de **configurações efetivas de acesso** chega a doze ou mais. Na v2.1 essa distinção deixa de ser ambígua, porque perfil e escopo passam a ser **duas colunas separadas** (`usuarios.perfil` e `usuarios.escopo_curso`), e não um conceito só. **Ponto a confirmar com Bernardo:** se a intenção original era criar perfis nomeados adicionais que esta matriz não registra, eles precisam ser nomeados agora — o `ENUM` é fixado no Épico 1 e acrescentar valor depois exige migration.
 
+> **Emenda de 15/12/2026 (Bloco 25, spec 041; pedido de Bernardo Villas Boas) — só no `.md`.** A matriz passa a ter
+> **onze** perfis, com **Encarregado da Divisão de Ensino a Distância** (`encarregado_ensino_a_distancia`) e **Operador da
+> Divisão de Ensino a Distância** (`operador_ensino_a_distancia`). Espelham o Encarregado da Administração Acadêmica e o
+> Operador, sempre com o escopo `ead_semipresencial`: só turmas EAD e semipresenciais. O Encarregado não herda a escrita
+> do calendário, dos parâmetros e das atividades gerais, nem a auditoria. Onde este documento diz que não há perfil da
+> CIAARA-13, vale esta emenda.
+
 ### 2.3 As duas dimensões da autorização **[NOVO — v2.1]**
 
 Na v2.0, "o que pode fazer" e "sobre quais linhas" viviam misturados na mesma verificação de função. Na v2.1 são **duas dimensões independentes**, e essa separação é o que torna a matriz da seção 2.5 possível.

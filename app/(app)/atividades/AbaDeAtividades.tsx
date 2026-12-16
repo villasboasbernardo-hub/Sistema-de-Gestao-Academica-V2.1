@@ -25,6 +25,7 @@ import {
 } from "@/components/ciaara/paineis-da-pagina";
 import { excluir } from "@/lib/acoes/dsa";
 import { pode } from "@/lib/autorizacao/matriz";
+import { restritoAEad } from "@/lib/dominio/exigencias-do-perfil";
 import { usuarioDaSessao } from "@/lib/autorizacao/sessao";
 import { idsArquivados, semAsArquivadas } from "@/lib/dominio/arquivamento-da-turma";
 import { estatisticasDeAtividades } from "@/lib/dominio/atividades/estatisticas";
@@ -234,6 +235,12 @@ export async function AbaDeAtividades({ contexto }: { readonly contexto: Context
       motivo="sem-dado"
       titulo={`Nenhuma atividade em ${ano}`}
       detalhe="As atividades de outros anos aparecem trocando o ano, no canto superior direito."
+    />
+  ) : restritoAEad(usuario?.escopoCurso) ? (
+    <EstadoVazio
+      motivo="sem-dado"
+      titulo={`Nenhuma atividade em ${ano}`}
+      detalhe="O seu acesso é às turmas EAD e semipresenciais, e elas não têm atividade neste ano."
     />
   ) : alcance === "recortado" ? (
     <EstadoVazio

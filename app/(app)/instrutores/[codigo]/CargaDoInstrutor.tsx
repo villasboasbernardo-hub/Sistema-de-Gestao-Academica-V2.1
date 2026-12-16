@@ -57,12 +57,15 @@ export function CargaDoInstrutor({
   ministrada,
   prevista,
   linhas,
+  soEad = false,
 }: {
   readonly ano: number;
   readonly ministrada: number | null;
   readonly prevista: number | null;
   /** `null` quando a leitura das atribuições falhou. */
   readonly linhas: readonly LinhaDaCargaDoInstrutor[] | null;
+  /** A conta só alcança EAD e semipresencial: a carga mostrada é só a dessas turmas (Bloco 25, D-1). */
+  readonly soEad?: boolean;
 }) {
   const somaPrevista = (linhas ?? []).reduce((s, l) => s + (l.atribuicao?.tempos ?? 0), 0);
   const somaMinistrada = (linhas ?? []).some((l) => l.ministrado === null)
@@ -96,6 +99,11 @@ export function CargaDoInstrutor({
       <p className="text-texto-suave text-xs" data-slot="explica-ch-prevista">
         {FRASE_DA_CH_PREVISTA}
       </p>
+      {soEad ? (
+        <p className="text-texto-suave text-xs" data-slot="carga-so-ead">
+          O seu acesso é só a EAD e semipresencial: a carga em turma presencial não aparece aqui.
+        </p>
+      ) : null}
 
       {linhas === null ? (
         <p className="text-texto-suave" role="status">
@@ -103,7 +111,9 @@ export function CargaDoInstrutor({
         </p>
       ) : linhas.length === 0 && naoDetalhado === 0 ? (
         <p className="text-texto-suave" data-slot="sem-atribuicao">
-          Nenhuma atribuição ativa nem tempo lançado no ano.
+          {soEad
+            ? "Nenhuma atribuição ativa nem tempo lançado no ano em turma EAD ou semipresencial."
+            : "Nenhuma atribuição ativa nem tempo lançado no ano."}
         </p>
       ) : (
         <div className="flex flex-col gap-1">

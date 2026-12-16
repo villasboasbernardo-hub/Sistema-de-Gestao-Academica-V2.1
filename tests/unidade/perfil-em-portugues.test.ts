@@ -142,7 +142,7 @@ function renderizacoesDePerfil(): { readonly arquivo: string; readonly expressao
 describe("`FR-005` · o valor cru do enum não é escrito à mão numa tela", () => {
   it("a varredura acha arquivos — controle positivo, sem o qual ela mediria o vazio", () => {
     expect(arquivos().length, "a varredura não achou `app/` nem `components/`").toBeGreaterThan(40);
-    expect(VALORES_CRUS.length, "o contrato gerado não trouxe os perfis").toBe(9);
+    expect(VALORES_CRUS.length, "o contrato gerado não trouxe os perfis").toBe(11);
   });
 
   it("nenhum arquivo de `app/` ou `components/` traz valor cru de perfil", () => {
@@ -203,7 +203,7 @@ describe("⚠️ A SEGUNDA GUARDA · nenhum JSX desenha o perfil sem traduzir", 
 });
 
 describe("⚠️ O CASO QUE DISCRIMINA · a tradução traduz, e é um módulo só", () => {
-  it("os nove perfis têm rótulo diferente do valor cru", () => {
+  it("os onze perfis têm rótulo diferente do valor cru", () => {
     // ⚠️ Sem este caso, um `rotuloDoPerfil` que devolvesse a entrada faria as duas guardas acima
     //    ficarem verdes — nenhum `snake_case` no código, e `snake_case` na tela. É o veredito que
     //    vira quando a tradução deixa de traduzir.

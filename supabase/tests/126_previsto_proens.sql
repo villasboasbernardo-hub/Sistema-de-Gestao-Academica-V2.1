@@ -53,7 +53,8 @@ select is(
 select is(
   (select array_agg(perfil::text order by perfil::text) from public.perfil_permissao
     where recurso = 'previsto_proens' and acao = 'editar' and permitido),
-  array['admin', 'ajudante_administracao_academica', 'encarregado_administracao_academica'],
+  array['admin', 'ajudante_administracao_academica', 'encarregado_administracao_academica',
+        'encarregado_ensino_a_distancia'],
   'FR-008.1 · previsto_proens.editar: Admin, Encarregado e Ajudante'
 );
 

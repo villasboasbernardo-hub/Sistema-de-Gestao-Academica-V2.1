@@ -12,7 +12,8 @@ select plan(5);
 select results_eq(
   $$select perfil::text collate "default" from public.perfil_permissao
      where recurso = 'arquivamento_de_turma' and acao = 'editar' and permitido order by 1$$,
-  $$values ('admin'), ('ajudante_administracao_academica'), ('encarregado_administracao_academica')$$,
+  $$values ('admin'), ('ajudante_administracao_academica'), ('encarregado_administracao_academica'),
+           ('encarregado_ensino_a_distancia')$$,
   'decisão de 19/10/2026 · arquivamento_de_turma/editar: o trio, e só ele'
 );
 

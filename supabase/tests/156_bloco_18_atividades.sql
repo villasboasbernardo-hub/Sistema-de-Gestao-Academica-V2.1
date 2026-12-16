@@ -54,9 +54,10 @@ select ok(
 select ok(
   (select array_agg(perfil::text order by perfil::text) from public.perfil_permissao
     where recurso = 'planejamento_de_atividades' and acao = 'editar' and permitido)
-  = array['admin', 'ajudante_administracao_academica', 'encarregado_administracao_academica']
-  and (select count(*) from public.perfil_permissao where recurso = 'planejamento_de_atividades') = 9,
-  'D-5 · planejar APOINST e marcar à mão: o trio, e só ele, com linha nos nove perfis'
+  = array['admin', 'ajudante_administracao_academica', 'encarregado_administracao_academica',
+        'encarregado_ensino_a_distancia']
+  and (select count(*) from public.perfil_permissao where recurso = 'planejamento_de_atividades') = 11,
+  'D-5 · planejar APOINST e marcar à mão: o trio, e só ele, com linha nos onze perfis'
 );
 select is(
   (select count(*)::int from public.config_listas
