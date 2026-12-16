@@ -4,12 +4,12 @@
  * «Parar dia» e «Desfazer» no DSA — `FR-023` a `FR-028.1` da spec 014.
  *
  * ⚠️ **AS AÇÕES CHEGAM POR PROPRIEDADE** (Princípio XI). ⚠️ **A OPÇÃO «TODAS AS TURMAS» SÓ APARECE PARA
- *    QUEM TEM `calendario.criar`** — e a ação recusa mesmo assim (Q-8). ⚠️ **«Consome Tempo Reserva» só
- *    com a parada NÃO prevista**, e só no tipo que aceita TR. ⚠️ **Com lançamento no dia, pede
- *    confirmação**: os lançamentos ficam; a parada impede aula nova. ⚠️ **Desfazer inativa** (regra 4).
+ *    QUEM TEM `calendario.criar` ou `licenca_de_todas_as_turmas.criar`** (spec 044) — e a ação recusa mesmo assim (Q-8). ⚠️ **Desfazer inativa** (regra 4). ⚠️ Os campos
+ *    são de `FormularioDeParada` (spec 040), o mesmo que o cartão de lançamento abre.
  * ⚠️ **O FERIADO DA SEMANA TAMBÉM ESTÁ NA FAIXA** (spec 023, FR-001 a FR-004): parar o dia de todas as turmas grava
  *    no calendário, e só daqui (ou da aba Calendário) ele se desfaz. O *Desfazer* do feriado e o das paradas GLOBAIS
- *    aparecem só para quem tem `calendario.editar` (`podeDesfazerGlobal`) — o banco recusaria os outros —, e o do
+ *    aparecem para quem tem `calendario.editar` (`podeDesfazerGlobal`) ou, só na licença, para quem tem
+ *    `licenca_de_todas_as_turmas.editar` (`podeDesfazerLicenca`) — o banco recusaria os outros —, e o do
  *    feriado pede confirmação: ele libera o dia em todas as turmas que alcança.
  * ⚠️ **O FORMULÁRIO ABRE NUM DIÁLOGO** (spec 022, Bloco 7, FR-002): até o Bloco 7 ele abria abaixo do botão. A recusa e
  *    o pedido de confirmação ficam no diálogo; a resposta da gravação, abaixo da barra.
@@ -24,19 +24,10 @@ import * as React from "react";
 import { BotaoDeIcone } from "@/components/ciaara/botao-de-icone";
 import { DialogoConfirmacao } from "@/components/ciaara/dialogo-confirmacao";
 import { DialogoDeFormulario } from "@/components/ciaara/dialogo-de-formulario";
-import { Button } from "@/components/ui/button";
-import { DialogFooter } from "@/components/ui/dialog";
+import { ehLicencaDeTodas } from "@/lib/dominio/calendario";
 import { dataParaLeitura } from "@/lib/formato/data";
 
-import { EscolhaSimples } from "./EscolhaSimples";
-
-export type TipoDeParada = {
-  readonly id: string;
-  readonly valor: string;
-  readonly rotulo: string;
-  readonly podeGlobal: boolean;
-  readonly aceitaTr: boolean;
-};
+import { FormularioDeParada, type ParadasDoDsa, type RespostaDaParada } from "./FormularioDeParada";
 
 export type ParadaNaSemana = {
   readonly data: string;
@@ -55,6 +46,8 @@ export type FeriadoDaFaixa = {
   readonly data: string;
   readonly descricao: string;
   readonly tipo: string | null;
+  /** O tipo está na coluna (e não só no prefixo do nome): é o que o banco lê para saber se é licença. */
+  readonly tipoGravado: boolean;
   readonly restrito: boolean;
   readonly turmasEscolhidas: number;
 };
@@ -66,6 +59,11 @@ function nomeSemPrefixo(f: FeriadoDaFaixa): string {
     : f.descricao;
 }
 
+/** A licença de todas as turmas também é linha do calendário: o nome que a pessoa lê é o da licença (spec 044, item 2). */
+const ehLicenca = (f: FeriadoDaFaixa) => ehLicencaDeTodas({ tipo: f.tipo, turmasEscolhidas: 0 });
+const desfazerComNome = (f: FeriadoDaFaixa) =>
+  `Desfazer ${ehLicenca(f) ? "a licença" : "o feriado"} de ${dataParaLeitura(f.data)}`;
+
 /** A frase da confirmação (FR-003). */
 export function consequenciaDeDesfazerFeriado(f: FeriadoDaFaixa): string {
   return f.restrito
@@ -73,215 +71,34 @@ export function consequenciaDeDesfazerFeriado(f: FeriadoDaFaixa): string {
     : "Isso libera o dia em todas as turmas. A linha fica inativa no calendário — nada é apagado.";
 }
 
-type Resposta =
-  | { readonly ok: true }
-  | { readonly ok: false; readonly erro: string; readonly lancamentosNoDia?: number };
-
 /** O ícone *Parar dia* e o diálogo do formulário — na barra do DSA (Bloco 15, D-19). */
 export function PararDia({
   turmaId,
-  dias,
-  tipos,
-  podeGlobal,
-  pararDia,
+  paradas,
+  diaInicial,
   aoResponder,
 }: {
   readonly turmaId: string;
-  readonly dias: readonly string[];
-  readonly tipos: readonly TipoDeParada[];
-  readonly podeGlobal: boolean;
-  readonly pararDia: (entrada: unknown) => Promise<Resposta>;
+  readonly paradas: ParadasDoDsa;
+  /** O dia em que o diálogo abre: hoje, se a semana o tem; senão o primeiro dela. */
+  readonly diaInicial: string;
   /** A resposta da gravação, que a barra publica abaixo dela, em largura total. */
   readonly aoResponder: (texto: string) => void;
 }) {
-  const router = useRouter();
-  const [aberto, setAberto] = React.useState(false);
-  const [data, setData] = React.useState(dias[0] ?? "");
-  const [tipoId, setTipoId] = React.useState(tipos[0]?.id ?? "");
-  const [motivo, setMotivo] = React.useState("");
-  const [alcance, setAlcance] = React.useState<"turma" | "todas">("turma");
-  const [diaInteiro, setDiaInteiro] = React.useState(true);
-  const [taInicial, setTaInicial] = React.useState("1");
-  const [tempos, setTempos] = React.useState("1");
-  const [prevista, setPrevista] = React.useState(true);
-  const [consomeTr, setConsomeTr] = React.useState(false);
-  /* A recusa da gravação fica no diálogo, com o que foi preenchido; a resposta, abaixo da barra. */
-  const [recusa, setRecusa] = React.useState<string | null>(null);
-  const [confirmar, setConfirmar] = React.useState<number | null>(null);
-  const [gravando, iniciar] = React.useTransition();
-
-  const tipo = tipos.find((t) => t.id === tipoId);
-  const podeTodas = podeGlobal && (tipo?.podeGlobal ?? false);
-
-  const enviar = (confirmado: boolean) =>
-    iniciar(async () => {
-      setRecusa(null);
-      const r = await pararDia({
-        turmaId,
-        alcance: podeTodas ? alcance : "turma",
-        data,
-        diaInteiro,
-        taInicial: diaInteiro ? null : Number(taInicial),
-        tempos: diaInteiro ? null : Number(tempos),
-        tipoParadaId: tipoId,
-        motivo,
-        prevista,
-        consomeTempoReserva: !prevista && consomeTr,
-        confirmado,
-      });
-      if (!r.ok && r.erro === "confirmar") {
-        setConfirmar(r.lancamentosNoDia ?? 0);
-        return;
-      }
-      setConfirmar(null);
-      if (!r.ok) {
-        setRecusa(r.erro);
-        return;
-      }
-      aoResponder("Dia parado registrado.");
-      setAberto(false);
-      router.refresh();
-    });
-
   return (
     <DialogoDeFormulario
       titulo="Parar dia"
-      largo
       slot="formulario-de-parada"
-      aberto={aberto}
-      aoMudar={(v) => {
-        setAberto(v);
-        if (!v) {
-          setConfirmar(null);
-          setRecusa(null);
-        }
-      }}
       gatilho={<BotaoDeIcone acao="parar-dia" rotulo="Parar dia" data-slot="parar-dia" />}
     >
-      {() => (
-        <form
-          className="grid gap-2 text-sm md:grid-cols-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            enviar(false);
-          }}
-        >
-          <EscolhaSimples
-            id="parada-dia"
-            rotulo="Dia"
-            opcoes={dias.map((d) => ({ valor: d, rotulo: dataParaLeitura(d) }))}
-            valor={data}
-            aoMudar={setData}
-          />
-          <EscolhaSimples
-            id="parada-tipo"
-            rotulo="Tipo de parada"
-            opcoes={tipos.map((t) => ({ valor: t.id, rotulo: t.rotulo }))}
-            valor={tipoId}
-            aoMudar={setTipoId}
-          />
-          <label className="flex flex-col gap-1">
-            <span className="text-texto-suave text-xs">Motivo</span>
-            <input
-              id="parada-motivo"
-              value={motivo}
-              onChange={(e) => setMotivo(e.target.value)}
-              className="border-borda-forte bg-superficie rounded-ciaara border px-2 py-1"
-            />
-          </label>
-          {podeTodas ? (
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={alcance === "todas"}
-                onChange={(e) => setAlcance(e.target.checked ? "todas" : "turma")}
-                data-slot="parada-de-todas"
-              />
-              Todas as turmas
-            </label>
-          ) : null}
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={diaInteiro}
-              onChange={(e) => setDiaInteiro(e.target.checked)}
-            />
-            Dia inteiro
-          </label>
-          {diaInteiro ? null : (
-            <span className="flex items-center gap-2">
-              <label className="flex items-center gap-1">
-                Do tempo
-                <input
-                  type="number"
-                  min={1}
-                  max={12}
-                  value={taInicial}
-                  onChange={(e) => setTaInicial(e.target.value)}
-                  className="border-borda-forte bg-superficie rounded-ciaara w-14 border px-1"
-                />
-              </label>
-              <label className="flex items-center gap-1">
-                quantos
-                <input
-                  type="number"
-                  min={1}
-                  max={12}
-                  value={tempos}
-                  onChange={(e) => setTempos(e.target.value)}
-                  className="border-borda-forte bg-superficie rounded-ciaara w-14 border px-1"
-                />
-              </label>
-            </span>
-          )}
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={prevista}
-              onChange={(e) => {
-                setPrevista(e.target.checked);
-                if (e.target.checked) setConsomeTr(false);
-              }}
-            />
-            Prevista no calendário
-          </label>
-          {!prevista && (tipo?.aceitaTr ?? false) ? (
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={consomeTr}
-                onChange={(e) => setConsomeTr(e.target.checked)}
-                data-slot="consome-tempo-reserva"
-              />
-              Não prevista — consome Tempo Reserva
-            </label>
-          ) : null}
-          {recusa ? (
-            <p role="alert" className="text-conflito-tinta text-sm md:col-span-3">
-              {recusa}
-            </p>
-          ) : null}
-          {confirmar !== null ? (
-            <p
-              role="status"
-              className="text-atrasado-tinta text-xs md:col-span-3"
-              data-slot="confirmar-parada"
-            >
-              Há {confirmar} lançamento(s) neste dia; eles ficam, e a parada impede aula nova.{" "}
-              <button type="button" className="underline" onClick={() => enviar(true)}>
-                Parar mesmo assim
-              </button>
-            </p>
-          ) : null}
-          <DialogFooter className="md:col-span-3">
-            <Button type="button" size="sm" variant="ghost" onClick={() => setAberto(false)}>
-              Cancelar
-            </Button>
-            <Button type="submit" size="sm" disabled={gravando} data-slot="gravar-parada">
-              {gravando ? "Gravando…" : "Registrar parada"}
-            </Button>
-          </DialogFooter>
-        </form>
+      {(fechar) => (
+        <FormularioDeParada
+          turmaId={turmaId}
+          paradas={paradas}
+          inicial={{ data: diaInicial }}
+          aoGravar={aoResponder}
+          aoFechar={fechar}
+        />
       )}
     </DialogoDeFormulario>
   );
@@ -294,6 +111,7 @@ export function PararDia({
 export function ParadasDaSemana({
   turmaId,
   podeDesfazerGlobal = false,
+  podeDesfazerLicenca = false,
   paradas,
   feriados = [],
   desfazerParada,
@@ -301,25 +119,24 @@ export function ParadasDaSemana({
   readonly turmaId: string;
   /** Spec 023 (FR-002, FR-004): `calendario.editar` — o *Desfazer* do feriado e das paradas globais. */
   readonly podeDesfazerGlobal?: boolean;
+  /** Spec 044 (item 2): desfaz a LICENÇA de todas as turmas, e não o feriado. */
+  readonly podeDesfazerLicenca?: boolean;
   readonly paradas: readonly ParadaNaSemana[];
   /** Spec 023 (FR-001): os feriados de dia inteiro da semana que alcançam a turma. */
   readonly feriados?: readonly FeriadoDaFaixa[];
-  readonly desfazerParada: (entrada: unknown) => Promise<Resposta>;
+  readonly desfazerParada: (entrada: unknown) => Promise<RespostaDaParada>;
 }) {
   const router = useRouter();
   const [resposta, setResposta] = React.useState<string | null>(null);
   const [gravando, iniciar] = React.useTransition();
 
-  const desfazer = (p: Pick<ParadaNaSemana, "destino" | "codigo">) =>
+  const desfazer = (
+    p: Pick<ParadaNaSemana, "destino" | "codigo">,
+    respostaCerta = "Licença desfeita.",
+  ) =>
     iniciar(async () => {
       const r = await desfazerParada({ turmaId, destino: p.destino, codigo: p.codigo });
-      setResposta(
-        r.ok
-          ? p.destino === "feriado"
-            ? "Feriado desfeito: o dia está liberado."
-            : "Parada desfeita."
-          : r.erro,
-      );
+      setResposta(r.ok ? respostaCerta : r.erro);
       if (r.ok) router.refresh();
     });
 
@@ -338,10 +155,14 @@ export function ParadasDaSemana({
               ? " (dia inteiro)"
               : ` (tempos ${p.taInicial} a ${p.taInicial + (p.tempos ?? 1) - 1})`}
             {p.global ? " · todas as turmas" : ""}
-            {p.global && !podeDesfazerGlobal ? null : (
+            {p.global &&
+            !podeDesfazerGlobal &&
+            !(
+              podeDesfazerLicenca && ehLicencaDeTodas({ tipo: p.tipo, turmasEscolhidas: 0 })
+            ) ? null : (
               <BotaoDeIcone
                 acao="desfazer"
-                rotulo={`Desfazer a parada de ${dataParaLeitura(p.data)}`}
+                rotulo={`Desfazer a licença de ${dataParaLeitura(p.data)}`}
                 variante="fantasma"
                 className="size-6"
                 onClick={() => desfazer(p)}
@@ -359,16 +180,24 @@ export function ParadasDaSemana({
           >
             {dataParaLeitura(f.data)} · {f.tipo ?? "Calendário"}: {nomeSemPrefixo(f)} (dia inteiro)
             {f.restrito ? " · turmas escolhidas" : " · todas as turmas"}
-            {podeDesfazerGlobal ? (
+            {podeDesfazerGlobal ||
+            (podeDesfazerLicenca &&
+              f.tipoGravado &&
+              ehLicencaDeTodas({ tipo: f.tipo, turmasEscolhidas: f.turmasEscolhidas })) ? (
               <DialogoConfirmacao
-                titulo={`Desfazer o feriado de ${dataParaLeitura(f.data)}?`}
+                titulo={`${desfazerComNome(f)}?`}
                 consequencia={consequenciaDeDesfazerFeriado(f)}
                 rotuloConfirmar="Desfazer"
-                aoConfirmar={() => desfazer({ destino: "feriado", codigo: f.codigo })}
+                aoConfirmar={() =>
+                  desfazer(
+                    { destino: "feriado", codigo: f.codigo },
+                    `${ehLicenca(f) ? "Licença desfeita" : "Feriado desfeito"}: o dia está liberado.`,
+                  )
+                }
               >
                 <BotaoDeIcone
                   acao="desfazer"
-                  rotulo={`Desfazer o feriado de ${dataParaLeitura(f.data)}`}
+                  rotulo={desfazerComNome(f)}
                   variante="fantasma"
                   className="size-6"
                   disabled={gravando}

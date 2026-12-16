@@ -32,6 +32,7 @@ import { useRouter } from "next/navigation";
 import { NomeInstrutor } from "@/components/ciaara/nome-instrutor";
 import { TabelaDensa, type Coluna, type Ordem } from "@/components/ciaara/tabela-densa";
 import { rotuloDoRegime } from "@/lib/constantes/instrutor";
+import { rotuloDaCategoria } from "@/lib/dominio/categoria-de-instrutor";
 import { useParametro } from "@/lib/navegacao/usar-parametro";
 
 export type LinhaDeInstrutor = {
@@ -47,6 +48,8 @@ export type LinhaDeInstrutor = {
   readonly ordemAntiguidade: number;
   /** TA ministrados no ano corrente; `null` quando a leitura da carga falhou — nunca zero inventado. */
   readonly cargaNoAno: number | null;
+  /** Quanto da carga é de fora do DSA (spec 040): a célula diz; a origem está na ficha. */
+  readonly foraDoDsaNoAno: number;
 };
 
 /** `nome_desc` → `{ chave: "nome", crescente: false }`. Vazio é a ordem do banco. */
@@ -92,8 +95,8 @@ function colunas(ano: number): readonly Coluna<LinhaDeInstrutor>[] {
       chave: "categoria",
       titulo: "Categoria",
       ordenavel: true,
-      valor: (l) => l.categoria,
-      celula: (l) => l.categoria,
+      valor: (l) => rotuloDaCategoria(l.categoria),
+      celula: (l) => rotuloDaCategoria(l.categoria),
     },
     { chave: "om", titulo: "OM", ordenavel: true, valor: (l) => l.om, celula: (l) => l.om },
     {
@@ -110,7 +113,23 @@ function colunas(ano: number): readonly Coluna<LinhaDeInstrutor>[] {
       numerica: true,
       ordenavel: true,
       valor: (l) => l.cargaNoAno ?? -1,
-      celula: (l) => (l.cargaNoAno === null ? "—" : l.cargaNoAno),
+      celula: (l) =>
+        l.cargaNoAno === null ? (
+          "—"
+        ) : (
+          <>
+            {l.cargaNoAno}
+            {l.foraDoDsaNoAno > 0 ? (
+              <span
+                className="text-texto-suave block text-xs"
+                data-slot="carga-fora-do-dsa"
+                title="TA fora do DSA incluídos na carga; a origem está na ficha do instrutor."
+              >
+                {l.foraDoDsaNoAno} fora do DSA
+              </span>
+            ) : null}
+          </>
+        ),
     },
   ];
 }

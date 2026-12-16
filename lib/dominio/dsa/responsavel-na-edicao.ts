@@ -66,7 +66,7 @@ export type ResponsavelNaEdicao =
  *    cartão da sessão faria isso sem dizer. Quem troca é o cartão da 1ª sessão, que é a avaliação.
  */
 export const FRASE_SEM_APLICADOR_NA_SESSAO =
-  "A sessão de aplicação não tem aplicador próprio: quem aplica é o da prova. Troque-o no lançamento da 1ª sessão.";
+  "Este dia de aplicação não tem aplicador próprio: quem aplica é o da prova. Troque-o no lançamento do 1º dia.";
 
 /** O papel de quem responde em cada origem: na avaliação, o `instrutorId` editado é o do APLICADOR. */
 function lancamentoDa(entrada: EntradaDoResponsavelNaEdicao): LancamentoDoResponsavel {

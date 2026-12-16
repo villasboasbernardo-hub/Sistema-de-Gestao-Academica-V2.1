@@ -20,6 +20,7 @@
  * ⚠️ VIVE AO LADO DA PÁGINA, COMO `inicio/panorama.ts`, porque é da tela. Não é regra de domínio.
  */
 import { ehCapacitacaoDidatica } from "@/lib/dominio/capacitacao-didatica";
+import { grafiasDaCategoria } from "@/lib/dominio/categoria-de-instrutor";
 import { POSTOS_POR_CIRCULO } from "@/lib/dominio/circulo-hierarquico";
 
 /**
@@ -129,7 +130,10 @@ export function montarConsultaDeInstrutores<C>(consulta: C, parametros: Parametr
   let c = (consulta as unknown as Encadeavel).eq("status", parametros.situacao);
 
   if (parametros.om !== "") c = c.eq("om", parametros.om);
-  if (parametros.categoria !== "") c = c.eq("categoria", parametros.categoria);
+  if (parametros.categoria !== "") {
+    /* Spec 044, item 12: a grafia antiga e a de hoje são a mesma categoria. */
+    c = c.in("categoria", grafiasDaCategoria(parametros.categoria));
+  }
   if (parametros.regime !== "") c = c.eq("regime_trabalho", parametros.regime);
   if (parametros.escolaridade !== "") c = c.eq("nivel_escolaridade", parametros.escolaridade);
   /*

@@ -27,8 +27,7 @@ import {
 export type ResultadoDoEvento =
   { readonly ok: true; readonly id?: string } | { readonly ok: false; readonly erro: string };
 
-const SEM_PERMISSAO =
-  "O seu perfil não edita o catálogo das APOINST. Quem edita é o Admin ou o Encarregado da Administração Acadêmica.";
+const SEM_PERMISSAO = "O seu perfil não edita o catálogo das APOINST.";
 const EPOCA_SEM_MES = "A época precisa trazer o mês (ex.: NOV, NOV a DEZ, AGO ou SET).";
 
 const falha = (erro: string): ResultadoDoEvento => ({ ok: false, erro });

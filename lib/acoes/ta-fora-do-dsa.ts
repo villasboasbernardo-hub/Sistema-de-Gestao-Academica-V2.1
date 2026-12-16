@@ -30,8 +30,7 @@ import { esquemaDeDesfazerTaForaDoDsa, esquemaDoTaForaDoDsa } from "@/lib/valida
 export type ResultadoDoTaForaDoDsa =
   { readonly ok: true; readonly destino: string } | { readonly ok: false; readonly erro: string };
 
-const SEM_PERMISSAO =
-  "O seu perfil não registra TA fora do DSA. Quem registra é o Admin, o Encarregado ou o Ajudante da Administração Acadêmica, ou o Encarregado da Divisão de Ensino a Distância.";
+const SEM_PERMISSAO = "O seu perfil não registra TA fora do DSA.";
 
 const falha = (erro: string): ResultadoDoTaForaDoDsa => ({ ok: false, erro });
 

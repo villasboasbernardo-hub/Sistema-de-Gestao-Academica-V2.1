@@ -3661,6 +3661,7 @@ export type Database = {
           data_nascimento: string | null
           dep_divisao: string | null
           disciplinas_ministradas_legado_v1: string | null
+          disponibilidade_semanal: Json
           editado_em: string | null
           editado_por: string | null
           email: string | null
@@ -3712,6 +3713,7 @@ export type Database = {
           data_nascimento?: string | null
           dep_divisao?: string | null
           disciplinas_ministradas_legado_v1?: string | null
+          disponibilidade_semanal?: Json
           editado_em?: string | null
           editado_por?: string | null
           email?: string | null
@@ -3763,6 +3765,7 @@ export type Database = {
           data_nascimento?: string | null
           dep_divisao?: string | null
           disciplinas_ministradas_legado_v1?: string | null
+          disponibilidade_semanal?: Json
           editado_em?: string | null
           editado_por?: string | null
           email?: string | null
@@ -4128,6 +4131,39 @@ export type Database = {
           perfil?: Database["public"]["Enums"]["perfil_usuario"]
           permitido?: boolean
           recurso?: string
+        }
+        Relationships: []
+      }
+      permissoes_alteracoes: {
+        Row: {
+          acao: string
+          autor_id: string | null
+          de: boolean
+          id: string
+          para: boolean
+          perfil: Database["public"]["Enums"]["perfil_usuario"]
+          recurso: string
+          registrado_em: string
+        }
+        Insert: {
+          acao: string
+          autor_id?: string | null
+          de: boolean
+          id?: string
+          para: boolean
+          perfil: Database["public"]["Enums"]["perfil_usuario"]
+          recurso: string
+          registrado_em?: string
+        }
+        Update: {
+          acao?: string
+          autor_id?: string | null
+          de?: boolean
+          id?: string
+          para?: boolean
+          perfil?: Database["public"]["Enums"]["perfil_usuario"]
+          recurso?: string
+          registrado_em?: string
         }
         Relationships: []
       }
@@ -7159,6 +7195,7 @@ export type Database = {
         Args: { p_curriculo_id: string; p_hoje: string }
         Returns: undefined
       }
+      capacidades_do_banco: { Args: never; Returns: string[] }
       chd_da_turma_ate: {
         Args: { p_ate: string }
         Returns: {
@@ -7377,6 +7414,10 @@ export type Database = {
         }
         Returns: number
       }
+      desfazer_licenca_de_todas: {
+        Args: { p_codigo: string; p_destino: string }
+        Returns: undefined
+      }
       dsa_travado_na_data: {
         Args: { p_data: string; p_turma: string }
         Returns: boolean
@@ -7438,6 +7479,14 @@ export type Database = {
         Args: { p_operacoes: Json }
         Returns: number
       }
+      gravar_permissoes: {
+        Args: {
+          p_mudancas: Json
+          p_perfil: Database["public"]["Enums"]["perfil_usuario"]
+          p_vistas: string[]
+        }
+        Returns: number
+      }
       gravar_previsto_da_turma: {
         Args: { p_importacao?: string; p_linhas: Json; p_turma: string }
         Returns: Json
@@ -7446,6 +7495,10 @@ export type Database = {
       gravar_regime_da_semana_do_dsa: {
         Args: { p_ano: number; p_semana: number; p_turma: string }
         Returns: boolean
+      }
+      habilitar_na_turma: {
+        Args: { p_instrutor_id: string; p_turma_disciplina_id: string }
+        Returns: number
       }
       impacto_da_exclusao_do_feriado: {
         Args: { p_feriado_id: string }
@@ -7689,6 +7742,15 @@ export type Database = {
       situacao_da_avaliacao: {
         Args: { p_avaliacao_id: string; p_hoje: string }
         Returns: string
+      }
+      travas_da_matriz: {
+        Args: never
+        Returns: {
+          acao: string
+          motivo: string
+          perfil: Database["public"]["Enums"]["perfil_usuario"]
+          recurso: string
+        }[]
       }
       trocar_situacao_da_turma: {
         Args: {

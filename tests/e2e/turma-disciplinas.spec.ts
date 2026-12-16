@@ -16,13 +16,16 @@
  * mudaria todas as outras — sintoma mudo, que aparece semanas depois, na turma do lado.
  */
 import { expect, test, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
 
-import { apagarConta, criarConta, emailDeTeste, entrar } from "./conta-de-teste";
+import { apagarConta, chaveLocal, criarConta, emailDeTeste, entrar } from "./conta-de-teste";
 import { abrirLinha, conferirQueALinhaAlterna, linhaExpansivel } from "./linha-expansivel";
+import { abrirEdicaoDoInstrutor } from "./navegar-instrutores";
 import { clicarNaTurmaDaLista } from "./navegar-turmas";
 import {
   codigoDaTurmaDois,
   codigoDaTurmaUm,
+  definirHabilitacao,
   disciplinaComUe,
   disciplinaSemUe,
   lerGradeDaTurma,
@@ -335,6 +338,299 @@ test.describe("⚠️ CRITÉRIO 4 · o período é DAQUELA turma, e de mais nenh
   });
 });
 
+/*
+ * Spec 042 (Bloco 26): o período da ficha e as semanas do cronograma andam juntos. Medido no BANCO, não só na tela.
+ * A turma T1 vai de 02/03 a 30/06/2026; 06/04, 13/04, 20/04 e 27/04 são segundas-feiras.
+ */
+test.describe("spec 042 · o período da ficha ↔ as semanas do cronograma", () => {
+  const servico = () =>
+    createClient(chaveLocal("API_URL"), chaveLocal("SECRET_KEY"), {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+  let linhaId = "";
+
+  async function celulas(): Promise<Record<string, number>> {
+    const { data, error } = await servico()
+      .from("cronograma_celulas")
+      .select("semana, ta")
+      .eq("linha_id", linhaId)
+      .eq("status", "ativo")
+      .order("semana");
+    if (error) throw new Error(error.message);
+    return Object.fromEntries(
+      (data as { semana: string; ta: number }[]).map((c) => [c.semana, c.ta]),
+    );
+  }
+
+  async function limpar(): Promise<void> {
+    await servico().from("cronograma_celulas").delete().eq("turma_id", amostra.turmaUmId);
+    await servico().from("cronograma_linhas").delete().eq("turma_id", amostra.turmaUmId);
+  }
+
+  async function digitarPeriodo(page: Page, inicio: string, termino: string): Promise<void> {
+    await page.locator('[data-slot="editar-periodo"]').click();
+    await page.locator('input[name="previsao_inicio"]').fill(inicio);
+    await page.locator('input[name="previsao_termino"]').fill(termino);
+    await page.locator('[data-slot="gravar-periodo"]').click();
+  }
+
+  test.beforeEach(async () => {
+    await limpar();
+    await servico()
+      .from("turma_disciplina")
+      .update({ previsao_inicio: null, previsao_termino: null, origem_periodo: "nao_informado" })
+      .eq("turma_id", amostra.turmaUmId)
+      .eq("disciplina_id", amostra.disciplinaComUeId);
+    const { data, error } = await servico()
+      .from("cronograma_linhas")
+      .insert({
+        turma_id: amostra.turmaUmId,
+        tipo: "disciplina",
+        disciplina_id: amostra.disciplinaComUeId,
+        rotulo: DISCIPLINA_COM_UE.nome,
+        ordem: 1,
+      })
+      .select("id")
+      .single();
+    if (error) throw new Error(`falha ao semear a linha do cronograma: ${error.message}`);
+    linhaId = (data as { id: string }).id;
+  });
+  test.afterAll(limpar);
+
+  test("gravar o período realça as semanas com 0; encurtá-lo sobre tempos digitados pede confirmação", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await irASecaoDaTurma(page, CODIGO_DA_TURMA_UM);
+    await abrirDetalhe(page, DISCIPLINA_COM_UE.nome);
+    await digitarPeriodo(page, "2026-04-06", "2026-04-24");
+    await expect(
+      page.getByRole("status").filter({ hasText: "3 semana(s) realçada(s)" }),
+    ).toBeVisible();
+    expect(await celulas()).toEqual({ "2026-04-06": 0, "2026-04-13": 0, "2026-04-20": 0 });
+
+    await servico()
+      .from("cronograma_celulas")
+      .update({ ta: 5 })
+      .eq("linha_id", linhaId)
+      .eq("semana", "2026-04-20");
+
+    // Encurtar deixa 5 TA de fora: a tela pergunta, e NADA foi gravado ainda.
+    await digitarPeriodo(page, "2026-04-06", "2026-04-17");
+    const aviso = page.locator('[data-slot="confirmar-semanas"]');
+    await expect(aviso).toContainText("5 TA");
+    await expect(aviso).toContainText("20/04/2026");
+    await expect(page.locator('input[name="previsao_termino"]')).toHaveValue("2026-04-17");
+    expect(
+      (await lerGradeDaTurma(amostra.turmaUmId, amostra.disciplinaComUeId)).previsaoTermino,
+    ).toBe("2026-04-24");
+    expect(await celulas()).toEqual({ "2026-04-06": 0, "2026-04-13": 0, "2026-04-20": 5 });
+
+    await page.locator('[data-slot="gravar-periodo"]').click();
+    await expect(page.getByRole("status").filter({ hasText: "1 retirada(s)" })).toBeVisible();
+    expect(await celulas()).toEqual({ "2026-04-06": 0, "2026-04-13": 0 });
+    expect(
+      (await lerGradeDaTurma(amostra.turmaUmId, amostra.disciplinaComUeId)).previsaoTermino,
+    ).toBe("2026-04-17");
+
+    /* TC-007: limpar as duas datas volta a «não informado», e o cronograma fica como está. */
+    await digitarPeriodo(page, "", "");
+    await expect(page.getByRole("status").filter({ hasText: "Sem as duas datas" })).toBeVisible();
+    const limpo = await lerGradeDaTurma(amostra.turmaUmId, amostra.disciplinaComUeId);
+    expect([limpo.previsaoInicio, limpo.origemPeriodo]).toEqual([null, "nao_informado"]);
+    expect(await celulas()).toEqual({ "2026-04-06": 0, "2026-04-13": 0 });
+  });
+
+  test("no cronograma: gravar leva o período sozinho; semana nova o estende; digitar sobre o 0 substitui", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const { error } = await servico()
+      .from("cronograma_celulas")
+      .insert(
+        ["2026-04-06", "2026-04-13"].map((semana) => ({
+          linha_id: linhaId,
+          turma_id: amostra.turmaUmId,
+          semana,
+          ta: 0,
+        })),
+      );
+    expect(error).toBeNull();
+
+    await irASecaoDaTurma(page, CODIGO_DA_TURMA_UM);
+    await page.locator('[data-slot="abrir-o-cronograma"]').first().click();
+    const linha = page.locator('[data-slot="grade-do-cronograma"] tr[data-tipo="disciplina"]', {
+      hasText: DISCIPLINA_COM_UE.nome,
+    });
+    const celula = (semana: string) => linha.locator(`td[data-semana="${semana}"]`);
+    await expect(celula("2026-04-06")).toHaveText("0", { timeout: 20_000 });
+    await expect(celula("2026-04-06")).toHaveAttribute("data-tom", "disciplina");
+
+    /* Spec 044 (item 3): a diferença que já existia só é avisada, sem botão de levar. */
+    const divergentes = page.locator('[data-slot="periodos-divergentes"]');
+    await expect(divergentes).toBeVisible();
+    await expect(divergentes.getByRole("button")).toHaveCount(0);
+    const periodo = async () => {
+      const g = await lerGradeDaTurma(amostra.turmaUmId, amostra.disciplinaComUeId);
+      return [g.previsaoInicio, g.previsaoTermino];
+    };
+
+    // Digitar 4 sobre o 0 grava 4, e não 40 — e só trocar o número já leva o período à turma.
+    await celula("2026-04-06").click();
+    await page.keyboard.type("4");
+    await page.keyboard.press("Enter");
+    await expect(page.locator('[data-slot="aviso-da-grade"]')).toContainText("Gravado: 4 TA");
+    expect(await periodo()).toEqual(["2026-04-06", "2026-04-17"]);
+    await expect(divergentes).toHaveCount(0, { timeout: 20_000 });
+
+    // Uma semana nova no fim estende o término até a sexta-feira dela.
+    await celula("2026-04-27").click();
+    await page.keyboard.type("2");
+    await page.keyboard.press("Enter");
+    await expect(page.locator('[data-slot="aviso-da-grade"]')).toContainText(
+      "06/04/2026 a 01/05/2026",
+    );
+    expect(await periodo()).toEqual(["2026-04-06", "2026-05-01"]);
+
+    /* Spec 044 (D-6; substitui a TC-001): a ficha muda por fora; qualquer escrita na disciplina devolve o período do cronograma. */
+    await servico()
+      .from("turma_disciplina")
+      .update({ previsao_termino: "2026-04-15" })
+      .eq("turma_id", amostra.turmaUmId)
+      .eq("disciplina_id", amostra.disciplinaComUeId);
+    await celula("2026-04-13").click();
+    await page.keyboard.press("Delete");
+    await page.keyboard.press("Enter");
+    await expect(page.locator('[data-slot="aviso-da-grade"]')).toContainText("Semana sem aula");
+    expect(await celulas()).toEqual({ "2026-04-06": 4, "2026-04-27": 2 });
+    expect(await periodo()).toEqual(["2026-04-06", "2026-05-01"]);
+
+    /* Item 6: a segunda-feira vira feriado; a próxima escrita começa o período no primeiro dia útil, e nada diverge. */
+    const feriado = {
+      ano: 2026,
+      data: "2026-04-06",
+      descricao: `Feriado da spec 044 ${PROCESSO}`,
+      impacto: "dia_inteiro",
+    };
+    const { data: linhaDoFeriado, error: erroDoFeriado } = await servico()
+      .from("feriados")
+      .insert(feriado)
+      .select("id")
+      .single();
+    expect(erroDoFeriado).toBeNull();
+    try {
+      await servico()
+        .from("feriado_turma")
+        .insert({ feriado_id: linhaDoFeriado!.id, turma_id: amostra.turmaUmId });
+      await celula("2026-04-06").click();
+      await page.keyboard.type("5");
+      await page.keyboard.press("Enter");
+      await expect(page.locator('[data-slot="aviso-da-grade"]')).toContainText("Gravado: 5 TA");
+      expect(await periodo()).toEqual(["2026-04-07", "2026-05-01"]);
+      await expect(divergentes).toHaveCount(0);
+    } finally {
+      await servico().from("feriado_turma").delete().eq("feriado_id", linhaDoFeriado!.id);
+      await servico().from("feriados").delete().eq("id", linhaDoFeriado!.id);
+    }
+  });
+
+  test("criar do currículo realça o período e a lista fica; a 1ª célula não encolhe a ficha", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const banco = servico();
+    const naFicha = async () => {
+      const g = await lerGradeDaTurma(amostra.turmaUmId, amostra.disciplinaComUeId);
+      return [g.previsaoInicio, g.previsaoTermino];
+    };
+    await banco
+      .from("turma_disciplina")
+      .update({
+        previsao_inicio: "2026-04-06",
+        previsao_termino: "2026-04-24",
+        origem_periodo: "manual",
+      })
+      .eq("turma_id", amostra.turmaUmId)
+      .eq("disciplina_id", amostra.disciplinaComUeId);
+    await banco
+      .from("cronograma_linhas")
+      .update({ status: "inativo" })
+      .eq("turma_id", amostra.turmaUmId);
+
+    await irASecaoDaTurma(page, CODIGO_DA_TURMA_UM);
+    await page.locator('[data-slot="abrir-o-cronograma"]').first().click();
+    await page.locator('[data-slot="criar-cronograma"]').click();
+    await page.locator('[data-slot="confirmar-criacao"]').click();
+
+    /* TC-015: a grade aparece e a lista CONTINUA na tela até a pessoa fechar. */
+    const confira = page.locator('[data-slot="avisos-da-criacao"]');
+    await expect(page.locator('[data-slot="grade-do-cronograma"]')).toHaveAttribute(
+      "data-modo",
+      "previsto",
+      { timeout: 20_000 },
+    );
+    await page.waitForTimeout(4_000);
+    // O cronograma grava o nome da disciplina em maiúsculas.
+    await expect(confira).toContainText(DISCIPLINA_COM_UE.nome, { ignoreCase: true });
+    await page.locator('[data-slot="fechar-avisos-da-criacao"]').click();
+    await expect(confira).toHaveCount(0);
+
+    /* TC-014: disciplina sem nenhuma semana; a primeira célula não encolhe o período que a ficha já tinha. */
+    const { error } = await banco
+      .from("cronograma_celulas")
+      .update({ status: "inativo" })
+      .eq("turma_id", amostra.turmaUmId);
+    expect(error).toBeNull();
+    await page.reload();
+    const celula = page
+      .locator('[data-slot="grade-do-cronograma"] tr[data-tipo="disciplina"]', {
+        hasText: DISCIPLINA_COM_UE.nome,
+      })
+      .locator('td[data-semana="2026-04-06"]');
+    await celula.click();
+    await page.keyboard.type("4");
+    await page.keyboard.press("Enter");
+    await expect(page.locator('[data-slot="aviso-da-grade"]')).toContainText("Gravado: 4 TA");
+    expect(await naFicha()).toEqual(["2026-04-06", "2026-04-24"]);
+    /* Spec 044 (D-7): as outras semanas do período nascem com 0, e nada fica divergindo. A linha é a que a criação fez. */
+    const { data: nova } = await banco
+      .from("cronograma_linhas")
+      .select("id")
+      .eq("turma_id", amostra.turmaUmId)
+      .eq("disciplina_id", amostra.disciplinaComUeId)
+      .eq("status", "ativo")
+      .single();
+    linhaId = (nova as { id: string }).id;
+    expect(await celulas()).toEqual({ "2026-04-06": 4, "2026-04-13": 0, "2026-04-20": 0 });
+    await expect(page.locator('[data-slot="periodos-divergentes"]')).toHaveCount(0);
+  });
+
+  test("quem não edita o cronograma grava o período, e as semanas ficam como estavam", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const admin = EMAIL;
+    const operador = emailDeTeste("turmadisc-op", PROCESSO);
+    await criarConta(operador, `USR-TDISCO-${PROCESSO}`, "operador");
+    try {
+      EMAIL = operador;
+      await irASecaoDaTurma(page, CODIGO_DA_TURMA_UM);
+      await abrirDetalhe(page, DISCIPLINA_COM_UE.nome);
+      await digitarPeriodo(page, "2026-04-06", "2026-04-24");
+      await expect(
+        page.getByRole("status").filter({ hasText: "não edita o cronograma" }),
+      ).toBeVisible();
+      expect(await celulas()).toEqual({});
+      expect(
+        (await lerGradeDaTurma(amostra.turmaUmId, amostra.disciplinaComUeId)).previsaoInicio,
+      ).toBe("2026-04-06");
+    } finally {
+      EMAIL = admin;
+      await apagarConta(operador);
+    }
+  });
+});
+
 test.describe("`FR-041` · os cinco casos do rateio, na seção da turma", () => {
   test("⚠️ divisão igual: 10 TA entre 3 dá 4/3/3 — o resto vai ao MAIS ANTIGO", async ({
     page,
@@ -363,6 +659,32 @@ test.describe("`FR-041` · os cinco casos do rateio, na seção da turma", () =>
 
     await expect(page.locator('[data-slot="parcela"]')).toHaveText("12 tempos");
     await expect(page.locator('[data-slot="soma-do-rateio"]')).toContainText("integral");
+    /* Spec 043: com um só não há o que dividir — a pergunta só existe a partir de dois. */
+    await expect(page.locator('[data-slot="modo-do-rateio"]')).toHaveCount(0);
+  });
+
+  test("spec 043 · a pergunta aparece no segundo instrutor e some ao voltar para um, que fica com a carga inteira no banco", async ({
+    page,
+  }) => {
+    await irASecaoDaTurma(page, CODIGO_DA_TURMA_DOIS);
+    await abrirDetalhe(page, DISCIPLINA_SEM_UE.nome);
+    for (let i = 0; i < 2; i++) await acrescentarInstrutor(page);
+
+    const dialogo = page.locator(DIALOGO_DOS_INSTRUTORES);
+    const pergunta = dialogo.locator('[data-slot="modo-do-rateio"]');
+    await expect(pergunta).toBeVisible();
+    /* O caso que discrimina: o tempo digitado com dois não pode sobreviver escondido quando sobra um. */
+    await dialogo.getByRole("radio", { name: /Informar os tempos/ }).check();
+    await dialogo.locator('input[type="number"]').first().fill("5");
+    await dialogo.getByRole("button", { name: "Tirar" }).nth(1).click();
+
+    await expect(pergunta).toHaveCount(0);
+    await expect(dialogo.locator('input[type="number"]')).toHaveCount(0);
+    await expect(dialogo.locator('[data-slot="parcela"]')).toHaveText("12 tempos");
+
+    await dialogo.getByRole("button", { name: "Gravar", exact: true }).click();
+    await expect(dialogo).toHaveCount(0);
+    await expect(page.locator(`${DETALHE} [data-slot="parcela-gravada"]`)).toHaveText("12 tempos");
   });
 
   test("⚠️ por TA digitados: a SOMA ERRADA é recusada, com os dois números", async ({ page }) => {
@@ -408,7 +730,7 @@ test.describe("`FR-041` · os cinco casos do rateio, na seção da turma", () =>
     await irASecaoDaTurma(page, CODIGO_DA_TURMA_UM);
     await abrirDetalhe(page, DISCIPLINA_SEM_UE.nome);
 
-    await acrescentarInstrutor(page);
+    for (let i = 0; i < 2; i++) await acrescentarInstrutor(page);
 
     await expect(page.getByRole("radio", { name: /Informar os tempos/ })).toBeVisible();
     await expect(page.getByRole("radio", { name: /unidades de ensino/ })).toHaveCount(0);
@@ -473,5 +795,183 @@ test.describe("`FR-028`, `SC-005` · a execução POR DISCIPLINA, e o rodapé qu
      *    carregado. **Afirmar aqui que ele aparece seria afirmar sobre o que não foi medido.**
      */
     await expect(page.locator('[data-slot="lancamentos-sem-unidade"]')).toHaveCount(0);
+  });
+});
+
+test.describe("spec 043, FR-009 · o cartão nasce com a divisão gravada", () => {
+  /** Abre o cartão da disciplina com UE, na turma dois. */
+  async function abrirCartao(page: Page) {
+    const dialogo = page.locator(DIALOGO_DOS_INSTRUTORES);
+    await page.locator(`${DETALHE} [data-slot="editar-instrutores"]`).click();
+    await expect(dialogo).toBeVisible();
+    return dialogo;
+  }
+  async function gravarCartao(page: Page): Promise<void> {
+    const dialogo = page.locator(DIALOGO_DOS_INSTRUTORES);
+    await dialogo.getByRole("button", { name: "Gravar", exact: true }).click();
+    await expect(dialogo).toHaveCount(0);
+  }
+  /** Cada uma das duas unidades (5 tempos) com um instrutor. */
+  async function dividirPorUnidade(page: Page): Promise<void> {
+    const dialogo = page.locator(DIALOGO_DOS_INSTRUTORES);
+    await dialogo.getByRole("radio", { name: /unidades de ensino/ }).check();
+    for (const i of [0, 1]) {
+      await dialogo
+        .locator('[data-slot="unidades-por-instrutor"] li')
+        .nth(i)
+        .locator('[data-slot="seletor-instrutor"]')
+        .click();
+      await page.locator('[data-slot="popover-content"]').getByRole("option").nth(i).click();
+    }
+  }
+
+  test("tempos informados e unidades voltam no cartão, gravar sem mexer não muda nada, e voltar a um é aceito", async ({
+    page,
+  }) => {
+    test.slow();
+    const gravadas = page.locator(`${DETALHE} [data-slot="parcela-gravada"]`);
+    await irASecaoDaTurma(page, CODIGO_DA_TURMA_DOIS);
+    await abrirDetalhe(page, DISCIPLINA_COM_UE.nome);
+
+    let dialogo = await abrirCartao(page);
+    for (let i = 0; i < 2; i++) await acrescentarInstrutor(page);
+    await dialogo.getByRole("radio", { name: /Informar os tempos/ }).check();
+    await dialogo.locator('input[type="number"]').nth(0).fill("7");
+    await dialogo.locator('input[type="number"]').nth(1).fill("3");
+    await gravarCartao(page);
+    /* ⚠️ `isChecked`, sem espera: reaberto na hora, o cartão já tem de trazer a divisão nova (crítico, TC-014). */
+    dialogo = await abrirCartao(page);
+    expect(await dialogo.getByRole("radio", { name: /Informar os tempos/ }).isChecked()).toBe(true);
+    await expect(gravadas).toHaveText(["7 tempos", "3 tempos"]);
+    await gravarCartao(page);
+    await page.reload();
+    await expect(gravadas, "gravar sem mexer apagou a divisão").toHaveText([
+      "7 tempos",
+      "3 tempos",
+    ]);
+
+    dialogo = await abrirCartao(page);
+    await dividirPorUnidade(page);
+    await gravarCartao(page);
+    await expect(gravadas).toHaveText(["5 tempos", "5 tempos"]);
+
+    /* O beco da volta 1 do crítico: por unidade, tirar o segundo era recusado, sem saída na tela. */
+    dialogo = await abrirCartao(page);
+    await expect(dialogo.getByRole("radio", { name: /unidades de ensino/ })).toBeChecked();
+    await dialogo.getByRole("button", { name: "Tirar" }).nth(1).click();
+    await gravarCartao(page);
+    await expect(gravadas).toHaveText(["10 tempos"]);
+
+    /* E trocar «pelas unidades» por «igualmente» muda de verdade. */
+    dialogo = await abrirCartao(page);
+    await acrescentarInstrutor(page);
+    await dividirPorUnidade(page);
+    await gravarCartao(page);
+    dialogo = await abrirCartao(page);
+    await dialogo.getByRole("radio", { name: /Dividir igualmente/ }).check();
+    await gravarCartao(page);
+    await page.reload();
+    dialogo = await abrirCartao(page);
+    await expect(dialogo.getByRole("radio", { name: /Dividir igualmente/ })).toBeChecked();
+  });
+
+  test("quem perdeu a habilitação continua na turma até alguém tirar", async ({ page }) => {
+    const habilitacao = (status: "ativo" | "inativo") =>
+      definirHabilitacao(amostra.disciplinaComUeId, amostra.instrutores[0]!, status);
+    const gravadas = page.locator(`${DETALHE} [data-slot="parcela-gravada"]`);
+    await irASecaoDaTurma(page, CODIGO_DA_TURMA_DOIS);
+    await abrirDetalhe(page, DISCIPLINA_COM_UE.nome);
+    /* O caso de cima pode ter rodado noutro processo: a turma chega a dois por aqui. */
+    const faltam = 2 - (await gravadas.count());
+    if (faltam > 0) {
+      for (let n = 0; n < faltam; n++) await acrescentarInstrutor(page);
+      await gravarCartao(page);
+    }
+    await expect(gravadas).toHaveCount(2);
+
+    await habilitacao("inativo");
+    try {
+      await page.reload();
+      await expect(gravadas).toHaveCount(2);
+      await expect(page.locator(`${DETALHE} [data-slot="sem-habilitacao"]`)).toHaveCount(1);
+      await abrirCartao(page);
+      await gravarCartao(page);
+      await page.reload();
+      await expect(gravadas, "gravar sem mexer tirou quem perdeu a habilitação").toHaveCount(2);
+    } finally {
+      await habilitacao("ativo");
+    }
+  });
+});
+
+test.describe("spec 043 · a habilitação gravada aparece no cartão sem F5", () => {
+  /** Marca ou desmarca a disciplina sem UE na ficha do 3º instrutor, e grava. */
+  async function trocarHabilitacao(page: Page, marcada: boolean): Promise<void> {
+    const codigo = `${DISCIPLINA_SEM_UE.nome.replace(" Disciplina sem unidades", "")}-3`;
+    await page.goto(`/instrutores/${encodeURIComponent(codigo)}`);
+    await abrirEdicaoDoInstrutor(page);
+    await page.getByLabel("Buscar disciplina ou sigla do curso").fill(DISCIPLINA_SEM_UE.nome);
+    await page
+      .locator('[data-slot="painel-de-disciplinas"]')
+      .getByRole("checkbox")
+      .setChecked(marcada);
+    await page.getByRole("button", { name: "Gravar alterações", exact: true }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Gravar", exact: true })
+      .click();
+    await expect(page.getByText("Alterações gravadas.")).toBeVisible({ timeout: 15_000 });
+  }
+
+  /** Quantos o seletor do cartão aberto oferece. Abre e fecha só a lista, nunca a página. */
+  async function oferecidos(page: Page): Promise<number> {
+    const seletor = page.locator(`${DIALOGO_DOS_INSTRUTORES} [data-slot="seletor-instrutor"]`);
+    await seletor.first().click();
+    const opcoes = page.locator('[data-slot="popover-content"]').getByRole("option");
+    await expect(opcoes.first()).toBeVisible();
+    const quantos = await opcoes.count();
+    await seletor.first().click();
+    await expect(page.locator('[data-slot="popover-content"]')).toHaveCount(0);
+    return quantos;
+  }
+
+  test("em OUTRA aba, com o cartão da turma aberto, nos dois sentidos", async ({
+    page,
+    context,
+  }) => {
+    test.slow();
+    await irASecaoDaTurma(page, CODIGO_DA_TURMA_UM);
+    await abrirDetalhe(page, DISCIPLINA_SEM_UE.nome);
+    await page.locator(`${DETALHE} [data-slot="editar-instrutores"]`).click();
+    expect(await oferecidos(page), "a amostra tem três habilitados").toBe(3);
+
+    const outra = await context.newPage();
+    await trocarHabilitacao(outra, false);
+    await expect
+      .poll(() => oferecidos(page), { message: "a lista só mudaria com F5", timeout: 20_000 })
+      .toBe(2);
+
+    await trocarHabilitacao(outra, true);
+    await expect
+      .poll(() => oferecidos(page), { message: "a lista só mudaria com F5", timeout: 20_000 })
+      .toBe(3);
+    await outra.close();
+  });
+
+  test("na MESMA aba, voltando à turma pelo menu", async ({ page }) => {
+    test.slow();
+    await irASecaoDaTurma(page, CODIGO_DA_TURMA_UM);
+    await trocarHabilitacao(page, false);
+
+    await page
+      .getByRole("navigation", { name: "Navegação principal" })
+      .getByRole("link", { name: "Turmas", exact: true })
+      .click();
+    await clicarNaTurmaDaLista(page, CODIGO_DA_TURMA_UM);
+    await abrirDetalhe(page, DISCIPLINA_SEM_UE.nome);
+    await page.locator(`${DETALHE} [data-slot="editar-instrutores"]`).click();
+    expect(await oferecidos(page)).toBe(2);
+
+    await trocarHabilitacao(page, true);
   });
 });

@@ -580,6 +580,15 @@ describe("Bloco 25 · ESCRITA — turma fora do escopo é recusada pelo banco", 
       const s = sessao(c);
       const feriadoNovo = { ano: ANO, data: `${ANO}-05-01`, descricao: "Prova B25 novo" };
       expect((await s.from("feriados").insert(feriadoNovo)).error?.code, c).toBe("42501");
+      // Spec 044: a licença de todas as turmas também não (o `adminSoEad` a tem na matriz; o escopo a nega).
+      const { data: lp } = await servico
+        .from("config_listas")
+        .select("id")
+        .eq("lista", "tipos_parada")
+        .eq("valor", "LP")
+        .single();
+      const licenca = { ...feriadoNovo, tipo_parada_id: (lp as { id: string }).id };
+      expect((await s.from("feriados").insert(licenca)).error?.code, c).toBe("42501");
       const sala = {
         lista: "salas",
         valor: "Sala B25",
@@ -596,7 +605,14 @@ describe("Bloco 25 · ESCRITA — turma fora do escopo é recusada pelo banco", 
       conferir(`negadas ${c}`, error);
       return new Set((data as { recurso: string }[]).map((l) => l.recurso));
     };
-    for (const r of ["calendario", "parametros", "atividades_globais", "auditoria", "cronograma"])
+    for (const r of [
+      "calendario",
+      "licenca_de_todas_as_turmas",
+      "parametros",
+      "atividades_globais",
+      "auditoria",
+      "cronograma",
+    ])
       expect((await negadas("adminSoEad")).has(r), r).toBe(true);
     expect((await negadas("ajudante")).size).toBe(0);
     // Os dois perfis da Divisão já nascem sem isso na matriz.

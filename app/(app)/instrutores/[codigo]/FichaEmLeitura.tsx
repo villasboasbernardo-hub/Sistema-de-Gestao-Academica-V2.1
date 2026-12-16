@@ -18,10 +18,19 @@
  */
 import { NomeInstrutor } from "@/components/ciaara/nome-instrutor";
 import { rotuloDoRegime } from "@/lib/constantes/instrutor";
+import { rotuloDaCategoria } from "@/lib/dominio/categoria-de-instrutor";
+import {
+  OPCOES_DE_RESERVA,
+  opcoesDeEspecialidade,
+} from "@/lib/dominio/opcoes-do-cadastro-de-instrutor";
+import { partesDaSigla } from "@/lib/dominio/sigla-do-instrutor";
 import { CAPACITACOES_DIDATICAS, rotuloDasCapacitacoes } from "@/lib/dominio/capacitacao-didatica";
+import type { GradeSemanal } from "@/lib/dominio/disponibilidade-semanal";
+import { emBlocosPorCurso } from "@/lib/dominio/habilitacao-por-curso";
 import { dataParaLeitura } from "@/lib/formato/data";
 
 import type { ValoresFuncionais } from "../campos";
+import { classeDaCelula, ConteudoDaCelula, TabelaDaSemana } from "../TabelaDaSemana";
 
 type Item = { readonly rotulo: string; readonly valor: React.ReactNode };
 
@@ -43,16 +52,33 @@ function Secao({ titulo, itens }: { readonly titulo: string; readonly itens: rea
   );
 }
 
+function GradeEmLeitura({ grade }: { readonly grade: GradeSemanal }) {
+  if (Object.keys(grade).length === 0) return "Indiferente em todos os dias";
+  return (
+    <TabelaDaSemana
+      celula={(chave) => (
+        <span className={classeDaCelula(grade[chave])}>
+          <ConteudoDaCelula disposicao={grade[chave]} />
+        </span>
+      )}
+    />
+  );
+}
+
 export function FichaEmLeitura({
   id,
   valores: v,
   habilitadas,
+  disponibilidade,
 }: {
   readonly id: string;
   readonly valores: ValoresFuncionais;
+  /** `null` quando o banco ainda não tem a grade, ou a leitura falhou (RN-DEG-01). */
+  readonly disponibilidade: GradeSemanal | null;
   /** Disciplinas com vínculo ativo; `null` quando a leitura falhou (`RN-DEG-01`). */
   readonly habilitadas:
     | readonly {
+        readonly chave: string;
         readonly nome: string;
         readonly sigla: string;
         /** Sem atribuição que conte no ano mostrado (FR-013.4 da spec 016; NQ-4). */
@@ -60,6 +86,12 @@ export function FichaEmLeitura({
       }[]
     | null;
 }) {
+  const sigla = partesDaSigla(v.esp_hab_obs);
+  const especialidade =
+    sigla.especialidade === ""
+      ? ""
+      : (opcoesDeEspecialidade([sigla.especialidade], v.posto_graduacao)[0]?.rotulo ?? "");
+  const reserva = OPCOES_DE_RESERVA.find((o) => o.valor === sigla.reserva)?.rotulo ?? "";
   return (
     <div className="flex flex-col gap-3" data-slot="ficha-do-instrutor">
       <Secao
@@ -80,9 +112,10 @@ export function FichaEmLeitura({
             ),
           },
           { rotulo: "Posto/Graduação", valor: texto(v.posto_graduacao) },
-          { rotulo: "Especialidade/Habilitação", valor: texto(v.esp_hab_obs) },
+          { rotulo: "Especialidade/Habilitação", valor: texto(especialidade) },
+          { rotulo: "Reserva ou Quadro Técnico", valor: texto(reserva) },
           { rotulo: "Nome de guerra", valor: texto(v.nome_guerra) },
-          { rotulo: "Categoria", valor: texto(v.categoria) },
+          { rotulo: "Categoria", valor: texto(rotuloDaCategoria(v.categoria)) },
           { rotulo: "NIP", valor: texto(v.nip) },
           { rotulo: "Data de nascimento", valor: dataParaLeitura(v.data_nascimento) },
           { rotulo: "E-mail", valor: texto(v.email) },
@@ -145,7 +178,21 @@ export function FichaEmLeitura({
             valor: texto(v.ultima_avaliacao_desempenho),
           },
           { rotulo: "Data da avaliação", valor: dataParaLeitura(v.data_avaliacao_desempenho) },
-          { rotulo: "Preferências e restrições gerais", valor: texto(v.preferencia) },
+          ...(disponibilidade === null
+            ? []
+            : [
+                {
+                  rotulo: "Preferências e restrições da semana",
+                  valor: <GradeEmLeitura grade={disponibilidade} />,
+                },
+              ]),
+          {
+            rotulo:
+              disponibilidade === null
+                ? "Preferências e restrições gerais"
+                : "Observações sobre as preferências e restrições",
+            valor: texto(v.preferencia),
+          },
         ]}
       />
       <section
@@ -160,19 +207,25 @@ export function FichaEmLeitura({
         ) : habilitadas.length === 0 ? (
           <p className="text-texto-suave">—</p>
         ) : (
-          <ul className="text-texto flex flex-col gap-0.5">
-            {habilitadas.map((d) => (
-              <li key={`${d.sigla}-${d.nome}`}>
-                {d.nome} ({d.sigla})
-                {/* FR-013.4 · NQ-4: a habilitação sem atribuição no ano, por disciplina. */}
-                {d.soHabilitado ? (
-                  <span className="text-texto-suave ml-2 text-xs" data-slot="so-habilitado">
-                    só habilitado — não gera CH prevista
-                  </span>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+          /* Spec 044, item 7: por curso, só o nome da disciplina — sem currículo nem vigência ao lado. */
+          emBlocosPorCurso(habilitadas).map(({ sigla, linhas }) => (
+            <div key={sigla} data-slot="disciplinas-do-curso">
+              <h3 className="text-texto-suave text-xs font-semibold">{sigla}</h3>
+              <ul className="text-texto flex flex-col gap-0.5">
+                {linhas.map((d) => (
+                  <li key={d.chave}>
+                    {d.nome}
+                    {/* FR-013.4 · NQ-4: a habilitação sem atribuição no ano, por disciplina. */}
+                    {d.soHabilitado ? (
+                      <span className="text-texto-suave ml-2 text-xs" data-slot="so-habilitado">
+                        só habilitado — não gera CH prevista
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
         )}
       </section>
     </div>

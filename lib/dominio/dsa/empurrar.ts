@@ -143,7 +143,7 @@ export function empurrarEmCascata(entrada: {
         tipo: "recusa",
         mensagem:
           `Não cabe em ${dataParaLeitura(entrada.data)}: empurrar «${e.rotulo}» o levaria aos ` +
-          `tempos parados («${parede.rotulo}»), e a parada não se empurra. Nada foi gravado. ` +
+          `tempos parados («${parede.rotulo}»), e a licença não se empurra. Nada foi gravado. ` +
           "Diminua o bloco, ou leve esse lançamento para outro dia primeiro.",
       };
     }

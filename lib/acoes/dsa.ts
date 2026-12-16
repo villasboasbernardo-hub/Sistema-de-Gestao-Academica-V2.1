@@ -566,7 +566,7 @@ type Operacao = {
 const PALAVRA_DA_ORIGEM: Readonly<Record<string, string>> = {
   aula: "aula",
   avaliacao: "avaliação",
-  sessao_aplicacao: "sessão de aplicação",
+  sessao_aplicacao: "dia de aplicação",
   vista_prova: "vista de prova",
   atividade_nao_letiva: "atividade",
 };

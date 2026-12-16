@@ -22,6 +22,7 @@ import { criarClienteDeServidor } from "@/lib/supabase/server";
 import { COLUNAS_PESSOAIS, valoresFuncionaisDe, valoresPessoaisDe } from "../../campos";
 import { comSigla } from "../../catalogo";
 import { FormularioDeInstrutor } from "../../FormularioDeInstrutor";
+import { lerDisponibilidade, lerListasDoCadastro } from "../../listas";
 
 const COLUNAS_DA_EDICAO =
   "id, codigo, status, posto_graduacao, esp_hab_obs, nome_completo, categoria, om, nome_guerra, nip, data_nascimento, dep_divisao, data_assuncao_setor, email, regime_trabalho, nivel_escolaridade, formacao_principal_secundaria, capacitacoes_didaticas, capacitacao_didatica_a_corrigir, data_inicio_docencia_mb, data_inicio_docencia_ciaara, ultima_avaliacao_desempenho, data_avaliacao_desempenho, preferencia, antiguidade_declarada, area_conhecimento";
@@ -55,21 +56,23 @@ export default async function EditarInstrutor({ params }: { params: Promise<{ co
   }
 
   const supabase = await criarClienteDeServidor();
-  const [instrutorRes, disciplinasRes, cursosRes, escalaRes, curriculosRes] = await Promise.all([
-    supabase.from("vw_instrutores").select(COLUNAS_DA_EDICAO).eq("codigo", codigo).maybeSingle(),
-    supabase
-      .from("disciplinas")
-      .select("id, nome_disciplina, curso_id, curriculo_id, status")
-      .order("nome_disciplina"),
-    supabase.from("cursos").select("id, codigo, status"),
-    supabase
-      .from("config_listas")
-      .select("valor, ordem")
-      .eq("lista", "escala_antiguidade")
-      .eq("ativo", true)
-      .order("ordem"),
-    supabase.from("curriculos").select("id, curso_id, versao, vigente_de").eq("status", "ativo"),
-  ]);
+  const [instrutorRes, disciplinasRes, cursosRes, escalaRes, curriculosRes, listas] =
+    await Promise.all([
+      supabase.from("vw_instrutores").select(COLUNAS_DA_EDICAO).eq("codigo", codigo).maybeSingle(),
+      supabase
+        .from("disciplinas")
+        .select("id, nome_disciplina, curso_id, curriculo_id, status")
+        .order("nome_disciplina"),
+      supabase.from("cursos").select("id, codigo, status"),
+      supabase
+        .from("config_listas")
+        .select("valor, ordem")
+        .eq("lista", "escala_antiguidade")
+        .eq("ativo", true)
+        .order("ordem"),
+      supabase.from("curriculos").select("id, curso_id, versao, vigente_de").eq("status", "ativo"),
+      lerListasDoCadastro(supabase),
+    ]);
 
   const instrutor = instrutorRes.data;
   if (instrutorRes.error || !instrutor) {
@@ -90,7 +93,7 @@ export default async function EditarInstrutor({ params }: { params: Promise<{ co
     );
   }
 
-  const [{ data: pessoal }, vinculosRes] = await Promise.all([
+  const [{ data: pessoal }, vinculosRes, disponibilidade] = await Promise.all([
     supabase
       .from("vw_instrutor_dados_pessoais")
       .select(COLUNAS_PESSOAIS)
@@ -101,6 +104,7 @@ export default async function EditarInstrutor({ params }: { params: Promise<{ co
       .select("disciplina_id")
       .eq("instrutor_id", instrutor.id)
       .eq("status", "ativo"),
+    lerDisponibilidade(supabase, instrutor.id),
   ]);
 
   const catalogo = comSigla(
@@ -156,6 +160,8 @@ export default async function EditarInstrutor({ params }: { params: Promise<{ co
           postos={(escalaRes.data ?? []).map((e) => e.valor)}
           disciplinas={catalogo.filter((d) => d.ativa)}
           habilitadas={habilitadas}
+          listas={listas}
+          disponibilidade={disponibilidade}
         />
       )}
     </section>

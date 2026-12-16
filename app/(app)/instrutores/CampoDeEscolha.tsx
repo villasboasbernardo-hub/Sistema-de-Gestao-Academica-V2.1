@@ -16,7 +16,7 @@ import { CampoObrigatorio, propsDoControle } from "@/components/ciaara/campo-obr
 
 export type OpcaoDeEscolha = { readonly valor: string; readonly rotulo: string };
 
-const CAMPO =
+export const CLASSE_DO_CAMPO =
   "border-borda-forte bg-superficie text-texto rounded-ciaara focus-visible:ring-marca w-full border px-2 py-1 text-sm focus-visible:ring-2 focus-visible:outline-none";
 
 export function CampoDeEscolha({
@@ -26,6 +26,8 @@ export function CampoDeEscolha({
   opcoes,
   vazio,
   obrigatorio = false,
+  aviso,
+  aoMudar,
 }: {
   readonly id: string;
   readonly rotulo: string;
@@ -34,15 +36,21 @@ export function CampoDeEscolha({
   /** O rótulo da opção sem valor. */
   readonly vazio: string;
   readonly obrigatorio?: boolean;
+  /** Frase sob o campo, para o valor antigo que a lista não tem. */
+  readonly aviso?: string | undefined;
+  /** Para outro campo que depende deste; o valor segue no formulário, sem controle. */
+  readonly aoMudar?: (valor: string) => void;
 }) {
   return (
     <div className="flex flex-col gap-1">
       <CampoObrigatorio para={id} rotulo={rotulo} obrigatorio={obrigatorio} />
       <select
         {...propsDoControle(id, obrigatorio)}
+        {...(aviso ? { "aria-describedby": `${id}-aviso` } : {})}
         name={id}
         defaultValue={valor}
-        className={CAMPO}
+        onChange={aoMudar ? (e) => aoMudar(e.target.value) : undefined}
+        className={CLASSE_DO_CAMPO}
       >
         <option value="">{vazio}</option>
         {opcoes.map((o) => (
@@ -51,6 +59,11 @@ export function CampoDeEscolha({
           </option>
         ))}
       </select>
+      {aviso ? (
+        <p id={`${id}-aviso`} className="text-atrasado-tinta text-xs" data-slot="fora-da-lista">
+          {aviso}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -14,6 +14,7 @@ import { apagarConta, chaveLocal, criarConta, emailDeTeste } from "./conta-de-te
 import { limparDsa, semearDsa, type DsaSemeado } from "./dsa-de-teste";
 import { irAFichaDaTurma } from "./navegar-turmas";
 import {
+  abrirRecolhido,
   escolherDisciplina,
   escolherDisciplinaEUnidade,
   irParaASemanaDoDia,
@@ -185,6 +186,7 @@ test("FR-006 e FR-008 · mais de um instrutor: só o habilitado é oferecido; gr
   await celula(page, 2, dia).click();
   const form = page.locator(FORM);
   await escolherDisciplinaEUnidade(page, S.codDisciplina);
+  await abrirRecolhido(page);
   await expect(form.locator('[data-slot="instrutores-adicionais"]')).toBeVisible();
   await form
     .locator(
@@ -228,6 +230,7 @@ test("FR-006 e FR-008 · mais de um instrutor: só o habilitado é oferecido; gr
     .getByRole("option", { name: new RegExp(S.nomeHabilitado, "i") })
     .first()
     .click();
+  await abrirRecolhido(page);
   await form
     .locator('[data-slot="instrutores-adicionais"] [data-slot="seletor-instrutor"]')
     .click();

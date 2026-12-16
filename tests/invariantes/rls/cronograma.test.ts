@@ -7,7 +7,8 @@
  * · `admin` grava pela RPC (controle positivo) e o segundo lote igual não cria nada novo (SC-003);
  * · o de-para de instrutor (nome de pessoa) só o Admin lê: lista VAZIA para a visualização.
  *
- * ⚠️ UMA CONTA É `admin`, como em `gestao-de-usuarios.test.ts` — só o Admin tem `cronograma:editar`; ela sai no `afterAll`.
+ * ⚠️ UMA CONTA É `admin`, como em `gestao-de-usuarios.test.ts` — além do Encarregado e do Ajudante da Adm. Acadêmica (spec 044, item 5), só o
+ *    Admin tem `cronograma:editar`; ela sai no `afterAll`.
  * ⚠️ Curso reaproveitado (regra 9.1); o resto nasce e sai a cada execução. A trilha é imutável: as linhas dela ficam (sem FK).
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -32,12 +33,17 @@ const CONTAS = {
   admin: { perfil: "admin", escopo: "geral" },
   visualizacao: { perfil: "visualizacao", escopo: "geral" },
   operador: { perfil: "operador", escopo: "expedito" },
+  operadorGeral: { perfil: "operador", escopo: "geral" },
+  encarregado: { perfil: "encarregado_administracao_academica", escopo: "geral" },
+  ajudante: { perfil: "ajudante_administracao_academica", escopo: "geral" },
+  encarregadoEad: { perfil: "encarregado_ensino_a_distancia", escopo: "ead_semipresencial" },
+  operadorEad: { perfil: "operador_ensino_a_distancia", escopo: "ead_semipresencial" },
 } as const;
 type Conta = keyof typeof CONTAS;
 
 const sessoes = new Map<Conta, SupabaseClient>();
 const sessao = (c: Conta) => sessoes.get(c)!;
-const email = (c: Conta) => `cron-${c}@${DOMINIO}`;
+const email = (c: Conta) => `cron-${c.toLowerCase()}@${DOMINIO}`;
 let turmaId = "";
 let disciplinaId = "";
 let salaId = "";
@@ -356,6 +362,72 @@ describe("FR-003 / C-10 · o previsto do cronograma", () => {
       .eq("turma_id", turmaId);
     expect(depois).toBe(antes);
   });
+});
+
+describe("spec 044, item 5 · quem lança tempos no cronograma", () => {
+  const linhaId = async () => {
+    const { data } = await servico
+      .from("cronograma_linhas")
+      .select("id")
+      .eq("turma_id", turmaId)
+      .eq("tipo", "disciplina")
+      .eq("status", "ativo")
+      .single();
+    return (data as { id: string }).id;
+  };
+
+  it.each([
+    ["encarregado", "2045-03-13"],
+    ["ajudante", "2045-03-20"],
+  ] as const)("%s cria e muda a célula (era 42501 até a spec 044)", async (conta, semana) => {
+    const id = crypto.randomUUID();
+    const nova = await sessao(conta)
+      .from("cronograma_celulas")
+      .insert({ id, linha_id: await linhaId(), turma_id: turmaId, semana, ta: 3 } as never);
+    expect(nova.error).toBeNull();
+    const { data } = await sessao(conta)
+      .from("cronograma_celulas")
+      .update({ ta: 5 } as never)
+      .eq("id", id)
+      .select("ta");
+    expect(data).toEqual([{ ta: 5 }]);
+  });
+
+  it.each(["encarregado", "ajudante"] as const)(
+    "%s retira a linha e a carga dela, e devolve; o Operador não muda nenhuma",
+    async (conta) => {
+      const id = await linhaId();
+      const mudar = async (c: Conta, tabela: string, coluna: string, status: string) => {
+        const r = await sessao(c)
+          .from(tabela)
+          .update({ status } as never)
+          .eq(coluna, id)
+          .select("id");
+        expect(r.error).toBeNull();
+        return (r.data ?? []).length;
+      };
+      expect(await mudar("operadorGeral", "cronograma_linhas", "id", "inativo")).toBe(0);
+      for (const status of ["inativo", "ativo"]) {
+        expect(await mudar(conta, "cronograma_linhas", "id", status)).toBe(1);
+        expect(await mudar(conta, "cronograma_celulas", "linha_id", status)).toBeGreaterThan(0);
+      }
+    },
+  );
+
+  it.each(["operadorGeral", "encarregadoEad", "operadorEad"] as const)(
+    "%s NÃO: 42501 na célula, linha completa",
+    async (conta) => {
+      const { error } = await sessao(conta)
+        .from("cronograma_celulas")
+        .insert({
+          linha_id: await linhaId(),
+          turma_id: turmaId,
+          semana: "2045-04-03",
+          ta: 3,
+        } as never);
+      expect(error?.code).toBe("42501");
+    },
+  );
 });
 
 describe("D-E11 · o subitem por instrutor aponta a DESIGNAÇÃO da ficha — o cronograma não guarda instrutor", () => {

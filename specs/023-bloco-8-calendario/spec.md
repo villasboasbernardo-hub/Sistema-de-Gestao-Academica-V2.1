@@ -160,6 +160,8 @@ na cópia `remoto-20261022-215736.sql` restaurada no banco local.
   `editar`. A leitura do calendário continua aberta a todos (a grade e o saldo dependem dela).
 - D-6 · Q: Seção ou abas? → A: **abas** *Atividades* | *Calendário* por `?aba=`, para o calendário não ficar abaixo de
   até 500 atividades. *Alternativa: seção no topo da página.*
+  ⚠️ **Emenda (spec 040, item 3; Bernardo Villas Boas, 15/12/2026):** a aba aparece também para Operador e Ajudante, que veem
+  tudo e gravam só a parada das turmas que alcançam; e a lista passa a trazer a parada de uma turma.
 - D-7 · Q: Que anos o seletor oferece? → A: os que têm linha no calendário, o de hoje e o seguinte.
 - D-8 · Q: O *Parar dia* do Calendário oferece *consome Tempo Reserva*? → A: **não**: é sempre *todas as turmas* e
   *prevista no calendário*; o TR é decisão do DSA da turma, para a parada **não** prevista.

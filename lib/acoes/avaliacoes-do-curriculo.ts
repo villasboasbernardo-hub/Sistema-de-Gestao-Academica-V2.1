@@ -36,7 +36,7 @@ export type ResultadoDoArbitrado =
       readonly pedeJustificativa?: true | undefined;
     };
 
-const SEM_PERMISSAO = "Só o Admin e o Encarregado definem o arbitrado das avaliações do currículo.";
+const SEM_PERMISSAO = "O seu perfil não define o arbitrado das avaliações do currículo.";
 
 /*
  * ⚠️ SPEC 021 (Bloco 6, RC-6): o `42501` deixou de ter um motivo só. O do currículo EM USO (`curriculo_em_uso`) diz

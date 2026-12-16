@@ -179,6 +179,7 @@ test("as páginas de leitura não têm campo aberto", async ({ page }) => {
     "/perfil",
     "/admin/salas",
     "/admin/tipos-de-atividade",
+    "/admin/alertas",
     "/admin/usuarios",
   ]) {
     await conferir(page, caminho);

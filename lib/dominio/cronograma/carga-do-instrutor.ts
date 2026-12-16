@@ -5,8 +5,9 @@
  * `RN-INST-04`: *"A carga horária de um instrutor é sempre calculada, nunca digitada. […] duas grandezas calculadas
  * distintas: a carga horária ministrada no ano […] e a carga horária prevista"*.
  *
- * ⚠️ **A SOMA DO MINISTRADO É A DE `vw_instrutor_carga_anual`**: aula, atividade que conta como CHD, aplicação, sessão e
- *    vista, sem corte de data. O TA fora do DSA não entra (como na view) — é a TC-012, fora deste bloco.
+ * ⚠️ **A SOMA DO MINISTRADO É A DE `vw_instrutor_carga_anual` MAIS O TA FORA DO DSA** (spec 040, item 1; Bernardo Villas
+ *    Boas, 15/12/2026): aula, atividade que conta como CHD, aplicação, sessão, vista e fora do DSA, sem corte de data. A
+ *    parte de fora sai separada em `foraDoDsa`, porque quem a mostra tem de dizer de onde é.
  *
  * Módulo puro.
  */
@@ -21,6 +22,8 @@ export type LinhaDaCarga<A> = {
   /** `null` = disciplina ministrada sem designação na ficha da turma. */
   readonly atribuicao: A | null;
   readonly ministrado: number;
+  /** Quanto do ministrado é de fora do DSA. */
+  readonly foraDoDsa: number;
   /** As segundas-feiras das semanas em que ele deu aula, prova ou vista, em ordem. */
   readonly semanas: readonly string[];
 };
@@ -37,18 +40,20 @@ export function cargaPorDisciplina<
 } {
   const dado = new Map<
     string,
-    { turmaId: string; disciplinaId: string | null; ta: number; semanas: Set<string> }
+    { turmaId: string; disciplinaId: string | null; ta: number; fora: number; semanas: Set<string> }
   >();
   for (const f of fatos) {
-    if (f.categoria !== "CHD" || f.origem === "fora_do_dsa" || f.tempos <= 0) continue;
+    if (f.categoria !== "CHD" || f.tempos <= 0) continue;
     const chave = `${f.turmaId}|${f.disciplinaId ?? ""}`;
     const atual = dado.get(chave) ?? {
       turmaId: f.turmaId,
       disciplinaId: f.disciplinaId,
       ta: 0,
+      fora: 0,
       semanas: new Set<string>(),
     };
     atual.ta += f.tempos;
+    if (f.origem === "fora_do_dsa") atual.fora += f.tempos;
     const segunda = segundaDe(f.data);
     if (segunda !== null) atual.semanas.add(segunda);
     dado.set(chave, atual);
@@ -62,6 +67,7 @@ export function cargaPorDisciplina<
       disciplinaId: a.disciplinaId,
       atribuicao: a,
       ministrado: d?.ta ?? 0,
+      foraDoDsa: d?.fora ?? 0,
       semanas: d ? [...d.semanas].sort() : [],
     };
   });
@@ -71,6 +77,7 @@ export function cargaPorDisciplina<
       disciplinaId: d.disciplinaId,
       atribuicao: null,
       ministrado: d.ta,
+      foraDoDsa: d.fora,
       semanas: [...d.semanas].sort(),
     });
   return {

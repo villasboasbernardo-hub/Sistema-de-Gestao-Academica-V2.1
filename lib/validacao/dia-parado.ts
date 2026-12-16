@@ -18,7 +18,7 @@ export const esquemaDePararDia = z
   .object({
     /* Spec 023 (D-8): o «Parar dia» do Calendário é de todas as turmas e não tem turma. */
     turmaId: uuid.nullable().default(null),
-    alcance: z.enum(["turma", "todas"], { error: "Escolha se a parada é da turma ou de todas." }),
+    alcance: z.enum(["turma", "todas"], { error: "Escolha se a licença é da turma ou de todas." }),
     data,
     diaInteiro: z.boolean(),
     taInicial: tempo.nullable().default(null),
@@ -27,7 +27,7 @@ export const esquemaDePararDia = z
     motivo: z
       .string()
       .trim()
-      .min(3, "Escreva o motivo da parada (ao menos três letras).")
+      .min(3, "Escreva o motivo da licença (ao menos três letras).")
       .max(200, "O motivo tem no máximo 200 caracteres."),
     prevista: z.boolean().default(true),
     consomeTempoReserva: z.boolean().default(false),
@@ -35,7 +35,7 @@ export const esquemaDePararDia = z
   })
   .superRefine((v, ctx) => {
     if (v.turmaId === null && (v.alcance === "turma" || v.consomeTempoReserva)) {
-      ctx.addIssue({ code: "custom", path: ["turmaId"], message: "Escolha a turma da parada." });
+      ctx.addIssue({ code: "custom", path: ["turmaId"], message: "Escolha a turma da licença." });
     }
     if (!v.diaInteiro && (v.taInicial === null || v.tempos === null)) {
       ctx.addIssue({
@@ -45,13 +45,13 @@ export const esquemaDePararDia = z
       });
     }
     if (v.taInicial !== null && v.tempos !== null && v.taInicial + v.tempos - 1 > 12) {
-      ctx.addIssue({ code: "custom", path: ["tempos"], message: "A parada passa do 12º tempo." });
+      ctx.addIssue({ code: "custom", path: ["tempos"], message: "A licença passa do 12º tempo." });
     }
     if (v.consomeTempoReserva && v.prevista) {
       ctx.addIssue({
         code: "custom",
         path: ["consomeTempoReserva"],
-        message: "Só a parada NÃO prevista consome Tempo Reserva.",
+        message: "Só a licença NÃO prevista consome Tempo Reserva.",
       });
     }
   });

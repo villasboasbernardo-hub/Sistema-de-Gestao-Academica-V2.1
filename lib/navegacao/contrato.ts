@@ -1083,6 +1083,12 @@ export const CONTRATO = {
     origem: "RF-CRUD-01",
     parametros: {},
   },
+  /* Spec 044 (item 1): o alerta de faixa semanal, ligado e desligado por quem edita parâmetros. */
+  "/admin/alertas": {
+    rota: "/admin/alertas",
+    origem: "RF-CRUD-01",
+    parametros: {},
+  },
   /* Bloco 18 (spec 033, RA-1, FR-001.3): o catálogo de tipos de atividade, editado pelo Admin. */
   "/admin/tipos-de-atividade": {
     rota: "/admin/tipos-de-atividade",

@@ -61,6 +61,8 @@ export type EscolhaSimplesProps = {
   /** O texto da opção vazia. Ausente, não há opção vazia — o campo nasce com a primeira. */
   readonly textoVazio?: string;
   readonly ajuda?: string;
+  /** Spec 040 (item 5): a explicação que só interessa a quem tem dúvida fica recolhida em «Ajuda». */
+  readonly ajudaRecolhida?: boolean;
   /** Bloco 21 (TC-010): os campos vazios ao gravar — só o formulário de lançamento passa. */
   readonly faltando?: readonly string[];
 };
@@ -74,6 +76,7 @@ export function EscolhaSimples({
   obrigatorio,
   textoVazio,
   ajuda,
+  ajudaRecolhida = false,
   faltando = [],
 }: EscolhaSimplesProps) {
   const falta = faltando.includes(id);
@@ -106,7 +109,12 @@ export function EscolhaSimples({
         ))}
       </select>
       <MensagemDeFalta id={id} rotulo={rotulo} faltando={faltando} />
-      {ajuda ? (
+      {ajuda && ajudaRecolhida ? (
+        <details className="text-texto-suave text-xs">
+          <summary className="w-fit cursor-pointer">Ajuda</summary>
+          <p id={`${id}-ajuda`}>{ajuda}</p>
+        </details>
+      ) : ajuda ? (
         <p id={`${id}-ajuda`} className="text-texto-suave text-xs">
           {ajuda}
         </p>

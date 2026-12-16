@@ -34,7 +34,7 @@ describe("o formato — P/G Especialidade/Habilitação Nome COMPLETO", () => {
     // ⚠️ É O ACHADO P-1 VIRADO EM TESTE. A compressão para "P/G Especialidade Nome de Guerra"
     // circulou em três documentos e descarta o nome completo. Se alguém a reintroduzir, este caso
     // reprova antes de a tela existir.
-    expect(nomeEmTexto(instrutor({}))).toBe("CT EF João da Silva Pereira");
+    expect(nomeEmTexto(instrutor({}))).toBe("CT (EF) João da Silva Pereira");
   });
 
   it("sem especialidade, degrada SEM espaço duplo", () => {
@@ -80,7 +80,7 @@ describe("o destaque do nome de guerra — os quatro casos da spec 020", () => {
   it("4 · sem nome de guerra: nada destacado, e nenhum espaço sobrando", () => {
     const i = instrutor({ nomeDeGuerra: null });
     expect(destacados(i)).toEqual([]);
-    expect(nomeEmTexto(i)).toBe("CT EF João da Silva Pereira");
+    expect(nomeEmTexto(i)).toBe("CT (EF) João da Silva Pereira");
   });
 });
 
@@ -113,7 +113,7 @@ describe("o que a fronteira de palavra tem de acertar", () => {
   it("a capitalização do NOME COMPLETO é preservada, não a do nome de guerra", () => {
     // O que aparece na tela é o nome como está cadastrado. O nome de guerra só diz o que marcar.
     const i = instrutor({ nomeCompleto: "João da SILVA Pereira", nomeDeGuerra: "silva" });
-    expect(nomeEmTexto(i)).toBe("CT EF João da SILVA Pereira");
+    expect(nomeEmTexto(i)).toBe("CT (EF) João da SILVA Pereira");
   });
 
   it("espaço duplo no nome de guerra não gera palavra vazia", () => {
@@ -145,7 +145,7 @@ describe("a soma dos fragmentos é sempre o nome inteiro", () => {
   ];
 
   it.each(casos)("reconstrói $nomeCompleto sem perder nem repetir", (i) => {
-    const prefixo = [i.pg, i.especialidade?.trim()].filter(Boolean).join(" ");
+    const prefixo = i.especialidade === null ? i.pg : `${i.pg} (${i.especialidade})`;
     expect(nomeEmTexto(i)).toBe(`${prefixo} ${i.nomeCompleto}`);
   });
 });
@@ -177,7 +177,7 @@ describe("o nome no DSA — P/G Especialidade Nome de GUERRA (exceção nominal 
         nomeCompleto: "Márcio Da Amostra",
         nomeDeGuerra: null,
       }),
-    ).toBe("1ºSG -HN Márcio Da Amostra");
+    ).toBe("1ºSG-HN Márcio Da Amostra");
     expect(
       nomeParaDsa({
         id: "3",

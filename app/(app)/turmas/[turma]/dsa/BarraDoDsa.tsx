@@ -44,7 +44,8 @@ import { DialogFooter } from "@/components/ui/dialog";
 import type { SituacaoDaSemana } from "@/lib/dominio/dsa/publicacao";
 import type { FonteDoRegime } from "@/lib/dominio/dsa/regime-da-semana";
 
-import { PararDia, type TipoDeParada } from "./ControleDeParadas";
+import { PararDia } from "./ControleDeParadas";
+import type { ParadasDoDsa } from "./FormularioDeParada";
 import { NavegacaoDaSemana } from "./NavegacaoDaSemana";
 import type { ResultadoDoEstudoIndividual } from "./PainelDeLancamento";
 
@@ -54,9 +55,6 @@ type Acao = (entrada: unknown) => Promise<Resposta>;
 type RespostaDoLote =
   | { readonly ok: true; readonly excluidos: number }
   | { readonly ok: false; readonly mensagem: string };
-type RespostaDaParada =
-  | { readonly ok: true }
-  | { readonly ok: false; readonly erro: string; readonly lancamentosNoDia?: number };
 
 /** Onde a resposta é publicada: um `data-slot` por família de ação, os de sempre. */
 type SlotDaResposta =
@@ -93,6 +91,7 @@ export function BarraDoDsa({
   regimesOferecidos,
   semanaSalva,
   paradas,
+  diaDaParada,
   planilha,
   previa,
   leituraIncompleta = null,
@@ -127,12 +126,9 @@ export function BarraDoDsa({
   /** D-11: a semana tem evento que salva ou lançamento salvo — o regime dela não muda mais. */
   readonly semanaSalva: boolean;
   /** O *Parar dia* (spec 014), ou nada — sem tipo de parada cadastrado, ou sem poder lançar. */
-  readonly paradas: {
-    readonly dias: readonly string[];
-    readonly tipos: readonly TipoDeParada[];
-    readonly podeGlobal: boolean;
-    readonly pararDia: (entrada: unknown) => Promise<RespostaDaParada>;
-  } | null;
+  readonly paradas: ParadasDoDsa | null;
+  /** O dia em que o *Parar dia* abre (spec 040, TC-013). */
+  readonly diaDaParada: string;
   /** O botão da planilha de contingência, já desenhado (ou nada, sem permissão). */
   readonly planilha: React.ReactNode;
   /** O botão da prévia/impressão, já desenhado. */
@@ -357,10 +353,8 @@ export function BarraDoDsa({
           {podeLancar && paradas !== null ? (
             <PararDia
               turmaId={turmaId}
-              dias={paradas.dias}
-              tipos={paradas.tipos}
-              podeGlobal={paradas.podeGlobal}
-              pararDia={paradas.pararDia}
+              paradas={paradas}
+              diaInicial={diaDaParada}
               aoResponder={(texto) =>
                 setResposta({ texto, falha: false, slot: "resposta-da-parada" })
               }
@@ -428,7 +422,7 @@ export function BarraDoDsa({
           ) : podeLancar ? (
             <DialogoConfirmacao
               titulo="Limpar a semana?"
-              consequencia={`Todos os lançamentos desta turma na semana saem da grade, pela mesma exclusão do cartão. O que estava salvo só sai de vez ${noSalvar}, e «Descartar rascunho» desfaz. A atividade de todas as turmas e as paradas do Calendário ficam.`}
+              consequencia={`Todos os lançamentos desta turma na semana saem da grade, pela mesma exclusão do cartão. O que estava salvo só sai de vez ${noSalvar}, e «Descartar rascunho» desfaz. A atividade de todas as turmas e as licenças do Calendário ficam.`}
               rotuloConfirmar="Limpar a semana"
               aoConfirmar={() =>
                 iniciar(async () => {

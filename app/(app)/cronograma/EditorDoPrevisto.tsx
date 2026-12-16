@@ -23,8 +23,10 @@ import {
   type RespostaDoCronograma,
 } from "@/lib/acoes/cronograma";
 import type { EscalaDeAntiguidade } from "@/lib/dominio/antiguidade";
+import type { MudancaDePeriodo } from "@/lib/dominio/cronograma/periodos";
 import type { CelulaDoPrevisto, LinhaDoPrevisto } from "@/lib/dominio/cronograma/tipos";
 
+import { AvisoDosPeriodos } from "./AvisoDosPeriodos";
 import type { Modo } from "./consulta";
 import { FormularioDaDivisao, FormularioDaLinha, type InstrutorDoEditor } from "./DialogoDaLinha";
 import { FormularioDaNovaLinha } from "./DialogoDaNovaLinha";
@@ -52,6 +54,10 @@ type Props = {
   /** `disciplinaId` → os habilitados nela — a lista que a ficha da turma oferece (D-E11). */
   readonly habilitados: Readonly<Record<string, readonly string[]>>;
   readonly escala: EscalaDeAntiguidade;
+  /** Spec 042: as disciplinas cujo período na página da turma não bate com as semanas daqui. */
+  readonly divergentes: readonly MudancaDePeriodo[];
+  /** E as que têm período lá e nenhuma semana realçada aqui. */
+  readonly semSemanas: readonly string[];
 };
 
 export function EditorDoPrevisto(props: Props) {
@@ -153,6 +159,14 @@ export function EditorDoPrevisto(props: Props) {
           </DialogoConfirmacao>
         </BarraDeAcoes>
       </div>
+
+      <AvisoDosPeriodos
+        turmaId={props.turmaId}
+        divergentes={props.divergentes}
+        semSemanas={props.semSemanas}
+        ocupado={ocupado}
+        executar={executar}
+      />
 
       {linha ? (
         <div

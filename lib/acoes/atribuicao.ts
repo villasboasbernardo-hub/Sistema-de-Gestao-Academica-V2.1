@@ -23,7 +23,11 @@ import { traduzirRecusa, type ErroDoBanco } from "@/lib/acoes/traducao-de-recusa
 import { ROTA_DA_FICHA_DA_TURMA } from "@/lib/navegacao/endereco-de-turma";
 import { recusaSeTurmaArquivadaPelaLinha } from "@/lib/acoes/turma-arquivada";
 import { criarClienteDeServidor } from "@/lib/supabase/server";
-import { esquemaDeAtribuicao, esquemaDeRemocaoDeInstrutor } from "@/lib/validacao/atribuicao";
+import {
+  esquemaDeAtribuicao,
+  esquemaDeHabilitacaoNaTurma,
+  esquemaDeRemocaoDeInstrutor,
+} from "@/lib/validacao/atribuicao";
 
 export type ResultadoDaAtribuicao =
   | { readonly ok: true; readonly instrutores: number }
@@ -82,6 +86,37 @@ export async function definirInstrutoresDaTurma(entrada: unknown): Promise<Resul
 }
 
 /**
+ * Habilita um instrutor já cadastrado na disciplina, em todos os currículos do curso, e o põe na turma (spec 044, item 16).
+ *
+ * ⚠️ **UMA FUNÇÃO DO BANCO, E NÃO DUAS CHAMADAS**: se a turma recusar o instrutor, a habilitação também não fica. Quem pode, e
+ *    em qual turma, é ela que decide (`habilitacao_pela_turma:criar`, mais o alcance da turma e do curso).
+ */
+export async function habilitarNaTurma(
+  entrada: unknown,
+): Promise<{ readonly ok: true } | { readonly ok: false; readonly erro: string }> {
+  const conferido = esquemaDeHabilitacaoNaTurma.safeParse(entrada);
+  if (!conferido.success) return { ok: false, erro: primeiraMensagem(conferido.error.issues) };
+
+  const { turmaDisciplinaId, instrutorId } = conferido.data;
+  const supabase = await criarClienteDeServidor();
+  const arquivada = await recusaSeTurmaArquivadaPelaLinha(supabase, turmaDisciplinaId);
+  if (arquivada) return { ok: false, erro: arquivada };
+
+  const { error } = await supabase.rpc("habilitar_na_turma", {
+    p_turma_disciplina_id: turmaDisciplinaId,
+    p_instrutor_id: instrutorId,
+  });
+  if (error) return { ok: false, erro: traduzirRecusa(error as ErroDoBanco) };
+
+  /* As mesmas telas de `sincronizarHabilitacoes`: a habilitação vale para todas as turmas do curso. */
+  revalidatePath("/disciplinas");
+  revalidatePath("/instrutores", "layout");
+  revalidatePath("/turmas", "layout");
+  revalidatePath("/cronograma");
+  return { ok: true };
+}
+
+/**
  * Tira um instrutor da atribuição, **remontando a lista sem ele**.
  *
  * ⚠️ **ELA LÊ O ESTADO ATUAL E REENVIA A LISTA INTEIRA**, em vez de desativar a linha dele. Desativar
@@ -115,6 +150,7 @@ export async function removerInstrutorDaTurma(entrada: unknown): Promise<Resulta
   return definirInstrutoresDaTurma({
     turmaDisciplinaId,
     instrutores: restantes.map((id) => ({ instrutorId: id, chPrevistaTempos: null })),
-    unidades: null,
+    /* `[]`: com `null`, a divisão por unidade de quem saiu ficaria pela metade e o banco recusaria (spec 043). */
+    unidades: [],
   });
 }

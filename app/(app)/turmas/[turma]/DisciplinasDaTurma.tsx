@@ -39,7 +39,7 @@ import { foraDoDsaAte } from "@/lib/dominio/ta-fora-do-dsa";
 import { ROTA_DA_FICHA_DA_TURMA } from "@/lib/navegacao/endereco-de-turma";
 import { useParametro } from "@/lib/navegacao/usar-parametro";
 
-import type { LinhaDaGradeDeDisciplinas } from "../../disciplinas/consulta";
+import type { HabilitadoDaLinha, LinhaDaGradeDeDisciplinas } from "../../disciplinas/consulta";
 import { PainelDeInstrutores } from "../../disciplinas/paineis/PainelDeInstrutores";
 import { PainelDePeriodo } from "../../disciplinas/paineis/PainelDePeriodo";
 import type { RegistroForaDoDsaDaTela } from "./consulta";
@@ -235,6 +235,7 @@ export function DisciplinasDaTurma({
   turmaCodigo,
   escala,
   podeEditar,
+  cadastrados,
   avisoInicioDias,
   hoje,
   executadaDaTurma,
@@ -246,6 +247,8 @@ export function DisciplinasDaTurma({
   readonly turmaCodigo: string;
   readonly escala: EscalaDeAntiguidade;
   readonly podeEditar: boolean;
+  /** Os instrutores ativos, para habilitar pela turma; `null` quando a opção não se oferece (spec 044, item 16). */
+  readonly cadastrados: readonly HabilitadoDaLinha[] | null;
   /**
    * O perfil tem `instrutores.ler`? Decidido no servidor (`pode`), e é o que separa o «você não vê» do «não há» nas
    * listas de instrutor do detalhe — a RLS de `instrutores` e `instrutor_disciplina` é tudo ou nada (FR-006 da spec 029).
@@ -352,10 +355,14 @@ export function DisciplinasDaTurma({
 
               <PainelDeInstrutores
                 turmaDisciplinaId={l.turmaDisciplinaId}
+                nomeDaDisciplina={l.nomeDisciplina}
+                cadastrados={cadastrados}
                 cargaHorariaTempos={l.cargaHorariaTempos}
                 modoDaDisciplina={l.modoAtribuicaoPadrao}
                 atribuidos={l.instrutores}
                 habilitados={l.habilitados}
+                doCartao={l.doCartao}
+                divisaoLida={l.divisaoLida}
                 unidades={l.unidades}
                 escala={escala}
                 podeEditar={podeEditar}

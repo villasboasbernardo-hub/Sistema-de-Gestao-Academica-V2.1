@@ -9,8 +9,7 @@
  * em vez de derrubar o painel (`RN-DEG-01`).
  */
 import { rotuloDoCurriculo } from "@/lib/dominio/curriculos";
-
-import type { DisciplinaDoPainel } from "./PainelDeDisciplinas";
+import type { VersaoDaDisciplina } from "@/lib/dominio/habilitacao-por-curso";
 
 export type LinhaDeDisciplina = {
   readonly id: string;
@@ -58,26 +57,36 @@ export function comSigla(
   disciplinas: readonly LinhaDeDisciplina[],
   cursos: readonly LinhaDeCurso[],
   /**
-   * ⚠️ SPEC 021 (RC-12): COM DOIS CURRÍCULOS, A MESMA DISCIPLINA APARECE DUAS VEZES — uma por currículo — e o rótulo diz
-   *    de qual é. Com um currículo só (ou sem a lista), a sigla é a do curso, como sempre.
+   * ⚠️ SPEC 021 (RC-12): com dois currículos, a mesma disciplina existe uma vez em cada, e `curriculo` diz de qual é. Com
+   *    um só (ou sem a lista), ele é `null`. Desde a spec 043 o rótulo não vai mais dentro da sigla: a tela mostra uma
+   *    linha por curso e nome (`agruparPorCursoENome`) e os currículos ao lado.
    */
   curriculos: readonly LinhaDeCurriculo[] = [],
-): (DisciplinaDoPainel & { readonly ativa: boolean })[] {
+): (VersaoDaDisciplina & { readonly ativa: boolean })[] {
   const sigla = new Map(cursos.map((c) => [c.id, c.codigo]));
   const cursoInativo = new Map(cursos.map((c) => [c.id, c.status === "inativo"]));
-  const porCurso = new Map<string, number>();
-  for (const c of curriculos) porCurso.set(c.curso_id, (porCurso.get(c.curso_id) ?? 0) + 1);
   const curriculo = new Map(curriculos.map((c) => [c.id, c]));
+  /* Os currículos de cada curso: os lidos (só os ativos) e os que as disciplinas apontam (o desativado entra por aqui). */
+  const doCurso = new Map<string, Set<string>>();
+  const anotar = (cursoId: string, id: string) =>
+    doCurso.set(cursoId, (doCurso.get(cursoId) ?? new Set<string>()).add(id));
+  if (curriculos.length > 0) {
+    for (const c of curriculos) anotar(c.curso_id, c.id);
+    for (const d of disciplinas) if (d.curriculo_id) anotar(d.curso_id, d.curriculo_id);
+  }
   return disciplinas.map((d) => {
-    const doCurso = sigla.get(d.curso_id) ?? "—";
     const seu = d.curriculo_id ? curriculo.get(d.curriculo_id) : undefined;
     return {
       id: d.id,
       nome: d.nome_disciplina,
-      sigla:
-        seu && (porCurso.get(d.curso_id) ?? 0) > 1
-          ? `${doCurso} · ${rotuloDoCurriculo(seu)}`
-          : doCurso,
+      cursoId: d.curso_id,
+      sigla: sigla.get(d.curso_id) ?? "—",
+      curriculo:
+        (doCurso.get(d.curso_id)?.size ?? 0) <= 1 || !d.curriculo_id
+          ? null
+          : seu
+            ? { versao: seu.versao, rotulo: rotuloDoCurriculo(seu) }
+            : { versao: 0, rotulo: "currículo desativado" },
       ativa: d.status === "ativo" && cursoInativo.get(d.curso_id) !== true,
     };
   });

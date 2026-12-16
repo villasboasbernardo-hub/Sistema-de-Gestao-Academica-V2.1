@@ -30,6 +30,7 @@ import { gravarPrevistoProens } from "@/lib/acoes/previsto-proens";
 import { excluirTurma, excluirTurmaComRegistros } from "@/lib/acoes/turma";
 import { permissoesDoPerfil, pode } from "@/lib/autorizacao/matriz";
 import { usuarioDaSessao } from "@/lib/autorizacao/sessao";
+import { bancoTem } from "@/lib/banco/capacidades";
 import { COLUNAS_DA_ABRANGENCIA, linhasComAbrangencia } from "@/lib/calendario/abrangencia";
 import { ROTULO_DA_MODALIDADE } from "@/lib/constantes/curso";
 import {
@@ -72,7 +73,8 @@ import { lerParametros } from "@/lib/navegacao/esquema";
 import { criarClienteDeServidor } from "@/lib/supabase/server";
 
 import { alcanceDoPerfil } from "../../cursos/consulta";
-import { lerGradeDeDisciplinas } from "../../disciplinas/consulta";
+import { lerGradeDeDisciplinas, lerInstrutoresAtivos } from "../../disciplinas/consulta";
+import { AtualizarAoHabilitar } from "../../instrutores/AtualizarAoHabilitar";
 import { lerContagemPresencial } from "../contagem-presencial";
 import { lerRegimesDasSemanas } from "../regimes-das-semanas";
 import { AvisoDoRegimeNaoLido } from "../AvisoDoRegimeNaoLido";
@@ -438,6 +440,14 @@ export default async function FichaDaTurma({
     })),
   );
   const arquivada = arquivamento.arquivada;
+  /* Spec 044, item 16: habilitar pela turma. Sem a função no banco deste ambiente, a opção não aparece (RN-DEG-01). */
+  const cadastrados =
+    pode(permissoes, "habilitacao_pela_turma", "criar") &&
+    pode(permissoes, "disciplinas", "editar") &&
+    !arquivada &&
+    (await bancoTem("habilitar_na_turma"))
+      ? await lerInstrutoresAtivos()
+      : null;
   const historico = historicoDaTurma({
     trocas: trocas.map((t) => ({
       ordem: t.ordem,
@@ -525,6 +535,7 @@ export default async function FichaDaTurma({
 
   return (
     <section className="flex flex-col gap-5">
+      <AtualizarAoHabilitar />
       {arquivada ? (
         <div
           role="status"
@@ -841,6 +852,7 @@ export default async function FichaDaTurma({
                     turmaCodigo={turma.codigo as string}
                     escala={grade.escalaDeAntiguidade}
                     podeEditar={pode(permissoes, "disciplinas", "editar") && !arquivada}
+                    cadastrados={cadastrados}
                     avisoInicioDias={grade.avisoInicioDias}
                     hoje={hoje}
                     executadaDaTurma={andamento.executada}

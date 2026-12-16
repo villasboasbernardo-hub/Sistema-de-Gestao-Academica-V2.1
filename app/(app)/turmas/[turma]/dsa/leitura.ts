@@ -191,10 +191,12 @@ export type AvaliacaoParaVista = {
   /** Os números das sessões de vista ATIVAS (spec 014, FR-040). */
   readonly sessoes: readonly number[];
   /**
-   * Os números das SESSÕES DE APLICAÇÃO ativas (2, 3…; `RN-AV-12`, 16/10/2026) — a mesma prova serve ao tipo
-   * «Sessão de aplicação» do formulário, que abre a seguinte (`numeroDaProximaSessao`).
+   * Os números das SESSÕES DE APLICAÇÃO ativas (2, 3…; `RN-AV-12`, 16/10/2026) — a mesma prova serve ao
+   * «Dia de aplicação» do formulário, que abre a seguinte (`numeroDaProximaSessao`).
    */
   readonly sessoesDeAplicacao: readonly number[];
+  /** O item do currículo que ela cumpre; nulo = sem item. */
+  readonly itemId: string | null;
   /** O número da sessão que um lançamento novo abre — o seguinte ao maior ativo. */
   readonly proximaSessao: number;
   /** O rótulo da vista, com a avaliação do currículo quando ligada (`ofertaDaDisciplina`). */
@@ -215,6 +217,8 @@ export type FeriadoNaFaixa = {
   readonly descricao: string;
   /** A sigla do tipo (`tipoDaLinha`), ou `null` quando não informado. */
   readonly tipo: string | null;
+  /** O tipo está na coluna, e não só no prefixo do nome (spec 044, item 2). */
+  readonly tipoGravado: boolean;
   /** `true` quando a linha é de turmas escolhidas (não de todas). */
   readonly restrito: boolean;
   /** Quantas turmas escolhidas (0 = todas). */
@@ -1856,6 +1860,7 @@ export function montarSemanaDoDsa(
       sessoes: a.sessoes,
       proximaSessao: a.sessoes.reduce((m, n) => Math.max(m, n), 0) + 1,
       sessoesDeAplicacao: a.sessoesDeAplicacao,
+      itemId: a.avaliacao_curriculo_id,
       rotulo: a.rotulo,
     })),
     avaliacoesDoCurriculo: ofertas.flatMap(({ disciplinaId, oferta }) =>
@@ -2248,6 +2253,7 @@ function feriadosNaFaixa(linhas: readonly unknown[], siglas: readonly string[]):
       data: l.data,
       descricao: l.descricao,
       tipo: tipoDaLinha({ tipo: l.tipo?.valor ?? null, descricao: l.descricao }, siglas),
+      tipoGravado: l.tipo !== null,
       restrito: l.turmas.length > 0,
       turmasEscolhidas: l.turmas.length,
     }));

@@ -18,6 +18,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { apagarConta, chaveLocal, criarConta, emailDeTeste } from "./conta-de-teste";
 import { ANO, limparDsa, SEGUNDA, SEMANA, semearDsa, type DsaSemeado } from "./dsa-de-teste";
 import {
+  abrirRecolhido,
   escolherDisciplina,
   escolherDisciplinaEUnidade,
   irParaASemanaDoDia,
@@ -323,7 +324,7 @@ test.describe("⚠️ `D-DSA-1` · aula SEM unidade em QUALQUER disciplina: aler
     await expect(page.locator("#dsa-unidade")).toHaveValue("");
     const alerta = page.locator('[data-slot="alerta-sem-unidade"]');
     await expect(alerta).toBeVisible();
-    await expect(alerta).toContainText("a CH desta aula não entra no controle por UE");
+    await expect(alerta).toContainText("Sem UE: não entra no controle por UE");
     await expect(page.locator('label[for="dsa-conteudo"]')).toContainText("obrigatório");
 
     await escolherNoSeletor(page, SEMEADO.nomeHabilitado);
@@ -567,6 +568,7 @@ test.describe("`RF-EXTRA-01` e `Q-8` · a atividade não letiva", () => {
     await expect(page.locator("#dsa-disciplina")).toHaveCount(0);
 
     /* E o responsável de fora do cadastro tem campo próprio (`Q-8`). */
+    await abrirRecolhido(page, "nome-livre-recolhido");
     await expect(page.locator("#dsa-responsavel-externo")).toBeVisible();
   });
 });

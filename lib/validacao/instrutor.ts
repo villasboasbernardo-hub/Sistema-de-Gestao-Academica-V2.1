@@ -25,6 +25,7 @@ import { z } from "zod";
 
 import { UFS } from "@/lib/constantes/instrutor";
 import { ehCapacitacaoDidatica, emOrdemDaLista } from "@/lib/dominio/capacitacao-didatica";
+import { CELULAS_DA_GRADE, DISPOSICOES } from "@/lib/dominio/disponibilidade-semanal";
 import { ehMilitar } from "@/lib/dominio/militar-ou-civil";
 import {
   limparMascara,
@@ -209,6 +210,13 @@ export const esquemaDeDadosPessoais = z.object({
   endereco_cep: comMascara("O CEP deve ter 8 dígitos.", [8], mascararCep),
 });
 
+/** A grade da semana (spec 044, item 14). Fora do bloco funcional: a tela só a manda quando o banco tem a coluna. */
+const gradeSemanal = z
+  .partialRecord(z.enum(CELULAS_DA_GRADE), z.enum(DISPOSICOES), {
+    error: "Grade de preferências inválida.",
+  })
+  .optional();
+
 /**
  * Cadastro novo: os quatro de todo instrutor **e** a especialidade de militar (`RN-INST-03` delimitado).
  *
@@ -216,6 +224,7 @@ export const esquemaDeDadosPessoais = z.object({
  * salvando (decisão de Bernardo Villas Boas, 15/09/2026).
  */
 export const esquemaDeCriacaoDeInstrutor = z.object({
+  disponibilidade_semanal: gradeSemanal,
   funcional: esquemaFuncionalDeInstrutor.superRefine((f, ctx) => {
     if (ehMilitar(f.posto_graduacao) && f.esp_hab_obs === null) {
       ctx.addIssue({ code: "custom", path: ["esp_hab_obs"], message: ESPECIALIDADE_DE_MILITAR });
@@ -225,6 +234,7 @@ export const esquemaDeCriacaoDeInstrutor = z.object({
 
 export const esquemaDeEdicaoDeInstrutor = z.object({
   id: z.guid("Instrutor inválido."),
+  disponibilidade_semanal: gradeSemanal,
   funcional: esquemaFuncionalDeInstrutor,
 });
 

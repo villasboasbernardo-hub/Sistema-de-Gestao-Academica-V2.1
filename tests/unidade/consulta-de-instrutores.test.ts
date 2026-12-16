@@ -101,7 +101,7 @@ describe("`FR-025` · os filtros entram na mesma consulta, em E lógico", () => 
       expect.arrayContaining([
         ["eq", "status", "inativo"],
         ["eq", "om", "CIAARA"],
-        ["eq", "categoria", "Militar"],
+        ["in", "categoria", ["Militar"]],
         ["eq", "regime_trabalho", "20h"],
         ["eq", "nivel_escolaridade", "Superior"],
         ["contains", "capacitacoes_didaticas", ["C-Exp-TE"]],

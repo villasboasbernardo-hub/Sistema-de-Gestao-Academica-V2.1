@@ -430,6 +430,8 @@ garantia do motor. Cite-a quando precisar do exemplo.
 >   com; dia exato opcional; situação manual só «cancelada»/«não realizada», com justificativa) e o vínculo com as turmas
 >   do ano. A execução é o lançamento de APOINST do DSA (`atividades_nao_letivas.apoinst_evento_id`) e a APOINST planejada
 >   (`apoinst_planejadas.evento_id`); a situação é derivada. Carregado por migration de dado dos CSV versionados.
+> - **`permissoes_alteracoes`** *(emenda PROPOSTA de 16/12/2026, spec 044, item 11, a confirmar no portão 9.4)* — a trilha da
+>   matriz de permissões: perfil, recurso, ação, valor antes e depois, quem e quando. Só de acréscimo, gravada por gatilho.
 >
 > ⚠️ O `.docx` **não** recebeu esta emenda (regra de precedência do `.md`, 17/09/2026).
 
