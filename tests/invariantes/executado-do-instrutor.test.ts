@@ -1,6 +1,8 @@
 /**
- * Spec 039 (Bloco 23, TC-004) — **a leitura do executado por instrutor dá o MESMO total de `vw_instrutor_carga_anual`**,
- * descontado o TA fora do DSA (que a view anual não conta — TC-012, fora do bloco).
+ * Spec 039 (Bloco 23, TC-004) — **a leitura do executado por instrutor dá o MESMO total da ficha**: `vw_instrutor_carga_anual`
+ * mais o TA fora do DSA (`lerTaForaDoDsa`, spec 040, item 1), que a view anual não conta (PEND-040-1).
+ *
+ * ⚠️ Se a view passar a contar o fora do DSA, a ficha contaria em dobro: este teste reprova.
  *
  * ⚠️ **SÃO DUAS IMPLEMENTAÇÕES DA MESMA REGRA** (a view, em SQL; `fatosDeAvaliacao`, em TypeScript, para não precisar de
  *    migration), e só este teste as mantém iguais. Ele compara TODOS os instrutores do ano que a sessão lê: na base semeada,
@@ -14,6 +16,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { lerTurmasDoAno } from "@/app/(app)/cronograma/leitura";
 import { montarTurmasDoAno } from "@/app/(app)/cronograma/montagem-do-ano";
 import { lerFatosPorInstrutor } from "@/lib/cronograma/ler-fatos-por-instrutor";
+import { lerTaForaDoDsa } from "@/lib/cronograma/ler-ta-fora-do-dsa";
 import { cargaPorDisciplina } from "@/lib/dominio/cronograma/carga-do-instrutor";
 
 import { apagarConta, chaveLocal, criarConta, emailDeTeste } from "../e2e/conta-de-teste";
@@ -21,6 +24,7 @@ import { sessaoDe } from "../e2e/curso-de-teste";
 import { ANO, limparDsa, QUINTA, SEGUNDA, semearDsa, type DsaSemeado } from "../e2e/dsa-de-teste";
 
 const PROCESSO = 96;
+const FORA_DO_DSA = 25;
 type Cliente = Parameters<typeof lerFatosPorInstrutor>[0];
 
 const admin = createClient(chaveLocal("API_URL"), chaveLocal("SECRET_KEY"), {
@@ -48,7 +52,7 @@ beforeAll(async () => {
   turmaId = (await um("turmas", "id", "codigo", semeado.turmaComRelogio)).id!;
   const { data: prova, error } = await admin
     .from("avaliacoes")
-    .select("id, instrutor_responsavel_id")
+    .select("id, disciplina_id, instrutor_responsavel_id")
     .eq("turma_id", turmaId)
     .eq("data_avaliacao", QUINTA)
     .single();
@@ -65,6 +69,27 @@ beforeAll(async () => {
     const r = await admin.from(tabela).insert(linhas);
     if (r.error) throw new Error(`${tabela}: ${r.error.message}`);
   };
+  /* Spec 040: 25 TA fora do DSA, do condutor — o caso que separa a view (sem eles) da ficha (com eles). */
+  /* A semente não cria a linha da turma, onde o TA fora do DSA se registra; a limpeza (`limparDsa`) leva as duas. */
+  await gravar("turma_disciplina", [{ turma_id: turmaId, disciplina_id: prova.disciplina_id }]);
+  const { data: linha, error: semLinha } = await admin
+    .from("turma_disciplina")
+    .select("id, disciplina_id")
+    .eq("turma_id", turmaId)
+    .eq("disciplina_id", prova.disciplina_id as string)
+    .single();
+  if (semLinha || !linha) throw new Error(`linha da turma: ${semLinha?.message}`);
+  await gravar("ta_fora_do_dsa", [
+    {
+      turma_disciplina_id: linha.id,
+      turma_id: turmaId,
+      disciplina_id: linha.disciplina_id,
+      data: "2026-04-14",
+      tempos: FORA_DO_DSA,
+      instrutor_id: condutorId,
+      observacao: "Conteúdo Ministrado EAD",
+    },
+  ]);
   const base = { avaliacao_id: prova.id, status: "ativo", salvo: true, ta_inicial: 1 };
   await gravar("sessoes_de_aplicacao", [
     {
@@ -96,12 +121,13 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
+  if (turmaId) await admin.from("ta_fora_do_dsa").delete().eq("turma_id", turmaId);
   await limparDsa(semeado);
   await apagarConta(EMAIL);
 });
 
-describe("RN-INST-04 · o executado do instrutor é o da view anual", () => {
-  it("o total por instrutor, somado dos fatos, é o `ta_ministrado_ano` — para todos os instrutores do ano", async () => {
+describe("RN-INST-04 · o executado do instrutor é o da view anual mais o fora do DSA", () => {
+  it("o total por instrutor, somado dos fatos, é o `ta_ministrado_ano` mais o fora do DSA — para todos os instrutores do ano", async () => {
     const { data: turmas } = await sessao.from("turmas").select("id").eq("ano_letivo", ANO);
     const ids = ((turmas ?? []) as { id: string }[]).map((t) => t.id);
     const lido = await lerFatosPorInstrutor(sessao as unknown as Cliente, ids);
@@ -121,6 +147,15 @@ describe("RN-INST-04 · o executado do instrutor é o da view anual", () => {
         .map((l) => [l.instrutor_id, Number(l.ta_ministrado_ano)]),
     );
     expect(daView.size, "a semente não deu tempo a ninguém").toBeGreaterThanOrEqual(2);
+    const fora = await lerTaForaDoDsa(sessao as unknown as Cliente, { ano: ANO });
+    expect(fora.erro).toBeNull();
+    expect(
+      fora.dados
+        .filter((l) => l.turmaId === turmaId)
+        .map((l) => [l.instrutorId, l.tempos, l.observacao]),
+    ).toEqual([[condutorId, FORA_DO_DSA, "Conteúdo Ministrado EAD"]]);
+    for (const l of fora.dados)
+      if (l.instrutorId) daView.set(l.instrutorId, (daView.get(l.instrutorId) ?? 0) + l.tempos);
     const dosFatos = new Map(
       [...porInstrutor]
         .map(([id, fatos]) => [id, cargaPorDisciplina([], fatos).totalMinistrado] as const)

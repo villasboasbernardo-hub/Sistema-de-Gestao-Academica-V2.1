@@ -28,6 +28,8 @@ import { vazioDaListaDeInstrutores } from "@/lib/dominio/dsa/instrutores-da-aula
 import type { InstrutorParaExibir } from "@/lib/dominio/nome-instrutor";
 import { ROTULO_NOME_LIVRE, type RegraDoResponsavel } from "@/lib/dominio/responsavel";
 
+import { Recolhivel } from "./PecasDoCartao";
+
 export type ResponsavelOuNomeLivreProps = {
   readonly regra: RegraDoResponsavel;
   readonly instrutores: readonly InstrutorParaExibir[];
@@ -52,6 +54,8 @@ export type ResponsavelOuNomeLivreProps = {
     readonly valor: string;
     readonly aoMudar: (texto: string) => void;
   };
+  /** Spec 040 (item 5): o nome livre recolhido — abre com valor ou com a recusa dele. Ausente, fica à vista. */
+  readonly recolher?: { readonly erro: boolean };
 };
 
 export function ResponsavelOuNomeLivre({
@@ -69,7 +73,33 @@ export function ResponsavelOuNomeLivre({
   aoMudarNomeLivre,
   slot,
   om,
+  recolher,
 }: ResponsavelOuNomeLivreProps) {
+  const deFora = (
+    <div className="grid gap-2 sm:grid-cols-2">
+      <div className="flex flex-col gap-1">
+        <Label htmlFor={idDoNomeLivre}>{ROTULO_NOME_LIVRE}</Label>
+        <Input
+          id={idDoNomeLivre}
+          value={nomeLivre}
+          onChange={(e) => aoMudarNomeLivre(e.target.value)}
+          placeholder={exemplo}
+        />
+      </div>
+      {om !== undefined ? (
+        <div className="flex flex-col gap-1">
+          <Label htmlFor={om.id}>OM do responsável de fora (opcional)</Label>
+          <Input
+            id={om.id}
+            value={om.valor}
+            maxLength={120}
+            onChange={(e) => om.aoMudar(e.target.value)}
+            placeholder="A organização militar, por extenso ou sigla"
+          />
+        </div>
+      ) : null}
+    </div>
+  );
   const conteudo = (
     <>
       {/*
@@ -106,27 +136,18 @@ export function ResponsavelOuNomeLivre({
         </Button>
       ) : null}
       {regra.nomeLivre && instrutorId === "" ? (
-        <div className="flex flex-col gap-1">
-          <Label htmlFor={idDoNomeLivre}>{ROTULO_NOME_LIVRE}</Label>
-          <Input
-            id={idDoNomeLivre}
-            value={nomeLivre}
-            onChange={(e) => aoMudarNomeLivre(e.target.value)}
-            placeholder={exemplo}
-          />
-        </div>
-      ) : null}
-      {om !== undefined && regra.nomeLivre && instrutorId === "" ? (
-        <div className="flex flex-col gap-1">
-          <Label htmlFor={om.id}>OM do responsável de fora (opcional)</Label>
-          <Input
-            id={om.id}
-            value={om.valor}
-            maxLength={120}
-            onChange={(e) => om.aoMudar(e.target.value)}
-            placeholder="A organização militar, por extenso ou sigla"
-          />
-        </div>
+        recolher === undefined ? (
+          deFora
+        ) : (
+          <Recolhivel
+            rotulo="Não está no cadastro? Outro responsável"
+            temValor={nomeLivre.trim() !== "" || (om?.valor ?? "").trim() !== ""}
+            temErro={recolher.erro}
+            slot="nome-livre-recolhido"
+          >
+            {deFora}
+          </Recolhivel>
+        )
       ) : null}
     </>
   );

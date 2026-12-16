@@ -671,10 +671,11 @@ test.describe("RT-6 · o ano da turma (conferência de 24/10/2026)", () => {
    *    período da T2 e o alerta nomeia as semanas dele. As semanas de dezembro do ano corrente (o começo da T2) ficam de
    *    fora pela D-41 da spec 025: o alerta mostra só as semanas do ano escolhido.
    * ⚠️ CONTROLE, no ano corrente: a previsão da T1 cabe no período dela, e a janela continua a previsão — duas semanas,
-   *    não o período inteiro (o recorte da D-9, não a letra). Passa antes e depois, e prova que a semente gera alerta:
-   *    o vermelho do ano seguinte é da janela, não da falta de carga acima da faixa.
+   *    não o período inteiro (o recorte da D-9, não a letra).
+   * ⚠️ EMENDA (spec 040, item 2): o alerta deixou de sair em outro ano e nas semanas que passaram; a coluna «Janela
+   *    prevista» continua a provar o recorte, e o alerta com semanas por vir é provado em `instrutores.spec.ts`.
    */
-  test("FR-004 · no ano da turma de outro ano, a janela é o período da turma e o alerta lilás vê as semanas dele", async ({
+  test("FR-004 · no ano da turma de outro ano, a janela é o período da turma; o alerta lilás é só do ano vigente e do que falta", async ({
     page,
   }) => {
     await entrar(page, EMAIL, "/inicio");
@@ -694,10 +695,17 @@ test.describe("RT-6 · o ano da turma (conferência de 24/10/2026)", () => {
     // O ano corrente (controle): a T1, com a previsão dentro do período dela.
     await expect(carga).toContainText(`Carga horária de ${ANO}`, { timeout: 15_000 });
     await expect(linhaDa("T1")).toContainText(intervalo(PREVISAO));
-    await expect(alerta).toContainText(titulo(ANO));
-    expect(await semanasDoAlerta(alerta), "o controle: as semanas da T1 mudaram").toEqual(
-      semanasNoAno(PREVISAO, ANO),
-    );
+    /*
+     * ⚠️ Spec 040 (item 2; Bernardo Villas Boas, 15/12/2026): o alerta é do ano vigente e do que ainda será executado. A
+     *    previsão da T1 é de março: até lá o alerta a nomeia; depois, nenhum — o dia em que o teste roda decide.
+     */
+    const porVir = semanasNoAno(
+      { inicio: semanaIsoDe(hojeNaCiaara())!.segunda, termino: PREVISAO.termino },
+      ANO,
+    ).filter((s) => semanasNoAno(PREVISAO, ANO).includes(s));
+    await expect(alerta).toHaveCount(porVir.length > 0 ? 1 : 0);
+    if (porVir.length > 0) await expect(alerta).toContainText(titulo(ANO));
+    expect(await semanasDoAlerta(alerta), "o alerta nomeou semana que já passou").toEqual(porVir);
 
     // O ano da T2.
     await escolherAno(page, ANO + 1);
@@ -706,16 +714,8 @@ test.describe("RT-6 · o ano da turma (conferência de 24/10/2026)", () => {
     await expect
       .soft(linhaDa("T2"), "a «Janela prevista» saiu do período da turma")
       .toContainText(intervalo(PERIODO_T2));
-    await expect(alerta, "o alerta lilás não viu a turma do ano seguinte").toHaveCount(1);
-    await expect(alerta).toContainText(titulo(ANO + 1));
-    const semanas = semanasNoAno(PERIODO_T2, ANO + 1);
-    expect(semanas[0], "a amostra: a T2 começa no ano anterior ao dela").toBe(`1/${ANO + 1}`);
-    expect(await semanasDoAlerta(alerta), "o alerta não tem as semanas do período da T2").toEqual(
-      semanas,
-    );
-    // A média cadastrada vence (D-10): 30 TA ÷ 2 semanas da disciplina, em toda semana da janela.
-    const linhas = await alerta.locator("li").allInnerTexts();
-    expect(linhas.filter((l) => !l.endsWith(": 15 h, acima da faixa de 8 a 12 h."))).toEqual([]);
+    /* Spec 040 (item 2): em outro ano, nenhum alerta — adotado pela letra do pedido; antes, as semanas da T2. */
+    await expect(alerta, "o alerta de faixa saiu em ano que não é o vigente").toHaveCount(0);
   });
 
   test("o filtro Curso de Instrutores: o habilitado (sem ano) OU o designado no ano; com «Selecionado: Sim», só o designado", async ({

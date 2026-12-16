@@ -23,6 +23,7 @@ import {
   limparInstrutores,
   semearInstrutores,
   type AmostraDeInstrutores,
+  semanasAVencerDaAmostra,
 } from "./instrutores-de-teste";
 
 let cliente: SupabaseClient | undefined;
@@ -994,7 +995,9 @@ test.describe("`SC-006` · o alerta de faixa avisa, nomeia a semana e não bloqu
     await expect(naFicha).toContainText(
       `Carga semanal prevista acima da faixa do regime em ${new Date().getFullYear()}`,
     );
-    expect(((await naFicha.textContent()) ?? "").match(SEMANA_14H) ?? []).toHaveLength(4);
+    expect(((await naFicha.textContent()) ?? "").match(SEMANA_14H) ?? []).toHaveLength(
+      semanasAVencerDaAmostra(4),
+    );
 
     // FR-018 · o alerta não condiciona nada: desativar continua habilitado, e gravar também.
     await expect(
@@ -1009,7 +1012,9 @@ test.describe("`SC-006` · o alerta de faixa avisa, nomeia a semana e não bloqu
     await abrirAvisosPeloSininho(page);
     const aviso = avisoDaChave(page, `instrutores:acima-da-faixa:${amostra.codigos.ctMaisAntigo}`);
     await expect(aviso).toContainText("Carga semanal prevista acima da faixa do regime");
-    expect(((await aviso.textContent()) ?? "").match(SEMANA_14H) ?? []).toHaveLength(4);
+    expect(((await aviso.textContent()) ?? "").match(SEMANA_14H) ?? []).toHaveLength(
+      semanasAVencerDaAmostra(4),
+    );
     await aviso.getByRole("link").click();
     await expect
       .poll(() => new URL(page.url()).pathname)
@@ -1131,10 +1136,10 @@ test.describe("`SC-006` · o alerta de faixa avisa, nomeia a semana e não bloqu
     ).toHaveCount(0);
   });
 
-  test("CHK005 (RT-6) · a turma do ano conta no ano dela, e o alerta nomeia só as semanas do ano", async ({
+  test("CHK005 (RT-6) · a turma do ano conta no ano dela, e o alerta nomeia só as semanas do ano que ainda não passaram", async ({
     page,
   }) => {
-    // 01/12 do ano anterior a 31/01 do corrente, 25 h por semana: acima da faixa de 8 a 12 h do 20h.
+    /* Quatro semanas que já passaram e cinco a partir desta, 25 h em todas: acima da faixa de 8 a 12 h do 20h. */
     const ano = new Date().getFullYear();
     await abrirFicha(page, amostra.codigos.semCapacitacao);
     /*
@@ -1154,7 +1159,10 @@ test.describe("`SC-006` · o alerta de faixa avisa, nomeia a semana e não bloqu
       ((await alerta.textContent()) ?? "").match(
         /Semana [0-9]+\/[0-9]{4} [(][^)]*[)]: [^.]*[.]/g,
       ) ?? [];
-    expect(semanas.length, "a parte do ano corrente não alertou").toBeGreaterThanOrEqual(4);
+    /* Spec 040 (item 2): «não mais ao que já passou» — a primeira é a corrente, e as quatro anteriores não saem. */
+    expect(semanas.length, "o alerta nomeou semana que já passou, ou faltou a por vir").toBe(
+      semanasAVencerDaAmostra(5),
+    );
     for (const texto of semanas) {
       expect(texto, "semana de outro ano entrou no alerta").toMatch(
         new RegExp(`^Semana [0-9]+/${ano} [(].*: 25 h, acima da faixa de 8 a 12 h[.]$`),

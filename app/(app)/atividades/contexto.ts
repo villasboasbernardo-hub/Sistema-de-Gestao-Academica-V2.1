@@ -15,7 +15,7 @@ export type ContextoDoModulo = {
    * (gotcha 4; achado da revisão do Bloco 18 nas abas Palestras e APOINST).
    */
   readonly alcance: "todos" | "recortado";
-  /** A aba Calendário existe para quem tem `calendario.*` (spec 023, D-6). */
+  /** A aba Calendário: quem tem `calendario.*` (spec 023, D-6) ou lança a parada de uma turma (spec 040). */
   readonly temCalendario: boolean;
   readonly valores: Readonly<Record<string, string | number | readonly string[]>>;
 };

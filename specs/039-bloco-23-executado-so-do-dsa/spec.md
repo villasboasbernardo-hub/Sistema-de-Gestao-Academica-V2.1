@@ -56,7 +56,8 @@ Os números do executado conferiram; 12 achados resolvidos. Os novos:
 - **SC-1:** no caso LHFC (cinco semanas, seis designados «simultâneo» com 200 TA), o executado é 64/40/24/72/168/104 nas
   semanas do DSA, e o da turma é 168. No da C-Ap-HN (um só designado), 180/180/90 e turma 180.
 - **SC-2:** o total do executado de cada instrutor é o `ta_ministrado_ano` de `vw_instrutor_carga_anual`, descontado o TA
-  fora do DSA — `tests/invariantes/executado-do-instrutor.test.ts`.
+  fora do DSA — `tests/invariantes/executado-do-instrutor.test.ts`. ⚠️ **Emendado pela spec 040 (15/12/2026):** é o da view
+  **mais** o TA fora do DSA, que passa a contar na ficha e no cronograma, com o aviso da origem.
 - **SC-3:** na ficha, a soma da coluna Ministrado é «Ministrada no ano».
 
 ## 5. Fora do bloco

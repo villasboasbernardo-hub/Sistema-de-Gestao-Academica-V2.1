@@ -88,12 +88,14 @@ import { dataComDiaDaSemana } from "@/lib/formato/data";
 import { EscolhaSimples } from "./EscolhaSimples";
 import {
   ALERTA_SEM_UNIDADE,
+  lugarDaRecusa,
   type DisciplinaOferecida,
   type ResultadoDaAcao,
   type UnidadeOferecida,
 } from "./FormularioDeLancamento";
 import { AutoriaNoCartao } from "./AutoriaNoCartao";
 import { InstrutoresAdicionais } from "./InstrutoresAdicionais";
+import { PeDoCartao, Recolhivel } from "./PecasDoCartao";
 import { ResponsavelOuNomeLivre } from "./ResponsavelOuNomeLivre";
 
 /** O fato escolhido, como a grade o conhece. */
@@ -247,6 +249,8 @@ export function AcoesDoBloco({
   const [local, definirLocal] = React.useState(g.local ?? "");
   const [instrumentoId, definirInstrumento] = React.useState(g.instrumentoId ?? "");
   const [recusa, definirRecusa] = React.useState<string | null>(null);
+  /* Spec 040: de quem é a recusa — o recolhido que a causou abre sozinho. */
+  const [campoDaRecusa, definirCampoDaRecusa] = React.useState<string | null>(null);
   const [avisos, definirAvisos] = React.useState<readonly { codigo: string; texto: string }[]>([]);
   const [agindo, definirAgindo] = React.useState(false);
 
@@ -305,12 +309,14 @@ export function AcoesDoBloco({
 
   async function executar(acao: () => Promise<ResultadoDaAcao>): Promise<void> {
     definirRecusa(null);
+    definirCampoDaRecusa(null);
     definirAvisos([]);
     definirAgindo(true);
     const resposta = await acao();
     definirAgindo(false);
     if (!resposta.ok) {
       definirRecusa(resposta.mensagem);
+      definirCampoDaRecusa(lugarDaRecusa(resposta.campo));
       return;
     }
     definirAvisos(resposta.avisos);
@@ -353,9 +359,16 @@ export function AcoesDoBloco({
       const novoLivre = novoInstrutor === null ? texto(nomeLivre) : null;
       if (novoInstrutor !== g.instrutorId) m["instrutorId"] = novoInstrutor;
       if (novoLivre !== (g.responsavelExterno ?? null)) m["responsavelExterno"] = novoLivre;
-      /* RA-4: a OM anda com o nome de fora — sem nome, ela vai nula. */
-      const novaOm = novoLivre === null ? null : texto(omDoExterno);
+      /*
+       * RA-4: a OM anda com o nome de fora. Apagar o nome gravado continua apagando a OM gravada com ele; a OM ESCRITA sem
+       * nome vai com o nome nulo, para a ação recusá-la com a frase (TC-022) — antes era descartada calada.
+       */
+      const omEscrita = novoInstrutor === null ? texto(omDoExterno) : null;
+      const omSemNome =
+        novoLivre === null && omEscrita !== null && omEscrita !== (g.responsavelExternoOm ?? null);
+      const novaOm = novoLivre === null && !omSemNome ? null : omEscrita;
       if (novaOm !== (g.responsavelExternoOm ?? null)) m["responsavelExternoOm"] = novaOm;
+      if (omSemNome) m["responsavelExterno"] = null;
       /* RA-4: o «Conta como», a disciplina que ele pede e o vínculo — só o que mudou. */
       if (categoriaDoTipo !== null) {
         /* Só o que a pessoa MEXEU: a escolha gravada igual ao padrão novo do tipo não vira «padrão» em silêncio. */
@@ -392,6 +405,7 @@ export function AcoesDoBloco({
    * DSA*, regra do nome longo do Bloco 2); aqui eles saem inteiros, quebrando a linha.
    */
   const disciplinaPorExtenso = disciplinas.find((d) => d.id === disciplinaGravada);
+  const comAdicionais = ehAula && listaDeQuemMinistra.length > 0;
   /* Gravado com aviso: o cartão fica aberto para a leitura, e o «Cancelar» já não cancela nada — vira «Fechar». */
   const gravadoComAviso = avisos.length > 0;
 
@@ -399,12 +413,19 @@ export function AcoesDoBloco({
     <section
       data-slot="acoes-do-bloco"
       aria-label={`Lançamento: ${titulo}`}
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-2"
     >
       <p className="text-sm text-texto break-words" data-slot="bloco-escolhido">
-        <strong>{titulo}</strong>
+        {/*
+          Spec 040 (TC-016): na AULA, o título curto é a própria disciplina abreviada — fica só o extenso. Nos outros tipos ele
+          diz O QUE é o lançamento (prova, vista, atividade), e fica.
+        */}
+        {ehAula && disciplinaPorExtenso ? null : <strong>{titulo}</strong>}
         {disciplinaPorExtenso ? (
-          <span className="block" data-slot="disciplina-por-extenso">
+          <span
+            className={ehAula ? "block font-semibold" : "block"}
+            data-slot="disciplina-por-extenso"
+          >
             {disciplinaPorExtenso.codigo} — {disciplinaPorExtenso.nome}
           </span>
         ) : null}
@@ -413,15 +434,16 @@ export function AcoesDoBloco({
             {fato.instrutor}
           </span>
         ) : null}
-        <span className="block text-xs text-texto-suave">
-          {fato.semPosicao
-            ? `${dataComDiaDaSemana(fato.data)} · sem posição`
-            : `${dataComDiaDaSemana(fato.data)} · a partir do tempo ${fato.taInicial ?? "—"}`}
-        </span>
+        {/* O dia e o tempo estão nos campos logo abaixo; só o que os campos não dizem sai aqui. */}
+        {fato.semPosicao ? (
+          <span className="block text-xs text-texto-suave">
+            sem posição: escolha o dia e o início
+          </span>
+        ) : null}
       </p>
       <AutoriaNoCartao autoria={autoria} naoLida={autoriaNaoLida} />
 
-      <div className="flex flex-wrap items-end gap-2">
+      <div className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_7rem]">
         <EscolhaSimples
           id="dsa-mover-dia"
           rotulo="Dia"
@@ -448,7 +470,7 @@ export function AcoesDoBloco({
             max={12}
             value={tempos}
             onChange={(e) => definirTempos(e.target.value)}
-            className="w-24 tabular-nums"
+            className="tabular-nums"
           />
         </div>
       </div>
@@ -505,19 +527,30 @@ export function AcoesDoBloco({
               onChange={(e) => definirConteudo(e.target.value)}
             />
           </div>
-          {/* Bloco 16 (FR-003): a técnica de ensino é só da AULA. */}
-          {ehAula ? (
-            <EscolhaSimples
-              id="dsa-editar-tecnica"
-              rotulo="Técnica de ensino"
-              textoVazio="—"
-              valor={tecnica}
-              aoMudar={definirTecnica}
-              opcoes={tecnicas.map((t) => ({ valor: t, rotulo: t }))}
-            />
-          ) : null}
         </>
       ) : null}
+
+      {/* Bloco 16 (FR-003): a técnica de ensino é só da AULA — na linha do local (spec 040). */}
+      <div className={ehAula ? "grid gap-2 sm:grid-cols-2" : undefined}>
+        {ehAula ? (
+          <EscolhaSimples
+            id="dsa-editar-tecnica"
+            rotulo="Técnica de ensino"
+            textoVazio="—"
+            valor={tecnica}
+            aoMudar={definirTecnica}
+            opcoes={tecnicas.map((t) => ({ valor: t, rotulo: t }))}
+          />
+        ) : null}
+        <div className="flex flex-col gap-1">
+          <Label htmlFor="dsa-editar-local">Local</Label>
+          <Input
+            id="dsa-editar-local"
+            value={local}
+            onChange={(e) => definirLocal(e.target.value)}
+          />
+        </div>
+      </div>
 
       {temInstrumento ? (
         <EscolhaSimples
@@ -532,8 +565,7 @@ export function AcoesDoBloco({
 
       {ehSessaoDeAplicacao ? (
         <p className="text-texto-suave text-sm" data-slot="responsavel-da-sessao">
-          Quem aplica e quem fiscaliza esta sessão são os da prova: troque-os no lançamento da 1ª
-          sessão.
+          Quem aplica e quem fiscaliza são os da prova: troque-os no lançamento do 1º dia.
         </p>
       ) : null}
 
@@ -580,20 +612,6 @@ export function AcoesDoBloco({
           opcoes={disciplinas.map((d) => ({ valor: d.id, rotulo: `${d.codigo} — ${d.nome}` }))}
         />
       ) : null}
-      {temVinculo ? (
-        <EscolhaSimples
-          id="dsa-editar-vinculo"
-          rotulo="Cumpre (opcional)"
-          textoVazio="Não cumpre atividade prevista (avulsa)"
-          valor={vinculo}
-          aoMudar={definirVinculo}
-          {...(opcoesDaAtividade?.avisoDoVinculo
-            ? { ajuda: opcoesDaAtividade.avisoDoVinculo }
-            : {})}
-          opcoes={opcoesDoVinculo}
-        />
-      ) : null}
-
       {temQuemMinistra && ehAula && listaDeQuemMinistra.length === 0 ? (
         /*
          * RD-1 (Bloco 11): a disciplina escolhida não tem habilitado — a frase, no lugar do seletor vazio. ⚠️ Sem
@@ -639,6 +657,7 @@ export function AcoesDoBloco({
           nomeLivre={nomeLivre}
           aoMudarNomeLivre={definirNomeLivre}
           slot="responsavel-do-lancamento"
+          recolher={{ erro: campoDaRecusa === "responsavel" }}
           /* RA-4 (Bloco 18): na atividade, a OM do responsável de fora. */
           {...(ehAtividade
             ? {
@@ -651,18 +670,6 @@ export function AcoesDoBloco({
             : {})}
         />
       ) : null}
-      {/* RD-9 (Bloco 16): os instrutores adicionais da AULA, habilitados na disciplina escolhida. */}
-      {ehAula && listaDeQuemMinistra.length > 0 ? (
-        <InstrutoresAdicionais
-          id="dsa-editar-instrutores-adicionais"
-          listaDaAula={listaDeQuemMinistra}
-          quemMinistra={instrutorId}
-          escolhidos={adicionais}
-          aoMudar={definirAdicionais}
-          escala={escala}
-          podeLerInstrutores={podeLerInstrutores}
-        />
-      ) : null}
       {gravadoForaDaLista ? (
         <p className="text-xs text-atrasado-tinta" data-slot="instrutor-nao-habilitado">
           {fato.instrutor ?? "O instrutor gravado"} não está habilitado nesta disciplina: escolha um
@@ -670,39 +677,72 @@ export function AcoesDoBloco({
         </p>
       ) : null}
 
-      <div className="flex flex-col gap-1">
-        <Label htmlFor="dsa-editar-local">Local</Label>
-        <Input id="dsa-editar-local" value={local} onChange={(e) => definirLocal(e.target.value)} />
-      </div>
+      {/* Spec 040 (item 5): o que quase nenhum lançamento usa, recolhido — com valor GRAVADO, abre sozinho. */}
+      {temVinculo || comAdicionais ? (
+        <Recolhivel
+          rotulo={`Mais opções: ${temVinculo ? "o que cumpre" : "outros instrutores"}`}
+          temValor={(temVinculo && vinculo !== "") || (comAdicionais && adicionais.length > 0)}
+          temErro={campoDaRecusa === "vinculo" || campoDaRecusa === "opcoes"}
+          slot="mais-opcoes"
+        >
+          {temVinculo ? (
+            <EscolhaSimples
+              id="dsa-editar-vinculo"
+              rotulo="Cumpre (opcional)"
+              textoVazio="Não cumpre atividade prevista (avulsa)"
+              valor={vinculo}
+              aoMudar={definirVinculo}
+              {...(opcoesDaAtividade?.avisoDoVinculo
+                ? { ajuda: opcoesDaAtividade.avisoDoVinculo }
+                : {})}
+              opcoes={opcoesDoVinculo}
+            />
+          ) : null}
 
-      {recusa ? (
-        <p role="alert" className="text-conflito-tinta text-sm" data-slot="recusa-da-acao">
-          {recusa}
-        </p>
-      ) : null}
-
-      {avisos.length > 0 ? (
-        <div role="status" data-slot="avisos-da-acao" className="flex flex-col gap-1">
-          <p className="text-sm font-medium text-atrasado-tinta">
-            Gravado, com {avisos.length} aviso(s):
-          </p>
-          <ul className="list-disc pl-5 text-sm text-atrasado-tinta">
-            {avisos.map((a) => (
-              <li key={a.codigo}>{a.texto}</li>
-            ))}
-          </ul>
-        </div>
+          {/* RD-9 (Bloco 16): os instrutores adicionais da AULA, habilitados na disciplina escolhida. */}
+          {comAdicionais ? (
+            <InstrutoresAdicionais
+              id="dsa-editar-instrutores-adicionais"
+              listaDaAula={listaDeQuemMinistra}
+              quemMinistra={instrutorId}
+              escolhidos={adicionais}
+              aoMudar={definirAdicionais}
+              escala={escala}
+              podeLerInstrutores={podeLerInstrutores}
+            />
+          ) : null}
+        </Recolhivel>
       ) : null}
 
       {/*
         Bloco 15 (`FR-006`): as ações do cartão, SÓ ÍCONES, JUNTAS NO CANTO INFERIOR ESQUERDO — a dica é o verbo, e o nome
         acessível, o rótulo inteiro. Era o rodapé escrito *Gravar · Cancelar … Excluir* (D-3 da spec 022).
       */}
-      <div
-        role="group"
-        aria-label="Ações do lançamento"
-        className="border-borda flex flex-wrap items-center justify-start gap-2 border-t pt-2"
-        data-slot="acoes-do-cartao"
+      <PeDoCartao
+        rotulo="Ações do lançamento"
+        slot="acoes-do-cartao"
+        mensagens={
+          <>
+            {recusa ? (
+              <p role="alert" className="text-conflito-tinta text-sm" data-slot="recusa-da-acao">
+                {recusa}
+              </p>
+            ) : null}
+
+            {avisos.length > 0 ? (
+              <div role="status" data-slot="avisos-da-acao" className="flex flex-col gap-1">
+                <p className="text-sm font-medium text-atrasado-tinta">
+                  Gravado, com {avisos.length} aviso(s):
+                </p>
+                <ul className="list-disc pl-5 text-sm text-atrasado-tinta">
+                  {avisos.map((a) => (
+                    <li key={a.codigo}>{a.texto}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </>
+        }
       >
         <BotaoDeIcone
           acao="salvar"
@@ -731,8 +771,10 @@ export function AcoesDoBloco({
             fato.origem === "vista_prova"
               ? "A segunda data (a vista de prova) sai do DSA. A avaliação em si continua lançada — elas são o mesmo fato."
               : ehSessaoDeAplicacao
-                ? "Só esta sessão de aplicação sai da grade, do DSA impresso e da carga horária. A prova continua lançada, com as outras sessões. A sessão não é apagada do banco: fica inativa, e pode voltar."
-                : "O lançamento sai da grade e do DSA impresso, e deixa de contar na carga horária. Ele não é apagado do banco: fica inativo, e pode voltar."
+                ? "Só este dia de aplicação sai da grade, do DSA impresso e da carga horária. A prova continua lançada, com os outros dias. Ele não é apagado do banco: fica inativo, e pode voltar."
+                : fato.origem === "avaliacao"
+                  ? "A prova sai da grade, do DSA impresso e da carga horária. Se ela tiver outros dias de aplicação, todos saem junto. Nada é apagado do banco: fica inativo, e pode voltar."
+                  : "O lançamento sai da grade e do DSA impresso, e deixa de contar na carga horária. Ele não é apagado do banco: fica inativo, e pode voltar."
           }
           rotuloConfirmar="Excluir"
           aoConfirmar={() =>
@@ -741,7 +783,7 @@ export function AcoesDoBloco({
         >
           <BotaoDeIcone acao="excluir" rotulo="Excluir o lançamento" data-slot="excluir-bloco" />
         </DialogoConfirmacao>
-      </div>
+      </PeDoCartao>
     </section>
   );
 }

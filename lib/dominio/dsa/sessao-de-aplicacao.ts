@@ -64,6 +64,21 @@ export function provasParaSessaoNoDia<T extends ProvaParaSessao>(
     .map((p) => ({ ...p, proximaSessao: numeroDaProximaSessao(p.sessoesDeAplicacao) }));
 }
 
+/**
+ * A prova mais recente do item do currículo escolhido, ou `null` — o palpite do «Dia de aplicação» (spec 040, D-11):
+ * lançar de novo um item já aplicado propõe mais um dia da mesma prova. Quem decide é a pessoa.
+ */
+export function ultimaProvaDoItem<
+  T extends { readonly itemId: string | null; readonly aplicadaEm: string | null },
+>(provas: readonly T[], itemId: string): T | null {
+  let ultima: T | null = null;
+  for (const p of provas) {
+    if (itemId === "" || p.itemId !== itemId) continue;
+    if (ultima === null || (p.aplicadaEm ?? "") >= (ultima.aplicadaEm ?? "")) ultima = p;
+  }
+  return ultima;
+}
+
 /** A prova escolhida, como o servidor a leu do banco (`null` quando a RLS não a deixa ver, ou ela não existe). */
 export type ProvaLidaParaSessao = {
   readonly turmaId: string;
@@ -87,13 +102,13 @@ export function recusaDaSessaoDeAplicacao(entrada: {
   if (prova === null) return "Não encontrei esta prova: escolha uma prova da turma.";
   if (prova.turmaId !== entrada.turmaId) return "Esta prova não é desta turma.";
   if (!(STATUS_DE_AVALIACAO_VIVA as readonly string[]).includes(prova.status)) {
-    return "Esta prova foi cancelada ou substituída: ela não recebe sessão de aplicação.";
+    return "Esta prova foi cancelada ou substituída: ela não recebe mais um dia de aplicação.";
   }
   if (prova.dataAvaliacao === null) {
-    return "Esta prova ainda não tem a 1ª aplicação lançada: lance-a como avaliação antes da sessão seguinte.";
+    return "Esta prova ainda não tem a 1ª aplicação lançada: lance-a como «Prova nova» antes dos outros dias.";
   }
   if (entrada.dia < prova.dataAvaliacao) {
-    return `A sessão de aplicação não pode ser antes da 1ª aplicação da prova (${dataParaLeitura(prova.dataAvaliacao)}).`;
+    return `Mais um dia da prova não pode ser antes do 1º dia dela (${dataParaLeitura(prova.dataAvaliacao)}).`;
   }
   return null;
 }

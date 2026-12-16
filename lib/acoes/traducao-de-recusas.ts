@@ -206,12 +206,12 @@ const MENSAGEM_DA_RESTRICAO: Readonly<Record<string, string>> = {
     "O início da tarde tem de ser depois do início da manhã.",
   turmas_regime_do_proprio_curso_fk: "O regime escolhido não é do curso desta turma.",
   ativ_bloqueio_so_tr:
-    "Só o Tempo Reserva com o tipo de parada informado pode bloquear os tempos de aula.",
+    "Só o Tempo Reserva com o tipo de licença informado pode bloquear os tempos de aula.",
   ativ_alunos_so_apoio: "A quantidade de alunos só se informa no Apoio Individualizado.",
   // ── Bloco 18 (spec 033) — os CHECKs da M1 (`20261103140231`) e o ampliado da M2 ─────────────────────
   ativ_conta_como_valido: "Escolha como a atividade conta: TA da disciplina, AEC, TAD ou TR.",
   ativ_conta_como_chd_com_disciplina: "«TA da disciplina» exige a disciplina da turma.",
-  ativ_conta_como_sem_bloqueio: "A parada do dia (bloqueio) não troca a classificação.",
+  ativ_conta_como_sem_bloqueio: "A licença do dia (bloqueio) não troca a classificação.",
   ativ_conta_como_com_tipo: "Escolha o tipo da atividade antes de dizer como ela conta.",
   ativ_um_vinculo: "A atividade cumpre uma AEC prevista OU uma APOINST, não as duas.",
   ativ_vinculo_so_de_turma:
@@ -229,13 +229,13 @@ const MENSAGEM_DA_RESTRICAO: Readonly<Record<string, string>> = {
   //    com linha ativa sem descrição (a consequência aceita na D-7).
   ativ_descricao_fora_do_estudo_individual:
     "Escreva o que é a atividade. Só o Estudo Individual pode ficar sem o «O que é».",
-  atividades_nao_letivas_tipo_parada_id_fkey: "O tipo de parada escolhido não está na lista.",
+  atividades_nao_letivas_tipo_parada_id_fkey: "O tipo de licença escolhido não está na lista.",
   atividades_nao_letivas_tipo_atividade_id_fkey: "O tipo de atividade escolhido não está na lista.",
   dpa_global_so_parte_do_dia:
-    "Parada de todas as turmas o dia inteiro é feriado: registre no calendário.",
+    "Licença de todas as turmas o dia inteiro é feriado: registre no calendário.",
   dpa_tempos_coerentes: "Informe o primeiro tempo e quantos tempos param, ou nenhum dos dois.",
-  dias_parados_tipo_parada_id_fkey: "O tipo de parada escolhido não está na lista.",
-  dias_parados_motivo_check: "Escreva o motivo da parada (ao menos três letras).",
+  dias_parados_tipo_parada_id_fkey: "O tipo de licença escolhido não está na lista.",
+  dias_parados_motivo_check: "Escreva o motivo da licença (ao menos três letras).",
   // Spec 021 (Bloco 6): um limite por categoria e CURRÍCULO (era `limite_unico`, por curso).
   limite_unico_na_versao:
     "Este currículo já tem limite ativo para esta categoria. Edite o existente em vez de criar outro.",
@@ -437,12 +437,12 @@ function porChave(
       return "Este lançamento já está salvo: a mudança vai como rascunho, pelo DSA, e passa a contar no «Salvar a semana».";
     // Spec 014, emenda de 15/10/2026 (E-6, 16/10/2026): as sessões de aplicação, o instrumento e «juntar».
     case "sessao_antes_da_aplicacao":
-      return "A sessão de aplicação não pode ser antes da 1ª aplicação da prova. Escolha uma data a partir do dia da prova.";
+      return "Mais um dia da prova não pode ser antes do 1º dia dela. Escolha uma data a partir do dia da prova.";
     // Spec 014, E-7 (16/10/2026): o outro lado — a 1ª aplicação não passa das sessões dela.
     case "aplicacao_depois_das_sessoes":
       return (
-        "A 1ª aplicação da prova não pode ficar depois das sessões de aplicação dela. " +
-        "Escolha um dia até a 2ª sessão, ou mova as sessões antes."
+        "O 1º dia da prova não pode ficar depois dos outros dias de aplicação dela. " +
+        "Escolha um dia até o 2º dia de aplicação, ou mova os outros dias antes."
       );
     case "instrumento_fora_da_lista":
       return "O instrumento escolhido não é um instrumento de avaliação. Escolha um da lista.";

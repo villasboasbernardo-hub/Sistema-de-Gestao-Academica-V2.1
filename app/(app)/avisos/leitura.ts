@@ -39,7 +39,7 @@ import { capacitacaoDoCadastro } from "@/lib/dominio/capacitacao-didatica";
 import {
   cargaPorSemana,
   janelaDaCarga,
-  semanasDoAno,
+  semanasAVencer,
   semanasAcimaDaFaixa,
 } from "@/lib/dominio/carga-semanal";
 import { curriculoVigenteEm, type CurriculoParaVigencia } from "@/lib/dominio/curriculos";
@@ -758,7 +758,10 @@ export async function lerAvisos(
       capacitacaoACorrigir: i.capacitacaoACorrigir,
       alertas: [
         alertaAcimaDaFaixa(
-          semanasAcimaDaFaixa(semanasDoAno(cargaPorSemana(janelasDe.get(i.id) ?? []), ano), faixa),
+          semanasAcimaDaFaixa(
+            semanasAVencer(cargaPorSemana(janelasDe.get(i.id) ?? []), { ano, hoje }),
+            faixa,
+          ),
           faixa,
         ),
         alertaSemCapacitacao(

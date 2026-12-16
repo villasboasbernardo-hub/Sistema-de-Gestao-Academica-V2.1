@@ -1011,18 +1011,24 @@ as decisões adotadas por padrão (D-1 a D-8), na §3. Situação: portão do cr
 | **PEND-038-4** | **As sementes de ponta a ponta com término em dezembro de 2026 e a virada para 2027.** A «turma corrente» de `cursos-de-teste.ts` (que derrubou o CI da `main` de 14/12/2026, run `49188496969`) foi consertada neste bloco; as de `2026-12-11` já venceram e passaram (não dependem de hoje); as de `2026-12-15` e `2026-12-18` só se provam depois de vencerem; e toda semente é de 2026, contra o ano padrão das telas (RT-6). **Medido no CI do PR #119 (run `49209681151`, 14/12/2026):** `dsa-imprimir.spec.ts:365` reprovou porque a semana «duas à frente» de hoje atravessa o ano e a linha traz as datas inteiras (*"28/12/2026 a 01/01/2027"*); consertado neste ramo (o ano depois da segunda-feira passou a ser opcional na asserção). Os demais 668 casos passaram. | Um CI da `main` entre 19/12/2026 e 01/01/2027 |
 | **PEND-038-3** | **`app/(app)/cronograma/TabelaDoAno.tsx` tem o mesmo `aria-expanded` em `<tr>`** que o TC-025 apontou na tabela densa; não é a tabela densa e não foi tocada | Nada |
 
-## Bloco 23 — o executado vem só do DSA (spec 039)
+## Bloco 23 — o executado vem só do DSA (spec 039) — ✅ ENCERRADO
+
+_**Encerrado em 15/12/2026**: APROVADO por Bernardo Villas Boas e MESCLADO na `main` por squash em `385c383` (PR #121,
+ponta `e6f1786`). **Sem migration — nada no remoto.** CI da `main` sobre `385c383`: run `49572096452` — `qualidade`,
+`build` e `banco` **verdes**. Deployment de Production no commit do merge: `8571457332`, `success`. Ramo apagado (local e
+remoto). As pendências `PEND-039-1` e `PEND-039-2` foram **decididas por Bernardo em 15/12/2026** e são feitas no Bloco 24;
+seguem abertas `PEND-039-3` a `PEND-039-12`._
 
 Aberto em 15/12/2026, a pedido de Bernardo Villas Boas, sobre o teste crítico `docs/critica/2026-12-15-0728-cronograma/`.
 Ramo `fix/BLOCO-23-executado-so-do-dsa`, spec `specs/039-bloco-23-executado-so-do-dsa/`. **Sem migration.** Entram TC-001 a
-TC-010, TC-013 e TC-014 (spec §2); as decisões adotadas por padrão (D-1 a D-7) estão na §3. Situação: no portão do reteste.
+TC-010, TC-013 e TC-014 (spec §2); as decisões adotadas por padrão (D-1 a D-7) estão na §3. Situação: mesclado em `385c383`.
 
 ### Pendências nomeadas do Bloco 23
 
 | # | O que fica | Depende de |
 |---|---|---|
-| **PEND-039-1** | **TC-011:** o alerta de faixa acusa semanas já passadas em que a aula não foi dada (ele usa o previsto — D-29) | Decisão de Bernardo |
-| **PEND-039-2** | **TC-012:** o TA **fora do DSA** entra no cronograma do instrutor e não entra em «Ministrada no ano» da ficha — a C-12/FR-001.8 da spec 017 e o FR-005 da spec 035 dizem coisas diferentes. É a única diferença que resta entre os dois totais; medida na cópia local do remoto em 15/12/2026, nos instrutores 19, 86, 89 e 173 | Decisão de Bernardo |
+| **PEND-039-1** | **TC-011:** o alerta de faixa acusa semanas já passadas em que a aula não foi dada (ele usa o previsto — D-29) | **Decidida por Bernardo em 15/12/2026: só o ano vigente, do que ainda será executado.** Feita no Bloco 24 |
+| **PEND-039-2** | **TC-012:** o TA **fora do DSA** entra no cronograma do instrutor e não entra em «Ministrada no ano» da ficha — a C-12/FR-001.8 da spec 017 e o FR-005 da spec 035 dizem coisas diferentes. É a única diferença que resta entre os dois totais; medida na cópia local do remoto em 15/12/2026, nos instrutores 19, 86, 89 e 173 | **Decidida por Bernardo em 15/12/2026: conta nos dois, com aviso da origem.** Feita no Bloco 24 |
 | **PEND-039-3** | **TC-015:** nome de disciplina cortado no cadastro (*"LEVANTAMENTO HIDROGRÁFICO DE  DE CURSO"*) | Correção de cadastro |
 | **PEND-039-4** | **TC-016:** cronograma e ficha levam mais de 2 s até ficarem usáveis. A ficha ganhou duas leituras neste bloco; o tempo não foi remedido | Nada |
 | **PEND-039-5** | **TC-017:** «CH 2026 (TA)» na lista de instrutores não diz que é a ministrada | Nada |
@@ -1033,6 +1039,31 @@ TC-010, TC-013 e TC-014 (spec §2); as decisões adotadas por padrão (D-1 a D-7
 | **PEND-039-10** | **TC-019: a impressão do cronograma em A4 corta a tabela** entre julho e setembro, sem dezembro, sem TOTAL e sem aviso; a turma CAHO perde o TOTAL também em A3. Anterior ao bloco (spec 035). Causa, pelo relatório do reteste de 15/12/2026: `app/print/cronograma/impressao.css:54-56` (`overflow: visible`, sem quebra nem redução) com a largura da tabela (2.401 px numa folha de 1.045 px). A largura da coluna de nomes foi reduzida neste bloco, o que não resolve o A4. Sugestão do relatório: dividir o ano em duas folhas, repetindo a coluna de nomes, com o TOTAL na última | Decisão de Bernardo |
 | **PEND-039-11** | **TC-025: a impressão da visão por disciplina em A3** corta a coluna Instrutor quando a lista é longa e não traz «CH distribuída» (as semanas e o TOTAL saem). Anterior ao bloco (spec 035). Causa, pelo relatório da 2ª volta do reteste de 15/12/2026: `app/(app)/cronograma/TabelaDoAno.tsx:233` (`whitespace-nowrap` nas colunas finais) com `app/print/cronograma/impressao.css:54`. Sugestão: tratar junto com a `PEND-039-10` | Decisão de Bernardo |
 | **PEND-039-12** | **A impressão em A3 das visões do ano perde o TOTAL quando a tabela passa de 53 semanas.** Duas entradas reais: (1) a turma cujo período entra no ano seguinte ou começa no anterior, que alarga os três modos (anterior ao bloco, spec 035: `semanasDoAnoLetivo`); (2) a aula lançada fora do ano das turmas, que pela D-3 acrescenta uma coluna por semana no Executado e na Comparação (o lançamento fora do período avisa e não recusa, TC-037 da spec 038). Medido em 15/12/2026: cada semana tem 36 px; 53 semanas somam 2.261,5 px e o limite é 2.267,7; com 58, a tabela tem 2.441,5. Na cópia local do remoto, 2026 e 2027 têm 50 semanas: faltam quatro a mais para passar. Na tela, a tabela rola e nada some. Sugestão: tratar com a `PEND-039-10` (dividir em folhas, com o TOTAL na última) | Decisão de Bernardo |
+
+## Bloco 24 — fora do DSA, alerta de faixa, calendário, licença no DSA e cartões (spec 040) — 🟨 PR #123, À ESPERA DO «APROVADO»
+
+Aberto em 15/12/2026, a pedido de Bernardo Villas Boas, sobre o teste crítico `docs/critica/2026-12-15-1217-dsa-calendario/`.
+Ramo `fix/BLOCO-24-dsa-calendario-e-cartoes`, spec `specs/040-bloco-24-dsa-calendario-e-cartoes/`. **Sem migration.** Entram
+TC-001, TC-002, TC-004 a TC-008 e TC-010 a TC-017 (spec §2), com a `PEND-039-1` e a `PEND-039-2`; as decisões adotadas por padrão
+(D-1 a D-9) estão na §3.
+
+**1ª volta do portão (15/12/2026):** o reteste deu PASSA, e voltaram TC-019, TC-020, TC-021, TC-022 e TC-024, corrigidos (spec 040 §2.1);
+o TC-023 ficou registrado como pendência.
+
+### Pendências nomeadas do Bloco 24
+
+| # | O que fica | Depende de |
+|---|---|---|
+| **PEND-040-1** | **`vw_instrutor_carga_anual` segue sem o TA fora do DSA**: a ficha e a lista de instrutores o somam na aplicação (`lerTaForaDoDsa`). Quem ler a view direto vê o número sem ele. Levar a soma ao banco é migration, e aí a da aplicação sai junto | Decisão de Bernardo |
+| **PEND-040-2** | **TC-003: oito licenças de pagamento do calendário estão sem o tipo certo** e não contam na linha LP: `FER-000002`, `FER-000006`, `FER-000008`, `FER-000012`, `FER-000014`, `FER-000017`, `FER-000028` e `FER-000029`. Passo, para Encarregado ou Admin: Atividades → Calendário → *Editar* na linha → Tipo **LP** → gravar | Operação de Bernardo |
+| ~~**PEND-040-3**~~ | ✅ **FECHADA em 15/12/2026** *(decisão de Bernardo Villas Boas)*: sem campo próprio para a origem do TA fora do DSA; o aviso segue tirando-a da observação | — |
+| **PEND-040-4** | **TC-018: o tempo de abertura das telas** não foi remedido neste bloco (ver `PEND-039-4`) | Nada |
+| **PEND-040-5** | **Liberar a gravação geral do calendário para Operador e Ajudante?** Hoje eles param só a turma que alcançam; a linha do calendário e a parada de todas as turmas são de Encarregado e Admin, por policy. Desenho da migration, **não criada**: em `perfil_permissao`, `calendario.criar` e `calendario.editar` para `operador` e `ajudante_administracao_academica` (cobre `feriados`, `feriado_turma` e `dias_parados` sem turma); e `atividades_globais.criar`, se a parada global também puder consumir Tempo Reserva. As policies não mudam. ⚠️ O Operador de escopo estreito passaria a parar turmas que não alcança: se não for o desejado, a policy teria de olhar o escopo | ✅ **Decidido em 15/12/2026: liberar.** Vai no próximo bloco, o das correções pequenas do dia, com a migration pelo rito |
+| **PEND-040-6** | **O alerta de faixa no ano seguinte**: adotado que só o vigente alerta (D-2). Permitir também o próximo ano é trocar uma condição em `semanasAVencer` | Decisão de Bernardo |
+| **PEND-040-7** | **TC-023: desfazer a parada pede confirmação no Calendário e não pede na faixa do DSA** (comportamento anterior ao bloco). Igualar é pôr a mesma confirmação em `ControleDeParadas.tsx` | Decisão de Bernardo |
+| **PEND-040-8** | **O rótulo do tipo NT ainda diz «Parada de turma (outro motivo)»** (D-10: a tela diz «licença»). É dado de `config_listas`, e não texto do código: muda por migration ou pela tela de configuração, com o texto que Bernardo escolher. | Decisão de Bernardo |
+| **PEND-040-9** | **A marca «· sessão 2» da prova na grade, no papel, na ficha, no título do cartão de edição e na lista da Vista** (D-11 tirou o termo só do cartão). Está no retrato das semanas publicadas: trocá-la as marcaria como «alterado desde a publicação» | Decisão de Bernardo |
+| **PEND-040-10** | **Mover um dia da prova para a ordem errada só é recusado no «Salvar minuta»** (V2-04, anterior ao bloco): o cartão aceita, e a recusa da semana inteira não diz qual prova. Conferir a ordem ao mover, na ação, resolve | Próximo bloco de correções |
 
 ## Bloco 25 — os perfis da Divisão de EAD e o acesso só a EAD/semipresencial (spec 041)
 

@@ -14,6 +14,7 @@ import { apagarConta, chaveLocal, criarConta, emailDeTeste } from "./conta-de-te
 import { ANO, limparDsa, SEGUNDA, SEMANA, semearDsa, type DsaSemeado } from "./dsa-de-teste";
 import { irAFichaDaTurma } from "./navegar-turmas";
 import {
+  abrirRecolhido,
   escolherDisciplina,
   escolherDisciplinaEUnidade,
   irParaASemanaDoDia,
@@ -153,6 +154,7 @@ test("TC-036 e TC-028 · na avaliação: rótulo visível do responsável e os d
     "Responsável pela avaliação",
   );
   const demais = '[data-slot="demais-instrutores"]';
+  await abrirRecolhido(page);
   await expect(page.locator(demais)).toBeVisible();
   await escolherNoSeletor(demais, page, SEMEADO.nomeHabilitado);
   await expect(page.locator(`${demais} [data-slot="demais-instrutor"]`)).toHaveCount(1);

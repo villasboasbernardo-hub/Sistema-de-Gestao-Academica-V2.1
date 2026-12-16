@@ -15,7 +15,12 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 import { apagarConta, chaveLocal, criarConta, emailDeTeste } from "./conta-de-teste";
 import { ANO, limparDsa, SEGUNDA, SEMANA, semearDsa, type DsaSemeado } from "./dsa-de-teste";
-import { escolherDisciplina, irParaASemanaDoDia, salvarASemana } from "./percurso-do-dsa";
+import {
+  abrirRecolhido,
+  escolherDisciplina,
+  irParaASemanaDoDia,
+  salvarASemana,
+} from "./percurso-do-dsa";
 import { irAFichaDaTurma } from "./navegar-turmas";
 
 let EMAIL = "";
@@ -149,6 +154,7 @@ test("US6 e US7 · a PM 1 aponta o item, a vista abre a sessão 1 e a 2, e os pa
   await page.locator("#dsa-tempos").fill("1");
   await page.locator("#dsa-tipo-avaliacao").selectOption({ index: 1 });
   await escolherNoSeletor(page, S.nomeSemHabilitacao);
+  await abrirRecolhido(page);
   await page.locator("#dsa-outros-instrutores").fill("1ºTen Segundo Nome");
   await page.locator("#dsa-ues-abordadas").fill("U.E. 1 a 2");
   await page.locator("#dsa-fiscal-externo").fill("SO Fiscal De Fora");
@@ -178,6 +184,29 @@ test("US6 e US7 · a PM 1 aponta o item, a vista abre a sessão 1 e a 2, e os pa
   expect(prova.outros_instrutores).toEqual(["1ºTen Segundo Nome"]);
   expect(prova.ues_abordadas).toBe("U.E. 1 a 2");
 
+  // ── spec 040, D-11: o item já aplicado propõe mais um dia da MESMA prova, e «Prova nova» devolve os campos ──
+  await abrirCelula(page, "5:4");
+  await page.locator('[data-tipo="avaliacao"]').click();
+  await escolherDisciplina(page, S.codDisciplina);
+  const outroDia = page.locator("#dsa-prova-da-sessao");
+  await expect(outroDia, "sem o item escolhido não há o que perguntar").toHaveCount(0);
+  await item.selectOption({ label: "PM 1 (UE 1) — 2 TA (já aplicada)" });
+  await expect(outroDia).toHaveValue(prova.id);
+  await expect(outroDia.locator("option:checked")).toContainText("Mais um dia de");
+  await expect(page.locator(`${FORMULARIO} [data-slot="responsavel-da-sessao"]`)).toBeVisible();
+  await expect(page.locator("#dsa-tipo-avaliacao")).toHaveCount(0);
+  /* V2-02: só a prova DESTE item — a semente tem provas sem item na disciplina, e elas não se oferecem aqui. */
+  await expect(outroDia.locator("option")).toHaveCount(2);
+  /* V2-03: ir à Vista e voltar não troca o palpite em silêncio. */
+  await page.locator('[data-tipo="vista_prova"]').click();
+  await page.locator('[data-tipo="avaliacao"]').click();
+  await expect(outroDia).toHaveValue(prova.id);
+  await outroDia.selectOption({ label: "Prova nova" });
+  await expect(page.locator("#dsa-tipo-avaliacao")).toBeVisible();
+  await expect(page.locator(`${FORMULARIO} [data-slot="responsavel-da-sessao"]`)).toHaveCount(0);
+  await page.locator('[data-slot="fechar-formulario"]').click();
+  await expect(page.locator(FORMULARIO)).toHaveCount(0);
+
   // ── a vista, sessão 1 (sexta, 6º tempo), com quem conduz de fora do cadastro ──
   await abrirCelula(page, "5:4");
   await page.locator('[data-tipo="vista_prova"]').click();
@@ -187,6 +216,7 @@ test("US6 e US7 · a PM 1 aponta o item, a vista abre a sessão 1 e a 2, e os pa
   await expect(sessao1).toContainText("sessão 1");
   await daVista.selectOption((await sessao1.getAttribute("value")) ?? "");
   await page.locator("#dsa-tempos").fill("1");
+  await abrirRecolhido(page, "nome-livre-recolhido");
   await page.locator("#dsa-conduz-externo").fill("CF Conduz De Fora");
   expect(await lancar(page)).not.toMatch(/^recusou/);
 
@@ -220,6 +250,7 @@ test("US6 e US7 · a PM 1 aponta o item, a vista abre a sessão 1 e a 2, e os pa
   await abrirCelula(page, "0:4");
   await escolherDisciplina(page, S.codDisciplina);
   await page.locator("#dsa-unidade").selectOption({ index: 1 });
+  await abrirRecolhido(page);
   await expect(page.locator("#dsa-outros-instrutores")).toHaveCount(0);
   await page.locator('[data-slot="fechar-formulario"]').click();
 
@@ -228,6 +259,7 @@ test("US6 e US7 · a PM 1 aponta o item, a vista abre a sessão 1 e a 2, e os pa
   await page.locator("#dsa-subtipo").selectOption({ label: "Palestra" });
   await page.locator("#dsa-descricao").fill("Palestra com dois instrutores");
   await page.locator("#dsa-tempos").fill("1");
+  await abrirRecolhido(page);
   await page.locator("#dsa-outros-instrutores").fill("1ºSG Atividade Dois");
   expect(await lancar(page)).not.toMatch(/^recusou/);
 

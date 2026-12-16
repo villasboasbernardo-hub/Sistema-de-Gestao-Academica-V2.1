@@ -29,7 +29,7 @@ export type AtribuicaoPrevista = {
   readonly mediaDaJanela: boolean;
 };
 
-/** Uma disciplina de uma turma: o previsto da atribuição (quando há) e o ministrado no DSA (spec 039, TC-010). */
+/** Uma disciplina de uma turma: o previsto da atribuição (quando há) e o ministrado, no DSA e fora dele (specs 039 e 040). */
 export type LinhaDaCargaDoInstrutor = {
   readonly chave: string;
   readonly disciplina: string;
@@ -39,6 +39,8 @@ export type LinhaDaCargaDoInstrutor = {
   readonly atribuicao: AtribuicaoPrevista | null;
   /** `null` quando a leitura dos lançamentos falhou. */
   readonly ministrado: number | null;
+  /** Quanto do ministrado é de fora do DSA — dito na célula. */
+  readonly foraDoDsa: number;
   /** As segundas-feiras das semanas dadas. */
   readonly semanasDadas: readonly string[];
 };
@@ -56,12 +58,15 @@ export function CargaDoInstrutor({
   ano,
   ministrada,
   prevista,
+  avisoForaDoDsa,
   linhas,
   soEad = false,
 }: {
   readonly ano: number;
   readonly ministrada: number | null;
   readonly prevista: number | null;
+  /** De onde são os TA fora do DSA contados aqui (Bernardo Villas Boas, 15/12/2026); `null` quando não há nenhum. */
+  readonly avisoForaDoDsa: string | null;
   /** `null` quando a leitura das atribuições falhou. */
   readonly linhas: readonly LinhaDaCargaDoInstrutor[] | null;
   /** A conta só alcança EAD e semipresencial: a carga mostrada é só a dessas turmas (Bloco 25, D-1). */
@@ -96,6 +101,11 @@ export function CargaDoInstrutor({
           </dd>
         </div>
       </dl>
+      {avisoForaDoDsa ? (
+        <p className="text-texto-suave" role="status" data-slot="aviso-fora-do-dsa">
+          {avisoForaDoDsa}
+        </p>
+      ) : null}
       <p className="text-texto-suave text-xs" data-slot="explica-ch-prevista">
         {FRASE_DA_CH_PREVISTA}
       </p>
@@ -119,8 +129,8 @@ export function CargaDoInstrutor({
         <div className="flex flex-col gap-1">
           {/* Fora da caixa que rola: em tela estreita a legenda quebra em vez de ser cortada (TC-023). */}
           <p id="legenda-da-carga" className="text-texto-suave text-xs">
-            Por disciplina e turma: o previsto da atribuição e o que foi ministrado, lançado no DSA
-            (aula, atividade que conta como CHD, prova e vista)
+            Por disciplina e turma: o previsto da atribuição e o que foi ministrado: o lançado no
+            DSA (aula, atividade que conta como CHD, prova e vista) e o TA fora do DSA
           </p>
           <div className="overflow-x-auto">
             <table
@@ -135,7 +145,7 @@ export function CargaDoInstrutor({
                     Previsto (TA)
                   </th>
                   <th className="border-borda border-b px-2 py-1 text-right font-medium">
-                    Ministrado no DSA (TA)
+                    Ministrado (TA)
                   </th>
                   <th className="border-borda border-b px-2 py-1 font-medium">Turma</th>
                   <th className="border-borda border-b px-2 py-1 font-medium">Janela prevista</th>
@@ -172,6 +182,14 @@ export function CargaDoInstrutor({
                       data-slot="ministrado-da-disciplina"
                     >
                       {l.ministrado === null ? "—" : numero(l.ministrado)}
+                      {l.ministrado !== null && l.foraDoDsa > 0 ? (
+                        <span
+                          className="text-texto-suave block text-xs font-normal"
+                          data-slot="ministrado-fora-do-dsa"
+                        >
+                          {numero(l.foraDoDsa)} fora do DSA
+                        </span>
+                      ) : null}
                     </td>
                     <td className="text-texto px-2 py-1">{l.turma}</td>
                     <td className="text-texto px-2 py-1">
@@ -244,10 +262,10 @@ export function CargaDoInstrutor({
         `janelaDaCarga` (spec 029, item 4, FR-004): a previsão, recortada pelo período da turma.
       */}
       <p className="text-texto-tenue text-xs">
-        Calculadas a partir das aulas lançadas e das atribuições ativas; não são digitadas. A
-        prevista usa a janela da atribuição — o período da disciplina na turma, senão o do
-        currículo, senão o da turma, e nunca fora do período da turma — e reparte a carga entre os
-        instrutores designados.
+        Calculadas a partir do que foi lançado, no DSA e fora dele, e das atribuições ativas; não
+        são digitadas. A prevista usa a janela da atribuição — o período da disciplina na turma,
+        senão o do currículo, senão o da turma, e nunca fora do período da turma — e reparte a carga
+        entre os instrutores designados.
       </p>
     </section>
   );

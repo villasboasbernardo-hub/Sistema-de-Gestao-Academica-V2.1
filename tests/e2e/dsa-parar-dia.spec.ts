@@ -72,8 +72,8 @@ test("US4 · parar os tempos 6 e 7 da sexta bloqueia só eles, e desfazer devolv
   await form.locator("#parada-tipo").selectOption({ label: "LA — Licença Administrativa" });
   await form.locator("#parada-motivo").fill(MOTIVO);
   await form.getByLabel("Dia inteiro").uncheck();
-  await form.getByLabel("Do tempo").fill("6");
-  await form.getByLabel("quantos").fill("2");
+  await form.getByLabel("Do tempo").selectOption("6");
+  await form.getByLabel("quantos").selectOption("2");
   await form.locator('[data-slot="gravar-parada"]').click();
   // Com lançamento no dia, pede confirmação e não grava sem ela (US4); sem lançamento, grava direto.
   const confirmar = page.locator('[data-slot="confirmar-parada"]');
@@ -110,7 +110,7 @@ test("US4 · parar os tempos 6 e 7 da sexta bloqueia só eles, e desfazer devolv
   expect(gravada).toEqual({ status: "ativo", ta_inicial: 6, tempos: 2, prevista: true });
 
   await chip.locator('[data-slot="desfazer-parada"]').click();
-  await expect(page.locator('[data-slot="resposta-do-desfazer"]')).toHaveText("Parada desfeita.");
+  await expect(page.locator('[data-slot="resposta-do-desfazer"]')).toHaveText("Licença desfeita.");
   await expect(page.locator("[data-parada]", { hasText: MOTIVO })).toHaveCount(0);
   const { data: desfeita } = await banco()
     .from("dias_parados")
@@ -154,8 +154,8 @@ test("SC-012 · LA NÃO prevista consome Tempo Reserva (+2), sai no papel e volt
   await form.locator("#parada-tipo").selectOption({ label: "LA — Licença Administrativa" });
   await form.locator("#parada-motivo").fill(motivo);
   await form.getByLabel("Dia inteiro").uncheck();
-  await form.getByLabel("Do tempo").fill("3");
-  await form.getByLabel("quantos").fill("2");
+  await form.getByLabel("Do tempo").selectOption("3");
+  await form.getByLabel("quantos").selectOption("2");
   await form.getByLabel("Prevista no calendário").uncheck();
   await form.locator('[data-slot="consome-tempo-reserva"]').check();
   await form.locator('[data-slot="gravar-parada"]').click();
@@ -182,6 +182,6 @@ test("SC-012 · LA NÃO prevista consome Tempo Reserva (+2), sai no papel e volt
     .locator("[data-parada]", { hasText: motivo })
     .locator('[data-slot="desfazer-parada"]')
     .click();
-  await expect(page.locator('[data-slot="resposta-do-desfazer"]')).toHaveText("Parada desfeita.");
+  await expect(page.locator('[data-slot="resposta-do-desfazer"]')).toHaveText("Licença desfeita.");
   await expect.poll(trDaTurma).toBe(antes);
 });

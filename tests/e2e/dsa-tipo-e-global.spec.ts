@@ -16,7 +16,7 @@ import { ROTULO_NOME_LIVRE } from "@/lib/dominio/responsavel";
 import { apagarConta, chaveLocal, criarConta, emailDeTeste } from "./conta-de-teste";
 import { ANO, limparDsa, SEGUNDA, SEMANA, semearDsa, type DsaSemeado } from "./dsa-de-teste";
 import { irAFichaDaTurma } from "./navegar-turmas";
-import { irParaASemanaDoDia } from "./percurso-do-dsa";
+import { abrirRecolhido, irParaASemanaDoDia } from "./percurso-do-dsa";
 
 test.describe.configure({ mode: "serial" });
 
@@ -156,6 +156,7 @@ test("US2 · Recepção aos alunos conta como TAD; o externo é o «Outro respon
     "TAD",
     "TR",
   ]);
+  await abrirRecolhido(page, "nome-livre-recolhido");
   await expect(page.locator('label[for="dsa-responsavel-externo"]')).toHaveText(ROTULO_NOME_LIVRE);
   await page.locator("#dsa-responsavel-externo").fill("DOEP");
   await page.locator("#dsa-descricao").fill(descricao);

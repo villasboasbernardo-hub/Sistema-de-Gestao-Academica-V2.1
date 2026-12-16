@@ -69,7 +69,7 @@ export type Alcance = "dia" | "tempo";
 export function mensagemDeDiaBloqueado(motivo: string, alcance: Alcance = "dia"): string {
   const limpo = motivo.trim().replace(/[.\s]+$/u, "");
   const sujeito = alcance === "dia" ? "Dia bloqueado" : "Tempo bloqueado";
-  return `${sujeito}: ${limpo}. Para lançar, desfaça a parada ou ajuste o calendário.`;
+  return `${sujeito}: ${limpo}. Para lançar, desfaça a licença ou ajuste o calendário.`;
 }
 
 /**
@@ -165,4 +165,82 @@ export function recusaDeAulaNoTempo(entrada: {
   if (doCalendario !== null) return doCalendario;
   const parada = paradaQueCobre(entrada.paradas, entrada);
   return parada === null ? null : mensagemDeTempoParado(parada);
+}
+
+/** A parada por extenso: «LP — Licença pagamento (dia inteiro)», «LP — … (tempos 6 a 9)» — spec 040, item 4. */
+export function descricaoDaParada(
+  p: Pick<ParadaDoDia, "tipo" | "motivo" | "taInicial" | "tempos">,
+) {
+  const motivo = p.motivo.trim().replace(/[.\s]+$/u, "");
+  /* O feriado gravado pelo «Parar dia» já traz a sigla no nome: ela não sai duas vezes. */
+  const nome =
+    p.tipo === "" || motivo.startsWith(`${p.tipo} — `) ? motivo : `${p.tipo} — ${motivo}`;
+  if (p.taInicial === null || p.tempos === null) return `${nome} (dia inteiro)`;
+  const fim = p.taInicial + p.tempos - 1;
+  return fim === p.taInicial
+    ? `${nome} (tempo ${fim})`
+    : `${nome} (tempos ${p.taInicial} a ${fim})`;
+}
+
+/**
+ * As paradas que já cobrem (no todo ou em parte) o que se quer parar — a confirmação da parada sobre parada (spec 040,
+ * TC-012). `turmaId` nulo = parar todas as turmas: conta a parada de qualquer uma.
+ */
+export function paradasSobrepostas(
+  paradas: readonly ParadaDoDia[],
+  alvo: {
+    readonly data: string;
+    readonly turmaId: string | null;
+    readonly taInicial: number | null;
+    readonly tempos: number | null;
+  },
+): readonly ParadaDoDia[] {
+  return paradas.filter(
+    (p) => paradaQueCobre([p], { ...alvo, turmaId: alvo.turmaId ?? p.turmaId ?? "" }) !== null,
+  );
+}
+
+/** A recusa da parada em tempo que o regime da semana não tem (spec 040, TC-012); `null` = pode. Sem regime, não recusa. */
+export function recusaDeTempoForaDoRegime(entrada: {
+  readonly taInicial: number;
+  readonly tempos: number;
+  readonly temposDoRegime: number | null;
+}): string | null {
+  const { taInicial, tempos, temposDoRegime } = entrada;
+  if (temposDoRegime === null || taInicial + tempos - 1 <= temposDoRegime) return null;
+  return `Nesta semana a turma tem ${temposDoRegime} tempos por dia: a licença vai do 1º ao ${temposDoRegime}º.`;
+}
+
+/** O aviso do cartão de lançamento aberto num dia parado (spec 040, TC-014) — a `RN-EVT-04` não muda: só aula é recusada. */
+export function avisoDeDiaParado(entrada: {
+  readonly bloqueio: string | null;
+  readonly paradas: readonly ParadaDoDia[];
+}): string | null {
+  const daLista = entrada.paradas.map(descricaoDaParada);
+  const inteiraNaLista = entrada.paradas.some((p) => p.taInicial === null || p.tempos === null);
+  const itens = [
+    /* O «Parado — …» da grade já está na lista, por extenso; o feriado do calendário, não. */
+    ...(entrada.bloqueio !== null && !(inteiraNaLista && entrada.bloqueio.startsWith("Parado — "))
+      ? [`${entrada.bloqueio} (dia inteiro)`]
+      : []),
+    ...daLista,
+  ];
+  if (itens.length === 0) return null;
+  return entrada.bloqueio !== null || inteiraNaLista
+    ? `Dia parado: ${itens.join("; ")}. Não aceita aula; os outros tipos, sim.`
+    : `Parte do dia com licença: ${itens.join("; ")}. Esses tempos não aceitam aula; os outros tipos, sim.`;
+}
+
+/** A pergunta antes de parar um dia que já tem lançamento ou parada. */
+export function perguntaDaParada(jaHa: {
+  readonly lancamentos: number;
+  readonly paradas: readonly string[];
+}): string {
+  const frases: string[] = [];
+  if (jaHa.lancamentos > 0)
+    frases.push(
+      `Há ${jaHa.lancamentos} lançamento(s) neste dia; eles ficam, e a licença impede aula nova.`,
+    );
+  if (jaHa.paradas.length > 0) frases.push(`Já há bloqueio nesse dia: ${jaHa.paradas.join("; ")}.`);
+  return frases.join(" ");
 }

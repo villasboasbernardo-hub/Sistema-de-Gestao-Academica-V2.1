@@ -92,3 +92,50 @@ export async function salvarASemana(page: Page): Promise<void> {
   await expect(page.locator('[data-slot="resposta-da-publicacao"]')).toContainText("Semana salva");
   await expect(page.locator('[data-slot="nao-salvos"]')).toHaveCount(0);
 }
+
+/**
+ * Abre um recolhido do cartão do DSA (spec 040, item 5) — *Mais opções* ou o *nome livre* do responsável. Idempotente: com
+ * valor, ou com a recusa dele, o recolhido já abre sozinho, e um segundo clique o fecharia.
+ */
+export async function abrirRecolhido(
+  page: Page,
+  slot: "mais-opcoes" | "nome-livre-recolhido" = "mais-opcoes",
+): Promise<void> {
+  const recolhido = page.locator(`[data-slot="${slot}"]`);
+  await expect(recolhido).toBeVisible();
+  if ((await recolhido.getAttribute("data-state")) === "closed") {
+    await recolhido.getByRole("button").first().click();
+  }
+  await expect(recolhido).toHaveAttribute("data-state", "open");
+}
+
+const situacaoDoDsa = (page: Page) => page.locator('[data-slot="publicacao-do-dsa"]');
+
+/**
+ * Deixa a semana aberta no DSA em condição de receber parada e lançamento. A publicada por uma rodada anterior na mesma
+ * base (a trilha não se apaga, e a turma fica) abre por *Fazer alteração*, como a pessoa faria; nas outras, nada muda.
+ */
+export async function destravarASemana(page: Page): Promise<void> {
+  await expect(situacaoDoDsa(page)).toHaveAttribute("data-situacao", /.+/);
+  if ((await situacaoDoDsa(page).getAttribute("data-situacao")) !== "publicado") return;
+  await page.locator('[data-slot="fazer-alteracao"]').click();
+  await expect(situacaoDoDsa(page)).toHaveAttribute("data-situacao", "alteracao_em_andamento");
+}
+
+/** Publica a semana aberta no DSA: a original, ou a alteração em andamento, com a justificativa. */
+export async function publicarASemana(page: Page): Promise<void> {
+  if ((await situacaoDoDsa(page).getAttribute("data-situacao")) === "alteracao_em_andamento") {
+    await page.locator('[data-slot="publicar-alteracao"]').click();
+    const form = page.locator('[data-slot="formulario-da-alteracao"]');
+    await form.locator("#justificativa-da-alteracao").fill("Nova rodada do percurso na mesma base");
+    await form.locator('[data-slot="gravar-alteracao"]').click();
+  } else {
+    await expect(situacaoDoDsa(page)).toHaveAttribute("data-situacao", "registrado");
+    await page.locator('[data-slot="publicar-semana"]').click();
+    await page
+      .locator('[data-slot="dialogo-confirmacao"]')
+      .getByRole("button", { name: "Publicar" })
+      .click();
+  }
+  await expect(situacaoDoDsa(page)).toHaveAttribute("data-situacao", "publicado");
+}

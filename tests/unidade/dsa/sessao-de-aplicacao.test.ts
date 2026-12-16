@@ -17,6 +17,7 @@ import {
   provasParaSessaoNoDia,
   recusaDaSessaoDeAplicacao,
   rotuloDaSessaoDeAplicacao,
+  ultimaProvaDoItem,
 } from "@/lib/dominio/dsa/sessao-de-aplicacao";
 
 describe("`RN-AV-12` · o número da sessão", () => {
@@ -66,6 +67,24 @@ describe("`RN-AV-12` · as provas oferecidas no dia", () => {
   });
 });
 
+describe("spec 040, D-11 · o palpite do «Dia de aplicação»", () => {
+  const PROVAS = [
+    { id: "nova", itemId: "pp1", aplicadaEm: "2026-04-09" },
+    { id: "velha", itemId: "pp1", aplicadaEm: "2026-04-07" },
+    { id: "outra", itemId: "pm1", aplicadaEm: "2026-04-10" },
+    { id: "sem-item", itemId: null, aplicadaEm: "2026-04-10" },
+  ] as const;
+
+  it("é a prova mais recente do MESMO item", () => {
+    expect(ultimaProvaDoItem(PROVAS, "pp1")?.id).toBe("nova");
+  });
+
+  it("DISCRIMINA: item ainda não aplicado, ou nenhum item, não propõe nada — nem a prova sem item", () => {
+    expect(ultimaProvaDoItem(PROVAS, "tg1")).toBeNull();
+    expect(ultimaProvaDoItem(PROVAS, "")).toBeNull();
+  });
+});
+
 describe("`RN-AV-12` · a recusa do servidor", () => {
   const VIVA = { turmaId: "t1", status: "pendente", dataAvaliacao: "2026-04-07" };
 
@@ -79,7 +98,7 @@ describe("`RN-AV-12` · a recusa do servidor", () => {
 
   it("antes da 1ª aplicação: recusa, com a data da aplicação por extenso", () => {
     expect(recusaDaSessaoDeAplicacao({ prova: VIVA, turmaId: "t1", dia: "2026-04-06" })).toBe(
-      "A sessão de aplicação não pode ser antes da 1ª aplicação da prova (07/04/2026).",
+      "Mais um dia da prova não pode ser antes do 1º dia dela (07/04/2026).",
     );
   });
 

@@ -71,7 +71,7 @@ async function abrirASemana(page: Page): Promise<void> {
  * processo grava o seu na mesma quarta, então o motivo pode ser o de outro processo.
  */
 const RECUSA_DO_CALENDARIO =
-  /Dia bloqueado: Feriado de dia inteiro \S+\. Para lançar, desfaça a parada ou ajuste o calendário\./;
+  /Dia bloqueado: Feriado de dia inteiro \S+\. Para lançar, desfaça a licença ou ajuste o calendário\./;
 
 async function idDaTurma(): Promise<string> {
   const { data } = await banco()

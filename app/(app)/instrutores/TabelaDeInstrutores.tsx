@@ -47,6 +47,8 @@ export type LinhaDeInstrutor = {
   readonly ordemAntiguidade: number;
   /** TA ministrados no ano corrente; `null` quando a leitura da carga falhou — nunca zero inventado. */
   readonly cargaNoAno: number | null;
+  /** Quanto da carga é de fora do DSA (spec 040): a célula diz; a origem está na ficha. */
+  readonly foraDoDsaNoAno: number;
 };
 
 /** `nome_desc` → `{ chave: "nome", crescente: false }`. Vazio é a ordem do banco. */
@@ -110,7 +112,23 @@ function colunas(ano: number): readonly Coluna<LinhaDeInstrutor>[] {
       numerica: true,
       ordenavel: true,
       valor: (l) => l.cargaNoAno ?? -1,
-      celula: (l) => (l.cargaNoAno === null ? "—" : l.cargaNoAno),
+      celula: (l) =>
+        l.cargaNoAno === null ? (
+          "—"
+        ) : (
+          <>
+            {l.cargaNoAno}
+            {l.foraDoDsaNoAno > 0 ? (
+              <span
+                className="text-texto-suave block text-xs"
+                data-slot="carga-fora-do-dsa"
+                title="TA fora do DSA incluídos na carga; a origem está na ficha do instrutor."
+              >
+                {l.foraDoDsaNoAno} fora do DSA
+              </span>
+            ) : null}
+          </>
+        ),
     },
   ];
 }

@@ -401,17 +401,18 @@ describe("TC-010 · a ficha do instrutor: previsto e ministrado por disciplina",
     { ...fato("t1", "d1", S[2], 25), origem: "fora_do_dsa" },
     { ...fato("t1", "d1", S[2], 7), categoria: "AEC" },
   ];
-  it("une as designadas às dadas sem designação; as semanas são as dadas; fora do DSA e não CHD não entram", () => {
+  it("une as designadas às dadas sem designação; o fora do DSA conta e é dito à parte (spec 040); não CHD não entra", () => {
     const c = cargaPorDisciplina(atribuicoes, fatos);
     expect(
       c.linhas.map((l) => [l.atribuicao?.id ?? null, l.turmaId, l.disciplinaId, l.ministrado]),
     ).toEqual([
-      ["1", "t1", "d1", 64],
+      ["1", "t1", "d1", 89],
       ["2", "t1", "d2", 0],
       [null, "t2", "d9", 180],
     ]);
-    expect(c.linhas[0]!.semanas).toEqual([S[0], S[1]]);
-    expect(c.totalMinistrado).toBe(244);
+    expect(c.linhas.map((l) => l.foraDoDsa)).toEqual([25, 0, 0]);
+    expect(c.linhas[0]!.semanas).toEqual([S[0], S[1], S[2]]);
+    expect(c.totalMinistrado).toBe(269);
     expect(c.totalPrevisto).toBe(210);
   });
   it("as semanas em texto: seguidas viram intervalo, separadas por ponto", () => {

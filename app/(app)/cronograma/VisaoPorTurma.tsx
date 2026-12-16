@@ -162,7 +162,12 @@ export async function VisaoPorTurma({
     lerMeta(supabase, turma, semanas),
     modo === "previsto" ? Promise.resolve(null) : lerFatos(supabase, [turma.id]),
   ]);
-  const fatosDaTurma = fatos?.get(turma.id) ?? { daTurma: [], porInstrutor: [], erro: null };
+  const fatosDaTurma = fatos?.get(turma.id) ?? {
+    daTurma: [],
+    porInstrutor: [],
+    foraDoDsa: [],
+    erro: null,
+  };
   const nomes = await lerNomesDasDisciplinas(supabase, disciplinasDosFatos(fatosDaTurma));
   const porId = new Map(instrutores.dados.map((i) => [i.id, i]));
   const montada = montarGradeDaTurma({

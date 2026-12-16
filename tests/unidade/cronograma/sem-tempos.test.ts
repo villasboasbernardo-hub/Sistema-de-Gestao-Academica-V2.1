@@ -13,7 +13,7 @@ describe("TC-021 · o instrutor escolhido sem tempos no modo", () => {
   it("no Previsto, com aula lançada: não nega as turmas e aponta o Executado", () => {
     const t = textoSemTempos({ modo: "previsto", nome: "FULANO", lancado: 205 });
     expect(t.titulo).toBe("FULANO: nenhum tempo previsto neste ano");
-    expect(t.detalhe).toContain("205 TA lançados no DSA");
+    expect(t.detalhe).toContain("205 TA lançados neste ano, no DSA ou fora dele");
     expect(t.detalhe).toContain("Executado");
     expect(t.detalhe).not.toMatch(/nenhuma turma/);
   });
@@ -36,7 +36,7 @@ describe("TC-021 · o instrutor escolhido sem tempos no modo", () => {
   });
   it("um TA só, no singular", () => {
     expect(textoSemTempos({ modo: "previsto", nome: "X", lancado: 1 }).detalhe).toContain(
-      "1 TA lançado no DSA",
+      "1 TA lançado neste ano",
     );
   });
 });
