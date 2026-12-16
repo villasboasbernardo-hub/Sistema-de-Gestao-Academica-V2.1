@@ -5,7 +5,7 @@
 --    tela. Caso novo entra aqui, e vale para os dois lados.
 -- =====================================================================================
 begin;
-select plan(12);
+select plan(15);
 
 create temp table casos on commit drop as
 select * from json_to_recordset($casos$[
@@ -98,6 +98,24 @@ select 'V163-' || v.n, i.id, d.id, v.s::public.status_registro
                (3, 'P163-2', '163-2-ING', 'inativo'), (4, 'P163-1', '163-1-NAV2', 'ativo')) v(n, i, d, s)
   join public.instrutores i on i.codigo = v.i join public.disciplinas d on d.codigo = v.d;
 
+-- A função escreve sem a RLS: sem sessão, e com perfil que não cria disciplina, ela recusa.
+insert into auth.users (id, email, aud, role) values
+  ('a1630000-0000-0000-0000-000000000001', 't163-admin@ciaara.teste', 'authenticated', 'authenticated'),
+  ('a1630000-0000-0000-0000-000000000002', 't163-ope@ciaara.teste', 'authenticated', 'authenticated');
+insert into public.usuarios (codigo, auth_user_id, email, nome, perfil, escopo_curso) values
+  ('T163-ADM', 'a1630000-0000-0000-0000-000000000001', 't163-admin@ciaara.teste', 'Admin T163', 'admin', 'geral'),
+  ('T163-OPE', 'a1630000-0000-0000-0000-000000000002', 't163-ope@ciaara.teste', 'Ope T163', 'operador', 'geral');
+select throws_ok($$select app.herdar_habilitacoes(id) from public.disciplinas where codigo = '163-2-ING'$$, '42501',
+  'o seu perfil nao cria disciplina neste curso', 'sem sessão, a chamada direta é recusada');
+select set_config('request.jwt.claim.sub', 'a1630000-0000-0000-0000-000000000002', true);
+set local role authenticated;
+select throws_ok(
+  $$select app.herdar_habilitacoes(id) from public.disciplinas where codigo = '163-2-ING'$$, '42501',
+  'o seu perfil nao cria disciplina neste curso', 'o Operador, que não cria disciplina, é recusado na chamada direta');
+reset role;
+select is_empty($$select 1 from public.instrutor_disciplina v join public.disciplinas d on d.id = v.disciplina_id
+                   where d.codigo = '163-2-ING' and v.status = 'ativo'$$, 'e nada ficou gravado');
+select set_config('request.jwt.claim.sub', 'a1630000-0000-0000-0000-000000000001', true);
 select is((select app.herdar_habilitacoes(id) from public.disciplinas where codigo = '163-2-ING'), 1,
   'herda quem é habilitado na mesma disciplina; a habilitação que alguém tirou continua tirada');
 select is((select app.herdar_habilitacoes(id) from public.disciplinas where codigo = '163-2-ING'), 0,

@@ -27,7 +27,13 @@ language plpgsql security definer set search_path to 'pg_catalog', 'public'
 as $$
 declare
   v_feitas integer;
+  v_curso  uuid := (select d.curso_id from public.disciplinas d where d.id = p_disciplina_id);
 begin
+  -- A função escreve sem a RLS: o porteiro é este, o mesmo de quem cria a disciplina ou copia o currículo.
+  if coalesce((app.pode('disciplinas', 'criar') or app.pode('cursos', 'editar')) and app.alcanca_curso(v_curso), false)
+     is not true then
+    raise exception 'o seu perfil nao cria disciplina neste curso' using errcode = '42501';
+  end if;
   -- Só soma, e só para quem nunca teve vínculo com ela: não reativa o que alguém tirou.
   insert into public.instrutor_disciplina (instrutor_id, disciplina_id, modo_atribuicao)
   select distinct on (v.instrutor_id) v.instrutor_id, p_disciplina_id, v.modo_atribuicao
@@ -44,8 +50,7 @@ begin
 end;
 $$;
 revoke all on function app.herdar_habilitacoes(uuid) from public, anon;
--- `app.criar_disciplina` roda com os direitos de quem cria (a RLS de `disciplinas` é o porteiro) e chama esta. O schema `app`
--- não é exposto pela interface de dados: ninguém a alcança de fora.
+-- `app.criar_disciplina` roda com os direitos de quem cria e chama esta: o grant fica, e quem recusa é o porteiro dela.
 grant execute on function app.herdar_habilitacoes(uuid) to authenticated;
 
 CREATE OR REPLACE FUNCTION app.criar_disciplina(p_disciplina jsonb)

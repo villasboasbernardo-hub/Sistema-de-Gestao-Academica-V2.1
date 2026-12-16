@@ -113,7 +113,8 @@ ele está desativado.
    permissão, `disciplinas:editar`, o alcance da turma e o do curso, o curso em oferta e o instrutor ativo. Quem já está na turma
    fica como está; com tempos informados, o novo entra com 0.
 3. `app.criar_disciplina` e `public.criar_curriculo` passam a chamar `app.herdar_habilitacoes` para a disciplina que nasce. Só
-   soma, a partir dos currículos ativos do curso.
+   soma, a partir dos currículos ativos do curso. Como ela escreve sem a RLS, tem porteiro próprio: só quem cria disciplina ou
+   edita curso, e alcança o curso. Chamada direta por outro perfil, ou sem sessão, dá `42501`.
 
 **O caso que discrimina:** o Operador de EAD habilita na turma EAD; recebe `42501` na presencial; e recebe `42501` na turma EAD de
 curso que também tem turma presencial, porque a habilitação valeria para ela. No remoto, hoje, nenhum curso está nessa situação.
