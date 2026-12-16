@@ -16,13 +16,15 @@
  *    linha logo abaixo.
  * ⚠️ **A TURMA EAD NÃO CONTA TA** (D-7; D-16 da spec 024): no lugar dos cartões, o aviso da Divisão de Ensino a
  *    Distância.
+ * ⚠️ **NÚMERO E MINI GRÁFICO, SEM TEXTO À VISTA** (Bloco 30, spec 046, item 8, 16/12/2026): a explicação da conta foi para
+ *    a dica e para o leitor de tela (`explicacao` do `CardKpi`). Fica escrito só o que pede providência.
  * ⚠️ **SEM MARCADOR DE CLIENTE.** O ícone de editar o previsto chega montado (`EdicaoDoPrevisto`).
  */
 import type { ReactNode } from "react";
 
 import { BadgeStatus } from "@/components/ciaara/badge-status";
-import { BarraDeProgresso } from "@/components/ciaara/barra-de-progresso";
 import { CardKpi } from "@/components/ciaara/card-kpi";
+import { Medidor } from "@/components/ciaara/medidor";
 import {
   FRASE_DA_SITUACAO_DO_SALDO,
   ROTULO_DA_SITUACAO_DO_SALDO,
@@ -34,7 +36,10 @@ import type { ContagemDeAvaliacoes } from "@/lib/dominio/avaliacoes/contagem";
 import { AVISO_DE_TURMA_EAD } from "@/lib/dominio/dsa/ead-puro";
 import type { CardDeTeto, Categoria, TetosDaTurma } from "@/lib/dominio/tetos-da-turma";
 import { dataParaLeitura, instanteComHoraParaLeitura } from "@/lib/formato/data";
-import { enderecoDasAvaliacoesDaTurma } from "@/lib/navegacao/endereco-de-turma";
+import {
+  enderecoDaAbaDaTurma,
+  enderecoDasAvaliacoesDaTurma,
+} from "@/lib/navegacao/endereco-de-turma";
 
 import { emTa, NOME_DA_CATEGORIA, type AutoriaDoPrevisto } from "./CardsDeTetos";
 
@@ -51,6 +56,50 @@ function emDias(valor: number): string {
 /** A frase de degradação, no lugar do número que não existe (`RN-DEG-01`). */
 function Frase({ children, slot }: { readonly children: ReactNode; readonly slot: string }) {
   return <span data-andamento={slot}>{children}</span>;
+}
+
+/** O percentual inteiro de «feitas de previstas»; nulo sem previstas (RN-DEG-01: não é zero). */
+function percentualDe(feitas: number, previstas: number): number | null {
+  return previstas > 0 ? Math.round((feitas / previstas) * 100) : null;
+}
+
+/** Palestras e APOINST: «1 de 4» com o anel, levando à aba delas. */
+function CartaoDeContagem({
+  slot,
+  rotulo,
+  contagem,
+  href,
+  explicacao,
+}: {
+  readonly slot: string;
+  readonly rotulo: string;
+  readonly contagem: { readonly feitas: number; readonly previstas: number };
+  readonly href: string;
+  readonly explicacao: string;
+}) {
+  return (
+    <div
+      className="h-full"
+      data-slot={slot}
+      data-feitas={contagem.feitas}
+      data-previstas={contagem.previstas}
+    >
+      <CardKpi
+        compacto
+        rotulo={rotulo}
+        valor={contagem.previstas === 0 ? "—" : `${contagem.feitas} de ${contagem.previstas}`}
+        href={href}
+        dica={explicacao}
+        explicacao={explicacao}
+        grafico={
+          <Medidor
+            valor={percentualDe(contagem.feitas, contagem.previstas)}
+            rotuloAcessivel={`${rotulo}: ${contagem.feitas} de ${contagem.previstas}`}
+          />
+        }
+      />
+    </div>
+  );
 }
 
 /** O cartão de AEC, TAD ou TR — os dois percentuais, nesta ordem: do previsto e do máximo (D-TETO-3). */
@@ -108,47 +157,44 @@ function CartaoDeTeto({
         rotulo={NOME_DA_CATEGORIA[categoria]}
         valor={`${emTa(card.cumprido)} TA`}
         acao={edicao}
-        detalhe={
+        grafico={
+          barra ? (
+            <div
+              data-teto="barra"
+              data-maximo={barra.maximo}
+              data-previsto={barra.marcadorDoPrevisto ?? ""}
+            >
+              <Medidor
+                valor={card.percentualDoMaximo}
+                rotuloAcessivel={`${NOME_DA_CATEGORIA[categoria]}: ${emTa(card.cumprido)} de ${emTa(barra.maximo)} TA no máximo${barra.marcadorDoPrevisto === null ? "" : `; previsto ${emTa(barra.marcadorDoPrevisto)} TA`}`}
+                tom={card.alertas.includes("acima_do_maximo") ? "atrasado" : "executado"}
+                marcador={marcador}
+              />
+            </div>
+          ) : null
+        }
+        explicacao={
           <>
-            <p className="text-texto" data-teto="linha">
+            <p data-teto="linha">
               {previsto} · {maximo}
             </p>
-            {barra ? (
-              <div
-                className="relative"
-                data-teto="barra"
-                data-maximo={barra.maximo}
-                data-previsto={barra.marcadorDoPrevisto ?? ""}
-              >
-                <BarraDeProgresso
-                  valor={card.percentualDoMaximo}
-                  rotuloAcessivel={`${NOME_DA_CATEGORIA[categoria]}: cumprido em relação ao máximo de ${emTa(barra.maximo)} TA`}
-                  tom={card.alertas.includes("acima_do_maximo") ? "atrasado" : "executado"}
-                />
-                {marcador === null ? null : (
-                  <span
-                    aria-hidden="true"
-                    data-teto="marcador-do-previsto"
-                    title={`previsto: ${emTa(barra.marcadorDoPrevisto as number)} TA`}
-                    className="bg-texto absolute -top-1 h-4 w-0.5"
-                    style={{ left: `${marcador}%` }}
-                  />
-                )}
-              </div>
-            ) : null}
-            {card.alertas.length > 0 ? (
-              <p role="status" className="text-atrasado-tinta font-medium" data-teto="alertas">
-                {card.alertas
-                  .map((a) => (a === "acima_do_previsto" ? "acima do previsto" : "acima do máximo"))
-                  .join(" · ")}
-              </p>
-            ) : null}
             {autoria ? (
               <p data-teto="autoria">
                 previsto alterado por {autoria.nome} em {instanteComHoraParaLeitura(autoria.em)}
               </p>
             ) : null}
           </>
+        }
+        detalhe={
+          card.maximo === "parametro_nao_cadastrado" || card.maximo === "sem_ch_curricular" ? (
+            maximo
+          ) : card.alertas.length > 0 ? (
+            <p role="status" className="text-atrasado-tinta font-medium" data-teto="alertas">
+              {card.alertas
+                .map((a) => (a === "acima_do_previsto" ? "acima do previsto" : "acima do máximo"))
+                .join(" · ")}
+            </p>
+          ) : null
         }
       />
     </div>
@@ -165,6 +211,8 @@ export function IndicadoresDaTurma({
   autoria,
   edicao,
   avaliacoes,
+  palestras,
+  apoinst,
   turmaCodigo,
   situacaoDaTurma,
   cargaNaoLida = false,
@@ -195,6 +243,10 @@ export function IndicadoresDaTurma({
   readonly edicao?: Partial<Record<Categoria, ReactNode>>;
   /** A contagem do card de avaliações; `null` quando a turma não tem o quadro (EAD, ou sem leitura). */
   readonly avaliacoes: ContagemDeAvaliacoes | null;
+  /** As AEC previstas no currículo; `null` quando a leitura falhou ou o perfil não lê atividades. */
+  readonly palestras: { readonly feitas: number; readonly previstas: number } | null;
+  /** As APOINST do PROENS e as planejadas da turma; `null` como acima. */
+  readonly apoinst: { readonly feitas: number; readonly previstas: number } | null;
   readonly turmaCodigo: string;
 }) {
   const cartaoDaSituacao = (
@@ -269,6 +321,7 @@ export function IndicadoresDaTurma({
   const calculada = andamento.situacaoDaCapacidade === "calculada";
   const razaoCurta =
     andamento.situacaoDaCapacidade === "sem_termino" ? "sem término" : "sem regime vigente";
+  const fraseDosDiasUteis = `de amanhã${dataTermino === null ? "" : ` a ${dataParaLeitura(dataTermino)}`}, sem feriados, licenças e dias parados`;
   const tipos = tetos.ead ? [] : Object.entries(tetos.diasParados.porTipo);
 
   return (
@@ -322,7 +375,10 @@ export function IndicadoresDaTurma({
               rotulo="CH executada"
               valor={`${executada} TA`}
               {...(execucaoSeparada
-                ? { detalhe: <p data-slot="execucao-separada">{execucaoSeparada}</p> }
+                ? {
+                    dica: execucaoSeparada,
+                    explicacao: <p data-slot="execucao-separada">{execucaoSeparada}</p>,
+                  }
                 : {})}
             />
           </div>
@@ -331,7 +387,8 @@ export function IndicadoresDaTurma({
               compacto
               rotulo="CH restante"
               valor={`${restante} TA`}
-              detalhe={<span>prevista − executada</span>}
+              dica="prevista − executada"
+              explicacao="prevista − executada"
             />
           </div>
           <div data-andamento="percentual" className="h-full">
@@ -339,20 +396,21 @@ export function IndicadoresDaTurma({
               compacto
               rotulo="Progresso"
               valor={percentual === null ? "—" : `${percentual} %`}
-              detalhe={
-                percentual === null ? (
-                  <Frase slot="sem-prevista">
-                    O curso não tem carga curricular lançada em disciplinas.
-                  </Frase>
-                ) : andamento.semLancamentos ? (
-                  <Frase slot="sem-lancamentos">Ainda sem lançamentos.</Frase>
-                ) : (
-                  <BarraDeProgresso
+              grafico={
+                percentual === null || andamento.semLancamentos ? null : (
+                  <Medidor
                     valor={percentual}
                     tom={andamento.emAtraso ? "atrasado" : "executado"}
                     rotuloAcessivel={`Progresso da turma: ${percentual}% da carga prevista`}
                   />
                 )
+              }
+              detalhe={
+                percentual === null ? (
+                  <Frase slot="sem-prevista">Sem carga curricular lançada.</Frase>
+                ) : andamento.semLancamentos ? (
+                  <Frase slot="sem-lancamentos">Ainda sem lançamentos.</Frase>
+                ) : null
               }
             />
           </div>
@@ -362,13 +420,8 @@ export function IndicadoresDaTurma({
               rotulo="Dias úteis até o término"
               valor={diasUteis === null ? "—" : diasUteis}
               {...(calculada ? {} : { unidade: razaoCurta })}
-              detalhe={
-                <span>
-                  de amanhã
-                  {dataTermino === null ? "" : ` a ${dataParaLeitura(dataTermino)}`}, sem feriados,
-                  licenças e dias parados
-                </span>
-              }
+              dica={fraseDosDiasUteis}
+              explicacao={fraseDosDiasUteis}
             />
           </div>
           <div data-andamento="disponivel" className="h-full">
@@ -377,7 +430,7 @@ export function IndicadoresDaTurma({
               rotulo="CH disponível até o término"
               valor={capacidade === null ? "—" : `${capacidade} TA`}
               {...(calculada ? {} : { unidade: razaoCurta })}
-              detalhe={
+              explicacao={
                 /*
                   ⚠️ SPEC 029 (`FR-005.4`, D-13): COM O TA/DIA VARIANDO DE SEMANA PARA SEMANA (o regime do relógio do
                      DSA), a capacidade diz a FAIXA — «8 a 9 TA/dia» —, e não o TA/dia do primeiro dia útil.
@@ -403,21 +456,18 @@ export function IndicadoresDaTurma({
               {...(calculada ? {} : { unidade: razaoCurta })}
               detalhe={
                 andamento.situacaoDaCapacidade === "sem_termino" ? (
-                  <Frase slot="sem-termino">
-                    Sem data de término — informe-a em Editar turma para calcular o saldo.
-                  </Frase>
+                  <Frase slot="sem-termino">Sem data de término: informe-a em Editar turma.</Frase>
                 ) : andamento.situacaoDaCapacidade === "sem_regime" ? (
-                  <Frase slot="sem-regime">
-                    Sem dado de capacidade — o curso não tem regime vigente para a modalidade desta
-                    turma.
-                  </Frase>
-                ) : (
+                  <Frase slot="sem-regime">Sem regime vigente para a modalidade.</Frase>
+                ) : situacao !== null ? (
+                  <span className="font-medium" data-andamento="situacao-do-saldo">
+                    {ROTULO_DA_SITUACAO_DO_SALDO[situacao]}
+                  </span>
+                ) : null
+              }
+              explicacao={
+                calculada ? (
                   <>
-                    {situacao !== null ? (
-                      <span className="font-medium" data-andamento="situacao-do-saldo">
-                        {ROTULO_DA_SITUACAO_DO_SALDO[situacao]}
-                      </span>
-                    ) : null}
                     <span>
                       disponível − restante · em dias:{" "}
                       <span data-andamento="saldo-em-dias">{emDias(saldoEmDias ?? 0)}</span>
@@ -428,7 +478,7 @@ export function IndicadoresDaTurma({
                       </span>
                     ) : null}
                   </>
-                )
+                ) : null
               }
             />
           </div>
@@ -461,23 +511,21 @@ export function IndicadoresDaTurma({
               rotulo="Avaliações"
               valor={`${avaliacoes.aplicadas} de ${avaliacoes.previstas}`}
               href={enderecoDasAvaliacoesDaTurma(turmaCodigo)}
-              detalhe={
+              grafico={
+                <Medidor
+                  valor={percentualDe(avaliacoes.aplicadas, avaliacoes.previstas)}
+                  rotuloAcessivel={`Avaliações: ${avaliacoes.aplicadas} aplicadas de ${avaliacoes.previstas} previstas no currículo`}
+                />
+              }
+              explicacao={
                 <>
-                  <p className="text-texto" data-avaliacoes="n-de-m">
+                  <p data-avaliacoes="n-de-m">
                     {avaliacoes.aplicadas} aplicadas de {avaliacoes.previstas} previstas no
                     currículo
                     {avaliacoes.previstas > 0
                       ? ` (${Math.round((avaliacoes.aplicadas / avaliacoes.previstas) * 100)} %)`
                       : ""}
                   </p>
-                  <BarraDeProgresso
-                    valor={
-                      avaliacoes.previstas > 0
-                        ? Math.round((avaliacoes.aplicadas / avaliacoes.previstas) * 100)
-                        : null
-                    }
-                    rotuloAcessivel={`Avaliações: ${avaliacoes.aplicadas} aplicadas de ${avaliacoes.previstas} previstas no currículo`}
-                  />
                   {avaliacoes.od > 0 ? (
                     <p data-avaliacoes="od">
                       + {avaliacoes.od}{" "}
@@ -494,21 +542,42 @@ export function IndicadoresDaTurma({
                       quantidade arbitrada pela Divisão
                     </p>
                   ) : null}
-                  {avaliacoes.disciplinasNaoDefinidas > 0 ? (
-                    <p
-                      role="status"
-                      className="text-atrasado-tinta font-medium"
-                      data-avaliacoes="nao-definido"
-                    >
-                      {avaliacoes.disciplinasNaoDefinidas}{" "}
-                      {avaliacoes.disciplinasNaoDefinidas === 1 ? "disciplina" : "disciplinas"} sem
-                      previsto definido
-                    </p>
-                  ) : null}
                 </>
+              }
+              detalhe={
+                avaliacoes.disciplinasNaoDefinidas > 0 ? (
+                  <p
+                    role="status"
+                    className="text-atrasado-tinta font-medium"
+                    data-avaliacoes="nao-definido"
+                  >
+                    {avaliacoes.disciplinasNaoDefinidas}{" "}
+                    {avaliacoes.disciplinasNaoDefinidas === 1 ? "disciplina" : "disciplinas"} sem
+                    previsto definido
+                  </p>
+                ) : null
               }
             />
           </div>
+        ) : null}
+
+        {palestras ? (
+          <CartaoDeContagem
+            slot="card-de-palestras"
+            rotulo="Palestras e visitas"
+            contagem={palestras}
+            href={enderecoDaAbaDaTurma(turmaCodigo, "palestras")}
+            explicacao="cumpridas, das previstas no currículo"
+          />
+        ) : null}
+        {apoinst ? (
+          <CartaoDeContagem
+            slot="card-de-apoinst"
+            rotulo="APOINST"
+            contagem={apoinst}
+            href={enderecoDaAbaDaTurma(turmaCodigo, "apoinst")}
+            explicacao="realizadas, das previstas no PROENS e planejadas para a turma"
+          />
         ) : null}
       </div>
 

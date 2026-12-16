@@ -29,13 +29,3 @@ export function anoCorrente(agora: Date = new Date()): number {
   }).format(agora);
   return Number(ano);
 }
-
-/** A hora de agora no fuso da CIAARA-11, `HH:MM` — para comparar com o fim de um tempo de aula. */
-export function horaNaCiaara(agora: Date = new Date()): string {
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone: FUSO_DA_CIAARA,
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).format(agora);
-}

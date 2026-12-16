@@ -162,3 +162,13 @@ export function dataComDiaDaSemana(iso: string): string {
   if (dataIlegivel(legivel)) return legivel;
   return `${siglaDoDiaDaSemana(iso)} ${legivel}`;
 }
+
+/** A hora de agora no fuso da CIAARA-11, `HH:MM` — para comparar com o fim de um tempo de aula (é um INSTANTE, não horário de TA). */
+export function horaNaCiaara(agora: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: FUSO_DA_CIAARA,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(agora);
+}

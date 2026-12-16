@@ -378,6 +378,7 @@ const apoinst = (
   turma: TurmaDaAba,
   extra: Partial<ApoinstPlanejada> = {},
 ): ApoinstPlanejada => ({
+  eventoId: null,
   id,
   codigo: `APO-${id}`,
   turmaId: turma.id,

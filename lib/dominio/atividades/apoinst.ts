@@ -71,6 +71,8 @@ export type ApoinstPlanejada = {
   readonly fimPrevisto: string;
   readonly taPrevistos: number;
   readonly ativa: boolean;
+  /** O evento do PROENS que ela cumpre, ou nulo. */
+  readonly eventoId: string | null;
 };
 
 /** Um lançamento SALVO e ATIVO vinculado a uma APOINST. */

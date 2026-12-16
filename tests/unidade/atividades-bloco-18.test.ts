@@ -205,6 +205,7 @@ describe("RA-2/RA-3/RA-5 — a AEC prevista na turma", () => {
 });
 
 const apoinst = (id: string, fim: string, ta = 10, ativa = true): ApoinstPlanejada => ({
+  eventoId: null,
   id,
   codigo: `APO-${id}`,
   turmaId: "t",

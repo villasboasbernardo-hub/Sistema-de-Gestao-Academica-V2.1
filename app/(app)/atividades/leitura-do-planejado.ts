@@ -40,7 +40,8 @@ import {
 } from "@/lib/dominio/atividades/previstas";
 import { externoComOm } from "@/lib/dominio/atividades/responsavel";
 import { nomeEmTexto } from "@/lib/dominio/nome-instrutor";
-import { hojeNaCiaara, horaNaCiaara } from "@/lib/formato/ano-corrente";
+import { hojeNaCiaara } from "@/lib/formato/ano-corrente";
+import { horaNaCiaara } from "@/lib/formato/data";
 import { contagemNaPrimeira, lerTodasAsPaginas } from "@/lib/supabase/paginacao";
 import { criarClienteDeServidor } from "@/lib/supabase/server";
 
@@ -344,7 +345,7 @@ export async function lerApoinstDasTurmas(
     supabase
       .from("apoinst_planejadas")
       .select(
-        "id, codigo, turma_id, nome, inicio_previsto, fim_previsto, ta_previstos, status, instrutor_id, disciplina:disciplinas!apoinst_planejadas_disciplina_id_fkey(id, codigo, cod_disciplina, nome_disciplina)",
+        "id, codigo, turma_id, nome, inicio_previsto, fim_previsto, ta_previstos, status, instrutor_id, evento_id, disciplina:disciplinas!apoinst_planejadas_disciplina_id_fkey(id, codigo, cod_disciplina, nome_disciplina)",
       )
       .in("turma_id", turmaIds)
       .order("inicio_previsto"),
@@ -404,6 +405,7 @@ export async function lerApoinstDasTurmas(
       fimPrevisto: a.fim_previsto as string,
       taPrevistos: Number(a.ta_previstos),
       ativa: a.status === "ativo",
+      eventoId: (a.evento_id as string | null) ?? null,
     };
   });
   const ocorreu = await quemJaOcorreu(supabase, (lancamentos.data ?? []) as Linha[]);

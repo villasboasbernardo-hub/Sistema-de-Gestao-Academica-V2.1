@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { quadroDaApoinst, type ApoinstPlanejada } from "@/lib/dominio/atividades/apoinst";
 import { jaOcorreu } from "@/lib/dominio/atividades/ja-ocorreu";
 import { quadroDasPrevistas, type AecPrevista } from "@/lib/dominio/atividades/previstas";
-import { horaNaCiaara } from "@/lib/formato/ano-corrente";
+import { horaNaCiaara } from "@/lib/formato/data";
 
 const AGORA = { dia: "2027-03-10", hora: "10:30" };
 
@@ -90,6 +90,7 @@ describe("a APOINST", () => {
     fimPrevisto: "2027-04-30",
     taPrevistos: 4,
     ativa: true,
+    eventoId: null,
   };
   const situacao = (realizados: readonly boolean[], hoje = "2027-03-10") =>
     quadroDaApoinst({
