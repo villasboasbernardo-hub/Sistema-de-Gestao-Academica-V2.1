@@ -444,9 +444,14 @@ export function FormularioDeLancamento({
   const unidadesDaDisciplina = unidades.filter((u) => u.disciplinaId === disciplinaId);
   const avaliacoesDaDisciplina = avaliacoesParaVista.filter((a) => a.disciplinaId === disciplinaId);
   const itensDaDisciplina = avaliacoesDoCurriculo.filter((i) => i.disciplinaId === disciplinaId);
-  /* `RN-AV-12`: as provas de que este lançamento pode ser mais um dia — as do item escolhido e as sem item. */
+  /*
+   * `RN-AV-12`: as provas de que este lançamento pode ser mais um dia — as do ITEM escolhido. A prova sem item só se oferece
+   * na disciplina sem item do currículo: noutra, o item escolhido seria descartado calado (V2-02 do reteste).
+   */
   const provasDoDia = provasParaSessaoNoDia(avaliacoesParaVista, { disciplinaId, dia });
-  const provasDaSessao = provasDoDia.filter((p) => p.itemId === null || p.itemId === itemId);
+  const provasDaSessao = provasDoDia.filter(
+    (p) => itensDaDisciplina.length === 0 || p.itemId === itemId,
+  );
   const ofereceOutroDia =
     tipoDoBotao === "avaliacao" &&
     disciplinaId !== "" &&
@@ -475,7 +480,10 @@ export function FormularioDeLancamento({
     definirSubtipo(doNovo.length === 1 ? (doNovo[0]?.id ?? "") : "");
     if (novo === "Estudo_Individual") definirTodasAsTurmas(false);
     definirUnidade("");
-    definirAvaliacao("");
+    /* V2-03: voltar à Avaliação com o item ainda escolhido refaz o palpite do «Dia de aplicação». */
+    definirAvaliacao(
+      novo === "avaliacao" ? (ultimaProvaDoItem(provasDoDia, itemId)?.id ?? "") : "",
+    );
     /* RA-4: o «Conta como» volta ao padrão do tipo novo, e o vínculo sai. */
     definirContaComo("");
     definirVinculo("");

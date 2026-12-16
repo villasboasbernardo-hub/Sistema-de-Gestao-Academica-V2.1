@@ -195,6 +195,12 @@ test("US6 e US7 · a PM 1 aponta o item, a vista abre a sessão 1 e a 2, e os pa
   await expect(outroDia.locator("option:checked")).toContainText("Mais um dia de");
   await expect(page.locator(`${FORMULARIO} [data-slot="responsavel-da-sessao"]`)).toBeVisible();
   await expect(page.locator("#dsa-tipo-avaliacao")).toHaveCount(0);
+  /* V2-02: só a prova DESTE item — a semente tem provas sem item na disciplina, e elas não se oferecem aqui. */
+  await expect(outroDia.locator("option")).toHaveCount(2);
+  /* V2-03: ir à Vista e voltar não troca o palpite em silêncio. */
+  await page.locator('[data-tipo="vista_prova"]').click();
+  await page.locator('[data-tipo="avaliacao"]').click();
+  await expect(outroDia).toHaveValue(prova.id);
   await outroDia.selectOption({ label: "Prova nova" });
   await expect(page.locator("#dsa-tipo-avaliacao")).toBeVisible();
   await expect(page.locator(`${FORMULARIO} [data-slot="responsavel-da-sessao"]`)).toHaveCount(0);

@@ -1062,7 +1062,8 @@ o TC-023 ficou registrado como pendência.
 | **PEND-040-6** | **O alerta de faixa no ano seguinte**: adotado que só o vigente alerta (D-2). Permitir também o próximo ano é trocar uma condição em `semanasAVencer` | Decisão de Bernardo |
 | **PEND-040-7** | **TC-023: desfazer a parada pede confirmação no Calendário e não pede na faixa do DSA** (comportamento anterior ao bloco). Igualar é pôr a mesma confirmação em `ControleDeParadas.tsx` | Decisão de Bernardo |
 | **PEND-040-8** | **O rótulo do tipo NT ainda diz «Parada de turma (outro motivo)»** (D-10: a tela diz «licença»). É dado de `config_listas`, e não texto do código: muda por migration ou pela tela de configuração, com o texto que Bernardo escolher. | Decisão de Bernardo |
-| **PEND-040-9** | **A marca «· sessão 2» da prova na grade, no papel e na ficha** (D-11 tirou o termo só do cartão). Está no retrato das semanas publicadas: trocá-la as marcaria como «alterado desde a publicação» | Decisão de Bernardo |
+| **PEND-040-9** | **A marca «· sessão 2» da prova na grade, no papel, na ficha, no título do cartão de edição e na lista da Vista** (D-11 tirou o termo só do cartão). Está no retrato das semanas publicadas: trocá-la as marcaria como «alterado desde a publicação» | Decisão de Bernardo |
+| **PEND-040-10** | **Mover um dia da prova para a ordem errada só é recusado no «Salvar minuta»** (V2-04, anterior ao bloco): o cartão aceita, e a recusa da semana inteira não diz qual prova. Conferir a ordem ao mover, na ação, resolve | Próximo bloco de correções |
 
 ## Bloco 25 — os perfis da Divisão de EAD e o acesso só a EAD/semipresencial (spec 041)
 

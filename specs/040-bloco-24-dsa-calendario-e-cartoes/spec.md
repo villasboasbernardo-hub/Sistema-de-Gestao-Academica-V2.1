@@ -88,4 +88,4 @@ O TC-023 (confirmação ao desfazer pela faixa do DSA) fica como `PEND-040-7`.
 
 ## 5. Fora do bloco
 
-Registrado no plano, Bloco 24 (`PEND-040-1` a `PEND-040-9`).
+Registrado no plano, Bloco 24 (`PEND-040-1` a `PEND-040-10`).

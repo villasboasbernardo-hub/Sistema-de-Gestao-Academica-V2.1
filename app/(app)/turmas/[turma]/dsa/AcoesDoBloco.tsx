@@ -772,7 +772,9 @@ export function AcoesDoBloco({
               ? "A segunda data (a vista de prova) sai do DSA. A avaliação em si continua lançada — elas são o mesmo fato."
               : ehSessaoDeAplicacao
                 ? "Só este dia de aplicação sai da grade, do DSA impresso e da carga horária. A prova continua lançada, com os outros dias. Ele não é apagado do banco: fica inativo, e pode voltar."
-                : "O lançamento sai da grade e do DSA impresso, e deixa de contar na carga horária. Ele não é apagado do banco: fica inativo, e pode voltar."
+                : fato.origem === "avaliacao"
+                  ? "A prova sai da grade, do DSA impresso e da carga horária. Se ela tiver outros dias de aplicação, todos saem junto. Nada é apagado do banco: fica inativo, e pode voltar."
+                  : "O lançamento sai da grade e do DSA impresso, e deixa de contar na carga horária. Ele não é apagado do banco: fica inativo, e pode voltar."
           }
           rotuloConfirmar="Excluir"
           aoConfirmar={() =>

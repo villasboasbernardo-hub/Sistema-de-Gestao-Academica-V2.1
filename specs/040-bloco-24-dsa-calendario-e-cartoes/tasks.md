@@ -48,4 +48,5 @@
 - [x] T017 Push, PR #123, CI e preview
 - [x] T018 «Parada» vira «licença» nos textos de tela (D-10), com a guarda `licenca-e-nao-parada.test.ts`
 - [x] T020 «Sessão de aplicação» fora do cartão: «Dia de aplicação» dentro da Avaliação (D-11), sem migration
+- [x] T021 Volta do crítico sobre D-10 e D-11: PASSA; V2-01 (o aviso ao excluir o 1º dia), V2-02 e V2-03 corrigidos; V2-04 em `PEND-040-10`
 - [ ] T019 CI e preview do commit novo, e o «aprovado»
