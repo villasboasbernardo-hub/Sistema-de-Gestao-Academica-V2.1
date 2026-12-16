@@ -138,6 +138,7 @@ export const MODULOS: readonly Modulo[] = [
   },
   {
     rotulo: "Instrutores",
+    ajuda: "Marcar as disciplinas habilitadas, também no cadastro novo, é Editar.",
     ver: chave("instrutores:ler"),
     criar: chave("instrutores:criar"),
     editar: chave("instrutores:editar"),
@@ -195,7 +196,7 @@ export const MODULOS: readonly Modulo[] = [
   },
   {
     rotulo: "Licença de todas as turmas",
-    ajuda: "Editar é desfazer a licença.",
+    ajuda: "Editar é desfazer. Parar parte do dia pede também Atividades das turmas: Criar.",
     ver: sempre(),
     criar: chave("licenca_de_todas_as_turmas:criar"),
     editar: chave("licenca_de_todas_as_turmas:editar"),
@@ -204,6 +205,7 @@ export const MODULOS: readonly Modulo[] = [
   },
   {
     rotulo: "Cronograma",
+    ajuda: "Levar o período à turma pede também Disciplinas: Editar.",
     ver: chave("cronograma:ler"),
     criar: junto("cronograma:editar", NA_MESMA_PERMISSAO),
     editar: chave("cronograma:editar"),
@@ -253,6 +255,30 @@ export const PARES_SEM_CELULA: Readonly<Record<string, string>> = {
   "usuarios:criar": "a policy consulta o perfil Admin, e não a matriz",
   "usuarios:editar": "a policy consulta o perfil Admin, e não a matriz",
   "usuarios:desativar": "a policy consulta o perfil Admin, e não a matriz",
+};
+
+/**
+ * A permissão que só tem efeito junto com outra, porque o BANCO confere as duas (além de «visualizar», que toda escrita pede).
+ *
+ * ⚠️ Lido das policies e das funções em 16/12/2026. O pgTAP 165 confere que nenhum perfil nasce com a primeira sem a segunda, e a
+ *    unidade, que a lista de lá é esta.
+ */
+export const DEPENDE_DE: Readonly<Record<string, readonly string[]>> = {
+  /* `app.habilitar_na_turma` põe o instrutor na turma, que é `disciplinas:editar`. */
+  "habilitacao_pela_turma:criar": ["disciplinas:editar"],
+  /* A correção é um gatilho sobre a edição: sem ela, não há o que corrigir. */
+  "correcao_de_curriculo:editar": ["disciplinas:editar"],
+  /* A quantidade arbitrada é linha de `avaliacoes_curriculo`. */
+  "avaliacoes_curriculo_arbitrado:editar": ["disciplinas:editar"],
+  /* Juntar grava a sessão de aplicação. */
+  "avaliacoes_juntar_sessao:editar": ["avaliacoes:editar"],
+  /* O curso nasce com o regime de horário. */
+  "cursos:criar": ["horarios:criar"],
+  /* Arquivar o curso ou o regime é uma edição dele, conferida a mais por gatilho. */
+  "cursos:desativar": ["cursos:editar"],
+  "horarios:desativar": ["horarios:editar"],
+  /* A atividade de todas as turmas passa antes pela permissão da atividade comum. */
+  "atividades_globais:criar": ["atividades_nao_letivas:criar", "atividades_nao_letivas:editar"],
 };
 
 /** As chaves que a tela grava. */
@@ -316,10 +342,19 @@ const escritasDe = (m: Modulo) =>
     return c.chave !== "ver" && celula.tipo === "chave" ? [celula.chave] : [];
   });
 
+/** Tudo de que a permissão precisa para valer: visualizar o módulo e as de `DEPENDE_DE`. */
+export function requisitosDe(alvo: string): readonly string[] {
+  const deVer = MODULOS.flatMap((m) => {
+    const ver = chaveDe(m.ver);
+    return ver !== null && escritasDe(m).includes(alvo) ? [ver] : [];
+  });
+  return [...deVer, ...(DEPENDE_DE[alvo] ?? [])];
+}
+
 /**
- * Liga ou desliga uma permissão e o que vem junto: quem escreve precisa ver, e quem deixa de ver deixa de escrever.
+ * Liga ou desliga uma permissão e o que vem junto: ligar liga tudo de que ela depende, e desligar desliga tudo o que depende dela.
  *
- * Sem isso a pessoa teria o botão de editar numa tela que não abre, ou a escrita recusada por não ler a própria linha.
+ * Sem isso a pessoa teria o botão de editar numa tela que não abre, ou uma permissão ligada que o banco recusa.
  */
 export function mudarPermissao(
   concedidas: Concedidas,
@@ -329,13 +364,21 @@ export function mudarPermissao(
 ): Concedidas {
   if (travas.has(alvo)) return concedidas;
   const nova = new Set(concedidas);
-  if (ligar) nova.add(alvo);
-  else nova.delete(alvo);
-  for (const m of MODULOS) {
-    const ver = chaveDe(m.ver);
-    if (ver === null) continue;
-    if (ligar && escritasDe(m).includes(alvo) && !travas.has(ver)) nova.add(ver);
-    if (!ligar && ver === alvo) for (const c of escritasDe(m)) if (!travas.has(c)) nova.delete(c);
+  const pendentes = [alvo];
+  const vistas = new Set<string>();
+  for (let c = pendentes.pop(); c !== undefined; c = pendentes.pop()) {
+    if (vistas.has(c)) continue;
+    vistas.add(c);
+    if (!travas.has(c)) {
+      if (ligar) nova.add(c);
+      else nova.delete(c);
+    }
+    const atual = c;
+    pendentes.push(
+      ...(ligar
+        ? requisitosDe(atual)
+        : CHAVES_DA_TELA.filter((outra) => requisitosDe(outra).includes(atual))),
+    );
   }
   return nova;
 }
@@ -362,12 +405,6 @@ export function diferencas(antes: Concedidas, depois: Concedidas) {
     chave: c,
     permitido: depois.has(c),
   }));
-}
-
-/** `recurso:acao` nas duas colunas da matriz. */
-export function parDaChave(alvo: string): { readonly recurso: string; readonly acao: string } {
-  const corte = alvo.indexOf(":");
-  return { recurso: alvo.slice(0, corte), acao: alvo.slice(corte + 1) };
 }
 
 /** O nome que a pessoa lê para uma chave: «Turmas: Arquivar». */

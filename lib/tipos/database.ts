@@ -7479,6 +7479,14 @@ export type Database = {
         Args: { p_operacoes: Json }
         Returns: number
       }
+      gravar_permissoes: {
+        Args: {
+          p_mudancas: Json
+          p_perfil: Database["public"]["Enums"]["perfil_usuario"]
+          p_vistas: string[]
+        }
+        Returns: number
+      }
       gravar_previsto_da_turma: {
         Args: { p_importacao?: string; p_linhas: Json; p_turma: string }
         Returns: Json

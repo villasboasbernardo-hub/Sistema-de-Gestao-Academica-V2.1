@@ -7,12 +7,14 @@ import {
   aplicarConjunto,
   CHAVES_DA_TELA,
   COLUNAS,
+  DEPENDE_DE,
   diferencas,
   estadoDaCelula,
   MODULOS,
   mudarPermissao,
   nomeDaChave,
   PARES_SEM_CELULA,
+  requisitosDe,
 } from "@/lib/dominio/matriz-de-permissoes";
 import { esquemaDaMudancaDePermissoes } from "@/lib/validacao/permissoes";
 
@@ -41,6 +43,37 @@ describe("spec 044, item 11 · a dependência entre as colunas", () => {
       "turmas:ler",
       "turmas:editar",
     ]);
+  });
+});
+
+describe("spec 044, item 11 · a permissão que só vale com outra (TC-001)", () => {
+  const faltando = (c: ReadonlySet<string>) =>
+    [...c].flatMap((x) => requisitosDe(x).filter((r) => !c.has(r)));
+
+  it("ligar «Habilitar instrutor pela turma» liga «Disciplinas: Editar», e a confirmação mostra as duas", () => {
+    const depois = mudarPermissao(conjunto(), SEM_TRAVA, "habilitacao_pela_turma:criar", true);
+    const nomes = diferencas(conjunto(), depois).map((m) => nomeDaChave(m.chave));
+    expect(nomes).toContain("Habilitar instrutor pela turma: Criar");
+    expect(nomes).toContain("Disciplinas e unidades de ensino: Editar");
+    expect(
+      mudarPermissao(depois, SEM_TRAVA, "disciplinas:editar", false).has(
+        "habilitacao_pela_turma:criar",
+      ),
+    ).toBe(false);
+  });
+
+  it("toda dependência declarada é entre chaves da tela", () => {
+    for (const [c, de] of Object.entries(DEPENDE_DE))
+      for (const x of [c, ...de]) expect(CHAVES_DA_TELA).toContain(x);
+  });
+
+  it.each(CHAVES_DA_TELA)("ligar ou desligar %s não deixa nenhuma permissão sem efeito", (c) => {
+    const ligada = mudarPermissao(conjunto(), SEM_TRAVA, c, true);
+    expect(ligada.has(c)).toBe(true);
+    expect(faltando(ligada)).toEqual([]);
+    const desligada = mudarPermissao(new Set(CHAVES_DA_TELA), SEM_TRAVA, c, false);
+    expect(desligada.has(c)).toBe(false);
+    expect(faltando(desligada)).toEqual([]);
   });
 });
 
@@ -106,6 +139,15 @@ describe("spec 044, item 11 · as chaves", () => {
         .map((m) => m[1])
         .sort();
     expect(lista("chaves da tela")).toEqual([...CHAVES_DA_TELA].sort());
+    expect(
+      [...sql.matchAll(/\('([a-z_]+:[a-z]+)', '([a-z_]+:[a-z]+)'\)/g)]
+        .map((m) => `${m[1]}>${m[2]}`)
+        .sort(),
+    ).toEqual(
+      Object.entries(DEPENDE_DE)
+        .flatMap(([c, de]) => de.map((d) => `${c}>${d}`))
+        .sort(),
+    );
     expect(lista("pares sem celula")).toEqual(Object.keys(PARES_SEM_CELULA).sort());
   });
 
@@ -118,8 +160,11 @@ describe("spec 044, item 11 · as chaves", () => {
 
   it("o servidor recusa o Admin, a chave que a tela não tem e o perfil que não existe", () => {
     const entrada = (perfil: string, chave: string) =>
-      esquemaDaMudancaDePermissoes.safeParse({ perfil, mudancas: [{ chave, permitido: true }] })
-        .success;
+      esquemaDaMudancaDePermissoes.safeParse({
+        perfil,
+        vistas: [],
+        mudancas: [{ chave, permitido: true }],
+      }).success;
     expect(entrada("operador", "turmas:criar")).toBe(true);
     expect(entrada("admin", "turmas:criar")).toBe(false);
     expect(entrada("operador", "usuarios:editar")).toBe(false);

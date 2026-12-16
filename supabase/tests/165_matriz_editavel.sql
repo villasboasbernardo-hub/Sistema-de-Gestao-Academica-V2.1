@@ -7,7 +7,7 @@
 -- ⚠️ A unidade `matriz-de-permissoes.test.ts` confere as duas listas abaixo com as do código.
 -- =====================================================================================
 begin;
-select plan(21);
+select plan(26);
 
 create temporary table telas(par text);
 insert into telas select unnest(array[
@@ -92,6 +92,25 @@ select is_empty(
   $$select par from consultados except (select par from telas union select par from sem_celula)$$,
   'toda permissão que o banco consulta aparece na tela ou está declarada sem ela');
 
+-- ── a permissão que só vale com outra (TC-001) ──
+create temporary table depende(par text, de text);
+insert into depende values
+  ('habilitacao_pela_turma:criar', 'disciplinas:editar'),
+  ('correcao_de_curriculo:editar', 'disciplinas:editar'),
+  ('avaliacoes_curriculo_arbitrado:editar', 'disciplinas:editar'),
+  ('avaliacoes_juntar_sessao:editar', 'avaliacoes:editar'),
+  ('cursos:criar', 'horarios:criar'),
+  ('cursos:desativar', 'cursos:editar'),
+  ('horarios:desativar', 'horarios:editar'),
+  ('atividades_globais:criar', 'atividades_nao_letivas:criar'),
+  ('atividades_globais:criar', 'atividades_nao_letivas:editar');
+select is_empty(
+  $$select p.perfil::text || ' · ' || d.par || ' sem ' || d.de
+      from depende d join public.perfil_permissao p on p.recurso || ':' || p.acao = d.par and p.permitido
+     where not exists (select 1 from public.perfil_permissao q
+                        where q.perfil = p.perfil and q.recurso || ':' || q.acao = d.de and q.permitido)$$,
+  'nenhum perfil nasce com uma permissão sem a de que ela depende');
+
 -- ── as sessões ──
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000016501', 'p165-adm@ciaara.teste'),
@@ -147,6 +166,26 @@ select throws_ok($$insert into public.permissoes_alteracoes (perfil, recurso, ac
 reset role;
 select throws_ok($$update public.permissoes_alteracoes set para = false$$, '42501', null, 'a trilha não se reescreve, nem pelo dono');
 select throws_ok($$delete from public.perfil_permissao where perfil = 'admin'$$, '42501', null, 'nem o dono apaga linha do Admin');
+
+-- ── a gravação da tela: só sobre o que se viu, tudo ou nada ──
+create function pg_temp.ligadas() returns text[] language sql as $$
+  select array_agg(recurso || ':' || acao) from public.perfil_permissao where perfil = 'visualizacao' and permitido;
+$$;
+grant execute on function pg_temp.ligadas() to authenticated;
+set local role authenticated;
+select is(public.gravar_permissoes('visualizacao', pg_temp.ligadas(), '[{"chave": "turmas:criar", "permitido": true}]'), 1,
+  'o Admin grava sobre o que está no banco');
+select throws_ok(
+  $$select public.gravar_permissoes('visualizacao', array_remove(pg_temp.ligadas(), 'turmas:criar'),
+                                    '[{"chave": "turmas:editar", "permitido": true}]')$$,
+  '23514', 'as permissoes do perfil mudaram desde a leitura', 'e é recusado sobre a leitura antiga');
+select throws_ok(
+  $$select public.gravar_permissoes('visualizacao', pg_temp.ligadas(),
+      '[{"chave": "turmas:editar", "permitido": true}, {"chave": "usuarios:editar", "permitido": true}]')$$,
+  '42501', null, 'um lote com permissão travada é recusado inteiro');
+reset role;
+select is((select count(*)::int from public.perfil_permissao where perfil = 'visualizacao' and recurso = 'turmas' and acao = 'editar'
+            and permitido), 0, 'e nada dele fica');
 
 select set_config('request.jwt.claim.sub', '', true);
 select is_empty($$select * from public.travas_da_matriz()$$, 'sem sessão, travas_da_matriz vem vazia');

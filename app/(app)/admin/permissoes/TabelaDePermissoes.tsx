@@ -49,7 +49,9 @@ export function TabelaDePermissoes({
   const router = useRouter();
   const [doEndereco, setPerfil] = useQueryState("perfil");
   const perfil = perfisDeclarados().find((p) => p === doEndereco) ?? PERFIL_PADRAO_DE_CADASTRO;
-  const [rascunho, setRascunho] = useState<Concedidas | null>(null);
+  /* ⚠️ O rascunho guarda o que se via ao começar (`base`): a página pode se atualizar por baixo, e comparar com o novo desfaria, sem
+     aviso, o que outra pessoa gravou. */
+  const [rascunho, setRascunho] = useState<{ base: Concedidas; novas: Concedidas } | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState("");
   const [gravando, iniciar] = useTransition();
@@ -62,20 +64,28 @@ export function TabelaDePermissoes({
     () => new Map(travas.filter(([p]) => p === perfil).map(([, c, m]) => [c, m])),
     [travas, perfil],
   );
-  const atuais = rascunho ?? gravadas;
-  const mudancas = diferencas(gravadas, atuais);
+  const base = rascunho?.base ?? gravadas;
+  const atuais = rascunho?.novas ?? gravadas;
+  const mudancas = diferencas(base, atuais);
   const ehAdmin = ehPerfilAdmin(perfil);
   const editavel = podeEditar && !ehAdmin;
 
   const mudarPara = (novas: Concedidas) => {
     setErro(null);
     setAviso("");
-    setRascunho(novas);
+    setRascunho({ base, novas });
   };
   const gravar = () =>
     iniciar(async () => {
-      const resposta = await gravarPermissoes({ perfil, mudancas });
-      if (!resposta.ok) return setErro(resposta.erro);
+      const resposta = await gravarPermissoes({ perfil, vistas: [...base], mudancas });
+      if (!resposta.ok) {
+        setErro(resposta.erro);
+        if (resposta.desatualizada) {
+          setRascunho(null);
+          router.refresh();
+        }
+        return;
+      }
       setErro(null);
       setAviso("Permissões gravadas.");
       setRascunho(null);

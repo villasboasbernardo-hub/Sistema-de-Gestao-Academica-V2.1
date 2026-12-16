@@ -117,6 +117,40 @@ describe("spec 044, item 11 · quem grava a matriz", () => {
     expect(data?.permitido).toBe(true);
   });
 
+  it("duas gravações ao mesmo tempo, sobre a mesma leitura: uma entra, e a outra é recusada com aviso", async () => {
+    const { data: lidas } = await servico
+      .from("perfil_permissao")
+      .select("recurso, acao")
+      .eq("perfil", PAR[0])
+      .eq("permitido", true);
+    const vistas = (lidas ?? []).map((l) => `${l.recurso}:${l.acao}`);
+    const chave = `${PAR[1]}:${PAR[2]}`;
+    const gravar = (c: Conta, mudancas: object[]) =>
+      sessao(c).rpc("gravar_permissoes", {
+        p_perfil: PAR[0],
+        p_vistas: vistas,
+        p_mudancas: mudancas,
+      });
+    const respostas = await Promise.all([
+      gravar("admin", [{ chave, permitido: false }]),
+      gravar("admin", [{ chave, permitido: false }]),
+    ]);
+    expect(respostas.filter((r) => r.error === null)).toHaveLength(1);
+    expect(respostas.find((r) => r.error !== null)?.error?.hint).toBe("permissoes_mudaram");
+
+    const { data: agora } = await servico
+      .from("perfil_permissao")
+      .select("recurso, acao")
+      .eq("perfil", PAR[0])
+      .eq("permitido", true);
+    const doEncarregado = await sessao("encarregado").rpc("gravar_permissoes", {
+      p_perfil: PAR[0],
+      p_vistas: (agora ?? []).map((l) => `${l.recurso}:${l.acao}`),
+      p_mudancas: [{ chave, permitido: true }],
+    });
+    expect(doEncarregado.error?.code).toBe("42501");
+  });
+
   it("a trilha se lê com auditoria, e quem não a tem recebe vazio; ninguém a escreve", async () => {
     const ler = (c: Conta) =>
       sessao(c)

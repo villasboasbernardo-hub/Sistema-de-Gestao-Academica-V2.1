@@ -9,7 +9,8 @@
 --   1. a trava: as linhas do Admin não mudam; o que é só do Admin não passa a outro perfil; e aos perfis de EAD não se concede o que
 --      o alcance deles nega;
 --   2. a trilha `permissoes_alteracoes`, só de acréscimo;
---   3. `travas_da_matriz()`, para a tela mostrar travado o que o banco recusa, com o mesmo motivo.
+--   3. `travas_da_matriz()`, para a tela mostrar travado o que o banco recusa, com o mesmo motivo;
+--   4. `gravar_permissoes`, que recusa a gravação feita sobre uma leitura antiga.
 -- =====================================================================================================
 
 -- ------------------------------------------------------------------------------------------------ 1. a regra da trava, num lugar só
@@ -133,6 +134,36 @@ as $$
 $$;
 revoke all on function public.travas_da_matriz() from public, anon;
 grant execute on function public.travas_da_matriz() to authenticated;
+
+-- ------------------------------------------------------------------------------------------------ 4. a gravação da tela
+-- Tudo ou nada, e só sobre o que a pessoa viu: duas telas abertas no mesmo perfil deixariam, sem aviso, uma permissão ligada sem
+-- aquela de que ela depende. ⚠️ INVOKER: quem decide se a pessoa pode continua sendo a policy do Admin.
+create or replace function public.gravar_permissoes(p_perfil public.perfil_usuario, p_vistas text[], p_mudancas jsonb)
+returns integer
+language plpgsql security invoker set search_path to 'pg_catalog', 'public'
+as $$
+declare
+  v_atuais text[];
+  v_linhas integer;
+begin
+  -- Uma gravação por vez em cada perfil, até o fim da transação.
+  perform pg_advisory_xact_lock(hashtext('perfil_permissao'), hashtext(p_perfil::text));
+  select coalesce(array_agg(p.recurso || ':' || p.acao), '{}') into v_atuais
+    from public.perfil_permissao p where p.perfil = p_perfil and p.permitido;
+  if not (v_atuais @> p_vistas and v_atuais <@ p_vistas) then
+    raise exception 'as permissoes do perfil mudaram desde a leitura' using errcode = '23514', hint = 'permissoes_mudaram';
+  end if;
+
+  insert into public.perfil_permissao (perfil, recurso, acao, permitido)
+  select p_perfil, split_part(m ->> 'chave', ':', 1), split_part(m ->> 'chave', ':', 2), (m ->> 'permitido')::boolean
+    from jsonb_array_elements(p_mudancas) m
+  on conflict (perfil, recurso, acao) do update set permitido = excluded.permitido;
+  get diagnostics v_linhas = row_count;
+  return v_linhas;
+end;
+$$;
+revoke all on function public.gravar_permissoes(public.perfil_usuario, text[], jsonb) from public, anon;
+grant execute on function public.gravar_permissoes(public.perfil_usuario, text[], jsonb) to authenticated;
 
 create or replace function public.capacidades_do_banco()
 returns text[]

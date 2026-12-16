@@ -132,6 +132,40 @@ test("o Admin liga e desliga pela tela, com a dependência, e as células travad
   ]);
 });
 
+test("TC-001 e duas telas abertas: a dependência aparece na confirmação, e a segunda gravação é recusada", async ({
+  page,
+}) => {
+  await entrar(page, admin, `/admin/permissoes?perfil=${PERFIL}`);
+  const outra = await page.context().newPage();
+  await outra.goto(`/admin/permissoes?perfil=${PERFIL}`);
+  const gravar = async (p: typeof page) => {
+    await p.getByRole("button", { name: "Gravar permissões" }).click();
+    await p.getByRole("alertdialog").getByRole("button", { name: "Gravar" }).click();
+  };
+
+  await outra.getByRole("switch", { name: "Turmas: Criar", exact: true }).click();
+
+  await page
+    .getByRole("switch", { name: "Habilitar instrutor pela turma: Criar", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Gravar permissões" }).click();
+  const dialogo = page.getByRole("alertdialog");
+  await expect(dialogo).toContainText("Disciplinas e unidades de ensino: Editar");
+  await expect(dialogo).toContainText("Habilitar instrutor pela turma: Criar");
+  await dialogo.getByRole("button", { name: "Gravar" }).click();
+  await expect(page.getByText("Permissões gravadas.")).toBeVisible();
+
+  await gravar(outra);
+  await expect(outra.getByRole("alert").filter({ hasText: "outra pessoa" })).toBeVisible();
+  await expect(
+    outra.getByRole("switch", { name: "Habilitar instrutor pela turma: Criar", exact: true }),
+  ).toBeChecked();
+  await expect(outra.getByRole("switch", { name: "Turmas: Criar", exact: true })).not.toBeChecked();
+  const agora = await ligadas();
+  expect(agora).toContain("habilitacao_pela_turma:criar");
+  expect(agora).not.toContain("turmas:criar");
+});
+
 test("quem não é Admin vê a tabela e não tem o que mudar", async ({ page }) => {
   await entrar(page, leitor, "/admin/permissoes?perfil=operador");
   await expect(page.getByRole("heading", { name: "Permissões", level: 1 })).toBeVisible();

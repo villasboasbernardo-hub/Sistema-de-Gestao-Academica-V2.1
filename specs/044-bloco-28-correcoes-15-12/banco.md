@@ -312,6 +312,8 @@ as $$ select array['mesma_disciplina', 'habilitar_na_turma']; $$;
 3. A trilha `permissoes_alteracoes` guarda o valor antes e depois, quem e quando. Só de acréscimo, gravada por gatilho, lida por quem
    tem `auditoria:ler`.
 4. `public.travas_da_matriz()` diz à tela o que está travado e por quê, com a mesma regra do gatilho.
+5. `public.gravar_permissoes` grava as mudanças da tela, tudo ou nada, e recusa se o perfil mudou desde que a tela o leu. Roda com a
+   permissão de quem chama: a policy do Admin continua valendo.
 
 **O caso que discrimina:** a mesma linha é recusada ao Encarregado e aceita ao Admin; o Admin é recusado na linha dele, em
 `usuarios` e em `parametros` para o Encarregado de EAD; e `calendario:criar` entra para o Operador e não para o Operador de EAD. O
@@ -330,6 +332,7 @@ futura que mexer numa linha precisa considerar o que ele escolheu.
 ```sql
 drop trigger trg_perfil_permissao_trava on public.perfil_permissao;
 drop trigger trg_perfil_permissao_trilha on public.perfil_permissao;
+drop function public.gravar_permissoes(public.perfil_usuario, text[], jsonb);
 drop function public.travas_da_matriz();
 drop function app.guardar_matriz();
 drop function app.registrar_mudanca_da_matriz();

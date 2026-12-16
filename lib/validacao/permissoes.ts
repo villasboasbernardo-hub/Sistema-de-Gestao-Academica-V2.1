@@ -10,6 +10,8 @@ export const esquemaDaMudancaDePermissoes = z.object({
     perfisDeclarados().filter((p) => !ehPerfilAdmin(p)),
     { error: "Escolha um perfil que possa ser alterado." },
   ),
+  /** O que a tela mostrava ligado ao abrir: o banco recusa se já mudou. */
+  vistas: z.array(z.string()),
   mudancas: z
     .array(
       z.object({
