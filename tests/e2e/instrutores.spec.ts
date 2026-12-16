@@ -49,16 +49,29 @@ test.afterAll(async () => {
   await apagarConta(EMAIL_ADMIN);
 });
 
+/** Escolhe na lista dos cadastros; o que ela não tem vai por «Outra» (spec 044, itens 12 e 13). */
+async function escolherOuOutra(page: Page, campo: "om" | "esp_hab_obs", valor: string) {
+  const lista = page.locator(`select[name="${campo}"]`);
+  if ((await lista.locator(`option[value="${valor}"]`).count()) > 0) {
+    await lista.selectOption(valor);
+    return;
+  }
+  await lista.selectOption({ label: "Outra" });
+  const outra = page.locator(`[name="${campo}_outra"]`);
+  if (campo === "om") await outra.fill(valor);
+  else await outra.selectOption(valor);
+}
+
 /** Preenche os cinco obrigatórios. */
 async function preencherObrigatorios(
   page: Page,
   valores: { nome: string; om: string; especialidade?: string },
 ) {
   await page.locator('select[name="posto_graduacao"]').selectOption("CT");
-  await page.locator('select[name="esp_hab_obs"]').selectOption(valores.especialidade ?? "EF");
+  await escolherOuOutra(page, "esp_hab_obs", valores.especialidade ?? "EF");
   await page.locator('input[name="nome_completo"]').fill(valores.nome);
-  await page.locator('select[name="categoria"]').selectOption("Militar da Ativa");
-  await page.locator('input[name="om"]').fill(valores.om);
+  await page.locator('select[name="categoria"]').selectOption("Militar da ativa");
+  await escolherOuOutra(page, "om", valores.om);
 }
 
 /** Salva pelo caminho que a tela exige: o botão abre a confirmação, e confirmar envia. */
@@ -150,7 +163,7 @@ test.describe("`RN-INST-03` delimitado · especialidade de militar em cadastro n
       page.locator('[data-slot="formulario-de-instrutor"]').getByRole("alert"),
     ).toHaveText("Informe a especialidade/habilitação: ela é obrigatória no cadastro de militar.");
     /* A recusa não apaga o que foi preenchido (spec 043). */
-    await expect(page.locator('select[name="categoria"]')).toHaveValue("Militar da Ativa");
+    await expect(page.locator('select[name="categoria"]')).toHaveValue("Militar da ativa");
     await expect(page.locator('input[name="nome_completo"]')).toHaveValue(
       `Militar Sem Especialidade ${PROCESSO}`,
     );
@@ -1156,16 +1169,17 @@ test.describe("`SC-006` · o alerta de faixa avisa, nomeia a semana e não bloqu
     await abrirEdicaoDoInstrutor(page);
     const especialidade = page.locator('select[name="esp_hab_obs"]');
     const escolaridade = page.locator('select[name="nivel_escolaridade"]');
-    await expect(especialidade).toHaveValue("(XX-YY)");
-    await expect(page.locator("#esp_hab_obs-aviso")).toContainText("fora da lista");
+    await expect(especialidade).toHaveValue("XX-YY");
+    await expect(page.locator("#esp_hab_obs-aviso")).toContainText("não está no catálogo");
 
     /* `CA` muda de nome com o círculo, e trocar o posto não perde a especialidade escolhida. */
     const posto = page.locator('select[name="posto_graduacao"]');
-    const ca = especialidade.locator('option[value="CA"]');
+    await especialidade.selectOption({ label: "Outra" });
+    const ca = page.locator('select[name="esp_hab_obs_outra"] option[value="CA"]');
     await expect(ca).toHaveText("CA - Corpo da Armada");
     await posto.selectOption("SO");
     await expect(ca).toHaveText("CA - Caldeira");
-    await expect(especialidade).toHaveValue("(XX-YY)");
+    await especialidade.selectOption("XX-YY");
     await posto.selectOption("CMG");
 
     await escolaridade.selectOption("Mestrado");
@@ -1174,10 +1188,19 @@ test.describe("`SC-006` · o alerta de faixa avisa, nomeia a semana e não bloqu
 
     /* ⚠️ Depois de gravar, o campo tem de mostrar o gravado: se voltasse ao valor de antes, a gravação seguinte o desfaria. */
     await expect(escolaridade).toHaveValue("Mestrado");
-    await especialidade.selectOption("T");
+    /* Spec 044, item 15: a reserva num campo próprio, e na sigla entre parênteses. O que veio de «Outra» fica na lista. */
+    await especialidade.selectOption({ label: "Outra" });
+    await page.locator('select[name="esp_hab_obs_outra"]').selectOption("IM");
+    await page.locator('select[name="reserva"]').selectOption("RM1");
+    await gravar();
+    expect(await gravado()).toEqual({ esp_hab_obs: "(RM1-IM)", nivel_escolaridade: "Mestrado" });
+    await expect(especialidade).toHaveValue("IM");
+    await expect(page.locator("h1")).toContainText("CMG (RM1-IM)");
+    await especialidade.selectOption("");
+    await page.locator('select[name="reserva"]').selectOption("T");
     await gravar();
     expect(await gravado()).toEqual({ esp_hab_obs: "(T)", nivel_escolaridade: "Mestrado" });
-    await expect(especialidade).toHaveValue("T");
+    await expect(page.locator('select[name="reserva"]')).toHaveValue("T");
   });
 
   test("`FR-017` · docência há mais de um ano sem capacitação alerta, e quem tem capacitação não", async ({

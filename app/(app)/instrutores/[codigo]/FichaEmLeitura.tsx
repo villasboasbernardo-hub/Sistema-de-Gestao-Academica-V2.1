@@ -18,6 +18,12 @@
  */
 import { NomeInstrutor } from "@/components/ciaara/nome-instrutor";
 import { rotuloDoRegime } from "@/lib/constantes/instrutor";
+import { rotuloDaCategoria } from "@/lib/dominio/categoria-de-instrutor";
+import {
+  OPCOES_DE_RESERVA,
+  opcoesDeEspecialidade,
+} from "@/lib/dominio/opcoes-do-cadastro-de-instrutor";
+import { partesDaSigla } from "@/lib/dominio/sigla-do-instrutor";
 import { CAPACITACOES_DIDATICAS, rotuloDasCapacitacoes } from "@/lib/dominio/capacitacao-didatica";
 import { emBlocosPorCurso } from "@/lib/dominio/habilitacao-por-curso";
 import { dataParaLeitura } from "@/lib/formato/data";
@@ -62,6 +68,12 @@ export function FichaEmLeitura({
       }[]
     | null;
 }) {
+  const sigla = partesDaSigla(v.esp_hab_obs);
+  const especialidade =
+    sigla.especialidade === ""
+      ? ""
+      : (opcoesDeEspecialidade([sigla.especialidade], v.posto_graduacao)[0]?.rotulo ?? "");
+  const reserva = OPCOES_DE_RESERVA.find((o) => o.valor === sigla.reserva)?.rotulo ?? "";
   return (
     <div className="flex flex-col gap-3" data-slot="ficha-do-instrutor">
       <Secao
@@ -82,9 +94,10 @@ export function FichaEmLeitura({
             ),
           },
           { rotulo: "Posto/Graduação", valor: texto(v.posto_graduacao) },
-          { rotulo: "Especialidade/Habilitação", valor: texto(v.esp_hab_obs) },
+          { rotulo: "Especialidade/Habilitação", valor: texto(especialidade) },
+          { rotulo: "Reserva ou Quadro Técnico", valor: texto(reserva) },
           { rotulo: "Nome de guerra", valor: texto(v.nome_guerra) },
-          { rotulo: "Categoria", valor: texto(v.categoria) },
+          { rotulo: "Categoria", valor: texto(rotuloDaCategoria(v.categoria)) },
           { rotulo: "NIP", valor: texto(v.nip) },
           { rotulo: "Data de nascimento", valor: dataParaLeitura(v.data_nascimento) },
           { rotulo: "E-mail", valor: texto(v.email) },

@@ -65,19 +65,25 @@ import {
   mascararTelefone,
 } from "@/lib/formato/mascaras";
 import { Constants } from "@/lib/tipos/database";
+import { CATEGORIAS_DE_INSTRUTOR, categoriaDeHoje } from "@/lib/dominio/categoria-de-instrutor";
 import {
-  CATEGORIAS,
   comValorAntigo,
   ESCOLARIDADES,
-  especialidadesDoPosto,
-  especialidadeNaLista,
-  especialidadeParaGravar,
   foraDaLista,
+  foraDoCatalogo,
+  omParaGravar,
+  OPCOES_DE_RESERVA,
+  opcoesDeEspecialidade,
+  outrasEspecialidades,
+  siglaParaGravar,
   type OpcaoDoCadastro,
 } from "@/lib/dominio/opcoes-do-cadastro-de-instrutor";
+import { partesDaSigla, type Reserva } from "@/lib/dominio/sigla-do-instrutor";
 
 import { anunciarHabilitacao } from "./AtualizarAoHabilitar";
-import { CampoDeEscolha } from "./CampoDeEscolha";
+import { CampoDeEscolha, CLASSE_DO_CAMPO as CAMPO } from "./CampoDeEscolha";
+import { EscolhaComOutra, valorComOutra } from "./EscolhaComOutra";
+import type { ListasDoCadastro } from "./listas";
 import { PainelDeDisciplinas, type DisciplinaDoPainel } from "./PainelDeDisciplinas";
 import {
   CAMPOS_FUNCIONAIS,
@@ -85,9 +91,6 @@ import {
   type ValoresFuncionais,
   type ValoresPessoais,
 } from "./campos";
-
-const CAMPO =
-  "border-borda-forte bg-superficie text-texto rounded-ciaara focus-visible:ring-marca w-full border px-2 py-1 text-sm focus-visible:ring-2 focus-visible:outline-none";
 
 type Tipo = "texto" | "data" | "email" | "area";
 
@@ -200,6 +203,8 @@ export type FormularioDeInstrutorProps = {
   readonly disciplinas: readonly DisciplinaDoPainel[];
   /** As disciplinas com vínculo ativo — o painel nasce com elas marcadas. */
   readonly habilitadas: readonly string[];
+  /** As OM e as especialidades em uso nos cadastros (spec 044, itens 12 e 13). */
+  readonly listas: ListasDoCadastro;
 };
 
 export function FormularioDeInstrutor({
@@ -210,6 +215,7 @@ export function FormularioDeInstrutor({
   postos,
   disciplinas,
   habilitadas,
+  listas,
 }: FormularioDeInstrutorProps) {
   const router = useRouter();
   const formulario = useRef<HTMLFormElement>(null);
@@ -218,6 +224,12 @@ export function FormularioDeInstrutor({
   /* Só para o nome da especialidade, que muda com o círculo (`CA`); o campo do posto segue sem controle. */
   const [posto, setPosto] = useState(iniciais.posto_graduacao);
   const [marcadas, setMarcadas] = useState<ReadonlySet<string>>(() => new Set(habilitadas));
+
+  const sigla = partesDaSigla(iniciais.esp_hab_obs);
+  const comOAtual = (lista: readonly string[], atual: string) =>
+    atual === "" || lista.includes(atual) ? lista : [...lista, atual];
+  const oms = comOAtual(listas.oms, iniciais.om);
+  const especialidades = comOAtual(listas.especialidades, sigla.especialidade);
 
   const opcoesDePosto =
     iniciais.posto_graduacao !== "" && !postos.includes(iniciais.posto_graduacao)
@@ -234,9 +246,13 @@ export function FormularioDeInstrutor({
       campo === "capacitacoes_didaticas" ? dados.getAll(campo).map(String).join(",") : ler(campo);
     const funcional = {
       ...Object.fromEntries(CAMPOS_FUNCIONAIS.map((c) => [c, lerCampo(c)])),
-      /* A seleção mostra a sigla; a base guarda `-HN` ou `(T)` (spec 043, FR-008). */
-      esp_hab_obs: especialidadeParaGravar({
-        escolhida: ler("esp_hab_obs"),
+      om: omParaGravar(valorComOutra(dados, "om"), oms),
+      /* A tela tem dois campos; a base guarda um texto, `-HN`, `(T)` ou `(RM1-FR)` (spec 044, item 15). */
+      esp_hab_obs: siglaParaGravar({
+        escolhida: {
+          especialidade: valorComOutra(dados, "esp_hab_obs"),
+          reserva: ler("reserva") as Reserva | "",
+        },
         posto: ler("posto_graduacao"),
         gravada: iniciais.esp_hab_obs,
         postoGravado: iniciais.posto_graduacao,
@@ -319,20 +335,36 @@ export function FormularioDeInstrutor({
           />
         )}
         {/* RN-INST-03 delimitado (15/09/2026): obrigatória em cadastro NOVO de militar — o Zod e o banco recusam; ficha existente sem ela salva. Sem asterisco, porque civil não a tem. */}
-        <EscolhaDaLista
+        {/* ⚠️ A chave refaz o campo depois de gravar: o que veio de «Outra» passa a ser opção da lista, e sai da segunda. */}
+        <EscolhaComOutra
+          key={`esp-${sigla.especialidade}`}
           id="esp_hab_obs"
           rotulo="Especialidade/Habilitação"
-          valor={especialidadeNaLista(v.esp_hab_obs)}
-          opcoes={especialidadesDoPosto(posto)}
+          valor={sigla.especialidade}
+          opcoes={opcoesDeEspecialidade(especialidades, posto)}
           vazio="Não informada"
+          rotuloDaOutra="Outra especialidade, do catálogo"
+          outras={outrasEspecialidades(especialidades, posto)}
+          aviso={(escolhida) =>
+            foraDoCatalogo(escolhida) && escolhida === sigla.especialidade
+              ? `"${escolhida}" não está no catálogo de especialidades. Fica como está até você escolher outra.`
+              : undefined
+          }
+        />
+        <CampoDeEscolha
+          id="reserva"
+          rotulo="Reserva ou Quadro Técnico"
+          valor={sigla.reserva}
+          opcoes={OPCOES_DE_RESERVA}
+          vazio="Em branco (ativa)"
         />
         <Campo id="nome_completo" rotulo="Nome completo" valor={v.nome_completo} obrigatorio />
         <Campo id="nome_guerra" rotulo="Nome de guerra" valor={v.nome_guerra} />
         <EscolhaDaLista
           id="categoria"
           rotulo="Categoria"
-          valor={v.categoria}
-          opcoes={CATEGORIAS}
+          valor={categoriaDeHoje(v.categoria)}
+          opcoes={CATEGORIAS_DE_INSTRUTOR}
           vazio="Selecione"
           obrigatorio
         />
@@ -347,7 +379,16 @@ export function FormularioDeInstrutor({
       </Secao>
 
       <Secao titulo="Lotação e vínculo">
-        <Campo id="om" rotulo="Organização militar" valor={v.om} obrigatorio />
+        <EscolhaComOutra
+          key={`om-${v.om}`}
+          id="om"
+          rotulo="Organização militar"
+          valor={v.om}
+          opcoes={oms.map((om) => ({ valor: om, rotulo: om }))}
+          vazio="Selecione"
+          rotuloDaOutra="Sigla da outra OM"
+          obrigatorio
+        />
         <Campo id="dep_divisao" rotulo="Departamento/Divisão" valor={v.dep_divisao} />
         <Campo
           id="data_assuncao_setor"

@@ -16,7 +16,7 @@ import { CampoObrigatorio, propsDoControle } from "@/components/ciaara/campo-obr
 
 export type OpcaoDeEscolha = { readonly valor: string; readonly rotulo: string };
 
-const CAMPO =
+export const CLASSE_DO_CAMPO =
   "border-borda-forte bg-superficie text-texto rounded-ciaara focus-visible:ring-marca w-full border px-2 py-1 text-sm focus-visible:ring-2 focus-visible:outline-none";
 
 export function CampoDeEscolha({
@@ -50,7 +50,7 @@ export function CampoDeEscolha({
         name={id}
         defaultValue={valor}
         onChange={aoMudar ? (e) => aoMudar(e.target.value) : undefined}
-        className={CAMPO}
+        className={CLASSE_DO_CAMPO}
       >
         <option value="">{vazio}</option>
         {opcoes.map((o) => (

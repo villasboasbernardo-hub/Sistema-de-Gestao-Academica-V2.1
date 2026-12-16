@@ -99,10 +99,11 @@ describe("`FR-026.2` emendado · exatamente nove gráficos, três de barras e se
     const lista = [
       com("1", { categoria: "TTC" }),
       com("2", { categoria: "Militar da Ativa" }),
-      com("3", { categoria: "Militar da Ativa" }),
+      // Spec 044, item 12: as duas grafias são uma barra só.
+      com("3", { categoria: "Militar da ativa" }),
     ];
     expect(grafico(lista, "classificacao")?.barras).toEqual([
-      { nome: "Militar da Ativa", valor: 2 },
+      { nome: "Militar da ativa", valor: 2 },
       { nome: "TTC", valor: 1 },
     ]);
   });

@@ -27,6 +27,8 @@
  * neste domínio são a maioria. A fronteira usada é a Unicode, `(?<![\p{L}\p{N}])`.
  */
 
+import { postoComSigla } from "./sigla-do-instrutor";
+
 /** Um pedaço do nome, com ou sem destaque. A marcação é de quem renderiza. */
 export type Fragmento = {
   readonly texto: string;
@@ -108,12 +110,10 @@ function faixasDestacadas(nomeCompleto: string, nomeDeGuerra: string): Faixa[] {
  * ⚠️ ESPECIALIDADE AUSENTE DEGRADA SEM ESPAÇO DUPLO nem rótulo órfão. É o caso de fronteira da
  * spec, e é o tipo de defeito que ninguém reporta: um espaço a mais numa listagem de 177 linhas
  * parece desalinho, não erro.
+ * ⚠️ A FORMA DA SIGLA É DE `sigla-do-instrutor.ts` (spec 044, item 15): `SO-HN`, `CT (EN)`, `SO (RM1-FR)`.
  */
 function prefixo(instrutor: InstrutorParaExibir): string {
-  return [instrutor.pg, instrutor.especialidade]
-    .map((parte) => parte?.trim() ?? "")
-    .filter((parte) => parte.length > 0)
-    .join(" ");
+  return postoComSigla(instrutor.pg, instrutor.especialidade);
 }
 
 /**

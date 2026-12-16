@@ -32,6 +32,7 @@ import { useRouter } from "next/navigation";
 import { NomeInstrutor } from "@/components/ciaara/nome-instrutor";
 import { TabelaDensa, type Coluna, type Ordem } from "@/components/ciaara/tabela-densa";
 import { rotuloDoRegime } from "@/lib/constantes/instrutor";
+import { rotuloDaCategoria } from "@/lib/dominio/categoria-de-instrutor";
 import { useParametro } from "@/lib/navegacao/usar-parametro";
 
 export type LinhaDeInstrutor = {
@@ -94,8 +95,8 @@ function colunas(ano: number): readonly Coluna<LinhaDeInstrutor>[] {
       chave: "categoria",
       titulo: "Categoria",
       ordenavel: true,
-      valor: (l) => l.categoria,
-      celula: (l) => l.categoria,
+      valor: (l) => rotuloDaCategoria(l.categoria),
+      celula: (l) => rotuloDaCategoria(l.categoria),
     },
     { chave: "om", titulo: "OM", ordenavel: true, valor: (l) => l.om, celula: (l) => l.om },
     {

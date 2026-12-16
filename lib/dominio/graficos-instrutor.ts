@@ -30,6 +30,7 @@
  */
 import { pesoAntiguidade, type EscalaDeAntiguidade } from "./antiguidade";
 import { temCapacitacao, type CapacitacaoDoInstrutor } from "./capacitacao-didatica";
+import { categoriaDeHoje } from "./categoria-de-instrutor";
 import { circuloDoPosto, ROTULO_DO_CIRCULO } from "./circulo-hierarquico";
 
 export type InstrutorParaGraficos = {
@@ -193,7 +194,7 @@ export function graficosDeInstrutores(
       chave: "classificacao",
       titulo: "Classificação",
       forma: "pizza",
-      barras: contarPorValor(instrutores.map((i) => i.categoria)),
+      barras: contarPorValor(instrutores.map((i) => i.categoria && categoriaDeHoje(i.categoria))),
     },
     {
       chave: "posto-graduacao",

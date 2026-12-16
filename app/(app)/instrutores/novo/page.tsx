@@ -19,6 +19,7 @@ import { criarClienteDeServidor } from "@/lib/supabase/server";
 import { valoresFuncionaisDe } from "../campos";
 import { comSigla } from "../catalogo";
 import { FormularioDeInstrutor } from "../FormularioDeInstrutor";
+import { lerListasDoCadastro } from "../listas";
 
 export default async function NovoInstrutor() {
   const usuario = await usuarioDaSessao();
@@ -37,7 +38,7 @@ export default async function NovoInstrutor() {
   }
 
   const supabase = await criarClienteDeServidor();
-  const [{ data: escala }, { data: disciplinas }, { data: cursos }, { data: curriculos }] =
+  const [{ data: escala }, { data: disciplinas }, { data: cursos }, { data: curriculos }, listas] =
     await Promise.all([
       supabase
         .from("config_listas")
@@ -55,6 +56,7 @@ export default async function NovoInstrutor() {
       supabase.from("cursos").select("id, codigo, status"),
       /* Spec 021 (RC-12): o currículo no rótulo, quando o curso tem mais de um. */
       supabase.from("curriculos").select("id, curso_id, versao, vigente_de").eq("status", "ativo"),
+      lerListasDoCadastro(supabase),
     ]);
 
   return (
@@ -77,6 +79,7 @@ export default async function NovoInstrutor() {
           (d) => d.ativa,
         )}
         habilitadas={[]}
+        listas={listas}
       />
     </section>
   );
