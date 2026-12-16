@@ -378,7 +378,7 @@ function porChave(
       return "O histórico do previsto não se altera. Para corrigir, grave o valor novo no previsto.";
     // Spec 014, PR 4 (E-4): o arbitrado e a vista antes da prova.
     case "arbitrado_sem_permissao":
-      return "Só o Admin e o Encarregado definem o tempo arbitrado ou nomeiam a unidade de ensino de uma avaliação.";
+      return "O seu perfil não define o tempo arbitrado nem nomeia a unidade de ensino de uma avaliação.";
     // Spec 014, PR 5 (condição da D5.3): a trilha do arbitrado não se reescreve.
     case "trilha_do_arbitrado_imutavel":
       return "O histórico do arbitrado não se altera. Para corrigir, grave o valor novo na avaliação do currículo.";
@@ -454,7 +454,7 @@ function porChave(
     case "instrumento_diferente_do_item":
       return "O instrumento não é o da avaliação do currículo escolhida. Deixe o instrumento em branco ou troque a avaliação do currículo.";
     case "juntar_sem_permissao":
-      return "Só o Admin e o Encarregado juntam uma avaliação como sessão de outra prova.";
+      return "O seu perfil não junta uma avaliação como sessão de outra prova.";
     case "juntar_a_si_mesma":
       return "Escolha duas avaliações diferentes: a prova e a que vira sessão dela.";
     case "juntar_fora_do_alcance":
@@ -522,8 +522,8 @@ function porChave(
     // Spec 021, PR 2 — a cópia (RC-7, RC-2), a correção do currículo em uso (RC-6) e o arquivamento (RC-10).
     case "curriculo_em_uso":
       return (
-        "Este currículo é seguido por turma que já tem lançamento: só o Admin, o Encarregado e o Ajudante da " +
-        "Administração Acadêmica e o Encarregado da Divisão de Ensino a Distância o corrigem, com justificativa. Completar o que estava vazio é livre."
+        "Este currículo é seguido por turma que já tem lançamento: só os perfis com " +
+        "essa permissão o corrigem, com justificativa. Completar o que estava vazio é livre."
       );
     case "justificativa_obrigatoria":
       return "Este currículo é seguido por turma que já tem lançamento: a correção precisa de justificativa.";
@@ -542,7 +542,7 @@ function porChave(
     case "curriculo_com_turma_nao_arquivada":
       return "Este currículo ainda é seguido por turma não arquivada: arquive as turmas antes.";
     case "arquivamento_de_curriculo_sem_permissao":
-      return "Só o Admin, o Encarregado e o Ajudante da Administração Acadêmica e o Encarregado da Divisão de Ensino a Distância arquivam currículo.";
+      return "O seu perfil não arquiva currículo.";
 
     // ── Spec 044 (item 2) — a licença de todas as turmas
     case "licenca_de_todas_inexistente":
@@ -704,6 +704,9 @@ function porChave(
         "O registro de auditoria não pode ser alterado nem apagado. " +
         "Corrigir um registro é gravar um evento novo, nunca reescrever o antigo."
       );
+
+    case "permissao_travada":
+      return "Esta permissão não muda: as do Admin são fixas, e o que é só do Admin ou vale para todas as turmas não passa a este perfil.";
 
     case "auditoria_sem_autor":
       return "Sua sessão expirou antes de o registro ser gravado. Entre de novo e repita a ação.";

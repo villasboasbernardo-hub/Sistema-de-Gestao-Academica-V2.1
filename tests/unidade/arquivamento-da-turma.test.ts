@@ -83,12 +83,12 @@ describe("o aviso e a frase", () => {
   });
   it("a frase da ficha: data em DD/MM/AAAA, quem e o somente leitura", () => {
     expect(fraseDaTurmaArquivada({ em: "2026-10-19T14:00:00Z", por: "CT Fulano" })).toBe(
-      "Turma arquivada em 19/10/2026 por CT Fulano — somente leitura. Desarquivam o Admin, o Encarregado e o Ajudante da Administração Acadêmica e o Encarregado da Divisão de Ensino a Distância.",
+      "Turma arquivada em 19/10/2026 por CT Fulano — somente leitura. Desarquivam os perfis com essa permissão.",
     );
   });
   it("sem autor conhecido, não inventa nome", () => {
     expect(fraseDaTurmaArquivada({ em: "2026-10-19T14:00:00Z", por: null })).toBe(
-      "Turma arquivada em 19/10/2026 — somente leitura. Desarquivam o Admin, o Encarregado e o Ajudante da Administração Acadêmica e o Encarregado da Divisão de Ensino a Distância.",
+      "Turma arquivada em 19/10/2026 — somente leitura. Desarquivam os perfis com essa permissão.",
     );
   });
 });

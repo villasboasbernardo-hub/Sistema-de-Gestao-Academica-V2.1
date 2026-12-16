@@ -4134,6 +4134,39 @@ export type Database = {
         }
         Relationships: []
       }
+      permissoes_alteracoes: {
+        Row: {
+          acao: string
+          autor_id: string | null
+          de: boolean
+          id: string
+          para: boolean
+          perfil: Database["public"]["Enums"]["perfil_usuario"]
+          recurso: string
+          registrado_em: string
+        }
+        Insert: {
+          acao: string
+          autor_id?: string | null
+          de: boolean
+          id?: string
+          para: boolean
+          perfil: Database["public"]["Enums"]["perfil_usuario"]
+          recurso: string
+          registrado_em?: string
+        }
+        Update: {
+          acao?: string
+          autor_id?: string | null
+          de?: boolean
+          id?: string
+          para?: boolean
+          perfil?: Database["public"]["Enums"]["perfil_usuario"]
+          recurso?: string
+          registrado_em?: string
+        }
+        Relationships: []
+      }
       planejamento_anual: {
         Row: {
           ano_letivo: number
@@ -7701,6 +7734,15 @@ export type Database = {
       situacao_da_avaliacao: {
         Args: { p_avaliacao_id: string; p_hoje: string }
         Returns: string
+      }
+      travas_da_matriz: {
+        Args: never
+        Returns: {
+          acao: string
+          motivo: string
+          perfil: Database["public"]["Enums"]["perfil_usuario"]
+          recurso: string
+        }[]
       }
       trocar_situacao_da_turma: {
         Args: {

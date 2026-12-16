@@ -98,6 +98,9 @@ export function rotuloDoPerfil(perfil: string | null | undefined): string {
   return PERFIS[perfil as Perfil]?.rotulo ?? perfil;
 }
 
+/** O perfil que tem todas as permissões e edita as dos outros (doc 22 §6.4). Só para mostrar: quem garante é `app.eh_admin()`. */
+export const ehPerfilAdmin = (perfil: string | null | undefined): boolean => perfil === "admin";
+
 /** A divisão de um perfil, para agrupar a escolha. */
 export function divisaoDoPerfil(perfil: Perfil): Divisao {
   return PERFIS[perfil].divisao;
@@ -122,7 +125,7 @@ export function perfisDeclarados(): ReadonlyArray<Perfil> {
 }
 
 /**
- * Os perfis que corrigem currículo em uso e arquivam turma, por extenso e num lugar só: são as mesmas linhas da matriz.
+ * Quem corrige currículo em uso e arquiva turma. ⚠️ Sem nomear perfis: o Admin muda a matriz pela tela (spec 044, item 11), e a
+ * lista escrita aqui ficaria falsa.
  */
-export const QUEM_CORRIGE_E_ARQUIVA =
-  "o Admin, o Encarregado e o Ajudante da Administração Acadêmica e o Encarregado da Divisão de Ensino a Distância";
+export const QUEM_CORRIGE_E_ARQUIVA = "os perfis com essa permissão";

@@ -158,7 +158,10 @@ select set_eq(
            -- Spec 035, terceira emenda de 08/12/2026 (D-E20). REGRA DOS VALORES ESPERADOS: (a). Entraram no BRIEF §2.1
            -- (emenda de 08/12/2026) antes de entrar aqui: o catalogo anual das APOINST do PROENS e o vinculo com as turmas.
            ('apoinst_eventos'),
-           ('apoinst_eventos_turmas')$$,
+           ('apoinst_eventos_turmas'),
+           -- Spec 044 (Bloco 28, item 11), 16/12/2026. REGRA DOS VALORES ESPERADOS: (a). Entrou no BRIEF §2.1 (emenda
+           -- PROPOSTA de 16/12/2026, portão 9.4) antes de entrar aqui: a trilha da matriz de permissões, só de acréscimo.
+           ('permissoes_alteracoes')$$,
   'FR-001: o conjunto de tabelas de public E o conjunto declarado no BRIEF §2.1 — nem mais, nem menos'
 );
 
