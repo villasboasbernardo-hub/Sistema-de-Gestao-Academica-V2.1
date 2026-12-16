@@ -80,8 +80,7 @@ export type RespostaDoCronograma =
     }
   | { readonly ok: false; readonly erro: string };
 
-const SEM_PERMISSAO =
-  "O seu perfil não edita o cronograma (isso é do Admin, do Encarregado e do Ajudante da Administração Acadêmica).";
+const SEM_PERMISSAO = "O seu perfil não tem a permissão de editar o cronograma.";
 
 function recusa(erro: ErroDoBanco): RespostaDoCronograma {
   return { ok: false, erro: erro.code === "42501" ? SEM_PERMISSAO : traduzirRecusa(erro) };

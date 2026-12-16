@@ -550,7 +550,7 @@ function porChave(
 
     // ── Spec 035 (Épico 7) — o cronograma previsto ─────────────────────────────────────────────────
     case "cronograma_sem_permissao":
-      return "O seu perfil não edita o cronograma previsto: isso é do Admin, do Encarregado e do Ajudante da Administração Acadêmica.";
+      return "O seu perfil não tem a permissão de editar o cronograma.";
     case "cronograma_lote_invalido":
       return "O cronograma chegou vazio ou malformado para gravar. Recarregue a página e tente de novo.";
     case "cronograma_subitem_sem_mae":
@@ -707,6 +707,9 @@ function porChave(
 
     case "permissao_travada":
       return "Esta permissão não muda: as do Admin são fixas, e o que é só do Admin ou vale para todas as turmas não passa a este perfil.";
+
+    case "permissoes_mudaram":
+      return "As permissões deste perfil foram mudadas por outra pessoa enquanto a tabela estava aberta. Ela foi atualizada: confira e refaça a sua mudança.";
 
     case "auditoria_sem_autor":
       return "Sua sessão expirou antes de o registro ser gravado. Entre de novo e repita a ação.";
