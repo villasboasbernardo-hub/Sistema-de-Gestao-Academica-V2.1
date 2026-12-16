@@ -83,6 +83,8 @@ describe("D-E20 · a situação é derivada dos lançamentos; só cancelada e n�
   it("realizada com lançamento; planejada antes do fim da época; não realizada depois; cancelada manda", () => {
     const e = evento({ id: "a", numero: 1 });
     expect(situacaoDoEvento(e, [exec], "2027-09-20")).toBe("realizada");
+    /* Bloco 30 (item 6): no DSA em data futura, só planejada. */
+    expect(situacaoDoEvento(e, [exec], "2027-09-10")).toBe("planejada");
     expect(situacaoDoEvento(e, [], "2027-09-20")).toBe("planejada");
     expect(situacaoDoEvento(e, [], "2027-10-01")).toBe("nao_realizada");
     expect(situacaoDoEvento({ ...e, situacaoManual: "nao_realizada" }, [], "2027-09-01")).toBe(

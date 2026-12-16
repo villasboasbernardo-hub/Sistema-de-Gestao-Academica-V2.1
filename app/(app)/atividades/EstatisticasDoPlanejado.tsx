@@ -46,6 +46,7 @@ export function EstatisticasDePalestras({
           {...(recorte ? { detalhe: "neste recorte" } : {})}
         />
         <CardKpi rotulo="Cumpridas à mão" valor={numeros.cumpridasAMao} />
+        <CardKpi rotulo="Planejadas no DSA" valor={numeros.planejadas} />
         <CardKpi rotulo="Em andamento" valor={numeros.emAndamento} />
         <CardKpi rotulo="Obrigatórias a cumprir" valor={numeros.obrigatoriasPendentes} />
         <CardKpi
@@ -91,7 +92,7 @@ export function EstatisticasDeApoinst({
         <CardKpi rotulo="Concluídas" valor={numeros.porSituacao.concluida} />
         <CardKpi rotulo="Em andamento" valor={numeros.porSituacao.em_andamento} />
         <CardKpi rotulo="Atrasadas" valor={numeros.porSituacao.atrasada} />
-        <CardKpi rotulo="Planejadas, sem lançamento" valor={numeros.porSituacao.planejada} />
+        <CardKpi rotulo="Planejadas, por ocorrer" valor={numeros.porSituacao.planejada} />
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <div className={CARTAO} data-slot="grafico-da-apoinst" data-chave="por-situacao">

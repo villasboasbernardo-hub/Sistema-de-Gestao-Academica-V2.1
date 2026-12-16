@@ -20,6 +20,7 @@ import {
   type CategoriaDeAtividade,
 } from "@/lib/dominio/categoria-pelo-tipo";
 import { rotuloDoTipo } from "@/lib/dominio/atividades/grupos";
+import { jaOcorreu } from "@/lib/dominio/atividades/ja-ocorreu";
 import {
   tetosDasTurmas,
   type LinhaDaConformidadeDaTurma,
@@ -31,9 +32,12 @@ import { externoComOm } from "@/lib/dominio/atividades/responsavel";
 import { semanasTravadas } from "@/lib/dominio/dsa/semanas-travadas";
 import { nomeEmTexto } from "@/lib/dominio/nome-instrutor";
 import type { TetosDaTurma } from "@/lib/dominio/tetos-da-turma";
+import { hojeNaCiaara, horaNaCiaara } from "@/lib/formato/ano-corrente";
 import { CATEGORIA_FORA_DA_LISTA_DE_ATIVIDADES } from "@/lib/navegacao/contrato";
 import { contagemNaPrimeira, lerTodasAsPaginas } from "@/lib/supabase/paginacao";
 import type { criarClienteDeServidor } from "@/lib/supabase/server";
+
+import { lerFimDosTemposDeHoje } from "./fim-dos-tempos-de-hoje";
 
 type Cliente = Awaited<ReturnType<typeof criarClienteDeServidor>>;
 type Linha = Record<string, unknown>;
@@ -105,6 +109,7 @@ function paraAtividade(
   b: Linha,
   turmas: ReadonlyMap<string, TurmaDaLista>,
   nomes: ReadonlyMap<string, string>,
+  ocorreu: (b: Linha) => boolean,
 ): AtividadeDaLista {
   const tipo = um(b.tipo as Embutido<{ valor: string; rotulo_exibicao: string | null }>);
   const disciplina = um(
@@ -126,6 +131,7 @@ function paraAtividade(
     data: b.data as string,
     taInicial: (b.ta_inicial as number | null) ?? null,
     tempos: (b.tempos_consumidos as number | null) ?? null,
+    andamento: ocorreu(b) ? "cumprida" : "planejada",
     categoria: b.categoria_normativa as CategoriaDeAtividade,
     contaComo: contaComoDoBanco(b.conta_como as string | null),
     tipoValor: valor,
@@ -208,7 +214,17 @@ export async function lerAtividades(
   const turmasDasLinhas = [
     ...new Set(brutas.map((b) => (b.turma_id as string | null) ?? null)),
   ].filter((t): t is string => t !== null);
-  const [nomes, travas] = await Promise.all([
+  const agora = { dia: hojeNaCiaara(), hora: horaNaCiaara() };
+  const [fim, nomes, travas] = await Promise.all([
+    /* Bloco 30 (item 6): só o lançamento de hoje precisa do horário para dizer se já ocorreu. */
+    lerFimDosTemposDeHoje(
+      supabase,
+      brutas
+        .filter((b) => b.data === agora.dia)
+        .map((b) => (b.turma_id as string | null) ?? null)
+        .filter((t): t is string => t !== null),
+      agora.dia,
+    ),
     nomesDosResponsaveis(
       supabase,
       [...new Set(brutas.map((b) => b.instrutor_id as string | null))].filter(
@@ -229,8 +245,20 @@ export async function lerAtividades(
             .range(f.de, f.ate),
         ),
   ]);
+  const ocorreu = (b: Linha): boolean =>
+    jaOcorreu(
+      {
+        data: b.data as string,
+        fim: fim({
+          turmaId: (b.turma_id as string | null) ?? null,
+          taInicial: (b.ta_inicial as number | null) ?? null,
+          tempos: (b.tempos_consumidos as number | null) ?? null,
+        }),
+      },
+      agora,
+    );
   return {
-    linhas: brutas.map((b) => paraAtividade(b, turmas, nomes)),
+    linhas: brutas.map((b) => paraAtividade(b, turmas, nomes, ocorreu)),
     /* A marca é conveniência: sem ela a linha aparece igual, e o DSA continua dizendo a verdade. */
     desativacaoPendente: new Set(
       pedidas.error

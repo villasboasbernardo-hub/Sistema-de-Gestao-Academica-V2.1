@@ -10,6 +10,9 @@
  * ⚠️ **CUMPRIDA PELOS TA** (D-7 da spec 033): os lançamentos vinculados (salvos e ativos — quem chama só passa esses,
  *    RP-8) somam os TA previstos; com parte, **em andamento**; sem TA previsto («não definido», nunca zero), ao primeiro
  *    lançamento. A marcação à mão mais recente («cumprida») vence; «a_cumprir» a desfaz.
+ * ⚠️ **PLANEJADA ANTES DE CUMPRIDA** (Bloco 30, spec 046, item 6, pedido de 16/12/2026): o lançamento em data futura não
+ *    cumpre; ele deixa a prevista **planejada** (com data, quem faz e onde) e só cumpre quando o tempo dele passa
+ *    (`realizado`, de `ja-ocorreu.ts`). Saiu do DSA, volta a «a cumprir».
  * ⚠️ **NADA SE COPIA PARA A TURMA**: a lista é a do currículo da turma, lida na hora (RA-3).
  * ⚠️ **A AVULSA NÃO ENTRA AQUI**: a palestra sem vínculo é listada por quem chama e já conta no limite pela categoria
  *    (a view soma por `categoria_normativa`) — contá-la de novo seria a dupla contagem que a RA-3 proíbe.
@@ -49,12 +52,16 @@ export type LancamentoVinculado = {
   /** «Nome (OM)», o instrutor, ou nulo. */
   readonly responsavel: string | null;
   readonly local: string | null;
+  /** O tempo dele já passou (`jaOcorreu`)? Em data futura, o lançamento só planeja. */
+  readonly realizado: boolean;
 };
 
-export type SituacaoDaPrevista = "a_cumprir" | "em_andamento" | "cumprida" | "cumprida_a_mao";
+export type SituacaoDaPrevista =
+  "a_cumprir" | "planejada" | "em_andamento" | "cumprida" | "cumprida_a_mao";
 
 export const ROTULO_DA_SITUACAO_DA_PREVISTA: Readonly<Record<SituacaoDaPrevista, string>> = {
   a_cumprir: "A cumprir",
+  planejada: "Planejada",
   em_andamento: "Em andamento",
   cumprida: "Cumprida",
   cumprida_a_mao: "Cumprida (à mão)",
@@ -67,19 +74,43 @@ export function ehCumprida(situacao: SituacaoDaPrevista): boolean {
 /** A situação de UMA AEC prevista. */
 export function situacaoDaPrevista(entrada: {
   readonly taPrevistos: number | null;
-  readonly taLancados: number;
+  /** Os TA e os lançamentos cujo tempo já passou. */
+  readonly taRealizados: number;
+  readonly realizados: number;
+  /** Todos os vinculados, com os de data futura. */
   readonly lancamentos: number;
   readonly marcacao: MarcacaoNoHistorico | null;
 }): SituacaoDaPrevista {
   if (entrada.marcacao !== null) return "cumprida_a_mao";
   if (entrada.lancamentos === 0) return "a_cumprir";
+  if (entrada.realizados === 0) return "planejada";
   if (entrada.taPrevistos === null) return "cumprida";
-  return entrada.taLancados >= entrada.taPrevistos ? "cumprida" : "em_andamento";
+  return entrada.taRealizados >= entrada.taPrevistos ? "cumprida" : "em_andamento";
+}
+
+/**
+ * A obrigatória que ainda pede providência: nem cumprida, nem inteira no DSA. A que já está toda programada não é
+ * pendência de ninguém (o aviso da RA-8 pede para pôr no DSA, e ela já está lá).
+ */
+export function obrigatoriaPendente(l: {
+  readonly obrigatoria: boolean;
+  readonly situacao: SituacaoDaPrevista;
+  readonly taPrevistos: number | null;
+  readonly taLancados: number;
+  readonly lancamentos: readonly unknown[];
+}): boolean {
+  if (!l.obrigatoria || ehCumprida(l.situacao) || l.lancamentos.length === 0) {
+    return l.obrigatoria && !ehCumprida(l.situacao);
+  }
+  return l.taPrevistos !== null && l.taLancados < l.taPrevistos;
 }
 
 export type LinhaDaPrevista = AecPrevista & {
   readonly situacao: SituacaoDaPrevista;
+  /** Os TA no DSA, com os de data futura. */
   readonly taLancados: number;
+  /** Só os TA cujo tempo já passou. */
+  readonly taRealizados: number;
   readonly lancamentos: readonly LancamentoVinculado[];
   readonly primeiraData: string | null;
   readonly ultimaData: string | null;
@@ -94,7 +125,7 @@ export type QuadroDasPrevistas = {
   readonly linhas: readonly LinhaDaPrevista[];
   readonly total: number;
   readonly cumpridas: number;
-  /** As obrigatórias ainda não cumpridas (RA-8). */
+  /** As obrigatórias que ainda pedem providência (RA-8, `obrigatoriaPendente`). */
   readonly obrigatoriasPendentes: readonly LinhaDaPrevista[];
   /** Σ TA previstos das que têm número; as sem número são nomeadas à parte (RN-DEG-01). */
   readonly taPrevistos: number;
@@ -125,17 +156,21 @@ export function quadroDasPrevistas(entrada: {
         a.data.localeCompare(b.data),
       );
       const taLancados = lancamentos.reduce((s, l) => s + l.ta, 0);
+      const realizados = lancamentos.filter((l) => l.realizado);
+      const taRealizados = realizados.reduce((s, l) => s + l.ta, 0);
       const historico = historicos.get(p.id) ?? [];
       const marcacao = marcadaAMao(historico);
       return {
         ...p,
         situacao: situacaoDaPrevista({
           taPrevistos: p.taPrevistos,
-          taLancados,
+          taRealizados,
+          realizados: realizados.length,
           lancamentos: lancamentos.length,
           marcacao,
         }),
         taLancados,
+        taRealizados,
         lancamentos,
         primeiraData: lancamentos[0]?.data ?? marcacao?.dataRealizada ?? null,
         ultimaData: lancamentos.at(-1)?.data ?? marcacao?.dataRealizada ?? null,
@@ -149,7 +184,7 @@ export function quadroDasPrevistas(entrada: {
     linhas,
     total: linhas.length,
     cumpridas: linhas.filter((l) => ehCumprida(l.situacao)).length,
-    obrigatoriasPendentes: linhas.filter((l) => l.obrigatoria && !ehCumprida(l.situacao)),
+    obrigatoriasPendentes: linhas.filter(obrigatoriaPendente),
     taPrevistos: linhas.reduce((s, l) => s + (l.taPrevistos ?? 0), 0),
     semTaPrevisto: linhas.filter((l) => l.taPrevistos === null).map((l) => l.nome),
   };

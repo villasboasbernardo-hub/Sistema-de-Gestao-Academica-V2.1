@@ -32,6 +32,7 @@ function linha(parcial: Partial<AtividadeDaLista> & { readonly codigo: string })
     id: `id-${parcial.codigo}`,
     data: "2047-03-11",
     taInicial: 1,
+    andamento: "cumprida",
     tempos: 2,
     categoria: "AEC",
     contaComo: null,

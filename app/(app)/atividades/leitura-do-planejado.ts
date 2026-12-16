@@ -24,6 +24,7 @@ import {
   type LancamentoDaApoinst,
   type QuadroDaApoinst,
 } from "@/lib/dominio/atividades/apoinst";
+import { jaOcorreu } from "@/lib/dominio/atividades/ja-ocorreu";
 import { VALOR_DO_TIPO_PALESTRA, rotuloDoTipo } from "@/lib/dominio/atividades/grupos";
 import type { MarcacaoDeAtividade } from "@/lib/dominio/atividades/marcacoes";
 import {
@@ -39,8 +40,11 @@ import {
 } from "@/lib/dominio/atividades/previstas";
 import { externoComOm } from "@/lib/dominio/atividades/responsavel";
 import { nomeEmTexto } from "@/lib/dominio/nome-instrutor";
+import { hojeNaCiaara, horaNaCiaara } from "@/lib/formato/ano-corrente";
 import { contagemNaPrimeira, lerTodasAsPaginas } from "@/lib/supabase/paginacao";
 import { criarClienteDeServidor } from "@/lib/supabase/server";
+
+import { lerFimDosTemposDeHoje } from "./fim-dos-tempos-de-hoje";
 
 type Linha = Record<string, unknown>;
 
@@ -64,7 +68,29 @@ const FRASE_DA_FALHA =
   "Não foi possível ler as atividades previstas agora. Recarregue a página; se persistir, procure o suporte.";
 
 const COLUNAS_DO_LANCAMENTO =
-  "codigo, turma_id, data, tempos_consumidos, atividade_prevista_id, apoinst_id, instrutor_id, responsavel_externo, responsavel_externo_om, local, descricao, subtipo, categoria_normativa, conta_como";
+  "codigo, turma_id, data, ta_inicial, tempos_consumidos, atividade_prevista_id, apoinst_id, instrutor_id, responsavel_externo, responsavel_externo_om, local, descricao, subtipo, categoria_normativa, conta_como";
+
+/** A linha já ocorreu? Só lê o horário quando há lançamento hoje (`lerFimDosTemposDeHoje`). */
+async function quemJaOcorreu(
+  supabase: ClienteDaSessao,
+  linhas: readonly Linha[],
+): Promise<(l: Linha) => boolean> {
+  const agora = { dia: hojeNaCiaara(), hora: horaNaCiaara() };
+  const deHoje = linhas.filter((l) => l.data === agora.dia).map((l) => l.turma_id as string);
+  const fim = await lerFimDosTemposDeHoje(supabase, deHoje, agora.dia);
+  return (l) =>
+    jaOcorreu(
+      {
+        data: l.data as string,
+        fim: fim({
+          turmaId: l.turma_id as string,
+          taInicial: (l.ta_inicial as number | null) ?? null,
+          tempos: (l.tempos_consumidos as number | null) ?? null,
+        }),
+      },
+      agora,
+    );
+}
 
 /** Os nomes dos instrutores do cadastro que os lançamentos citam (por id). */
 async function nomesDosInstrutores(
@@ -191,6 +217,7 @@ export async function lerPalestrasDasTurmas(
 
   const linhasVinculadas = (vinculados.data ?? []) as Linha[];
   const linhasAvulsas = (avulsas.data ?? []) as Linha[];
+  const ocorreu = await quemJaOcorreu(supabase, [...linhasVinculadas, ...linhasAvulsas]);
   const nomes = await nomesDosInstrutores(
     supabase,
     [
@@ -244,6 +271,7 @@ export async function lerPalestrasDasTurmas(
     ta: Number(l.tempos_consumidos ?? 0),
     responsavel: responsavelDaLinha(l, nomes),
     local: (l.local as string | null) ?? null,
+    realizado: ocorreu(l),
     descricao: (l.descricao as string | null) ?? null,
     comoConta: comoContaDaLinha(
       l.categoria_normativa as string | null,
@@ -278,6 +306,7 @@ export async function lerPalestrasDasTurmas(
         ta: Number(l.tempos_consumidos ?? 0),
         responsavel: responsavelDaLinha(l, nomes),
         local: (l.local as string | null) ?? null,
+        realizado: ocorreu(l),
       }));
     quadros.set(
       t.id,
@@ -322,7 +351,10 @@ export async function lerApoinstDasTurmas(
     lerTodasAsPaginas((f) =>
       supabase
         .from("atividades_nao_letivas")
-        .select("codigo, apoinst_id, data, tempos_consumidos", contagemNaPrimeira(f))
+        .select(
+          "codigo, turma_id, apoinst_id, data, ta_inicial, tempos_consumidos, local",
+          contagemNaPrimeira(f),
+        )
         .in("turma_id", turmaIds)
         .eq("status", "ativo")
         .eq("salvo", true)
@@ -374,11 +406,14 @@ export async function lerApoinstDasTurmas(
       ativa: a.status === "ativo",
     };
   });
+  const ocorreu = await quemJaOcorreu(supabase, (lancamentos.data ?? []) as Linha[]);
   const lancs: LancamentoDaApoinst[] = ((lancamentos.data ?? []) as Linha[]).map((l) => ({
     codigo: l.codigo as string,
     apoinstId: l.apoinst_id as string,
     data: l.data as string,
     ta: Number(l.tempos_consumidos ?? 0),
+    local: (l.local as string | null) ?? null,
+    realizado: ocorreu(l),
   }));
   return {
     quadro: quadroDaApoinst({

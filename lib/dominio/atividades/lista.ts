@@ -33,6 +33,7 @@ import { compararCodigoNatural } from "@/lib/dominio/ordem-natural";
 import type { TetosDaTurma } from "@/lib/dominio/tetos-da-turma";
 
 import type { AtividadeParaEstatistica } from "./estatisticas";
+import type { AndamentoNoDsa } from "./ja-ocorreu";
 
 /** Uma atividade da lista, já com o tipo pelo rótulo, a turma, o curso e o responsável resolvidos. */
 export type AtividadeDaLista = {
@@ -41,6 +42,8 @@ export type AtividadeDaLista = {
   readonly data: string;
   readonly taInicial: number | null;
   readonly tempos: number | null;
+  /** Planejada até o tempo dela passar (Bloco 30, item 6) — derivado da data e do horário, nunca gravado. */
+  readonly andamento: AndamentoNoDsa;
   readonly categoria: CategoriaDeAtividade;
   readonly contaComo: ContaComo | null;
   /** O VALOR do tipo (a chave do catálogo); na linha histórica sem tipo, o `subtipo`. */

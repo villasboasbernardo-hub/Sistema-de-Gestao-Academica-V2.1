@@ -16,6 +16,8 @@
  * ⚠️ **O ENDEREÇO DO DSA SAI DE `enderecoDoDsa`** (gotcha 12): o código da turma tem espaços.
  * ⚠️ SEM MARCADOR DE CLIENTE: só as ações da linha são folha.
  */
+import { BadgeStatus } from "@/components/ciaara/badge-status";
+import { ROTULO_DO_ANDAMENTO_NO_DSA } from "@/lib/dominio/atividades/ja-ocorreu";
 import { rotuloDeComoConta } from "@/lib/dominio/categoria-pelo-tipo";
 import { chaveDaSemanaDaData } from "@/lib/dominio/dsa/semanas-travadas";
 import {
@@ -28,6 +30,7 @@ import { dataParaLeitura } from "@/lib/formato/data";
 import { enderecoDoDsa } from "@/lib/navegacao/endereco-de-turma";
 
 import { AcoesDaAtividade } from "./AcoesDaListaDeAtividades";
+import { TOM_DO_ANDAMENTO_NO_DSA } from "./tom-do-planejado";
 
 export type AcoesDaTabela = {
   readonly excluir: (
@@ -83,6 +86,7 @@ export function TabelaDeAtividades({
           <tr className="border-borda border-b">
             <th className="py-1 pr-3 font-medium">Data</th>
             <th className="py-1 pr-3 font-medium">TA</th>
+            <th className="py-1 pr-3 font-medium">Situação</th>
             {mostrarTurma ? <th className="py-1 pr-3 font-medium">Turma</th> : null}
             <th className="py-1 pr-3 font-medium">Classificação</th>
             <th className="py-1 pr-3 font-medium">Tipo</th>
@@ -114,6 +118,12 @@ export function TabelaDeAtividades({
                 <td className="py-1 pr-3 tabular-nums">
                   {l.taInicial === null ? "—" : `${l.taInicial}º`}
                   {l.tempos === null ? "" : ` · ${l.tempos} TA`}
+                </td>
+                <td className="py-1 pr-3" data-andamento={l.andamento}>
+                  <BadgeStatus
+                    tom={TOM_DO_ANDAMENTO_NO_DSA[l.andamento]}
+                    rotulo={ROTULO_DO_ANDAMENTO_NO_DSA[l.andamento]}
+                  />
                 </td>
                 {mostrarTurma ? (
                   <td className="py-1 pr-3">{l.turmaCodigo ?? "Todas as turmas com DSA"}</td>
