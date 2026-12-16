@@ -21,4 +21,4 @@
 - [x] T070 item 11
 
 ## Fase 5
-- [ ] T080 verificação local completa e a rodada contra um banco sem as migrations
+- [x] T080 verificação local (a ponta a ponta inteira fica com o CI) e a rodada contra um banco sem as migrations
