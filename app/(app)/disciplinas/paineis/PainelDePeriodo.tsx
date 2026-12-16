@@ -59,8 +59,8 @@ export function PainelDePeriodo({
                 turmaDisciplinaId={turmaDisciplinaId}
                 previsaoInicio={previsaoInicio}
                 previsaoTermino={previsaoTermino}
-                aoGravar={() => {
-                  setMensagem("Período gravado nesta turma.");
+                aoGravar={(texto) => {
+                  setMensagem(texto);
                   fechar();
                 }}
                 fechar={fechar}
@@ -109,11 +109,13 @@ function FormularioDoPeriodo({
   readonly turmaDisciplinaId: string;
   readonly previsaoInicio: string | null;
   readonly previsaoTermino: string | null;
-  readonly aoGravar: () => void;
+  readonly aoGravar: (mensagem: string) => void;
   readonly fechar: () => void;
 }) {
   const [erro, setErro] = React.useState<string | null>(null);
   const [gravando, setGravando] = React.useState(false);
+  /* Spec 042: há semanas com tempos fora do período; o segundo envio, com o sim, as tira do cronograma. */
+  const [confirmacao, setConfirmacao] = React.useState<string | null>(null);
 
   async function gravar(dados: FormData) {
     setErro(null);
@@ -122,14 +124,24 @@ function FormularioDoPeriodo({
       turmaDisciplinaId,
       previsaoInicio: String(dados.get("previsao_inicio") ?? ""),
       previsaoTermino: String(dados.get("previsao_termino") ?? ""),
+      retirarSemanasComTempos: confirmacao !== null,
     });
     setGravando(false);
-    if (resultado.ok) aoGravar();
+    if (resultado.ok) aoGravar(resultado.mensagem);
+    else if (resultado.pedeConfirmacao) setConfirmacao(resultado.pedeConfirmacao);
     else setErro(resultado.erro);
   }
 
   return (
-    <form action={gravar} className="flex flex-col gap-3">
+    /* `onSubmit`, e não `action`: o React limpa o formulário depois da `action`, e a confirmação perderia as datas. */
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void gravar(new FormData(e.currentTarget));
+      }}
+      onChange={() => setConfirmacao(null)}
+      className="flex flex-col gap-3"
+    >
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">
           <Label htmlFor={`inicio-${turmaDisciplinaId}`}>Início previsto</Label>
@@ -161,12 +173,17 @@ function FormularioDoPeriodo({
           {erro}
         </p>
       ) : null}
+      {confirmacao ? (
+        <p role="alert" className="text-atrasado-tinta text-sm" data-slot="confirmar-semanas">
+          {confirmacao}
+        </p>
+      ) : null}
       <DialogFooter>
         <Button type="button" variant="ghost" size="sm" onClick={fechar} disabled={gravando}>
           Cancelar
         </Button>
         <Button type="submit" size="sm" disabled={gravando} data-slot="gravar-periodo">
-          {gravando ? "Gravando…" : "Gravar período"}
+          {gravando ? "Gravando…" : confirmacao ? "Gravar e tirar as semanas" : "Gravar período"}
         </Button>
       </DialogFooter>
     </form>

@@ -6,6 +6,8 @@ import { EstadoVazio } from "@/components/ciaara/EstadoVazio";
 import { gravarCelulaDoPrevisto } from "@/lib/acoes/cronograma";
 import type { Permissoes } from "@/lib/autorizacao/matriz";
 import { pode } from "@/lib/autorizacao/matriz";
+import { lerPeriodosDaFicha } from "@/lib/cronograma/periodos-da-turma";
+import { periodosADivergir, periodosSemSemanas } from "@/lib/dominio/cronograma/periodos";
 import { compararTurmas } from "@/lib/dominio/ordem-de-cursos";
 
 import { AlternanciaDeModo } from "./AlternanciaDeModo";
@@ -114,7 +116,7 @@ export async function VisaoPorTurma({
   const semanas = semanasDaGrade(turma, previsto);
   const podeEditar = pode(permissoes, "cronograma", "editar") && !turma.arquivada;
   const editavel = modo === "previsto" && podeEditar;
-  const [escala, candidatas, habilitados] = await Promise.all([
+  const [escala, candidatas, habilitados, ficha] = await Promise.all([
     editavel ? lerEscala(supabase) : Promise.resolve({}),
     semPrevisto && podeEditar
       ? lerTurmasComPrevistoDoCurso(supabase, turma.cursoId, turma.id)
@@ -125,11 +127,25 @@ export async function VisaoPorTurma({
           (previsto?.linhas ?? []).flatMap((l) => (l.disciplinaId ? [l.disciplinaId] : [])),
         )
       : Promise.resolve({}),
+    editavel ? lerPeriodosDaFicha(supabase, turma.id) : Promise.resolve(null),
   ]);
-  const criar =
-    semPrevisto && podeEditar ? (
-      <CriarCronograma turmaId={turma.id} turmaCodigo={turma.codigo} candidatas={candidatas} />
-    ) : null;
+  const ligacao = {
+    linhas: previsto?.linhas ?? [],
+    celulas: previsto?.celulas ?? [],
+    turma: { inicio: turma.dataInicio, termino: turma.dataTermino },
+    ficha: ficha ?? [],
+  };
+  const divergentes = periodosADivergir(ligacao);
+  const semSemanas = periodosSemSemanas(ligacao);
+  const criar = podeEditar ? (
+    <CriarCronograma
+      key={turma.id}
+      turmaId={turma.id}
+      turmaCodigo={turma.codigo}
+      candidatas={candidatas}
+      semPrevisto={semPrevisto}
+    />
+  ) : null;
 
   if (semanas.length === 0) {
     return (
@@ -200,13 +216,11 @@ export async function VisaoPorTurma({
         ) : null}
       </div>
       {semPrevisto ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <p role="status" className="text-atrasado-tinta text-sm" data-slot="aviso-sem-previsto">
-            {AVISO_SEM_PREVISTO}
-          </p>
-          {criar}
-        </div>
+        <p role="status" className="text-atrasado-tinta text-sm" data-slot="aviso-sem-previsto">
+          {AVISO_SEM_PREVISTO}
+        </p>
       ) : null}
+      {criar ? <div className="empty:hidden">{criar}</div> : null}
       {fatosDaTurma.erro ? (
         <p role="alert" className="text-conflito-tinta text-sm">
           Não foi possível ler o executado: {fatosDaTurma.erro}
@@ -238,6 +252,8 @@ export async function VisaoPorTurma({
             }))}
           habilitados={habilitados}
           escala={escala}
+          divergentes={divergentes}
+          semSemanas={semSemanas.map((d) => d.nome)}
         />
       ) : (
         <GradeDoCronograma
