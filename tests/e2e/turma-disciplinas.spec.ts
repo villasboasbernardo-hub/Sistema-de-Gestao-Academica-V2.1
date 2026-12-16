@@ -545,10 +545,10 @@ test.describe("spec 043, FR-009 · o cartão nasce com a divisão gravada", () =
     await dialogo.locator('input[type="number"]').nth(0).fill("7");
     await dialogo.locator('input[type="number"]').nth(1).fill("3");
     await gravarCartao(page);
-    await expect(gravadas).toHaveText(["7 tempos", "3 tempos"]);
-
+    /* ⚠️ `isChecked`, sem espera: reaberto na hora, o cartão já tem de trazer a divisão nova (crítico, TC-014). */
     dialogo = await abrirCartao(page);
-    await expect(dialogo.getByRole("radio", { name: /Informar os tempos/ })).toBeChecked();
+    expect(await dialogo.getByRole("radio", { name: /Informar os tempos/ }).isChecked()).toBe(true);
+    await expect(gravadas).toHaveText(["7 tempos", "3 tempos"]);
     await gravarCartao(page);
     await page.reload();
     await expect(gravadas, "gravar sem mexer apagou a divisão").toHaveText([

@@ -9,5 +9,5 @@
 - [x] T006 Verificação local (15/12/2026): tipos, lint, formatação e build 0; unidade 3.547 passados, 4 pulados
 - [x] T006.1 FR-008: listas do cadastro no domínio (14 casos) e na tela
 - [x] T007 Ponta a ponta dos arquivos afetados, com 1 processo (15/12/2026): `turma-disciplinas` e `instrutores`, 52 de 53 na primeira volta; corrigida a seleção que voltava ao valor antigo, `instrutores` 33 de 33
-- [ ] T008 Portão do reteste
+- [x] T008 Portão do reteste (15/12/2026): volta 1 com 7,3 e 4 bloqueios, corrigidos no FR-009; volta 2 com 8,5 e nenhum
 - [ ] T009 Push, PR, CI, preview e entrega

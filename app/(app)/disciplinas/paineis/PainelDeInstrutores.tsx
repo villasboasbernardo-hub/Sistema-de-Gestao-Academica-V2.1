@@ -119,7 +119,7 @@ export function PainelDeInstrutores(props: PropsDoPainel) {
                  * ⚠️ Reaberto logo depois de gravar, o cartão pegaria a divisão de antes, e gravar de novo a desfaria: ele
                  *    renasce quando a divisão GRAVADA muda. Habilitação nova não muda a chave, e nada do digitado se perde.
                  */
-                key={divisaoGravada(props.atribuidos, props.unidades)}
+                key={divisaoGravada(doCartao, atribuidos, props.unidades)}
                 {...props}
                 fechar={fechar}
                 aoGravar={() => {
@@ -209,17 +209,20 @@ function SemHabilitacao({
   );
 }
 
-/** A divisão que está no banco, numa linha: muda só quando alguém grava. */
+/** A divisão que está no banco, numa linha, na ordem do cartão: muda só quando alguém grava. */
 function divisaoGravada(
+  doCartao: readonly HabilitadoDaLinha[],
   atribuidos: readonly InstrutorDaLinha[],
   unidades: readonly UnidadeDaLinha[],
 ): string {
   return [
-    ...atribuidos.map((a) => `${a.instrutorId}:${a.temposInformados ?? ""}`),
+    ...doCartao.flatMap((h) =>
+      atribuidos
+        .filter((a) => a.instrutorId === h.instrutorId)
+        .map((a) => `${a.instrutorId}:${a.temposInformados ?? ""}`),
+    ),
     ...unidades.map((u) => `${u.id}:${u.instrutorId ?? ""}`),
-  ]
-    .sort()
-    .join("|");
+  ].join("|");
 }
 
 /** Como a divisão está gravada — o editor nasce assim, e gravar sem mexer não muda nada (spec 043, FR-009). */
@@ -271,7 +274,11 @@ function EditorDeInstrutores({
     return marcados.includes(dono) ? dono : "";
   };
   const [erro, setErro] = React.useState<string | null>(null);
-  const [gravando, setGravando] = React.useState(false);
+  /*
+   * ⚠️ **O CARTÃO FECHA JUNTO COM A PÁGINA NOVA**: a ação e o fechamento vão na mesma transição. Fechado antes, reabri-lo
+   *    em seguida mostrava a divisão antiga, e gravar ali desfazia a gravação (spec 043, crítico TC-014).
+   */
+  const [gravando, iniciarGravacao] = React.useTransition();
 
   /** ⚠️ A ordem é a da lista do cartão, que chega **ordenada pelo banco** por antiguidade. */
   const emOrdem = doCartao.filter((h) => marcados.includes(h.instrutorId));
@@ -317,9 +324,13 @@ function EditorDeInstrutores({
   const temposPrevistosDe = (instrutorId: string) =>
     previsao.parcelas.find((p) => p.instrutorId === instrutorId)?.tempos ?? 0;
 
-  async function gravar() {
-    setErro(null);
-    setGravando(true);
+  /** Um só, e já dono de todas as unidades gravadas: elas ficam como estão (`null`), e a carga inteira já é dele. */
+  const unidadesJaSaoDele =
+    emOrdem.length === 1 &&
+    unidadesAtivas.some((u) => u.instrutorId !== null) &&
+    unidadesAtivas.every((u) => u.instrutorId === emOrdem[0]?.instrutorId);
+
+  async function enviar() {
     const resultado = await definirInstrutoresDaTurma({
       turmaDisciplinaId,
       instrutores: emOrdem.map((h) => ({
@@ -334,12 +345,21 @@ function EditorDeInstrutores({
           ? unidadesAtivas
               .filter((u) => donoDa(u.id) !== "")
               .map((u) => ({ unidadeEnsinoId: u.id, instrutorId: donoDa(u.id) }))
-          : /* ⚠️ `[]`, e não `null`: `null` deixa a divisão por unidade gravada, que contradiz o modo escolhido. */
-            [],
+          : unidadesJaSaoDele
+            ? null
+            : /* ⚠️ `[]`, e não `null`: `null` deixa a divisão por unidade gravada, que contradiz o modo escolhido. */
+              [],
     });
-    setGravando(false);
-    if (resultado.ok) aoGravar();
-    else setErro(resultado.erro);
+    /* Depois de um `await`, a atualização só continua na transição se for posta nela de novo (React 19). */
+    React.startTransition(() => {
+      if (resultado.ok) aoGravar();
+      else setErro(resultado.erro);
+    });
+  }
+
+  function gravar() {
+    setErro(null);
+    iniciarGravacao(enviar);
   }
 
   return (
