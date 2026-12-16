@@ -1036,10 +1036,17 @@ TC-010, TC-013 e TC-014 (spec §2); as decisões adotadas por padrão (D-1 a D-7
 
 ## Bloco 25 — os perfis da Divisão de EAD e o acesso só a EAD/semipresencial (spec 041)
 
-Aberto em 15/12/2026, a pedido de Bernardo Villas Boas. Ramo `fix/BLOCO-25-perfis-ead-e-escopo`, spec
-`specs/041-bloco-25-perfis-ead-e-escopo/`. **Duas migrations**, `20261215183223` e `20261215183224`: a segunda muda policy e
-função de alcance (**portão 9.4**) e só vai ao remoto depois do "aprovado" de Bernardo. As leituras adotadas como mais
-restritivas (D-1 a D-11) estão na §5 da spec e dependem da confirmação dele.
+Aberto em 15/12/2026, a pedido de Bernardo Villas Boas; spec `specs/041-bloco-25-perfis-ead-e-escopo/`. ✅ **Encerrado em
+15/12/2026**: aprovado por ele, as duas migrations (`20261215183223` e `20261215183224`) aplicadas no remoto com backup
+(`remoto-20261215-222800.sql`) e o PR #122 mesclado em `e465205`. A conferência está em `antes-depois.md`, na pasta da spec.
+
+### Pendências nomeadas do Bloco 25
+
+| # | O que fica | Depende de |
+|---|---|---|
+| **PEND-041-1** | Confirmar as leituras adotadas, D-1 a D-11 (spec §5). A D-10 é pergunta aberta: no sininho do Encarregado de EAD, os avisos de instrutor são os do efetivo inteiro | Decisão de Bernardo |
+| **PEND-041-2** | **TC-006 e TC-007:** 14 feriados gerais de 2026 e 3 configurações de horário trazem sigla de turma presencial na descrição ou no nome, e quem é restrito a EAD lê esse texto | Correção de cadastro |
+| **PEND-041-3** | **TC-010:** a impressão de turma fora do alcance diz «não é falta de permissão», que é falso; não vaza nada | Nada |
 
 ---
 
