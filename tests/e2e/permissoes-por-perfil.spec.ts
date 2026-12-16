@@ -87,11 +87,11 @@ test("o Admin liga e desliga pela tela, com a dependência, e as células travad
   ).toBeVisible();
 
   /* Desligar o ver de Turmas e ligar o criar: o ver volta junto. */
-  const ver = page.getByRole("switch", { name: "Turmas: Visualizar" });
+  const ver = page.getByRole("switch", { name: "Turmas: Visualizar", exact: true });
   await ver.click();
   await expect(ver).not.toBeChecked();
   await expect(perfil).toBeDisabled();
-  await page.getByRole("switch", { name: "Turmas: Criar" }).press("Space");
+  await page.getByRole("switch", { name: "Turmas: Criar", exact: true }).press("Space");
   await expect(ver).toBeChecked();
   await expect(page.getByRole("button", { name: /^Turmas: Excluir: sim\./ })).toBeVisible();
   await page.getByRole("button", { name: "Gravar permissões" }).click();
