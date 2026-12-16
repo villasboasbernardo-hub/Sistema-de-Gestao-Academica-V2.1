@@ -12,7 +12,7 @@
 - [x] T040 tipos, lint, formato, unidade, pgTAP, RLS, build e ponta a ponta dos arquivos afetados
 
 ## Fase 2
-- [ ] T050 itens 7 e 8 · [ ] T051 item 17 · [ ] T052 item 16
+- [x] T050 itens 7 e 8 · [x] T051 item 17 · [x] T052 item 16
 
 ## Fase 3
 - [ ] T060 item 10 · [ ] T061 itens 12 e 13 · [ ] T062 item 14 · [ ] T063 item 15

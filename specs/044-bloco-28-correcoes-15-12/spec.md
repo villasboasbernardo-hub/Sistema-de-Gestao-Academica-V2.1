@@ -64,20 +64,30 @@ Nenhuma `RN-*` do documento 04 muda. A faixa de CH docente é a mesma (`RN-2027-
 - **D-7 (item 3).** Primeira célula de uma disciplina que tem período na ficha e nenhuma semana no cronograma: se a semana está
   no período, o resto do período é realçado com 0, e nada encolhe. Se está fora, valem as semanas do cronograma.
 - **D-8 (item 3).** Apagar a última semana de uma disciplina, ou excluir o cronograma, não apaga o período da ficha.
-- **D-9 (item 5).** `cronograma:editar` para Encarregado e Ajudante da Adm. Acadêmica. O que mais ela abre está no §5.
+- **D-9 (item 5). Bernardo confere.** `cronograma:editar` para Encarregado e Ajudante da Adm. Acadêmica. A mesma permissão também
+  abre criar, copiar e excluir cronograma e alocar salas; a lista inteira está no §5.
 - **D-10 (item 6).** Dia útil é de segunda a sexta sem linha ativa do calendário, de dia inteiro, que alcance a turma. Licença de
   uma turma só (`dias_parados`) **não** desloca o início: é ocorrência da turma, e não calendário.
 - **D-11 (item 6).** Semana inteira sem dia útil: o início fica como era, na segunda ou no início da turma.
 - **D-12 (item 6).** O aviso compara semanas, e não dias. A ficha que já está na segunda-feira de feriado não vira divergência; a
   data passa ao dia útil na próxima escrita do cronograma daquela disciplina, ou na carga única.
 
-### Fases 2 a 4 *(a confirmar na implementação)*
+### Fase 2
 
 - **D-13 (itens 8 e 17).** A igualdade de nome é uma função só, com a mesma lista de casos em TypeScript e em SQL. Não usa
-  `linhagem_id`. Número e algarismo romano são sempre significativos.
+  `linhagem_id`. Número e algarismo romano são sempre significativos. Erro de digitação só junta dois nomes que nunca estão juntos
+  num currículo. A regra e o que ela juntou estão no `banco.md`, §3.1.
 - **D-14 (item 16).** A permissão própria é `habilitacao_pela_turma:criar`, conferida por RPC que também exige alcançar a turma e
-  habilita em todos os currículos do curso, na mesma transação da designação.
+  habilita em todos os currículos do curso, na mesma transação da designação. Quem já está na turma fica como está.
+- **D-21 (item 16).** O perfil de EAD não habilita pela turma EAD de curso que também tem turma presencial: a habilitação valeria
+  para ela. É a regra de escrita do Bloco 25, e a tela diz a quem pedir.
+- **D-22 (item 16).** Com mudança ainda não gravada no cartão, a opção espera: habilitar grava na hora, e o digitado se perderia.
+- **D-23 (item 7).** A linha habilitada só em parte continua avisando, sem dizer o currículo: «só em parte das turmas do curso».
 - **D-15 (item 17).** A herança acontece no nascimento da disciplina (à mão ou por cópia) e soma: não tira habilitação de ninguém.
+  Renomear uma disciplina depois não herda. Currículo desativado não passa habilitação.
+
+### Fases 3 e 4 *(a confirmar na implementação)*
+
 - **D-16 (item 10).** Só a linha `instrutores:editar` do Operador muda. O dado pessoal continua na função que confere o perfil.
 - **D-17 (item 12).** «SCNS» é trocado por «Servidor Civil» no dado; o código lê os dois enquanto a migration não entrar.
 - **D-18 (item 15).** A reserva ganha coluna própria e opcional (RM1, RM2, RM3, T, e RM1/RM2/RM3 com T). `regime_trabalho` não

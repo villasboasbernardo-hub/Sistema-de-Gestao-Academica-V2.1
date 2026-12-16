@@ -8,6 +8,8 @@ com 114 migrations dos dois lados (a última, `20261215183224`).
 | Arquivo | Tipo | Itens |
 |---|---|---|
 | `20261216031528_licenca_de_todas_e_cronograma_da_adm.sql` | **altera permissão** (matriz, três policies, uma função) | 2 e 5 |
+| `20261216043410_mesma_disciplina_do_curso.sql` | **só acrescenta** (quatro funções) | 8 e 17 |
+| `20261216043420_habilitar_pela_turma_e_heranca.sql` | **altera permissão e função** (matriz, `criar_disciplina`, `criar_curriculo`; três funções novas) | 16 e 17 |
 
 O item 1 não tem migration: o parâmetro nasce quando alguém liga o alerta. Os itens 3 e 6 também não: são código.
 
@@ -72,9 +74,82 @@ antes, policies, corpo e privilégio das funções e permissões ligadas saíram
 
 As licenças que alguém já tiver parado ficam no calendário, com o autor; quem edita o calendário as desfaz.
 
-## 3. Migrations das fases 2 a 4
+## 3. A mesma disciplina, habilitar pela turma e a herança (itens 8, 16 e 17)
 
-`[pendente]`
+### 3.1 Quando dois nomes são a mesma disciplina — só acrescenta
+
+Vale dentro de um curso. Comparam-se os nomes sem caixa, acento, pontuação, artigo, plural e com as abreviações conhecidas por
+extenso (TFM, INFO., AUX., NAV., EQUIP., HIDRO., ADM, FERRA.). Número e algarismo romano contam. Um erro de digitação numa
+palavra só, de sete letras ou mais, também é aceito, **se os dois nomes nunca estiverem juntos num currículo**. `linhagem_id` não
+entra. Nenhum nome é gravado nem mudado.
+
+A tela usa a mesma regra em TypeScript. Os 28 pares de `supabase/tests/163_mesma_disciplina.sql` rodam nos dois lados. Nas 293
+disciplinas do remoto (290 ativas), os dois lados deram as mesmas 181 disciplinas.
+
+**O que passou a se juntar** (de 192 linhas na tela para 184):
+
+| Curso | Currículos 1 e 2 | Currículo 3 |
+|---|---|---|
+| C-Ap-FR | EQUIPAMENTO**S** E SISTEMAS ELETRÔNICOS DE AUXÍLIO**S** À NAVEGAÇÃO. | EQUIPAMENTO E SISTEMAS ELETRÔNICOS DE AUXÍLIO À NAVEGAÇÃO |
+| C-Ap-FR, C-Ap-HN, CAHO | TFM. | TREINAMENTO FÍSICO MILITAR |
+| C-Ap-HN | GERENCIAMENTO DE DADOS HIDRO.. | GERENCIAMENTO DE DADOS HIDROGRÁFICOS |
+| C-Ap-HN | HIDROGRAFIA. E NAVEGAÇÃO - ASPECTOS LEGAIS. | HIDROGRAFIA E NAVEGAÇÃO - ASPECTOS LEGAIS |
+| C-Ap-HN | INFO. APLICADA À HIDROGRAFIA. | INFORMÁTICA APLICADA À HIDROGRAFIA |
+| CAHO | NAVEGAÇÃO: SISTEMAS E NORMAS. | NAVEGAÇÃO - SISTEMAS E NORMAS |
+
+No C-Ap-FR, o currículo 2 já grava TREINAMENTO FÍSICO MILITAR, e tem a disciplina de equipamentos duas vezes, uma em cada grafia;
+ele está desativado.
+
+**Ficaram separadas, e pedem a palavra de Bernardo** (CAHO): METODOLOGIA DA PESQUISA CIENTÍFICA (1 e 2) × METODOLOGIA DA PESQUISA
+(3); LEVANTAMENTO HIDROGRÁFICO DE FIM DE CURSO (1 e 2) × LEVANTAMENTO HIDROCEANOGRÁFICO DE FIM DE CURSO (3).
+
+### 3.2 Habilitar pela turma e herdar — altera permissão e função
+
+**Desenho**
+
+1. Recurso novo `habilitacao_pela_turma:criar`, ligado para Admin, Encarregado e Ajudante da Adm. Acadêmica, Operador,
+   Encarregado de EAD e Operador de EAD. Operador e Operador de EAD **não** ganham `instrutores:editar`.
+2. `public.habilitar_na_turma` habilita em todas as versões da disciplina no curso e põe na turma, numa transação. Confere a
+   permissão, `disciplinas:editar`, o alcance da turma e o do curso, o curso em oferta e o instrutor ativo. Quem já está na turma
+   fica como está; com tempos informados, o novo entra com 0.
+3. `app.criar_disciplina` e `public.criar_curriculo` passam a chamar `app.herdar_habilitacoes` para a disciplina que nasce. Só
+   soma, a partir dos currículos ativos do curso.
+
+**O caso que discrimina:** o Operador de EAD habilita na turma EAD; recebe `42501` na presencial; e recebe `42501` na turma EAD de
+curso que também tem turma presencial, porque a habilitação valeria para ela. No remoto, hoje, nenhum curso está nessa situação.
+Com o rateio por unidade incompleto, o banco recusa a turma, e a habilitação também não fica. Na herança, TFM II não recebe de
+TFM, e o curso novo não recebe de outro.
+
+**Efeito na matriz:** antes, o recurso não existia; depois, ligado para os seis perfis acima e desligado para os outros cinco.
+Nenhuma outra linha muda. Nenhuma linha de cadastro muda ao aplicar.
+
+**Sem as migrations** (o preview): a opção de habilitar não aparece na turma (`lib/banco/capacidades.ts` pergunta ao banco o que ele
+tem), e a disciplina nova nasce como hoje. O agrupamento da tela não depende delas.
+Conferido em 16/12/2026 no banco local parado na `20261215183224`: os testes de ponta a ponta da ficha do instrutor e das
+disciplinas da turma passam (60 de 60), e a opção de habilitar não aparece.
+
+**Reversão** (das duas, nesta ordem)
+
+```sql
+drop function public.habilitar_na_turma(uuid, uuid);
+drop function app.habilitar_na_turma(uuid, uuid);
+do $$ begin
+  execute replace(pg_get_functiondef('app.criar_disciplina'::regproc), '  perform app.herdar_habilitacoes(v_id);', '');
+  execute replace(pg_get_functiondef('public.criar_curriculo'::regproc),
+                  '  perform app.herdar_habilitacoes(m.nova) from _mapa_disciplina m;', '');
+end $$;
+drop function app.herdar_habilitacoes(uuid);
+drop function public.capacidades_do_banco();
+drop function app.versoes_da_disciplina(uuid);
+drop function app.grafia_parecida(text, text);
+drop function app.chave_da_disciplina(text);
+update public.perfil_permissao set permitido = false where recurso = 'habilitacao_pela_turma';
+```
+
+**Reversão executada** em 16/12/2026, no banco local parado na migration `20261216031528`: aplicada, revertida e comparada com o
+antes, policies, corpo e privilégio das funções e permissões ligadas saíram **iguais**. Sobram na matriz só linhas desligadas.
+
+As habilitações dadas pela turma ou herdadas ficam; a ficha do instrutor as tira.
 
 ## 4. Carga única dos períodos (item 3) — PROPOSTA, não aplicada
 
@@ -120,3 +195,19 @@ tempo da disciplina no cronograma resolve a dela.
 | TEORIA DOS ERROS. | 06/07/2026 a 04/09/2026 | 08/06/2026 a 28/08/2026 |
 | TFM. | 05/01/2026 a 31/08/2026 | 05/01/2026 a 23/10/2026 |
 | METODOLOGIA DA PESQUISA CIENTÍFICA. | 05/01/2026 a 06/11/2026 | 19/01/2026 a 23/10/2026 |
+
+## 5. Carga única das habilitações (item 17) — PROPOSTA, não aplicada
+
+**Medição** (leitura do remoto de 16/12/2026, com a função e o comando propostos rodados no banco local sobre a cópia dos dados):
+**4 habilitações, de 2 instrutores.**
+
+| Curso | Currículo | Disciplina | Instrutor (código) |
+|---|---|---|---|
+| C-Ap-FR | 3 | TREINAMENTO FÍSICO MILITAR | 176 |
+| C-Ap-HN | 3 | TREINAMENTO FÍSICO MILITAR | 176 |
+| CAHO | 3 | TREINAMENTO FÍSICO MILITAR | 176 |
+| CAHO | 1 | ESTATÍSTICA. | 89 |
+
+São só estas porque as demais versões já têm os mesmos habilitados. Nenhuma ficou de fora por ter sido tirada antes. **Proposta:**
+[`carga-habilitacoes.sql`](carga-habilitacoes.sql). Só soma, e não devolve a habilitação que alguém tirou. Sem ela, as duas pessoas
+aparecem na ficha como habilitadas «só em parte das turmas do curso», e marcar a linha completa.
