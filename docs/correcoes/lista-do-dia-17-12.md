@@ -24,3 +24,17 @@ sem envio.
 | Pedido | Situação |
 |---|---|
 | Nova rodada de Design, Fluxo de trabalho e Desempenho, com a **meta de toda página abrir em menos de 1 s** | a fazer, antes de fechar o bloco |
+
+## Cliques a menos (agente de Fluxo de trabalho; Bernardo: «Todas», 17/12)
+
+| Tarefa | Hoje | Meta | O que muda |
+|---|---|---|---|
+| Lançar e salvar a 1ª aula de turma futura | 11 | 7 | DSA no período da turma (feito no Bloco 31) e o clique perdido |
+| Cadastrar turma | 9 | 7 | «Nova turma» também na lista de Turmas, com o curso escolhido ali |
+| Cadastrar instrutor | 9, rolando 1.812 px | 8, sem rolar | cadastro curto com os obrigatórios; o resto na ficha |
+| Trocar o instrutor de uma disciplina | 10 | 8 | o nome na coluna Instrutores abre a troca |
+| Acertar as datas da turma | 5 | 5 (3 no ano corrente) | o clique perdido |
+| Preencher o cronograma | 3 + 1 por célula | 3 | preencher as células de uma vez |
+| Lançar palestra | 12 | 9 | «Palestra» à vista no lançamento, fora do botão «AEC» |
+| Imprimir a ficha do instrutor | 4 | 3 | o botão Imprimir à vista na ficha |
+| Clique perdido depois de trocar o ano em Turmas | — | 0 | conferir à mão e corrigir o seletor de ano |
