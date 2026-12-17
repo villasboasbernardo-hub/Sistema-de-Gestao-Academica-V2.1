@@ -113,7 +113,7 @@ export function FormularioDaConta({
               <input
                 id="posto-da-conta"
                 value={posto}
-                placeholder="Primeiro-Tenente"
+                placeholder="como sai na assinatura"
                 onChange={(evento) => definirPosto(evento.target.value)}
                 className={CAMPO}
               />
