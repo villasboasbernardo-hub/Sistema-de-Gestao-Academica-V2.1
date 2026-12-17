@@ -1203,7 +1203,7 @@ _Definida por Bernardo Villas Boas em 16/12/2026. O Épico 7 (cronogramas) está
 | **1** | **LIQ por trimestre** | A LIQ dos instrutores, gerada por trimestre |
 | **2** | **OS de Instrutoria** | Parecida com a da v2.0, por curso ou por trimestre |
 | **3** | **Motor preditivo do DSA** | Propõe a semana pelas preferências dos instrutores. ⚠️ O Épico 7 foi entregue **sem** motor (spec 035); esta ordem o traz de volta, como épico próprio |
-| **4** | **Alunos** | Cadastro com foto, avaliações, notas, ficha, médias, reforço e baixo desempenho, integrado à Divisão de Orientação Pedagógica. ⚠️ **Esbarra na regra 2 do `CLAUDE.md`** (aluno fora do sistema): a regra só muda com a confirmação dele, antes da spec |
+| **4** | **Alunos** | Cadastro com foto, avaliações, notas, ficha, médias, reforço e baixo desempenho, integrado à Divisão de Orientação Pedagógica. ⚠️ **Esbarra na regra 2 do `CLAUDE.md`** (aluno fora do sistema): a regra só muda com a confirmação dele, antes da spec. **Detalhado por Bernardo em 17/12/2026:** dados individuais de cada aluno, com **foto** e **dados profissionais** (como o instrutor), **sem dados pessoais**; cada aluno registrado numa turma, **limitado ao efetivo** dela (efetivo 10, até 10 alunos); **notas** e **histórico escolar**; a **Orientação Pedagógica lança as notas**. O agente de Segurança e dados confere a LGPD antes da entrega |
 | **5** | **Relatório do curso e Avaliação Externa**, juntos | Corpo docente, corpo discente e ODP ligados aos lançamentos. Referência: as planilhas de maio/2026 na pasta «Avaliação Externa» do Drive. Infraestrutura **não** entra |
 
 ---

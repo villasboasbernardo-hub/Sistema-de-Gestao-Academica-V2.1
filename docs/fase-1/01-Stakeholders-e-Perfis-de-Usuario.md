@@ -219,6 +219,19 @@ Esta é a tradução operacional das seções 2.2 e 2.3, e o **insumo direto do 
 | `liq`, `os_instrutoria` | OPE | `X` (gerar) sim para LIQ, não para OS | A LIQ é operação de rotina trimestral; a **OS de Instrutoria é ato do Encarregado** (seção 1.1 — "emite Ordens de Serviço de instrutoria"). Proposta reflete essa assimetria. |
 | `migracao_log` | E12, A12, OPE, ENC | sem acesso | É registro técnico de migração. Proposta: visível a Admin, CIAARA-10 e CIAARA-11 (auditoria), oculto aos demais. |
 
+#### 2.5.1a Emendas de dezembro/2026 **[EMENDA — decisões de Bernardo Villas Boas]**
+
+A tabela da 2.5 é o retrato de partida. Desde então a matriz mudou **como dado** (2.5.2), pela tela de permissões e por
+migration, e quem manda é `perfil_permissao`. Esta seção registra as decisões que mudaram as células acima, para que o
+documento não contradiga o banco.
+
+| Data | Decisão | Efeito na matriz |
+|---|---|---|
+| 16/12/2026 | Bernardo ampliou, ele mesmo, pela tela de permissões, o que o **Operador** faz | O Operador passa a criar e editar em `turmas`, `horarios`, `instrutores`, `registros_aula`, `avaliacoes` e `atividades_nao_letivas`; edita `disciplinas`; cria e edita `parametros` e a licença de todas as turmas; edita os ajustes de avaliação, o planejamento de atividades, o APOINST e o TA fora do DSA. **Não** desativa nada |
+| 17/12/2026 | «O encarregado da divisão e o ajudante, eles podem fazer tudo igual […] e também podem fazer tudo que o operador da divisão faz» | **Encarregado e Ajudante da Divisão de Administração Acadêmica** (`E11` e `A11`) ficam **iguais**, com a união das permissões dos dois e do Operador. Resolve as células `†` de `registros_aula`, `avaliacoes` e `atividades` da 2.5.1: o dono do sistema lança aula. Migration `20261217110000_permissoes_de_17_12.sql` |
+| 17/12/2026 | «A divisão de orientação pedagógica ela pode editar apenas as avaliações […] o restante do sistema todo, ela só visualiza» | **Encarregado e Ajudante da Orientação Pedagógica** leem o que o perfil Visualização lê (menos auditoria e log de migração) e **escrevem só em `avaliacoes`** (criar e editar). Mesma migration |
+| 17/12/2026 | «Só o administrador pode ver […] as contas» | A gestão de contas (`usuarios`) continua só do Admin, e a aba **Usuários** some da Administração para os outros perfis. A leitura dos nomes fica, porque as assinaturas do DSA dependem dela |
+
 #### 2.5.2 Forma do seed
 
 A matriz acima é carregada como dado, não como código. Trocar uma permissão vira um `UPDATE` — **não uma migration, não um deploy**. É o Princípio VII (Configuração sobre Constante) aplicado à autorização.
