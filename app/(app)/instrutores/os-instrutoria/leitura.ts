@@ -6,7 +6,8 @@
  *    **só a categoria aula** (Q5): a AEC fica fora; TAD, TR, EI, avaliação e atividade não letiva nem moram nesta tabela.
  * ⚠️ **POR TRIMESTRE, PELA DATA DO REGISTRO** (spec 028 da v2.0), nunca pela janela da turma; cortado em hoje
  *    (`corteDoExecutado`). **POR TURMA, TODAS AS AULAS DELA.**
- * ⚠️ **TURMA CANCELADA OU ARQUIVADA FICA FORA** (spec 048, Edge Cases) — inclusive da soma de conferência.
+ * ⚠️ **TURMA CANCELADA FICA FORA** — inclusive da soma de conferência. A ARQUIVADA CONTA: é a turma concluída, e as
+ *    aulas dela aconteceram (agente de fluxo, 17/12/2026, FX-102).
  * ⚠️ **A DISCIPLINA VEM DO REGISTRO OU DA UNIDADE DE ENSINO**: o lançamento antigo não tem `disciplina_id` e chega pela UE.
  * ⚠️ **ERRO DE LEITURA NÃO VIRA DOCUMENTO** (`RN-DEG-01`): devolve o motivo.
  */
@@ -63,50 +64,47 @@ async function lerExecutado(
   filtro: { readonly turmaId: string | null; readonly corte: CorteDoExecutado },
 ): Promise<{ readonly erro: string | null; readonly os: OsDeInstrutoria | null }> {
   const { turmaId, corte } = filtro;
-  const [registrosRes, turmasRes, arquivadasRes, disciplinasRes, instrutoresRes, escalaRes] =
-    await Promise.all([
-      lerTodasAsPaginas((f) => {
-        let consulta = supabase
-          .from("registros_aula")
-          .select(
-            "id, data, categoria_normativa, tempos_consumidos, instrutor_id, instrutores_adicionais, turma_id, disciplina_id, ue:unidades_ensino!registros_aula_unidade_ensino_id_fkey(disciplina_id)",
-            contagemNaPrimeira(f),
-          )
-          .eq("status", "ativo")
-          .eq("salvo", true)
-          /* Q5: só a categoria aula — a AEC lançada no DSA fica fora (a regra mora em `montarOs`; aqui só poupa leitura). */
-          .eq("categoria_normativa", CATEGORIA_QUE_CONTA_NA_OS);
-        if (turmaId) consulta = consulta.eq("turma_id", turmaId);
-        if (corte.de) consulta = consulta.gte("data", corte.de);
-        if (corte.ate) consulta = consulta.lte("data", corte.ate);
-        return consulta.order("id").range(f.de, f.ate);
-      }),
-      supabase.from("turmas").select("id, codigo, status"),
-      supabase.from("vw_turmas_arquivadas").select("turma_id"),
-      lerTodasAsPaginas((f) =>
-        supabase
-          .from("disciplinas")
-          .select("id, nome_disciplina", contagemNaPrimeira(f))
-          .order("id")
-          .range(f.de, f.ate),
-      ),
-      supabase
-        .from("vw_instrutores")
+  const [registrosRes, turmasRes, disciplinasRes, instrutoresRes, escalaRes] = await Promise.all([
+    lerTodasAsPaginas((f) => {
+      let consulta = supabase
+        .from("registros_aula")
         .select(
-          "id, posto_graduacao, esp_hab_obs, nome_completo, nip, capacitacoes_didaticas, capacitacao_didatica_a_corrigir, antiguidade_declarada_num",
+          "id, data, categoria_normativa, tempos_consumidos, instrutor_id, instrutores_adicionais, turma_id, disciplina_id, ue:unidades_ensino!registros_aula_unidade_ensino_id_fkey(disciplina_id)",
+          contagemNaPrimeira(f),
         )
-        .order("ordem_antiguidade"),
+        .eq("status", "ativo")
+        .eq("salvo", true)
+        /* Q5: só a categoria aula — a AEC lançada no DSA fica fora (a regra mora em `montarOs`; aqui só poupa leitura). */
+        .eq("categoria_normativa", CATEGORIA_QUE_CONTA_NA_OS);
+      if (turmaId) consulta = consulta.eq("turma_id", turmaId);
+      if (corte.de) consulta = consulta.gte("data", corte.de);
+      if (corte.ate) consulta = consulta.lte("data", corte.ate);
+      return consulta.order("id").range(f.de, f.ate);
+    }),
+    supabase.from("turmas").select("id, codigo, status"),
+    lerTodasAsPaginas((f) =>
       supabase
-        .from("config_listas")
-        .select("valor, ordem, ativo")
-        .eq("lista", "escala_antiguidade")
-        .order("ordem"),
-    ]);
+        .from("disciplinas")
+        .select("id, nome_disciplina", contagemNaPrimeira(f))
+        .order("id")
+        .range(f.de, f.ate),
+    ),
+    supabase
+      .from("vw_instrutores")
+      .select(
+        "id, posto_graduacao, esp_hab_obs, nome_completo, nip, capacitacoes_didaticas, capacitacao_didatica_a_corrigir, antiguidade_declarada_num",
+      )
+      .order("ordem_antiguidade"),
+    supabase
+      .from("config_listas")
+      .select("valor, ordem, ativo")
+      .eq("lista", "escala_antiguidade")
+      .order("ordem"),
+  ]);
 
   const falhas = [
     registrosRes.error && "as aulas registradas",
     turmasRes.error && "as turmas",
-    arquivadasRes.error && "as turmas arquivadas",
     disciplinasRes.error && "as disciplinas",
     instrutoresRes.error && "os instrutores",
     escalaRes.error && "a escala de antiguidade",
@@ -114,14 +112,9 @@ async function lerExecutado(
   if (falhas.length > 0)
     return { erro: `não foi possível ler ${falhas.join(", ")} — recarregue a página`, os: null };
 
-  const arquivadas = new Set(
-    ((arquivadasRes.data ?? []) as { turma_id: string | null }[]).flatMap((a) =>
-      a.turma_id ? [a.turma_id] : [],
-    ),
-  );
   const turmas = new Map(
     ((turmasRes.data ?? []) as { id: string; codigo: string; status: string }[])
-      .filter((t) => t.status !== "cancelada" && !arquivadas.has(t.id))
+      .filter((t) => t.status !== "cancelada") // a arquivada conta (FX-102)
       .map((t) => [t.id, { codigo: t.codigo }]),
   );
   const aulas: AulaDaOs[] = ((registrosRes.data ?? []) as LinhaDoRegistro[])

@@ -292,7 +292,7 @@ export async function lerDadosDaLiq(
     termino: t.data_termino,
   }));
   const turmasQueContam = new Set(
-    turmas.filter((t) => t.status !== "cancelada" && !t.arquivada).map((t) => t.id),
+    turmas.filter((t) => t.status !== "cancelada").map((t) => t.id), // a arquivada conta (FX-103)
   );
   const nomeDaDisciplina = new Map(disciplinas.map((d) => [d.id, d.nome_disciplina]));
   const linhas = ((gradeRes.data ?? []) as LinhaDaGrade[]).map((l) => ({

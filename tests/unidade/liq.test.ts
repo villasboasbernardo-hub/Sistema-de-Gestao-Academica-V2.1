@@ -253,7 +253,7 @@ describe("RN-LIQ-05 · seção 2 — instrutores selecionados NA TURMA (spec 034
     expect(secao[0]?.linhas).toHaveLength(1);
   });
 
-  it("turma cancelada ou arquivada fica fora; trimestre sem turma devolve vazio", () => {
+  it("turma cancelada fica fora; a arquivada (concluída) conta (FX-103)", () => {
     const secao = secaoDosSelecionados({
       turmas: [turma("T1", { status: "cancelada" }), turma("T2", { arquivada: true })],
       linhas: [
@@ -268,7 +268,7 @@ describe("RN-LIQ-05 · seção 2 — instrutores selecionados NA TURMA (spec 034
       escala: ESCALA,
       periodo: T3,
     });
-    expect(secao).toEqual([]);
+    expect(secao.map((g) => g.linhas.length)).toEqual([1]);
   });
 });
 

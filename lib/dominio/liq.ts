@@ -249,9 +249,17 @@ export type LinhaDaTurmaNaLiq = {
 /** Uma linha de `turma_disciplina_instrutor`: quem foi SELECIONADO na turma. */
 export type DesignacaoNaLiq = { readonly linhaId: string; readonly instrutorId: string };
 
-/** Turma cancelada ou arquivada fica fora da seção 2, das pendências e da OS (spec 048, Edge Cases). */
+/**
+ * Turma cancelada fica fora da seção 2, das pendências e da OS. ⚠️ A ARQUIVADA CONTA (agente de fluxo, 17/12/2026,
+ * FX-102 e FX-103): arquivar é o fim normal da turma concluída, e tirá-la apagava do trimestre passado as aulas que
+ * aconteceram (em 2026, de 110 a 439 aulas por trimestre). Ela só fica fora das PENDÊNCIAS, porque já não se corrige.
+ */
 function turmaConta(t: TurmaDaLiq): boolean {
-  return t.status !== "cancelada" && !t.arquivada;
+  return t.status !== "cancelada";
+}
+
+function turmaCorrigivel(t: TurmaDaLiq): boolean {
+  return turmaConta(t) && !t.arquivada;
 }
 
 /**
@@ -369,7 +377,7 @@ export function pendenciasDaLiq(entrada: {
   readonly periodo: Periodo;
 }): PendenciaDaLiq[] {
   const comSelecionado = new Set(entrada.designacoes.map((d) => d.linhaId));
-  const turmas = new Map(entrada.turmas.filter(turmaConta).map((t) => [t.id, t]));
+  const turmas = new Map(entrada.turmas.filter(turmaCorrigivel).map((t) => [t.id, t]));
   const pendencias: PendenciaDaLiq[] = [];
   for (const l of entrada.linhas) {
     const t = turmas.get(l.turmaId);

@@ -128,7 +128,7 @@ início ao fim, com tempos por disciplina.
 
 ### Edge Cases
 
-- Turma cancelada ou arquivada: fora da seção 2, das pendências e da OS.
+- Turma cancelada: fora da seção 2, das pendências e da OS. Turma arquivada (a concluída): conta na seção 2 e na OS, e fica fora só das pendências, porque já não se corrige (17/12/2026, achados FX-102 e FX-103 da rodada de fluxo).
 - Disciplina com vários instrutores selecionados: todos na mesma linha da seção 2, um por linha dentro da célula.
 - Mesmo instrutor em várias disciplinas: várias linhas na seção 2 (a seção é por disciplina).
 - Instrutor inativo que deu aula no trimestre: aparece na OS (é executado), não na seção 1 da LIQ.
