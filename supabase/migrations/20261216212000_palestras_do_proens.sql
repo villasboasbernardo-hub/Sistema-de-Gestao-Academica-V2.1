@@ -18,8 +18,8 @@ comment on column public.aec_previstas_curriculo.do_proens is
 create table public.palestras_do_proens (
   id           uuid primary key default gen_random_uuid(),
   prevista_id  uuid not null references public.aec_previstas_curriculo(id) on delete restrict,
-  -- cascade: a ligação é da turma, e excluir a turma (D-E21, só o Admin, com código digitado) leva o que é só dela.
-  turma_id     uuid not null references public.turmas(id) on delete cascade,
+  -- restrict (FR-007): como em `apoinst_eventos_turmas`, a turma com palestra ligada acusa o vínculo ao ser excluída.
+  turma_id     uuid not null references public.turmas(id) on delete restrict,
   secao        text not null,
   epoca_inicio date,
   epoca_fim    date,
@@ -40,7 +40,8 @@ create trigger trg_palestras_do_proens_auditoria before insert or update on publ
 alter table public.palestras_do_proens enable row level security;
 create policy palestras_do_proens_ler on public.palestras_do_proens
   for select to authenticated
-  using (coalesce(app.pode('atividades_nao_letivas', 'ler'), false) and coalesce(app.alcanca_turma(turma_id), false));
+  using (coalesce((select app.pode('atividades_nao_letivas', 'ler')), false)
+         and turma_id = any ((select app.turmas_alcancadas())::uuid[]));
 create policy palestras_do_proens_criar on public.palestras_do_proens
   for insert to authenticated
   with check (coalesce(app.pode('apoinst_eventos', 'editar'), false) and coalesce(app.alcanca_turma(turma_id), false));

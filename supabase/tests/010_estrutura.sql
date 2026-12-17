@@ -161,7 +161,10 @@ select set_eq(
            ('apoinst_eventos_turmas'),
            -- Spec 044 (Bloco 28, item 11), 16/12/2026. REGRA DOS VALORES ESPERADOS: (a). Entrou no BRIEF §2.1 (emenda
            -- PROPOSTA de 16/12/2026, portão 9.4) antes de entrar aqui: a trilha da matriz de permissões, só de acréscimo.
-           ('permissoes_alteracoes')$$,
+           ('permissoes_alteracoes'),
+           -- Spec 046 (Bloco 30, item 9), 16/12/2026. REGRA DOS VALORES ESPERADOS: (a). Entrou no BRIEF §2.1 (emenda
+           -- PROPOSTA de 16/12/2026, portão 9.4) antes de entrar aqui: a palestra ou visita do PROENS × a turma.
+           ('palestras_do_proens')$$,
   'FR-001: o conjunto de tabelas de public E o conjunto declarado no BRIEF §2.1 — nem mais, nem menos'
 );
 

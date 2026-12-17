@@ -17,7 +17,7 @@ comment on column public.instrutores.foto_caminho is
   'Spec 046, item 4: caminho do arquivo no bucket `fotos-de-instrutor`, `<instrutor_id>/foto`. Nulo = sem foto. Não é endereço: o '
   'bucket é privado, e o endereço de leitura é temporário.';
 
-grant select (foto_caminho), update (foto_caminho) on public.instrutores to authenticated;
+grant select (foto_caminho), insert (foto_caminho), update (foto_caminho) on public.instrutores to authenticated;
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 select 'fotos-de-instrutor', 'fotos-de-instrutor', false, 2097152, array['image/jpeg', 'image/png']

@@ -47,6 +47,9 @@ alteração reaparece em alteração. Alteração salva e ainda não publicada n
 
 ## 3. Palestras do PROENS 2027
 
+**Excluir a turma.** A chave para `turmas` é `restrict` (FR-007), como na APOINST do PROENS: a turma com palestra ligada acusa o
+vínculo e não é excluída. A leitura passa por `app.turmas_alcancadas()` (guarda do Bloco 25).
+
 **Desenho.** `palestras_do_proens` liga a palestra à turma, com a época. `aec_previstas_curriculo.do_proens` marca a que não é do
 currículo. Três funções ganham uma condição cada: `criar_curriculo` não copia as do PROENS; `conferir_vinculo_da_atividade` e
 `guardar_marcacao_de_atividade` só as aceitam na turma ligada.
