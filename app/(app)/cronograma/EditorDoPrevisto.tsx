@@ -105,7 +105,8 @@ export function EditorDoPrevisto(props: Props) {
     <div className="flex flex-col gap-2" data-slot="editor-do-previsto">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-texto-suave text-xs">
-          Clique numa célula para mudar o TA; clique no nome de uma linha para editá-la.
+          Clique numa célula para mudar o TA — Tab grava e vai à seguinte, Enter à de baixo, Esc
+          fecha; clique no nome de uma linha para editá-la.
         </p>
         <BarraDeAcoes rotulo="Edição do cronograma">
           <DialogoDeFormulario

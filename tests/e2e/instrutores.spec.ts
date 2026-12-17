@@ -556,6 +556,8 @@ test.describe("`FR-025` a `FR-028` · a tela pelo percurso de quem usa (quicksta
       "OM",
       "Regime",
       expect.stringMatching(/^CH \d{4} \(TA\)$/),
+      /* Bloco 32: o Imprimir da ficha na linha (lista, papel, imprimir). */
+      "Ações",
     ]);
 
     // A lista sem `ordem`: a amostra em antiguidade, com nomes que invertem a ordem alfabética.
@@ -1376,11 +1378,24 @@ test.describe("`FR-017.6` · curso inativo não vaza para lista de escolha, e o 
     await expect(page.getByText(textoEsperado, { exact: false })).toBeVisible({ timeout: 15_000 });
   }
 
-  test("o painel do CADASTRO NOVO deixa de oferecer a disciplina do curso desativado", async ({
+  /*
+   * ⚠️ BLOCO 32 (FX-004): O CADASTRO NOVO FICOU CURTO e não tem mais o painel de disciplinas — ele mora na ficha, em
+   *    *Editar instrutor*. A prova do `FR-017.6` para quem ainda não tem habilitação passou para lá, com as mesmas duas
+   *    metades; e a página de cadastro passa a provar que o painel não está nela.
+   */
+  test("o painel de quem ainda não tem habilitação deixa de oferecer a disciplina do curso desativado", async ({
     page,
   }) => {
-    // Metade 1: com o curso ATIVO, a disciplina É oferecida — sem isto, a metade 2 não prova nada.
     await entrar(page, EMAIL_ADMIN, "/instrutores/novo");
+    await expect(page.locator('[data-slot="formulario-de-instrutor"]')).toBeVisible();
+    await expect(
+      page.locator('[data-slot="painel-de-disciplinas"]'),
+      "o cadastro novo voltou a ter o painel de disciplinas (Bloco 32: cadastro curto)",
+    ).toHaveCount(0);
+
+    // Metade 1: com o curso ATIVO, a disciplina É oferecida — sem isto, a metade 2 não prova nada.
+    await entrar(page, EMAIL_ADMIN, `/instrutores/${amostra.codigos.ctMaisModerno}`);
+    await abrirEdicaoDoInstrutor(page);
     const painelAtivo = page.locator('[data-slot="painel-de-disciplinas"]');
     await painelAtivo.getByLabel("Buscar disciplina ou sigla do curso").fill(CURSO.codigo);
     await expect(
@@ -1395,7 +1410,7 @@ test.describe("`FR-017.6` · curso inativo não vaza para lista de escolha, e o 
     await painel.getByLabel("Buscar disciplina ou sigla do curso").fill(CURSO.codigo);
     await expect(
       painel.getByRole("region", { name: CURSO.codigo, exact: true }).getByRole("checkbox"),
-      "o painel do cadastro novo ofereceu disciplina de curso INATIVO (FR-017.6)",
+      "o painel ofereceu disciplina de curso INATIVO (FR-017.6)",
     ).toHaveCount(0);
   });
 

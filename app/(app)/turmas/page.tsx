@@ -71,6 +71,7 @@ import {
   type LinhaBrutaDeTurma,
 } from "./consulta";
 import { FiltrosDeTurmas } from "./FiltrosDeTurmas";
+import { NovaTurmaDaLista } from "./NovaTurmaDaLista";
 import { PainelDeTurmas } from "./PainelDeTurmas";
 import { TabelaDeTurmas } from "./TabelaDeTurmas";
 
@@ -299,6 +300,10 @@ export default async function Turmas({
           <BarraDeAcoes rotulo="Ações das turmas">
             <GatilhoDePainel painel="filtros" contagem={ativos} />
             {recorte.error ? null : <GatilhoDePainel painel="estatisticas" />}
+            {/* Bloco 32 (FX-003): «Nova turma» também aqui, com o curso escolhido na lista; a permissão é a do destino. */}
+            {pode(permissoes, "turmas", "criar") ? (
+              <NovaTurmaDaLista cursos={cursos} cursoDoFiltro={filtro.curso} />
+            ) : null}
           </BarraDeAcoes>
         </header>
 
@@ -397,7 +402,7 @@ export default async function Turmas({
           <EstadoVazio
             motivo="sem-dado"
             titulo="Ainda não existe turma cadastrada"
-            detalhe="As turmas nascem na página do curso, em “Nova turma”."
+            detalhe="Crie a primeira pelo botão Nova turma, no topo desta página."
           />
         )}
       </div>

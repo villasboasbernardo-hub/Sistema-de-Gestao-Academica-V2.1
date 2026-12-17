@@ -123,9 +123,15 @@ const COLUNAS: readonly Coluna<TurmaNaLista>[] = [
       ehEadPuro(l.modalidade) ? (
         /*
          * ⚠️ **CURTO NA CÉLULA, A FRASE INTEIRA AO APONTAR OU AO FOCAR** (dúvida 7 do PR #40). O foco
-         *    é o da CÉLULA — a tabela navega por célula —, e por isso a frase abre com `in-focus`
-         *    (algum ancestral focado) e não com um gatilho focável próprio, que daria à grade uma
-         *    segunda parada de `Tab`. Leitor de tela recebe a frase inteira, sempre.
+         *    é o da CÉLULA — a tabela navega por célula —, e por isso a frase abre com a célula focada
+         *    (`[td:focus_&]`) e não com um gatilho focável próprio, que daria à grade uma segunda parada
+         *    de `Tab`. Leitor de tela recebe a frase inteira, sempre.
+         * ⚠️ **ERA `in-focus` (QUALQUER ancestral focado), E ISSO PERDIA O PRIMEIRO CLIQUE DA LISTA** (Bloco 32,
+         *    FX-001 da rodada de fluxo de 17/12/2026, medido): depois de navegar, o foco fica no `<main>`, e
+         *    com ele TODAS as frases das turmas EAD abriam juntas. A da última linha passava do fim da
+         *    tabela e dava rolagem à caixa; ao clicar num link, o foco saía do `<main>`, as frases fechavam,
+         *    a rolagem voltava a zero entre o `mousedown` e o `mouseup` e o `click` ia para o `tbody` — o
+         *    link não navegava, e o segundo clique sim.
          */
         <span className="group relative inline-block" data-slot="dsa-turma-ead">
           <span aria-hidden="true" className="text-texto-suave text-xs">
@@ -135,7 +141,7 @@ const COLUNAS: readonly Coluna<TurmaNaLista>[] = [
           <span
             aria-hidden="true"
             data-slot="dsa-turma-ead-completo"
-            className="rounded-ciaara border-borda bg-superficie text-texto absolute top-full left-0 z-10 mt-1 hidden w-64 border p-2 text-xs whitespace-normal shadow-sm group-hover:block in-focus:block"
+            className="rounded-ciaara border-borda bg-superficie text-texto absolute top-full left-0 z-10 mt-1 hidden w-64 border p-2 text-xs whitespace-normal shadow-sm group-hover:block [td:focus_&]:block"
           >
             {AVISO_DE_TURMA_EAD}
           </span>

@@ -3,6 +3,8 @@
  * topo, CÓD. e DISCIPLINAS presos à esquerda, as colunas da direita (prevista · distribuída · SITUAÇÃO · restante · instrutor),
  * a legenda abaixo. Folha de cliente por causa da EDIÇÃO da célula (FR-004): o Admin clica, digita, `Enter` grava, `Esc`
  * cancela; os totais recalculam na hora pela MESMA `montarGrade` do servidor.
+ * Bloco 32 («Cliques a menos» de 17/12/2026, tarefa «preencher o cronograma» da rodada de fluxo): gravar com `Tab`/`Enter` já abre a célula seguinte (`proxima-celula.ts`) — a linha
+ * inteira se preenche com um clique só, na primeira célula. Célula que não mudou não vai ao servidor.
  *
  * ⚠️ **O NÚMERO VAI NO TEXTO E NO ATRIBUTO, NUNCA SÓ NA COR** (`RNF-USA-05`): `data-tom` e o rótulo acessível carregam o papel.
  * ⚠️ **A ROLAGEM HORIZONTAL É DA GRADE, NÃO DA PÁGINA** (como a `GradeAlocacao`).
@@ -27,6 +29,7 @@ import type {
 import { diaMes } from "@/lib/formato/data";
 
 import { NOME_DO_PAPEL, type Modo } from "./consulta";
+import { direcaoDaTecla, proximaCelula, type DirecaoDaEdicao } from "./proxima-celula";
 /* `paraTela` mora em arquivo SEM "use client": o servidor a chama (a visão e a impressão); aqui só o recálculo local a usa. */
 import { paraTela, type GradeParaTela } from "./grade-para-tela";
 
@@ -120,17 +123,59 @@ export function GradeDoCronograma({
     [edicao, inicial.semanas],
   );
 
-  const gravar = (chave: string, semana: string, digitado: string) => {
+  /* A célula em edição, para o `blur` da que sai não gravar de novo o que a tecla já gravou. */
+  const emEdicao = React.useRef<string | null>(null);
+
+  /** A célula para onde a edição vai depois de gravar, pela tecla; `null` fecha a edição. */
+  const seguinte = (chave: string, semana: string, direcao: DirecaoDaEdicao | null) => {
+    if (direcao === null) return null;
+    const linha = grade.linhas.findIndex((l) => l.chave === chave);
+    const coluna = grade.semanas.findIndex((s) => s.segunda === semana);
+    if (linha < 0 || coluna < 0) return null;
+    const destino = proximaCelula(
+      grade.linhas.map((l) => l.editavel),
+      grade.semanas.length,
+      { linha, semana: coluna },
+      direcao,
+    );
+    if (destino === null) return null;
+    const l = grade.linhas[destino.linha]!;
+    return {
+      chave: l.chave,
+      semana: grade.semanas[destino.semana]!.segunda,
+      texto: l.celulas[destino.semana]?.texto ?? "",
+    };
+  };
+
+  const gravar = (
+    chave: string,
+    semana: string,
+    digitado: string,
+    direcao: DirecaoDaEdicao | null = null,
+  ) => {
     if (!edicao) return;
+    emEdicao.current = null;
+    const proxima = seguinte(chave, semana, direcao);
+    /* Passar por uma célula sem mudar nada não grava (nem acusa erro de um texto especial que não foi tocado). */
+    if (
+      editando &&
+      editando.chave === chave &&
+      editando.semana === semana &&
+      digitado === editando.texto
+    ) {
+      definirEditando(proxima);
+      return;
+    }
     const lido = interpretarTa(digitado);
     if ("erro" in lido) {
       definirAviso({ tipo: "erro", texto: lido.erro });
+      emEdicao.current = `${chave}|${semana}`;
       return;
     }
     const novas = aplicarEdicao(celulas, { linhaId: chave, semana, ta: lido.ta });
     definirCelulas(novas);
     remontar(novas);
-    definirEditando(null);
+    definirEditando(proxima);
     iniciar(async () => {
       const r = await edicao.gravar({
         turmaId: edicao.turmaId,
@@ -329,15 +374,30 @@ export function GradeDoCronograma({
                           className="bg-superficie text-texto w-full border-0 p-1 text-center outline-none"
                           defaultValue={editando.texto}
                           /* Spec 042: a semana realçada abre com «0»; selecionado, o número digitado o substitui. */
-                          onFocus={(e) => e.target.select()}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === "Tab") {
-                              e.preventDefault();
-                              gravar(l.chave, semana.segunda, (e.target as HTMLInputElement).value);
-                            }
-                            if (e.key === "Escape") definirEditando(null);
+                          onFocus={(e) => {
+                            emEdicao.current = `${l.chave}|${semana.segunda}`;
+                            e.target.select();
                           }}
-                          onBlur={(e) => gravar(l.chave, semana.segunda, e.target.value)}
+                          onKeyDown={(e) => {
+                            const direcao = direcaoDaTecla(e.key, e.shiftKey);
+                            if (direcao !== null) {
+                              e.preventDefault();
+                              gravar(
+                                l.chave,
+                                semana.segunda,
+                                (e.target as HTMLInputElement).value,
+                                direcao,
+                              );
+                            }
+                            if (e.key === "Escape") {
+                              emEdicao.current = null;
+                              definirEditando(null);
+                            }
+                          }}
+                          onBlur={(e) => {
+                            if (emEdicao.current === `${l.chave}|${semana.segunda}`)
+                              gravar(l.chave, semana.segunda, e.target.value);
+                          }}
                           data-slot="edicao-da-celula"
                         />
                       ) : (

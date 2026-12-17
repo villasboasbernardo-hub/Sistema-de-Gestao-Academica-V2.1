@@ -363,6 +363,66 @@ test("US1 · a grade Previsto reproduz a aba; o Admin edita a célula, o TOTAL r
   );
 });
 
+test("Bloco 32 · as células se preenchem de uma vez: um clique na primeira, Tab grava e abre a seguinte", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await irAoCronograma(page, ADMIN);
+  await escolherTurma(page);
+  const linha = linhaDaDisciplina(page);
+  const celula = (i: number) => linha.locator(`td[data-semana="${SEMANAS[i]}"]`);
+  const campo = linha.locator('[data-slot="edicao-da-celula"]');
+  await expect(celula(1)).toHaveText("10"); // o caso anterior gravou 10 na semana 2
+
+  /* UM clique, na primeira célula; o resto da linha é só teclado. */
+  await celula(0).click();
+  await expect(celula(0).locator('[data-slot="edicao-da-celula"]')).toBeVisible();
+  await campo.fill("6");
+  await campo.press("Tab");
+  await expect(celula(1).locator('[data-slot="edicao-da-celula"]')).toBeFocused();
+  await campo.fill("7");
+  await campo.press("Tab");
+  await expect(celula(2).locator('[data-slot="edicao-da-celula"]')).toBeFocused();
+  /* Passar sem mudar não grava nada. */
+  await campo.press("Shift+Tab");
+  await expect(celula(1).locator('[data-slot="edicao-da-celula"]')).toBeFocused();
+  await campo.press("Escape");
+  await expect(campo).toHaveCount(0);
+  await expect(celula(0)).toHaveText("6");
+  await expect(celula(1)).toHaveText("7");
+  await expect(celula(2)).toHaveText("8");
+
+  const { data: linhaDb } = await banco()
+    .from("cronograma_linhas")
+    .select("id")
+    .eq("turma_id", turmaId)
+    .eq("tipo", "disciplina")
+    .eq("rotulo", ROTULO_DA_DISCIPLINA)
+    .eq("status", "ativo")
+    .single();
+  const lerTa = async () => {
+    const { data } = await banco()
+      .from("cronograma_celulas")
+      .select("semana, ta")
+      .eq("linha_id", (linhaDb as { id: string }).id)
+      .in("semana", [...SEMANAS])
+      .eq("status", "ativo")
+      .order("semana");
+    return (data ?? []).map((c) => (c as { ta: number }).ta);
+  };
+  await expect.poll(lerTa, { timeout: 15_000 }).toEqual([6, 7, 8]);
+
+  /* E volta ao que os casos seguintes esperam, pelo mesmo caminho (8 e 10), terminando com Enter. */
+  await celula(0).click();
+  await campo.fill("8");
+  await campo.press("Tab");
+  await campo.fill("10");
+  await campo.press("Enter");
+  await expect(celula(1).locator('[data-slot="edicao-da-celula"]')).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect.poll(lerTa, { timeout: 15_000 }).toEqual([8, 10, 8]);
+});
+
 test("US10 + D-E11 · dividir por instrutor e por parte, trocar o instrutor do subitem — tudo é a DESIGNAÇÃO da ficha; juntar de volta", async ({
   page,
 }) => {

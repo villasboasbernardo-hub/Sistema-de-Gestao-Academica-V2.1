@@ -29,6 +29,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { BotaoDeIcone } from "@/components/ciaara/botao-de-icone";
 import { NomeInstrutor } from "@/components/ciaara/nome-instrutor";
 import { TabelaDensa, type Coluna, type Ordem } from "@/components/ciaara/tabela-densa";
 import { rotuloDoRegime } from "@/lib/constantes/instrutor";
@@ -130,6 +131,30 @@ function colunas(ano: number): readonly Coluna<LinhaDeInstrutor>[] {
             ) : null}
           </>
         ),
+    },
+    {
+      /*
+       * Bloco 32 («Cliques a menos» de 17/12/2026; rodada de fluxo da noite): o papel da ficha direto da lista — lista,
+       * papel e o imprimir do navegador, sem passar pela ficha. ⚠️ O ícone LEVA AO PAPEL, e quem imprime é a pessoa
+       * (contrato de `/print/*`: «window.print() é de quem imprime»). Sem parada de Tab nova, como o nome.
+       */
+      chave: "acoes",
+      titulo: "Ações",
+      ordenavel: false,
+      valor: () => 0,
+      celula: (l) => (
+        <span className="flex justify-end" data-slot="acoes-do-instrutor">
+          <BotaoDeIcone
+            acao="imprimir"
+            rotulo={`Imprimir a ficha do instrutor ${l.codigo}`}
+            variante="fantasma"
+            className="size-7"
+            tabIndex={-1}
+            href={`/print/instrutor?codigo=${encodeURIComponent(l.codigo)}`}
+            data-slot="imprimir-a-ficha-da-linha"
+          />
+        </span>
+      ),
     },
   ];
 }
