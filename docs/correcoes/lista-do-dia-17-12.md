@@ -17,7 +17,7 @@ sem envio.
 | 9 | Só o Admin vê as contas | feito: a aba Usuários some para os outros; a leitura de nomes fica, porque as assinaturas do DSA dependem dela |
 | 10 | Emenda no documento 01 com as permissões do operador de 16/12 e as de hoje | feito (seção 2.5.1a) |
 | 11 | Módulo Alunos: dados individuais (foto e dados profissionais, sem pessoais), limitado ao efetivo da turma, notas e histórico escolar; a Orientação Pedagógica lança as notas | feito (plano, épico 4) |
-| 12 | Avaliação Externa: planilhas do Drive de corpo docente, corpo discente e a outra (infraestrutura não) | localizar no Drive e copiar as perguntas |
+| 12 | Avaliação Externa: planilhas do Drive de corpo docente, corpo discente e a outra (infraestrutura não) | feito: `docs/correcoes/avaliacao-externa-indicadores.md` (a outra é a ODP) |
 
 ## Rodada nova dos agentes
 
