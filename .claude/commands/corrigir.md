@@ -69,6 +69,22 @@ Production respondendo). Nunca `--include-all`.
 - Repositório público: nenhum nome pessoal ou e-mail em código, doc ou commit; instrutor pelo código.
 - Não mexer no stash antigo. Não escrever dado no remoto por script sem autorização nominal.
 
+## 3a. O portão dos agentes (Bernardo, 16 e 17/12/2026)
+
+Antes da entrega, na máquina dele, os agentes conferem o que o PR mudou (`/avaliar <agente> <escopo>`, com o ambiente
+da rodada preparado uma vez):
+
+| Mudou | Chama | Observação |
+|---|---|---|
+| uma tela, um cartão, um gráfico | **design** | contraste, texto pequeno, celular, tema escuro |
+| uma leitura, consulta, view, gravação ou folha de cliente | **desempenho** | **sozinho e primeiro**: mede tempo, e outro agente rodando junto falseia a medida |
+| um caminho, formulário, perfil ou permissão | **fluxo** | cliques por tarefa e documento × matriz × tela |
+| uma tarefa de quem não foi treinado | **testador-critico** | como sempre |
+
+Achado **«bloqueia»** trava a entrega como no crítico. Os outros vão para o PR como corrigidos ou como `PEND-…`. O que
+**questiona decisão** ou mexe em permissão não se corrige sozinho: vai como pergunta (seção 2). Os agentes só relatam;
+os relatórios ficam em `docs/critica/` (fora do git).
+
 ## 4. Entrega final — uma mensagem só, curta
 
 1. **O que foi feito**, item por item (uma linha cada), e o que ficou "já estava feito" ou "sem objeto".

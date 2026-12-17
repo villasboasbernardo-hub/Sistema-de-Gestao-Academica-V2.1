@@ -313,6 +313,10 @@ describe("`FR-028` · o percentual é UMA função, e ela serve aos três grãos
     // CONTA: 100 · 1/3 = 33,33… → 33. E 100 · 2/3 = 66,66… → 67.
     expect(percentualExecutado(3, 1)).toBe(33);
     expect(percentualExecutado(3, 2)).toBe(67);
+    // Bloco 31 (DS-003): o 100 só com tudo dado — 1666 de 1668 é 99, e 1668 de 1668 é 100.
+    expect(percentualExecutado(1668, 1666)).toBe(99);
+    expect(percentualExecutado(1668, 1668)).toBe(100);
+    expect(percentualExecutado(10, 12)).toBe(120);
   });
 
   it("⚠️ prevista ZERO devolve `null`, e não `0` — é ausência de denominador", () => {

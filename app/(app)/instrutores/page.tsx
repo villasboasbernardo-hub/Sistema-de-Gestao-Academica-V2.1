@@ -348,7 +348,7 @@ export default async function Instrutores({
             </BarraDeAcoes>
           </div>
           {/* veste: a dica que explica a ordem da lista — texto fixo, nunca dado */}
-          <p className="text-texto-tenue text-xs">
+          <p className="text-texto-suave text-xs">
             A lista sai sempre em antiguidade. Clicar num cabeçalho reordena só a exibição.
           </p>
         </header>

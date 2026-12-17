@@ -1149,6 +1149,26 @@ permissão: nenhuma vai ao remoto antes do "aprovado" dele (portão 9.4).
 | **PEND-046-7** | **Palestras de 2026 lançadas sem dizer o que cumprem** seguem «A cumprir» | Decisão de Bernardo |
 | **PEND-046-8** | **Acabamento achado pelo crítico:** contraste do subtítulo do papel e das Estatísticas de Instrutores; «100 %» com carga faltando; sininho em «99+»; percentual com ponto; rótulos cortados nas pizzas; quadro que fecha ao voltar; semana vazia oferece Publicar | Agente de design |
 
+## Bloco 31 — o que a primeira rodada dos agentes achou (spec 047)
+
+Rodada da noite de 17/12/2026 (design, desempenho e fluxo), na cópia do remoto. O que foi corrigido e o que espera decisão
+estão em [`specs/047-bloco-31-melhorias-dos-agentes/`](../../specs/047-bloco-31-melhorias-dos-agentes/spec.md). Uma
+migration **recria** três views (portão 9.4): não vai ao remoto antes do "aprovado" dele.
+
+### Pendências nomeadas do Bloco 31
+
+| # | O que fica | Depende de |
+|---|---|---|
+| **PEND-047-1** | O anel de AEC, TAD e TR mede o máximo e o das contagens mede o feito (DS-002) | Decisão de Bernardo |
+| **PEND-047-2** | Semana vazia oferece Publicar e entra em «Precisa publicar» (DS-004, RD-5) | Decisão de Bernardo |
+| **PEND-047-3** | Papel do DSA no Início ilegível no celular (DS-006) e subtítulo verde a 3,94:1 (DS-007) | Decisão de Bernardo |
+| **PEND-047-4** | Sininho em «99+» (DS-011) | Decisão de Bernardo |
+| **PEND-047-5** | Matriz × documento 01: operador com 9 escritas novas de 16/12; Ajudante abaixo do Encarregado; Orientação Pedagógica invertida; leitura de usuários sem tela (perguntas P-1 a P-6 do agente de fluxo) | Decisão de Bernardo e Regimento Interno |
+| **PEND-047-6** | O primeiro clique depois de trocar o ano em Turmas não navega (FX-001, confiança média) | Conferir à mão |
+| **PEND-047-7** | Pelo teclado, nenhuma linha da lista de Turmas é alcançada | Nada |
+| **PEND-047-8** | Ficha do instrutor calcula a carga de todos (TD-005, cai com a migration); prefetch de link vai ao Auth (TD-008); `count: "exact"` (TD-004, DP-5) | TD-001 em produção; decisão para TD-004 |
+| **PEND-047-9** | Cadastrar turma só pelo curso; novo instrutor com 207 campos; palestra atrás de «AEC» (FX-003, FX-004, FX-005) | Decisão de Bernardo |
+
 ---
 
 ## O time de agentes
@@ -1164,6 +1184,11 @@ _Pedido de Bernardo Villas Boas, 16/12/2026. Os arquivos ficam só na máquina d
 | **fluxo** | Quantos cliques e passos? Cada perfil e divisão vê e faz o que a documentação e o Regimento Interno mandam? Quem usa os módulos futuros? A Avaliação Externa está à mão? | publicar DSA, cadastrar turma e instrutor, datas e cronograma |
 
 Os quatro só relatam. Quem corrige é o desenvolvedor, por ordem de Bernardo.
+
+**No fluxo desde 17/12/2026** (pedido de Bernardo da noite de 16/12): o `/corrigir` e o `/desenvolver` chamam os agentes
+pelo que o PR mudou (tela → design; leitura ou gravação → desempenho, sozinho e primeiro; caminho, perfil ou permissão →
+fluxo), e o `/avaliar` roda um ou todos de uma vez. A primeira rodada dos três foi na noite de 17/12/2026 e virou o
+Bloco 31 (spec 047).
 
 ---
 

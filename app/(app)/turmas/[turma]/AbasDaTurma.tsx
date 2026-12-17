@@ -71,7 +71,12 @@ export function AbasDaTurma({
       className="flex scroll-mt-4 flex-col gap-4"
       data-slot="abas-da-turma"
     >
-      <div role="tablist" aria-label="Seções da turma" className="border-borda flex gap-1 border-b">
+      {/* Bloco 31 (DS-001): no celular as abas rolam de lado, dentro da faixa delas — a página não passa da tela. */}
+      <div
+        role="tablist"
+        aria-label="Seções da turma"
+        className="border-borda flex gap-1 overflow-x-auto border-b"
+      >
         {ABAS.map((a) => (
           <button
             key={a.valor}

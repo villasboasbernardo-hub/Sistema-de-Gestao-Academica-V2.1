@@ -365,11 +365,16 @@ export function capacidadeDiaria(modalidade: string, regime: RegimeDoCurso): num
  * passariam sem ninguém notar — até o dia em que uma arredondasse para baixo. `prevista = 0` devolve
  * `null`, e **não** `0`: currículo por competências não tem CH em disciplina (são dois cursos na base
  * real), e `0 %` ali seria afirmação sobre execução em vez de ausência de denominador.
+ *
+ * ⚠️ **«100 %» SÓ COM TUDO DADO** (Bloco 31, DS-003): a turma com 1666 de 1668 TA arredondava para 100 % e parecia
+ *    concluída. O arredondamento continua o do mais próximo; só o 100 que ainda não é 100 vira 99.
  */
 export function percentualExecutado(prevista: number, executada: number): number | null {
   const prev = Number(prevista) || 0;
   if (prev <= 0) return null;
-  return Math.round(((Number(executada) || 0) / prev) * 100);
+  const exec = Number(executada) || 0;
+  const p = Math.round((exec / prev) * 100);
+  return p >= 100 && exec < prev ? 99 : p;
 }
 
 /**

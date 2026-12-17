@@ -16,6 +16,8 @@ import "server-only";
  * 22 §6.4: a interface precisa saber quais botões oferecer, e a matriz não contém dado sensível —
  * contém a definição pública das regras.
  */
+import { cache } from "react";
+
 import { criarClienteDeServidor } from "@/lib/supabase/server";
 
 export type Permissoes = ReadonlySet<string>;
@@ -28,8 +30,9 @@ const chave = (recurso: string, acao: string) => `${recurso}:${acao}`;
  * Perfil nulo (sem sessão, sem linha, ou conta inativa) devolve conjunto vazio: nada é oferecido.
  * Falha de leitura devolve o mesmo — degradar para "nada oferecido" é seguro, degradar para "tudo
  * oferecido" seria oferecer o que o banco vai negar (RN-DEG-01).
+ * ⚠️ UMA LEITURA POR REQUISIÇÃO E PERFIL (`cache`, Bloco 31, TD-006): o layout e a página repetiam as duas consultas.
  */
-export async function permissoesDoPerfil(perfil: string | null): Promise<Permissoes> {
+export const permissoesDoPerfil = cache(async (perfil: string | null): Promise<Permissoes> => {
   if (!perfil) return new Set<string>();
 
   const supabase = await criarClienteDeServidor();
@@ -51,7 +54,7 @@ export async function permissoesDoPerfil(perfil: string | null): Promise<Permiss
     ),
   );
   return new Set(data.map((l) => chave(l.recurso, l.acao)).filter((c) => !fora.has(c)));
-}
+});
 
 /** `pode('instrutores', 'editar')` — o mesmo par que `app.pode()` avalia no banco. */
 export function pode(permissoes: Permissoes, recurso: string, acao: string): boolean {

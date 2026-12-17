@@ -18,7 +18,7 @@ import {
 describe("item 7 da spec 022 · todas as fatias", () => {
   it("até cinco fatias, a fatia leva nome e percentual escrito", () => {
     expect(MAXIMO_DE_FATIAS_COM_ROTULO_COMPLETO).toBe(5);
-    expect(rotuloDaFatia(0, { nome: "20h", valor: 3 }, 12, 5)).toBe("20h — 25.0%");
+    expect(rotuloDaFatia(0, { nome: "20h", valor: 3 }, 12, 5)).toBe("20h — 25,0 %");
   });
 
   it("com seis ou mais, cada fatia leva o NÚMERO dela — nenhuma vira «Outras»", () => {
@@ -33,7 +33,7 @@ describe("item 7 da spec 022 · todas as fatias", () => {
   });
 
   it("o percentual é sobre o total, com uma casa", () => {
-    expect(percentualDaFatia(1, 3)).toBe("33.3%");
-    expect(percentualDaFatia(78, 78)).toBe("100.0%");
+    expect(percentualDaFatia(1, 3)).toBe("33,3 %");
+    expect(percentualDaFatia(78, 78)).toBe("100,0 %");
   });
 });

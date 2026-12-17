@@ -180,10 +180,25 @@ export default async function SemanaDoDsa({
    * SAI DA ESCOLHA, inclusive a consequência** (conferência do PR #40, 08/10/2026): a página colava
    * *"Abrimos a semana corrente"* a qualquer descarte, e `?semana=22&ano=2019` abria a semana 22.
    */
+  /*
+   * ⚠️ **SEM SEMANA NO ENDEREÇO, A TURMA FORA DO PERÍODO ABRE NO PERÍODO DELA** (Bloco 31, FX-002 do agente de fluxo): a
+   *    turma de agosto de 2027 abria na semana de hoje, oito meses antes, e aceitava lançamento ali. Antes do início, a
+   *    semana do início; depois do término, a do término. Dentro do período, e com `?semana=`, nada muda.
+   */
+  const inicioDaTurma = (turma.data_inicio as string | null) ?? null;
+  const terminoDaTurma = (turma.data_termino as string | null) ?? null;
+  const semSemanaNoEndereco = !valores.semana && !valores.ano && descartes.length === 0;
+  const referenciaDaSemana = !semSemanaNoEndereco
+    ? hoje
+    : inicioDaTurma !== null && hoje < inicioDaTurma
+      ? inicioDaTurma
+      : terminoDaTurma !== null && hoje > terminoDaTurma
+        ? terminoDaTurma
+        : hoje;
   const escolha = semanaEscolhida({
     semana: Number(valores.semana ?? 0),
     ano: Number(valores.ano ?? 0),
-    hoje,
+    hoje: referenciaDaSemana,
     descartes,
     faixas: CONTRATO[ROTA_DO_DSA].parametros,
   });

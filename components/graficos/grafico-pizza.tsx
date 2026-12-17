@@ -83,7 +83,8 @@ export function GraficoPizza({ serie, rotulo, altura = 260, className }: Grafico
               dataKey="valor"
               nameKey="nome"
               isAnimationActive={false}
-              outerRadius="75%"
+              /* Bloco 31 (DS-010): um raio menor deixa o rótulo de fora inteiro dentro do quadro. */
+              outerRadius="62%"
               className="cursor-pointer"
               /* RT-5: clicar na fatia a oculta; a legenda a traz de volta. */
               onClick={(_: unknown, indice: number) => {
@@ -94,9 +95,27 @@ export function GraficoPizza({ serie, rotulo, altura = 260, className }: Grafico
                * ⚠️ O rótulo direto traz NOME e PERCENTUAL ESCRITO — nunca só a fatia; com muitas fatias, o NÚMERO
                *    dela, que abre a linha da legenda (`rotuloDaFatia`). O número é o de origem: ocultar não renumera.
                */
-              label={(p: { index?: number }) => {
+              label={(p: {
+                index?: number;
+                x?: number;
+                y?: number;
+                textAnchor?: "start" | "middle" | "end" | "inherit";
+              }) => {
                 const v = visiveis[p.index ?? 0];
-                return v ? rotuloDaFatia(v.indice, v.item, total, pontos.length) : "";
+                if (!v) return null;
+                /* Bloco 31 (DS-010): o texto na tinta do texto, não na cor da fatia (que dava 3,25:1 sobre o branco). */
+                return (
+                  <text
+                    x={p.x}
+                    y={p.y}
+                    textAnchor={p.textAnchor}
+                    dominantBaseline="central"
+                    fill="var(--texto)"
+                    className="text-xs"
+                  >
+                    {rotuloDaFatia(v.indice, v.item, total, pontos.length)}
+                  </text>
+                );
               }}
               labelLine={{ stroke: "var(--borda-forte)" }}
             >
