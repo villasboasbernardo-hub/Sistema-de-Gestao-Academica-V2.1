@@ -56,3 +56,8 @@ sem envio.
 | Pedido | Situação |
 |---|---|
 | DSA da CAHO 2027, primeira semana: as caixas de texto do preenchimento ficam umas sobre as outras e as letras se sobrepõem. Antes não acontecia: provável regressão recente (Blocos 30 ou 31) | a investigar e corrigir; o agente de Testes confere |
+
+## Rodada da noite (Bernardo, 17/12, 20h)
+
+Tudo junto, de uma vez: as correções desta lista **mais** a LIQ (lista de instrutores qualificados) e a OS de Instrutoria, especificadas
+na thread "Especificar LIQ e OS de Instrutoria". Começa depois do ok dele.
