@@ -6131,7 +6131,9 @@ export type Database = {
           nome: string
           nome_exibicao: string | null
           observacao: string | null
+          funcao: string | null
           origem_migracao_v1: string | null
+          posto_graduacao: string | null
           perfil: Database["public"]["Enums"]["perfil_usuario"]
           status: Database["public"]["Enums"]["status_registro"]
           ultimo_acesso: string | null
@@ -6152,7 +6154,9 @@ export type Database = {
           nome: string
           nome_exibicao?: string | null
           observacao?: string | null
+          funcao?: string | null
           origem_migracao_v1?: string | null
+          posto_graduacao?: string | null
           perfil: Database["public"]["Enums"]["perfil_usuario"]
           status?: Database["public"]["Enums"]["status_registro"]
           ultimo_acesso?: string | null
@@ -6173,7 +6177,9 @@ export type Database = {
           nome?: string
           nome_exibicao?: string | null
           observacao?: string | null
+          funcao?: string | null
           origem_migracao_v1?: string | null
+          posto_graduacao?: string | null
           perfil?: Database["public"]["Enums"]["perfil_usuario"]
           status?: Database["public"]["Enums"]["status_registro"]
           ultimo_acesso?: string | null
@@ -7297,6 +7303,7 @@ export type Database = {
         Args: { p_ano: number; p_semana: number; p_turma: string }
         Returns: {
           especialidade: string
+          funcao: string
           nome: string
           papel: string
           perfil: string

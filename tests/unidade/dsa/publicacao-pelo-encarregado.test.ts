@@ -166,6 +166,38 @@ describe("quem assina", () => {
       "",
     ]);
   });
+  it("Bloco 32: o posto e a função do cadastro da conta valem sobre os do responsável", () => {
+    const a = assinaturaDaPessoa(
+      {
+        nome: "Beltrano",
+        rotuloDoPerfil: "Encarregado",
+        posto: "Primeiro-Tenente",
+        especialidade: null,
+        funcao: "Encarregado da Divisão de Administração Acadêmica",
+      },
+      "encarregado_divisao",
+      [responsavel],
+    );
+    expect([a.nomeCompleto, a.funcaoDescricao, a.postoPorExtenso]).toEqual([
+      "Beltrano",
+      "Encarregado da Divisão de Administração Acadêmica",
+      "Primeiro-Tenente",
+    ]);
+  });
+  it("Bloco 32: função vazia no cadastro da conta não apaga a do responsável", () => {
+    const a = assinaturaDaPessoa(
+      {
+        nome: "Fulano de Tal",
+        rotuloDoPerfil: "Operador",
+        posto: null,
+        especialidade: null,
+        funcao: "",
+      },
+      "elaborador",
+      [responsavel],
+    );
+    expect(a.funcaoDescricao).toBe("Aux. da Div. de Adm. Acadêmica");
+  });
   it("a assinatura escrita no diálogo vai inteira para o retrato", () => {
     const a = assinaturaPublicada("elaborador", {
       nome: "Beltrano",

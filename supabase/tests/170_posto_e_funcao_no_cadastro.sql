@@ -1,0 +1,47 @@
+-- =====================================================================================
+-- 170_posto_e_funcao_no_cadastro.sql — Bloco 32 (Bernardo, 17/12/2026): posto e função no cadastro da conta, e o DSA
+-- assina por eles. O que discrimina: o posto da conta vale sobre o do instrutor; vazio, volta o do instrutor.
+-- =====================================================================================
+begin;
+select plan(5);
+
+select has_column('public', 'usuarios', 'posto_graduacao', 'a conta tem posto ou graduação');
+select has_column('public', 'usuarios', 'funcao', 'a conta tem função');
+select ok('posto_e_funcao_da_conta' = any (public.capacidades_do_banco()), 'o banco diz à tela que a conta tem assinatura');
+
+insert into auth.users (id, email) values ('a1700000-0000-0000-0000-000000000001', 't170@ciaara.teste');
+insert into public.instrutores (id, codigo, posto_graduacao, esp_hab_obs, nome_completo, categoria, om) values
+  ('c1700000-0000-0000-0000-000000000001', 'T170-INS', 'CT', 'AA', 'Instrutor T170', 'Militar', 'CIAARA');
+insert into public.usuarios (codigo, auth_user_id, email, nome, perfil, escopo_curso, instrutor_id)
+values ('T170-USR', 'a1700000-0000-0000-0000-000000000001', 't170@ciaara.teste', 'Prova 170', 'admin', 'geral',
+        'c1700000-0000-0000-0000-000000000001');
+select public.criar_curso_com_regime(
+  '{"codigo":"T170-CUR","nome_curso":"Curso 170","classificacao":"especial","modalidade":"presencial","duracao_dias":100}'::jsonb,
+  '{"regime_tempos":8,"ta_duracao_min":45,"intervalo_manha_min":10,"intervalo_tarde_min":10,"hora_inicio_manha":"07:30","hora_inicio_tarde":"13:30","vigente_de":"2020-01-01"}'::jsonb);
+insert into public.turmas (curso_id, ano_letivo, turma, modalidade, status, data_inicio, data_termino, codigo)
+select id, 2046, 'T1', 'presencial', 'ativa', date '2046-02-01', date '2046-11-30', 'T170-CUR T1 2046'
+  from public.cursos where codigo = 'T170-CUR';
+create temporary table _t as select id as turma from public.turmas where codigo = 'T170-CUR T1 2046';
+grant select on _t to authenticated;
+
+select set_config('request.jwt.claim.sub', 'a1700000-0000-0000-0000-000000000001', true);
+set local role authenticated;
+select results_eq(
+  $$select posto, especialidade, funcao from public.assinantes_do_dsa((select turma from _t), 2046::smallint, 10::smallint)
+     where papel = 'sessao'$$,
+  $$values ('CT'::text, 'AA'::text, null::text)$$,
+  'sem posto na conta, assina pelo instrutor ligado a ela, como antes');
+reset role;
+
+update public.usuarios set posto_graduacao = 'Primeiro-Tenente', funcao = 'Encarregado da Divisão de Administração Acadêmica'
+ where codigo = 'T170-USR';
+set local role authenticated;
+select results_eq(
+  $$select posto, especialidade, funcao from public.assinantes_do_dsa((select turma from _t), 2046::smallint, 10::smallint)
+     where papel = 'sessao'$$,
+  $$values ('Primeiro-Tenente'::text, null::text, 'Encarregado da Divisão de Administração Acadêmica'::text)$$,
+  'com posto e função na conta, o DSA assina por eles');
+reset role;
+
+select * from finish();
+rollback;

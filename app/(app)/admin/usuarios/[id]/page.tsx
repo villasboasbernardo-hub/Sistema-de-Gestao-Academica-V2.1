@@ -24,6 +24,7 @@ import { iniciaisDoNome } from "@/lib/dominio/iniciais-do-nome";
 import { rotuloDoPerfil } from "@/lib/dominio/perfis";
 import { enderecoDaFoto } from "@/lib/supabase/avatar";
 import { instanteComHoraParaLeitura } from "@/lib/formato/data";
+import { bancoTem } from "@/lib/banco/capacidades";
 import { criarClienteDeServidor } from "@/lib/supabase/server";
 
 import { lerApoioDaConta } from "../dados-da-conta";
@@ -63,6 +64,26 @@ export default async function Conta({ params }: { params: Promise<{ readonly id:
     lerApoioDaConta(),
     supabase.from("usuario_curso").select("curso_id").eq("usuario_id", id).eq("status", "ativo"),
   ]);
+
+  /*
+   * Bloco 32: posto e função da assinatura do DSA. Lidos à parte, e só quando o banco já tem as colunas — o preview roda sobre o
+   * banco de produção antes da migration, e uma coluna desconhecida no `select` de cima derrubaria a tela inteira.
+   */
+  const assinatura = (await bancoTem("posto_e_funcao_da_conta"))
+    ? await supabase
+        .from("usuarios")
+        .select("posto_graduacao, funcao")
+        .eq("id", id)
+        .maybeSingle()
+        .then(({ data }) => {
+          const linha = data;
+          return {
+            noBanco: true,
+            posto: linha?.posto_graduacao ?? "",
+            funcao: linha?.funcao ?? "",
+          };
+        })
+    : { noBanco: false, posto: "", funcao: "" };
 
   const nome = conta.nome_exibicao ?? conta.nome ?? "";
   const ehMinhaConta = conta.id === usuario?.id;
@@ -115,6 +136,9 @@ export default async function Conta({ params }: { params: Promise<{ readonly id:
           <FormularioDaConta
             usuarioId={conta.id}
             nomeExibicao={nome}
+            postoGraduacao={assinatura.posto}
+            funcao={assinatura.funcao}
+            assinaturaNoBanco={assinatura.noBanco}
             perfil={conta.perfil}
             escopo={conta.escopo_curso ?? "geral"}
             cursosVinculados={(vinculos.data ?? []).map((v) => v.curso_id)}

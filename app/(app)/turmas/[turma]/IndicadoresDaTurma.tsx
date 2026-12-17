@@ -24,6 +24,7 @@ import type { ReactNode } from "react";
 
 import { BadgeStatus } from "@/components/ciaara/badge-status";
 import { CardKpi } from "@/components/ciaara/card-kpi";
+import { BarraDeProgresso } from "@/components/ciaara/barra-de-progresso";
 import { Medidor } from "@/components/ciaara/medidor";
 import {
   FRASE_DA_SITUACAO_DO_SALDO,
@@ -164,11 +165,17 @@ function CartaoDeTeto({
               data-maximo={barra.maximo}
               data-previsto={barra.marcadorDoPrevisto ?? ""}
             >
-              <Medidor
+              {/*
+               * Bloco 32 (DS-002; resposta 2 de Bernardo, 17/12/2026): barra, e não anel. O anel ficou só para «N de M»
+               *    (avaliações, palestras, APOINST); aqui a barra mede o máximo, o risco marca o previsto, e qualquer alerta
+               *    pinta a faixa — o «acima do previsto» não sai mais em verde.
+               */}
+              <BarraDeProgresso
                 valor={card.percentualDoMaximo}
                 rotuloAcessivel={`${NOME_DA_CATEGORIA[categoria]}: ${emTa(card.cumprido)} de ${emTa(barra.maximo)} TA no máximo${barra.marcadorDoPrevisto === null ? "" : `; previsto ${emTa(barra.marcadorDoPrevisto)} TA`}`}
-                tom={card.alertas.includes("acima_do_maximo") ? "atrasado" : "executado"}
+                tom={card.alertas.length > 0 ? "atrasado" : "executado"}
                 marcador={marcador}
+                className="mt-3 h-3"
               />
             </div>
           ) : null

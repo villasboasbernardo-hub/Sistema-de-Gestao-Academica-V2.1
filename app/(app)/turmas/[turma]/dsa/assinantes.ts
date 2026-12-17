@@ -52,6 +52,7 @@ export async function lerAssinaturasDaSemana(
           rotuloDoPerfil: rotuloDoPerfil(linha.perfil),
           posto: linha.posto,
           especialidade: linha.especialidade,
+          funcao: linha.funcao ?? null,
         };
   };
   const publicador = entrada.publica ? de("sessao") : null;

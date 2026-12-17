@@ -26,6 +26,7 @@ import {
   esquemaDeCadastro,
   esquemaDeDesativacao,
   esquemaDeEdicao,
+  esquemaDaAssinaturaDaConta,
   esquemaDeEdicaoDeNome,
   esquemaDeExclusao,
   esquemaDeRedefinicao,
@@ -452,6 +453,32 @@ export async function editarNomeDeConta(dados: unknown): Promise<Resultado> {
   const erroDoRastro = await registrarNaTrilha(usuarioId, "editar_nome");
   revalidatePath("/admin/usuarios");
   if (erroDoRastro) return falha(`O nome foi gravado, mas o rastro falhou: ${erroDoRastro}`);
+  return sucesso;
+}
+
+/**
+ * Grava o posto ou graduação e a função de outra conta, que o DSA usa na assinatura (Bloco 32; Bernardo, 17/12/2026).
+ *
+ * ⚠️ ENTRA NA TRILHA COMO `editar_nome`: é dado do cadastro, como o nome, e não muda o que a conta pode fazer.
+ */
+export async function editarAssinaturaDaConta(dados: unknown): Promise<Resultado> {
+  const conferido = esquemaDaAssinaturaDaConta.safeParse(dados);
+  if (!conferido.success) return falha(conferido.error.issues[0]?.message ?? "Dados inválidos.");
+
+  const permitido = await exigirAdmin();
+  if (!permitido.ok) return permitido;
+
+  const { usuarioId, postoGraduacao, funcao } = conferido.data;
+  const supabase = await criarClienteDeServidor();
+  const { error } = await supabase
+    .from("usuarios")
+    .update({ posto_graduacao: postoGraduacao || null, funcao: funcao || null })
+    .eq("id", usuarioId);
+  if (error) return falha(error.message);
+
+  const erroDoRastro = await registrarNaTrilha(usuarioId, "editar_nome");
+  revalidatePath("/admin/usuarios");
+  if (erroDoRastro) return falha(`A assinatura foi gravada, mas o rastro falhou: ${erroDoRastro}`);
   return sucesso;
 }
 
