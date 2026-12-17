@@ -273,6 +273,8 @@ test("quem só lê a OS: o Operador emite a LIQ, vê a OS sem o Imprimir e não 
   await expect(page).toHaveURL(/\/instrutores\/os-instrutoria\?/);
   await expect(page.locator('[data-slot="previa-da-os"]')).toBeVisible();
   await expect(page.locator('[data-slot="imprimir-os"]')).toHaveCount(0);
+  // SG-03: quem só lê não vê o NIP na prévia.
+  await expect(page.locator('[data-slot="previa-da-os"] th', { hasText: /^NIP$/ })).toHaveCount(0);
   await expect(page.locator('[data-slot="quem-emite-a-os"]')).toHaveText(
     "Quem emite a OS de Instrutoria: o Encarregado e o Ajudante da Administração Acadêmica e o Administrador.",
   );

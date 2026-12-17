@@ -18,6 +18,50 @@ comment on column public.usuarios.posto_graduacao is
 comment on column public.usuarios.funcao is
   'Função como sai na assinatura do DSA (ex.: Encarregado da Divisão de Administração Acadêmica). Vazio: vale a cadastrada do curso.';
 
+-- ⚠️ QUEM NÃO É ADMIN NÃO MUDA A PRÓPRIA IDENTIDADE (agente de segurança, 17/12/2026, SG-01): a policy `usuarios_editar`
+--    deixa a pessoa editar a própria linha, e o porteiro só barrava perfil, escopo e situação. Com o DSA assinando pelo
+--    cadastro, qualquer perfil poderia gravar em si o posto e a função que quisesse, ou ligar a conta ao instrutor de outra
+--    pessoa. Agora nome, e-mail, código, credencial, instrutor ligado, posto e função são do Admin; a pessoa segue mudando
+--    o nome de exibição e a foto.
+create or replace function app.impedir_autoescalonamento()
+returns trigger
+language plpgsql
+security definer
+set search_path to 'pg_catalog', 'public'
+as $$
+begin
+  if app.uid_atual() is null then
+    return new;
+  end if;
+
+  if app.eh_admin() then
+    return new;
+  end if;
+
+  if new.perfil       is distinct from old.perfil
+  or new.escopo_curso is distinct from old.escopo_curso
+  or new.status       is distinct from old.status then
+    raise exception
+      'Alteração de perfil, escopo ou status exige o perfil admin (RN-RBAC-02).'
+      using errcode = '42501';
+  end if;
+
+  if new.nome            is distinct from old.nome
+  or new.email           is distinct from old.email
+  or new.codigo          is distinct from old.codigo
+  or new.auth_user_id    is distinct from old.auth_user_id
+  or new.instrutor_id    is distinct from old.instrutor_id
+  or new.posto_graduacao is distinct from old.posto_graduacao
+  or new.funcao          is distinct from old.funcao then
+    raise exception
+      'Nome, e-mail, instrutor ligado, posto e função da conta são do perfil admin: eles assinam o DSA.'
+      using errcode = '42501';
+  end if;
+
+  return new;
+end;
+$$;
+
 drop function public.assinantes_do_dsa(uuid, smallint, smallint);
 drop function app.assinantes_do_dsa(uuid, smallint, smallint);
 

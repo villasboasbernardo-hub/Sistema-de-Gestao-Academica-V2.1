@@ -130,6 +130,7 @@ export default async function OsDeInstrutoria({
           trimestre={trimestre}
           hoje={escolha.hoje}
           daTela={daTela}
+          emite={emite}
         />
       ) : (
         <PorCurso supabase={supabase} ano={ano} emite={emite} />
@@ -146,12 +147,15 @@ async function PorTrimestre({
   trimestre,
   hoje,
   daTela,
+  emite,
 }: {
   readonly supabase: Cliente;
   readonly ano: number;
   readonly trimestre: Trimestre;
   readonly hoje: string;
   readonly daTela: (extra: string) => string;
+  /** O NIP só para quem emite (SG-03). */
+  readonly emite: boolean;
 }) {
   const dados = await lerOsDoTrimestre(supabase, ano, trimestre, hoje);
   return (
@@ -178,7 +182,12 @@ async function PorTrimestre({
           className="border-borda rounded-ciaara overflow-x-auto border"
           data-slot="previa-da-os"
         >
-          <DocumentoDaOs recorte={dados.recorte} parcial={dados.parcial} os={dados.os} />
+          <DocumentoDaOs
+            recorte={dados.recorte}
+            parcial={dados.parcial}
+            os={dados.os}
+            comNip={emite}
+          />
         </div>
       )}
     </>

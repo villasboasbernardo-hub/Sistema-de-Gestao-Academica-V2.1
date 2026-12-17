@@ -3,7 +3,7 @@
 -- assina por eles. O que discrimina: o posto da conta vale sobre o do instrutor; vazio, volta o do instrutor.
 -- =====================================================================================
 begin;
-select plan(5);
+select plan(7);
 
 select has_column('public', 'usuarios', 'posto_graduacao', 'a conta tem posto ou graduação');
 select has_column('public', 'usuarios', 'funcao', 'a conta tem função');
@@ -41,6 +41,17 @@ select results_eq(
      where papel = 'sessao'$$,
   $$values ('Primeiro-Tenente'::text, null::text, 'Encarregado da Divisão de Administração Acadêmica'::text)$$,
   'com posto e função na conta, o DSA assina por eles');
+reset role;
+
+-- SG-01: quem não é admin não grava posto, função nem instrutor ligado na própria conta.
+update public.usuarios set perfil = 'operador' where codigo = 'T170-USR';
+set local role authenticated;
+select throws_ok(
+  $$update public.usuarios set funcao = 'Comandante' where auth_user_id = 'a1700000-0000-0000-0000-000000000001'$$,
+  '42501', null, 'o operador não grava função na própria conta');
+select lives_ok(
+  $$update public.usuarios set nome_exibicao = 'Prova' where auth_user_id = 'a1700000-0000-0000-0000-000000000001'$$,
+  'o nome de exibição continua da pessoa');
 reset role;
 
 select * from finish();

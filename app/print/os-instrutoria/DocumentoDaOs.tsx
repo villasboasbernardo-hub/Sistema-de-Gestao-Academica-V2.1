@@ -12,9 +12,11 @@ export type DocumentoDaOsProps = {
   readonly recorte: string;
   readonly parcial: string | null;
   readonly os: OsDeInstrutoria;
+  /** O NIP só para quem emite a OS (agente de segurança, 17/12/2026, SG-03): quem só lê vê a prévia sem ele. */
+  readonly comNip?: boolean;
 };
 
-export function DocumentoDaOs({ recorte, parcial, os }: DocumentoDaOsProps) {
+export function DocumentoDaOs({ recorte, parcial, os, comNip = true }: DocumentoDaOsProps) {
   return (
     <article className="os-documento" data-slot="os-documento">
       <header className="os-cabecalho">
@@ -39,7 +41,7 @@ export function DocumentoDaOs({ recorte, parcial, os }: DocumentoDaOsProps) {
           <thead>
             <tr>
               <th>Posto/Grad.</th>
-              <th>NIP</th>
+              {comNip ? <th>NIP</th> : null}
               <th>Nome</th>
               <th>Téc. de Ens.</th>
               <th>Início</th>
@@ -56,7 +58,7 @@ export function DocumentoDaOs({ recorte, parcial, os }: DocumentoDaOsProps) {
                   {m === 0 ? (
                     <>
                       <td rowSpan={b.linhas.length + 1}>{b.instrutor.pg}</td>
-                      <td rowSpan={b.linhas.length + 1}>{b.instrutor.nip}</td>
+                      {comNip ? <td rowSpan={b.linhas.length + 1}>{b.instrutor.nip}</td> : null}
                       <th scope="rowgroup" rowSpan={b.linhas.length + 1} className="os-nome">
                         {b.instrutor.nome}
                       </th>
@@ -80,7 +82,7 @@ export function DocumentoDaOs({ recorte, parcial, os }: DocumentoDaOsProps) {
           ))}
           <tfoot>
             <tr className="os-total">
-              <td colSpan={8}>Total geral</td>
+              <td colSpan={comNip ? 8 : 7}>Total geral</td>
               <td className="os-numero-da-celula" data-slot="os-total-geral">
                 {os.totalGeral}
               </td>
