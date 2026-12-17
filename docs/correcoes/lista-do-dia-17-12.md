@@ -50,3 +50,9 @@ sem envio.
 | Pedido | Situação |
 |---|---|
 | Posto ou graduação e função (ex.: «Encarregado da Divisão de Administração Acadêmica», «Auxiliar da Divisão de Administração Acadêmica», «Encarregado da Seção de Cursos Regulares») entram no cadastro do usuário; o DSA puxa sozinho nome completo, posto e função de quem salvou e de quem publicou, sem digitar de novo | a fazer (coluna nova em `usuarios`: migration que só acrescenta) |
+
+## Defeito no DSA (Bernardo, 17/12, noite)
+
+| Pedido | Situação |
+|---|---|
+| DSA da CAHO 2027, primeira semana: as caixas de texto do preenchimento ficam umas sobre as outras e as letras se sobrepõem. Antes não acontecia: provável regressão recente (Blocos 30 ou 31) | a investigar e corrigir; o agente de Testes confere |
