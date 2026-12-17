@@ -129,17 +129,41 @@ const marcacao = (
 describe("RA-2/RA-3/RA-5 — a AEC prevista na turma", () => {
   it("a cumprir → em andamento (parte dos TA) → cumprida (soma os previstos)", () => {
     expect(
-      situacaoDaPrevista({ taPrevistos: 8, taLancados: 0, lancamentos: 0, marcacao: null }),
+      situacaoDaPrevista({
+        taPrevistos: 8,
+        taRealizados: 0,
+        realizados: 0,
+        lancamentos: 0,
+        marcacao: null,
+      }),
     ).toBe("a_cumprir");
     expect(
-      situacaoDaPrevista({ taPrevistos: 8, taLancados: 4, lancamentos: 1, marcacao: null }),
+      situacaoDaPrevista({
+        taPrevistos: 8,
+        taRealizados: 4,
+        realizados: 1,
+        lancamentos: 1,
+        marcacao: null,
+      }),
     ).toBe("em_andamento");
     expect(
-      situacaoDaPrevista({ taPrevistos: 8, taLancados: 8, lancamentos: 2, marcacao: null }),
+      situacaoDaPrevista({
+        taPrevistos: 8,
+        taRealizados: 8,
+        realizados: 2,
+        lancamentos: 2,
+        marcacao: null,
+      }),
     ).toBe("cumprida");
     // Sem TA previsto («não definido»): ao primeiro lançamento.
     expect(
-      situacaoDaPrevista({ taPrevistos: null, taLancados: 2, lancamentos: 1, marcacao: null }),
+      situacaoDaPrevista({
+        taPrevistos: null,
+        taRealizados: 2,
+        realizados: 1,
+        lancamentos: 1,
+        marcacao: null,
+      }),
     ).toBe("cumprida");
   });
 
@@ -154,6 +178,7 @@ describe("RA-2/RA-3/RA-5 — a AEC prevista na turma", () => {
           ta: 4,
           responsavel: "Cap X (DHN)",
           local: "Auditório",
+          realizado: true,
         },
       ],
       marcacoes: [
@@ -180,6 +205,7 @@ describe("RA-2/RA-3/RA-5 — a AEC prevista na turma", () => {
 });
 
 const apoinst = (id: string, fim: string, ta = 10, ativa = true): ApoinstPlanejada => ({
+  eventoId: null,
   id,
   codigo: `APO-${id}`,
   turmaId: "t",
@@ -196,9 +222,9 @@ const apoinst = (id: string, fim: string, ta = 10, ativa = true): ApoinstPlaneja
 describe("RA-6 — a APOINST planejada", () => {
   it("as quatro situações, com Concluída antes de Atrasada", () => {
     const hoje = "2027-05-10";
-    const s = (taLancados: number, lancamentos: number, fim: string) =>
+    const s = (taRealizados: number, realizados: number, fim: string) =>
       situacaoDaApoinst(
-        { taPrevistos: 10, taLancados, lancamentos, fimPrevisto: fim, marcacao: null },
+        { taPrevistos: 10, taRealizados, realizados, fimPrevisto: fim, marcacao: null },
         hoje,
       );
     expect(s(0, 0, "2027-06-01")).toBe("planejada");
@@ -212,7 +238,9 @@ describe("RA-6 — a APOINST planejada", () => {
   it("concluída à mão vale e a desativada não conta na situação", () => {
     const q = quadroDaApoinst({
       planejadas: [apoinst("a", "2027-05-01"), apoinst("b", "2027-05-01", 10, false)],
-      lancamentos: [{ codigo: "L", apoinstId: "a", data: "2027-04-20", ta: 3 }],
+      lancamentos: [
+        { codigo: "L", apoinstId: "a", data: "2027-04-20", ta: 3, local: null, realizado: true },
+      ],
       marcacoes: [marcacao({ apoinst: "a" }, "cumprida", "2027-05-02T12:00:00Z")],
       hoje: "2027-05-10",
     });

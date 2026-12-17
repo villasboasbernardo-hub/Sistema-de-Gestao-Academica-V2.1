@@ -17,7 +17,11 @@ import {
   tipoDaLinha,
 } from "@/lib/dominio/calendario";
 import { semanaIsoDe } from "@/lib/dominio/carga-semanal";
-import { situacaoDaSemana, type EventoDaSemana } from "@/lib/dominio/dsa/publicacao";
+import {
+  EVENTOS_DE_TRAVA,
+  situacaoDaSemana,
+  type EventoDaSemana,
+} from "@/lib/dominio/dsa/publicacao";
 import { emOrdemDeTurma } from "@/lib/dominio/ordem-de-cursos";
 import { contagemNaPrimeira, lerTodasAsPaginas } from "@/lib/supabase/paginacao";
 import type { criarClienteDeServidor } from "@/lib/supabase/server";
@@ -105,7 +109,7 @@ async function lerSemanasPublicadas(
       .in("turma_id", turmas)
       .in("ano", [...new Set(semanas.map((s) => s.ano))])
       .in("semana", [...new Set(semanas.map((s) => s.numero))])
-      .in("tipo", ["publicado", "alteracao_publicada", "alteracao_iniciada"])
+      .in("tipo", [...EVENTOS_DE_TRAVA])
       .order("ocorrido_em")
       .order("id")
       .range(f.de, f.ate),

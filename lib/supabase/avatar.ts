@@ -23,19 +23,25 @@ import { criarClienteDeServidor } from "@/lib/supabase/server";
 /** Balde privado das fotos. Criado por `20260929135747_avatar_e_bucket.sql`. */
 export const BALDE_DE_AVATARES = "avatares";
 
+/** Balde privado das fotos de instrutor (spec 046, item 4). Quem lê é quem lê o cadastro. */
+export const BALDE_DE_FOTOS_DE_INSTRUTOR = "fotos-de-instrutor";
+
 /**
  * Meia hora. ⚠️ É mais que a vida de uma tela e menos que a de uma sessão: um endereço vazado por
  * captura de tela ou histórico do navegador para de valer sozinho, sem que ninguém precise agir.
  */
 const VALIDADE_EM_SEGUNDOS = 1800;
 
-export async function enderecoDaFoto(caminho: string | null | undefined): Promise<string | null> {
+export async function enderecoDaFoto(
+  caminho: string | null | undefined,
+  balde: string = BALDE_DE_AVATARES,
+): Promise<string | null> {
   if (!caminho) return null;
 
   try {
     const supabase = await criarClienteDeServidor();
     const { data, error } = await supabase.storage
-      .from(BALDE_DE_AVATARES)
+      .from(balde)
       .createSignedUrl(caminho, VALIDADE_EM_SEGUNDOS);
     if (error) return null;
     return data?.signedUrl ?? null;

@@ -196,7 +196,7 @@ test.describe("`FR-026.1`, `FR-027` · a tela nomeia o que falta, e nunca respon
     ).toHaveCount(0);
   });
 
-  test("`FR-029` · sem lançamento: «ainda sem lançamentos», e NÃO «0 %»", async ({ page }) => {
+  test("`FR-029` · sem lançamento: «nenhuma aula dada ainda», e NÃO «0 %»", async ({ page }) => {
     /*
      * ⚠️ **`0 %` SERIA UMA AFIRMAÇÃO SOBRE A EXECUÇÃO DA TURMA**, e o que existe é ausência de
      *    lançamento. A `RN-CRONOS-01` manda contar execução **só** de lançamento; a tela diz isso em
@@ -209,7 +209,7 @@ test.describe("`FR-026.1`, `FR-027` · a tela nomeia o que falta, e nunca respon
 
     await expect(campo(page, "prevista")).toContainText("20 TA");
     await expect(campo(page, "executada")).toContainText("0 TA");
-    await expect(campo(page, "sem-lancamentos")).toContainText(/ainda sem lançamentos/i);
+    await expect(campo(page, "sem-lancamentos")).toContainText(/nenhuma aula dada ainda/i);
     await expect(page.locator(`${SECAO} [role="progressbar"]`)).toHaveCount(0);
     await expect(campo(page, "saldo")).toBeVisible();
   });
@@ -306,7 +306,7 @@ test.describe("Bloco 17 · a ficha da turma: situação, CH restante, dias útei
     await irAFichaDaTurma(page, EMAIL, PANORAMA.turmaSemCapacidade);
     const abas = page.getByRole("tablist", { name: "Seções da turma" });
     await expect(abas.getByRole("tab")).toHaveText([
-      "Ficha",
+      "Disciplinas",
       "Avaliações",
       "Atividades",
       "APOINST",

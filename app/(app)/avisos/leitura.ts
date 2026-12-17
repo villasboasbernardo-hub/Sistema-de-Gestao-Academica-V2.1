@@ -20,11 +20,13 @@ import { lerContagemPresencial } from "../turmas/contagem-presencial";
 import { lerRegimesDasSemanas } from "../turmas/regimes-das-semanas";
 import { lerDiasBloqueadosAFrente } from "../turmas/dias-bloqueados";
 import { COLUNAS_DA_ABRANGENCIA, linhasComAbrangencia } from "@/lib/calendario/abrangencia";
+import type { FaixaDoRegime } from "@/lib/dominio/carga-horaria";
 import { alertaDeFaixaLigado, CHAVE_DO_ALERTA_DE_FAIXA } from "@/lib/dominio/alerta-de-faixa";
 import { diasBloqueadosComLancamento } from "@/lib/dominio/calendario";
 import { idsArquivados } from "@/lib/dominio/arquivamento-da-turma";
 import { avisosDeAtividades, type TurmaParaAviso } from "@/lib/dominio/atividades/avisos";
 import { avisosDoDsa, type AvisosDoDsa, type EventoDaTurma } from "@/lib/dominio/dsa/avisos-do-dsa";
+import { lerSemanasAPublicar } from "../turmas/semanas-a-publicar";
 import { ehEadPuro } from "@/lib/dominio/dsa/ead-puro";
 import type { TipoDeEvento } from "@/lib/dominio/dsa/publicacao";
 import { STATUS_DE_AVALIACAO_VIVA } from "@/lib/dominio/avaliacao-viva";
@@ -35,14 +37,17 @@ import { AVISOS_INICIAIS, avisosDoCadastro } from "@/lib/dominio/avisos-cadastro
 import { avisosDaTurma } from "@/lib/dominio/avisos-da-turma";
 import { avisosDoCurso } from "@/lib/dominio/avisos-do-curso";
 import type { Aviso, ModuloDeAviso } from "@/lib/dominio/avisos/central";
-import { alertaAcimaDaFaixa, alertaSemCapacitacao } from "@/lib/dominio/alertas-instrutor";
-import { capacitacaoDoCadastro } from "@/lib/dominio/capacitacao-didatica";
+import { alertaSemCapacitacao } from "@/lib/dominio/alertas-instrutor";
+import { avisosAntecipados } from "@/lib/dominio/avisos/antecipados";
 import {
-  cargaPorSemana,
-  janelaDaCarga,
-  semanasAVencer,
-  semanasAcimaDaFaixa,
-} from "@/lib/dominio/carga-semanal";
+  alertaDeDisciplinasAFrente,
+  alertaDeDisciplinasAtrasadas,
+  resumoAcimaDaFaixa,
+  type DisciplinaDoInstrutor,
+} from "@/lib/dominio/avisos/carga-do-instrutor";
+import { turmaAvisa, turmaEmOferta } from "@/lib/dominio/avisos/vigencia";
+import { capacitacaoDoCadastro } from "@/lib/dominio/capacitacao-didatica";
+import { cargaPorSemana, janelaDaCarga } from "@/lib/dominio/carga-semanal";
 import { curriculoVigenteEm, type CurriculoParaVigencia } from "@/lib/dominio/curriculos";
 import { mediaSemanalDaAtribuicao } from "@/lib/dominio/media-semanal";
 import { nomeEmTexto } from "@/lib/dominio/nome-instrutor";
@@ -115,6 +120,18 @@ type TurmaLida = TurmaDoPanorama & {
   readonly termino_etapa_presencial?: string | null;
 };
 
+/** Bloco 30 (item 10): só a turma do ano vigente avisa (`turmaAvisa`). */
+const avisa = (t: TurmaLida, arquivadas: ReadonlySet<string>, hoje: string): boolean =>
+  turmaAvisa(
+    {
+      ano: Number(t.ano_letivo),
+      status: t.status,
+      dataTermino: t.data_termino ?? null,
+      arquivada: arquivadas.has(t.id),
+    },
+    hoje,
+  );
+
 type AvaliacaoLida = {
   id: string;
   tipo_avaliacao: string | null;
@@ -127,6 +144,18 @@ type AvaliacaoLida = {
   instrumento: { valor: string | null; metadados: unknown } | null;
   vistas_de_avaliacao: { data: string; status: string }[];
   sessoes_de_aplicacao: { data: string; status: string }[] | null;
+};
+
+type LinhaDaTurmaLida = {
+  readonly id: string;
+  readonly turma_id: string;
+  readonly previsao_inicio: string | null;
+  readonly disciplina: {
+    readonly id: string;
+    readonly cod_disciplina: string | null;
+    readonly codigo: string;
+    readonly carga_horaria_tempos: number | null;
+  } | null;
 };
 
 type OcupacaoLida = {
@@ -211,7 +240,7 @@ async function lerAtividadesDosAvisos(
   if (turmasRes.error || arquivadasRes.error) return null;
   const arquivadas = idsArquivados((arquivadasRes.data ?? []) as { turma_id: string | null }[]);
   const ativas = ((turmasRes.data ?? []) as TurmaLida[]).filter(
-    (t) => t.status === "ativa" && !arquivadas.has(t.id) && !ehEadPuro(t.modalidade),
+    (t) => t.status === "ativa" && avisa(t, arquivadas, hoje) && !ehEadPuro(t.modalidade),
   );
   if (ativas.length === 0) {
     return { turmas: [], obrigatoriasPendentes: new Map(), apoinstAtrasadas: new Map() };
@@ -275,7 +304,7 @@ async function lerDsaDosAvisos(
   if (turmasRes.error || arquivadasRes.error) return null;
   const arquivadas = idsArquivados((arquivadasRes.data ?? []) as { turma_id: string | null }[]);
   const ativas = ((turmasRes.data ?? []) as TurmaLida[]).filter(
-    (t) => t.status === "ativa" && !arquivadas.has(t.id) && !ehEadPuro(t.modalidade),
+    (t) => t.status === "ativa" && avisa(t, arquivadas, hoje) && !ehEadPuro(t.modalidade),
   );
   if (ativas.length === 0) return { encerradasSemPublicar: [], emAlteracao: [] };
   const ano = Number(hoje.slice(0, 4));
@@ -320,11 +349,79 @@ async function lerDsaDosAvisos(
   );
 }
 
+/**
+ * Bloco 30 (item 10): as disciplinas de cada instrutor nas turmas em oferta, com a execução só das turmas que têm disciplina
+ * de fim previsto vencido — as outras não podem estar atrasadas, e não se lê o que não muda a resposta.
+ */
+async function disciplinasPorInstrutor(
+  supabase: Cliente,
+  entrada: {
+    readonly atribuicoes: readonly {
+      readonly instrutor_id: string;
+      readonly turma_id: string;
+      readonly disciplina_id: string;
+      readonly previsao_termino: string | null;
+    }[];
+    readonly turmas: readonly TurmaLida[];
+    readonly linhas: readonly LinhaDaTurmaLida[];
+    readonly hoje: string;
+  },
+): Promise<ReadonlyMap<string, readonly DisciplinaDoInstrutor[]>> {
+  const turmaDe = new Map(entrada.turmas.map((t) => [t.id, t] as const));
+  const disciplinaDe = new Map(
+    entrada.linhas.flatMap((l) => (l.disciplina ? [[l.disciplina.id, l.disciplina] as const] : [])),
+  );
+  const vencidas = [
+    ...new Set(
+      entrada.atribuicoes
+        .filter((a) => a.previsao_termino !== null && a.previsao_termino < entrada.hoje)
+        .map((a) => a.turma_id)
+        .filter((id) => turmaDe.has(id)),
+    ),
+  ];
+  const execucoes = await Promise.all(
+    vencidas.map((id) =>
+      supabase.rpc("execucao_por_disciplina_ate", { p_ate: entrada.hoje, p_turma_id: id }),
+    ),
+  );
+  const executado = new Map<string, number>();
+  const lidas = new Set<string>();
+  execucoes.forEach((r, n) => {
+    const turmaId = vencidas[n];
+    if (r.error || turmaId === undefined) return;
+    lidas.add(turmaId);
+    for (const e of r.data ?? []) {
+      executado.set(`${turmaId}:${e.disciplina_id}`, Number(e.ta_executados ?? 0));
+    }
+  });
+
+  const porInstrutor = new Map<string, DisciplinaDoInstrutor[]>();
+  for (const a of entrada.atribuicoes) {
+    const turma = turmaDe.get(a.turma_id);
+    const disciplina = disciplinaDe.get(a.disciplina_id);
+    if (!turma || !disciplina) continue;
+    const lista = porInstrutor.get(a.instrutor_id) ?? [];
+    lista.push({
+      turmaCodigo: turma.codigo,
+      codigo: disciplina.cod_disciplina ?? disciplina.codigo,
+      termino: a.previsao_termino ?? turma.data_termino ?? null,
+      prevista: Number(disciplina.carga_horaria_tempos ?? 0),
+      executada: lidas.has(a.turma_id)
+        ? (executado.get(`${a.turma_id}:${a.disciplina_id}`) ?? 0)
+        : null,
+    });
+    porInstrutor.set(a.instrutor_id, lista);
+  }
+  return porInstrutor;
+}
+
 export async function lerAvisos(
   supabase: Cliente,
   hoje: string,
   /** Spec 023: a pessoa tem `calendario.editar` — só então entram os avisos do calendário. */
   comCalendario = false,
+  /** Spec 046 (item 7): a pessoa publica o DSA — só então entram as semanas que esperam publicação. */
+  publicaODsa = false,
 ): Promise<LeituraDosAvisos> {
   const ano = Number(hoje.slice(0, 4));
   /* Começa já, em paralelo com a leitura grande (nenhum `await` em laço). */
@@ -352,6 +449,7 @@ export async function lerAvisos(
   );
   /* Bloco 22 (TC-034): a trilha do DSA, também encadeada nas turmas — em paralelo com a rodada grande. */
   const dsaPromessa = lerDsaDosAvisos(supabase, hoje, turmasPromessa, arquivadasPromessa);
+  const aPublicarPromessa = publicaODsa ? lerSemanasAPublicar(supabase, hoje) : Promise.resolve([]);
 
   const [
     cursosRes,
@@ -425,12 +523,18 @@ export async function lerAvisos(
         "atividades.aviso_aec_semanas",
         /* Spec 044 (item 1): o alerta de faixa semanal, que nasce desligado. */
         CHAVE_DO_ALERTA_DE_FAIXA,
+        /* Spec 046 (item 10): a antecedência dos avisos do topo e o limite de disciplinas à frente. */
+        "avisos.antecedencia_dias",
+        "instrutores.aviso_disciplinas_a_frente",
       ])
       .eq("status", "ativo"),
     lerTodasAsPaginas((f) =>
       supabase
         .from("turma_disciplina")
-        .select("id, turma_id", contagemNaPrimeira(f))
+        .select(
+          "id, turma_id, previsao_inicio, disciplina:disciplinas!turma_disciplina_disciplina_id_fkey(id, cod_disciplina, codigo, carga_horaria_tempos)",
+          contagemNaPrimeira(f),
+        )
         .eq("status", "ativo")
         .order("id")
         .range(f.de, f.ate),
@@ -451,8 +555,9 @@ export async function lerAvisos(
       .order("ordem_antiguidade"),
     supabase
       .from("vw_instrutor_carga_anual")
-      .select("instrutor_id, faixa_semanal_min, faixa_semanal_max")
-      .eq("ano", ano),
+      .select("instrutor_id, ano, faixa_semanal_min, faixa_semanal_max")
+      /* Item 10: o ano vigente e os que vêm. */
+      .gte("ano", ano),
     lerTodasAsPaginas((f) =>
       supabase
         .from("vw_instrutor_carga_prevista")
@@ -461,14 +566,15 @@ export async function lerAvisos(
          * previsão recortada por ele. Na mesma leitura, sem consulta por linha; a view não muda (D-11).
          */
         .select(
-          "atribuicao_id, instrutor_id, previsao_inicio, previsao_termino, tempos_previstos, media_semanal, turma:turmas!turma_disciplina_turma_id_fkey(data_inicio, data_termino)",
+          "atribuicao_id, instrutor_id, turma_id, disciplina_id, previsao_inicio, previsao_termino, tempos_previstos, media_semanal, turma:turmas!turma_disciplina_turma_id_fkey(data_inicio, data_termino)",
           contagemNaPrimeira(f),
         )
         /*
          * RT-6 (conferência do PR #90, 24/10/2026): só as atribuições das turmas do ano — a coluna `ano` é o ano da
-         * TURMA. A janela que toca o ano, de turma de outro ano, não entra mais (substitui a CHK005).
+         * TURMA. A janela que toca o ano, de turma de outro ano, não entra mais (substitui a CHK005). Item 10 do
+         * Bloco 30: e as das turmas dos anos que vêm.
          */
-        .eq("ano", ano)
+        .gte("ano", ano)
         .order("atribuicao_id")
         .range(f.de, f.ate),
     ),
@@ -491,6 +597,10 @@ export async function lerAvisos(
   const turmas = ((turmasRes.data ?? []) as unknown as TurmaLida[]).filter(
     (t) => !arquivadas.has(t.id),
   );
+  /* Item 10: só estas avisam; as outras continuam nas contas (o conflito com «outra turma» não some). */
+  const queAvisam = turmas.filter((t) => avisa(t, arquivadas, hoje));
+  const idQueAvisa = new Set(queAvisam.map((t) => t.id));
+  const codigoQueAvisa = new Set(queAvisam.map((t) => t.codigo));
   if (cursosRes.error) naoLidos.add("cursos");
   const todasAsTurmas = (turmasRes.data ?? []) as unknown as TurmaLida[];
   const doCurso: EntradaDaCentral["cursos"] = turmasRes.error
@@ -510,7 +620,7 @@ export async function lerAvisos(
               },
               /* O limite conta TODAS as turmas do curso, as arquivadas também (C-7 da spec 017), como a página. */
               todasAsTurmas
-                .filter((t) => t.curso_id === c.id)
+                .filter((t) => t.curso_id === c.id && Number(t.ano_letivo) >= ano)
                 .map((t) => ({ ano: Number(t.ano_letivo), status: t.status })),
             ),
           };
@@ -519,7 +629,6 @@ export async function lerAvisos(
 
   // ── Turmas: tetos excedidos (o curso e o Início) ─────────────────────────────────────────────────
   const modalidade = new Map(turmas.map((t) => [t.id, t.modalidade as string | null] as const));
-  const naoArquivada = new Set(turmas.map((t) => t.codigo));
   const tetos =
     conformidadeRes.error || previstosRes.error
       ? (naoLidos.add("turmas"), [])
@@ -527,7 +636,7 @@ export async function lerAvisos(
           (conformidadeRes.data ?? []) as LinhaDaConformidade[],
           (previstosRes.data ?? []) as LinhaDoPrevisto[],
           modalidade,
-        ).filter((e) => naoArquivada.has(e.turmaCodigo));
+        ).filter((e) => codigoQueAvisa.has(e.turmaCodigo));
 
   // ── Turmas: em atraso (o Início), pelo mesmo panorama e o mesmo `andamentoDaTurma` ───────────────
   /*
@@ -539,8 +648,8 @@ export async function lerAvisos(
     cargasRes.error || executadaRes.error
       ? (naoLidos.add("turmas"), [])
       : montarPanorama(
-          ((cargasRes.data ?? []) as unknown as CargaDaTurma[]).filter(
-            (c) => !arquivadas.has(c.turma_id),
+          ((cargasRes.data ?? []) as unknown as CargaDaTurma[]).filter((c) =>
+            idQueAvisa.has(c.turma_id),
           ),
           cursos as unknown as CursoDoRecorte[],
           turmas,
@@ -566,7 +675,7 @@ export async function lerAvisos(
   if (avaliacoesRes.error) naoLidos.add("avaliacoes");
   const vistas = alertasDeVista(
     ((avaliacoesRes.data ?? []) as unknown as AvaliacaoLida[])
-      .filter((a) => a.turma && naoArquivada.has(a.turma.codigo))
+      .filter((a) => a.turma && codigoQueAvisa.has(a.turma.codigo))
       .map((a) => {
         /* Só o item ATIVO conta como ligado, como no Início e na ficha da turma. */
         const item = a.item?.status === "ativo" ? a.item : null;
@@ -605,10 +714,11 @@ export async function lerAvisos(
       (t) => t.turma_disciplina_id,
     ),
   );
+  const linhasDasTurmas = (linhasRes.data ?? []) as unknown as LinhaDaTurmaLida[];
   const linhasDoPainel =
     linhasRes.error || comInstrutorRes.error
       ? null
-      : ((linhasRes.data ?? []) as { id: string; turma_id: string }[]).map((l) => ({
+      : linhasDasTurmas.map((l) => ({
           turmaId: l.turma_id,
           temInstrutor: comInstrutor.has(l.id),
         }));
@@ -624,13 +734,7 @@ export async function lerAvisos(
         fiscalId: o.fiscal_id,
         local: o.local,
       }));
-  const anosEmOferta = [
-    ...new Set(
-      turmas
-        .filter((t) => t.status === "planejada" || t.status === "ativa")
-        .map((t) => t.ano_letivo),
-    ),
-  ];
+  const anosEmOferta = [...new Set(queAvisam.map((t) => t.ano_letivo))];
   const doPainel: AvisoDeTurma[] = [];
   for (const anoDoPainel of anosEmOferta) {
     const painel = painelDeTurmas({
@@ -650,7 +754,7 @@ export async function lerAvisos(
       linhas: linhasDoPainel,
       ocupacao,
     });
-    doPainel.push(...painel.avisos);
+    doPainel.push(...painel.avisos.filter((a) => codigoQueAvisa.has(a.turmaCodigo)));
     if (painel.naoLidos.length > 0) naoLidos.add("turmas");
   }
 
@@ -661,7 +765,7 @@ export async function lerAvisos(
   }
   const daFicha: EntradaDaCentral["daFicha"] = turmasRes.error
     ? (naoLidos.add("turmas"), [])
-    : turmas.map((t) => ({
+    : queAvisam.map((t) => ({
         turmaCodigo: t.codigo,
         avisos: avisosDaTurma(
           {
@@ -708,14 +812,16 @@ export async function lerAvisos(
   });
   const doCadastro = avisosDoCadastro(instrutores, AVISOS_INICIAIS);
 
-  const faixaDe = new Map(
-    (cargaAnualRes.data ?? []).map((c) => [
-      c.instrutor_id as string,
-      c.faixa_semanal_min != null && c.faixa_semanal_max != null
-        ? { minimo: Number(c.faixa_semanal_min), maximo: Number(c.faixa_semanal_max) }
-        : null,
-    ]),
-  );
+  const faixasDe = new Map<string, Map<number, FaixaDoRegime>>();
+  for (const c of cargaAnualRes.data ?? []) {
+    if (c.faixa_semanal_min == null || c.faixa_semanal_max == null) continue;
+    const doInstrutorPorAno = faixasDe.get(c.instrutor_id as string) ?? new Map();
+    doInstrutorPorAno.set(Number(c.ano), {
+      minimo: Number(c.faixa_semanal_min),
+      maximo: Number(c.faixa_semanal_max),
+    });
+    faixasDe.set(c.instrutor_id as string, doInstrutorPorAno);
+  }
   const janelasDe = new Map<
     string,
     { inicio: string | null; termino: string | null; mediaSemanal: number | null }[]
@@ -726,14 +832,17 @@ export async function lerAvisos(
    *    alerta de faixa daqui e o da ficha nomearem as mesmas semanas. A média cadastrada continua vencendo (D-10); a de
    *    reserva divide pelas semanas da janela da carga.
    */
-  for (const a of (previstaRes.data ?? []) as {
+  const atribuicoes = (previstaRes.data ?? []) as {
     instrutor_id: string;
+    turma_id: string;
+    disciplina_id: string;
     previsao_inicio: string | null;
     previsao_termino: string | null;
     tempos_previstos: number | null;
     media_semanal: number | null;
     turma: PeriodoEmbutido | PeriodoEmbutido[];
-  }[]) {
+  }[];
+  for (const a of atribuicoes) {
     // O tipo gerado lê o embutido da view como lista; o PostgREST devolve objeto (muitos-para-um). As duas formas.
     const turma = Array.isArray(a.turma) ? a.turma[0] : a.turma;
     const janela = janelaDaCarga(
@@ -754,22 +863,31 @@ export async function lerAvisos(
   const semCarga = cargaAnualRes.error !== null || previstaRes.error !== null;
   if (semCarga) naoLidos.add("instrutores");
   const avisaDaFaixa = alertaDeFaixaLigado(parametrosDaVistaRes.data);
+  const disciplinasDe = semCarga
+    ? null
+    : await disciplinasPorInstrutor(supabase, {
+        atribuicoes,
+        turmas: turmas.filter((t) => turmaEmOferta({ status: t.status, arquivada: false })),
+        linhas: linhasDasTurmas,
+        hoje,
+      });
+  const limiteAFrente = parametroDaVista("instrutores.aviso_disciplinas_a_frente", 5);
   const doInstrutor: EntradaDaCentral["doInstrutor"] = instrutores.map((i) => {
-    const faixa = semCarga ? null : (faixaDe.get(i.id) ?? null);
+    const disciplinas = disciplinasDe?.get(i.id) ?? [];
     return {
       codigo: i.codigo,
       nome: i.nome,
       capacitacaoACorrigir: i.capacitacaoACorrigir,
       alertas: [
-        avisaDaFaixa
-          ? alertaAcimaDaFaixa(
-              semanasAcimaDaFaixa(
-                semanasAVencer(cargaPorSemana(janelasDe.get(i.id) ?? []), { ano, hoje }),
-                faixa,
-              ),
-              faixa,
+        avisaDaFaixa && !semCarga
+          ? resumoAcimaDaFaixa(
+              cargaPorSemana(janelasDe.get(i.id) ?? []),
+              faixasDe.get(i.id) ?? new Map(),
+              hoje,
             )
           : null,
+        alertaDeDisciplinasAtrasadas(disciplinas, hoje),
+        alertaDeDisciplinasAFrente(disciplinas, limiteAFrente, hoje),
         alertaSemCapacitacao(
           { dataInicioDocenciaCiaara: i.dataInicioDocenciaCiaara, capacitacao: i.capacitacao },
           hoje,
@@ -798,16 +916,45 @@ export async function lerAvisos(
       ? { aecPendentes: [], apoinstAtrasadas: [] }
       : avisosDeAtividades({ ...atividadesLidas, hoje, semanasDeAviso });
 
+  // ── O que começa logo: vai ao topo (Bloco 30, item 10) ───────────────────────────────────────────────
+  const antecipados = turmasRes.error
+    ? []
+    : avisosAntecipados({
+        turmas: turmas.map((t) => ({
+          id: t.id,
+          codigo: t.codigo,
+          ano: Number(t.ano_letivo),
+          status: t.status,
+          dataInicio: t.data_inicio,
+          dataTermino: t.data_termino ?? null,
+          arquivada: false,
+        })),
+        disciplinas:
+          linhasDoPainel === null
+            ? null
+            : linhasDasTurmas.map((l) => ({
+                turmaId: l.turma_id,
+                codigo: l.disciplina?.cod_disciplina ?? l.disciplina?.codigo ?? "disciplina",
+                inicio: l.previsao_inicio,
+                temInstrutor: comInstrutor.has(l.id),
+              })),
+        hoje,
+        dias: parametroDaVista("avisos.antecedencia_dias", 20),
+      });
+
   const calendario = await calendarioPromessa;
   if (calendario === null) naoLidos.add("calendario");
   const dsa = await dsaPromessa;
-  if (dsa === null) naoLidos.add("dsa");
+  const aPublicar = await aPublicarPromessa;
+  if (dsa === null || aPublicar === null) naoLidos.add("dsa");
 
   return {
     avisos: montarAvisos({
       atividades,
+      antecipados,
       calendario: calendario ?? [],
       dsa: dsa ?? { encerradasSemPublicar: [], emAlteracao: [] },
+      aPublicar: aPublicar ?? [],
       cursos: doCurso,
       tetos,
       atrasadas,

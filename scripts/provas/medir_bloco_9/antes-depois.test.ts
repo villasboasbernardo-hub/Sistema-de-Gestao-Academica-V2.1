@@ -64,7 +64,13 @@ test("o antes e o depois das EAD e semipresenciais", () => {
     const atrasoAntes = t.status === "ativa" && saldoAntes !== null && saldoAntes < 0;
     // DEPOIS: a regra do Bloco 9.
     const contagem = contagemDaTurma(
-      { modalidade: t.modalidade, prevista, executada, dataTermino: t.data_termino },
+      {
+        modalidade: t.modalidade,
+        prevista,
+        executada,
+        dataInicio: null,
+        dataTermino: t.data_termino,
+      },
       {
         disciplinasMarcadas: Number(t.disciplinas_presenciais),
         chPresencial: Number(t.ch_presencial),

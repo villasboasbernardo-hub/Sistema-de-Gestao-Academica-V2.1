@@ -27,6 +27,7 @@ import {
   AmostraCampoDeSenha,
   AmostraDialogoConfirmacao,
   AmostraBarraDeProgresso,
+  AmostraMedidor,
   AmostraCarrossel,
   AmostraPedidoDeJustificativa,
   AmostraEmblemasDeStatus,
@@ -341,6 +342,10 @@ export default function Vitrine() {
 
       <Secao titulo="Barra de progresso — o número vai no atributo, nunca só na cor">
         <AmostraBarraDeProgresso />
+      </Secao>
+
+      <Secao titulo="Medidor — o anel ao lado do número; a faixa para em 100, o número não">
+        <AmostraMedidor />
       </Secao>
 
       <Secao titulo="Carrossel — passa sozinho, pausa ao apontar e ao focar, anda por ← e →; parado com «reduzir movimento»; o clique abre em tela cheia">

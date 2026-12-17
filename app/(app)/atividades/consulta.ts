@@ -20,6 +20,7 @@ import {
   type CategoriaDeAtividade,
 } from "@/lib/dominio/categoria-pelo-tipo";
 import { rotuloDoTipo } from "@/lib/dominio/atividades/grupos";
+import { jaOcorreu } from "@/lib/dominio/atividades/ja-ocorreu";
 import {
   tetosDasTurmas,
   type LinhaDaConformidadeDaTurma,
@@ -28,12 +29,17 @@ import {
 } from "@/lib/dominio/atividades/limites-das-turmas";
 import type { AtividadeDaLista } from "@/lib/dominio/atividades/lista";
 import { externoComOm } from "@/lib/dominio/atividades/responsavel";
+import { EVENTOS_DE_TRAVA } from "@/lib/dominio/dsa/publicacao";
 import { semanasTravadas } from "@/lib/dominio/dsa/semanas-travadas";
 import { nomeEmTexto } from "@/lib/dominio/nome-instrutor";
 import type { TetosDaTurma } from "@/lib/dominio/tetos-da-turma";
+import { hojeNaCiaara } from "@/lib/formato/ano-corrente";
+import { horaNaCiaara } from "@/lib/formato/data";
 import { CATEGORIA_FORA_DA_LISTA_DE_ATIVIDADES } from "@/lib/navegacao/contrato";
 import { contagemNaPrimeira, lerTodasAsPaginas } from "@/lib/supabase/paginacao";
 import type { criarClienteDeServidor } from "@/lib/supabase/server";
+
+import { lerFimDosTemposDeHoje } from "./fim-dos-tempos-de-hoje";
 
 type Cliente = Awaited<ReturnType<typeof criarClienteDeServidor>>;
 type Linha = Record<string, unknown>;
@@ -45,7 +51,7 @@ export const FRASE_DA_FALHA_DA_LISTA =
   "A leitura das atividades falhou. Tente de novo; se persistir, procure o suporte.";
 
 const COLUNAS_DA_LISTA =
-  "id, codigo, data, ta_inicial, tempos_consumidos, categoria_normativa, conta_como, subtipo, escopo, descricao, quantidade_alunos, turma_id, instrutor_id, responsavel_externo, responsavel_externo_om, local, disciplina_id, atividade_prevista_id, apoinst_id, tipo:config_listas!atividades_nao_letivas_tipo_atividade_id_fkey(valor, rotulo_exibicao), disciplina:disciplinas!atividades_nao_letivas_disciplina_id_fkey(codigo, cod_disciplina, nome_disciplina), prevista:aec_previstas_curriculo!atividades_nao_letivas_atividade_prevista_id_fkey(nome), apoinst:apoinst_planejadas!atividades_nao_letivas_apoinst_id_fkey(nome)";
+  "id, codigo, data, ta_inicial, tempos_consumidos, categoria_normativa, conta_como, subtipo, escopo, descricao, quantidade_alunos, turma_id, instrutor_id, responsavel_externo, responsavel_externo_om, local, disciplina_id, atividade_prevista_id, apoinst_id, tipo:config_listas!atividades_nao_letivas_tipo_atividade_id_fkey(valor, rotulo_exibicao), disciplina:disciplinas!atividades_nao_letivas_disciplina_id_fkey(codigo, cod_disciplina, nome_disciplina), prevista:aec_previstas_curriculo!atividades_nao_letivas_atividade_prevista_id_fkey(nome), apoinst_evento_id, apoinst:apoinst_planejadas!atividades_nao_letivas_apoinst_id_fkey(nome), evento:apoinst_eventos!atividades_nao_letivas_apoinst_evento_id_fkey(atividade)";
 
 /** A turma como a lista a conhece: o código e o curso (a sigla), para a coluna e os filtros. */
 export type TurmaDaLista = {
@@ -105,6 +111,7 @@ function paraAtividade(
   b: Linha,
   turmas: ReadonlyMap<string, TurmaDaLista>,
   nomes: ReadonlyMap<string, string>,
+  ocorreu: (b: Linha) => boolean,
 ): AtividadeDaLista {
   const tipo = um(b.tipo as Embutido<{ valor: string; rotulo_exibicao: string | null }>);
   const disciplina = um(
@@ -116,6 +123,7 @@ function paraAtividade(
   );
   const prevista = um(b.prevista as Embutido<{ nome: string }>);
   const apoinst = um(b.apoinst as Embutido<{ nome: string }>);
+  const evento = um(b.evento as Embutido<{ atividade: string }>);
   const turmaId = b.escopo === "global" ? null : ((b.turma_id as string | null) ?? null);
   const turma = turmaId === null ? null : (turmas.get(turmaId) ?? null);
   const instrutor = (b.instrutor_id as string | null) ?? null;
@@ -126,6 +134,7 @@ function paraAtividade(
     data: b.data as string,
     taInicial: (b.ta_inicial as number | null) ?? null,
     tempos: (b.tempos_consumidos as number | null) ?? null,
+    andamento: ocorreu(b) ? "cumprida" : "planejada",
     categoria: b.categoria_normativa as CategoriaDeAtividade,
     contaComo: contaComoDoBanco(b.conta_como as string | null),
     tipoValor: valor,
@@ -150,7 +159,8 @@ function paraAtividade(
       : null,
     atividadePrevistaId: (b.atividade_prevista_id as string | null) ?? null,
     apoinstId: (b.apoinst_id as string | null) ?? null,
-    vinculoNome: prevista?.nome ?? apoinst?.nome ?? null,
+    apoinstEventoId: (b.apoinst_evento_id as string | null) ?? null,
+    vinculoNome: prevista?.nome ?? apoinst?.nome ?? evento?.atividade ?? null,
   };
 }
 
@@ -208,7 +218,17 @@ export async function lerAtividades(
   const turmasDasLinhas = [
     ...new Set(brutas.map((b) => (b.turma_id as string | null) ?? null)),
   ].filter((t): t is string => t !== null);
-  const [nomes, travas] = await Promise.all([
+  const agora = { dia: hojeNaCiaara(), hora: horaNaCiaara() };
+  const [fim, nomes, travas] = await Promise.all([
+    /* Bloco 30 (item 6): só o lançamento de hoje precisa do horário para dizer se já ocorreu. */
+    lerFimDosTemposDeHoje(
+      supabase,
+      brutas
+        .filter((b) => b.data === agora.dia)
+        .map((b) => (b.turma_id as string | null) ?? null)
+        .filter((t): t is string => t !== null),
+      agora.dia,
+    ),
     nomesDosResponsaveis(
       supabase,
       [...new Set(brutas.map((b) => b.instrutor_id as string | null))].filter(
@@ -223,14 +243,26 @@ export async function lerAtividades(
             .from("dsa_eventos_da_semana")
             .select("turma_id, ano, semana, tipo, ocorrido_em", contagemNaPrimeira(f))
             .in("turma_id", turmasDasLinhas)
-            .in("tipo", ["publicado", "alteracao_iniciada", "alteracao_publicada"])
+            .in("tipo", [...EVENTOS_DE_TRAVA])
             .order("ocorrido_em")
             .order("id")
             .range(f.de, f.ate),
         ),
   ]);
+  const ocorreu = (b: Linha): boolean =>
+    jaOcorreu(
+      {
+        data: b.data as string,
+        fim: fim({
+          turmaId: (b.turma_id as string | null) ?? null,
+          taInicial: (b.ta_inicial as number | null) ?? null,
+          tempos: (b.tempos_consumidos as number | null) ?? null,
+        }),
+      },
+      agora,
+    );
   return {
-    linhas: brutas.map((b) => paraAtividade(b, turmas, nomes)),
+    linhas: brutas.map((b) => paraAtividade(b, turmas, nomes, ocorreu)),
     /* A marca é conveniência: sem ela a linha aparece igual, e o DSA continua dizendo a verdade. */
     desativacaoPendente: new Set(
       pedidas.error

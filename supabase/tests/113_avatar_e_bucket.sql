@@ -81,8 +81,10 @@ select is_empty(
   $$select policyname from pg_policies
      where schemaname = 'storage' and tablename = 'objects'
        and coalesce(qual, '') || coalesce(with_check, '') not like '%avatares%'
-       and coalesce(qual, '') || coalesce(with_check, '') not like '%curriculos%'$$,
-  'I-5 · toda policy de `storage.objects` esta restrita a um balde (`avatares` ou `curriculos`, spec 020)'
+       and coalesce(qual, '') || coalesce(with_check, '') not like '%curriculos%'
+       -- Spec 046, item 4: o balde da foto do instrutor, com as tres dele (`166_foto_do_instrutor.sql`).
+       and coalesce(qual, '') || coalesce(with_check, '') not like '%fotos-de-instrutor%'$$,
+  'I-5 · toda policy de `storage.objects` esta restrita a um balde (`avatares`, `curriculos` ou `fotos-de-instrutor`)'
 );
 
 -- ============================================ a REGRA 4, que esta fatia NAO afrouxou

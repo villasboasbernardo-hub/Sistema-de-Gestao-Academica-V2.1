@@ -11,6 +11,10 @@ documento 04: os limites de AEC, TAD e TR continuam **alerta, nunca bloqueio** (
 **APOINST**. A grafia de «Prática Oceanográfica / Topogeodésica / Hidrográfica» não ocorre nos PDFs de 2026 (passo 0, §4);
 os currículos de 2027 não estão no sistema, e a conferência da grafia de 2027 fica para quando chegarem.
 
+> **Emenda de 16/12/2026** *(pedido de Bernardo Villas Boas, Bloco 30, spec 046, item 6)*, que prevalece sobre a RA-5 e a RA-6:
+> o lançamento em data futura deixa a atividade, a palestra ou a ApoInst **Planejada**; ela só fica **Cumprida** quando passam a
+> data e o horário. Retirada do DSA, volta a **A cumprir**. Os limites de AEC, TAD e TR não mudam.
+
 A primeira coluna é o texto de Bernardo; a segunda, como a regra se aplica no código (preenchida pela spec 033).
 
 | # | A regra | Como se aplica |

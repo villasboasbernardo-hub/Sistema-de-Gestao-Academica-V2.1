@@ -1353,7 +1353,8 @@ export function FormularioDeLancamento({
         <Recolhivel
           key={tipo}
           rotulo={`Mais opções: ${opcoesNoRecolhido.join(", ")}`}
-          temValor={temOpcaoPreenchida}
+          /* Spec 046 (item 9): com AEC ou APOINST a cumprir na turma, a escolha fica à vista: é ela que tira do «a cumprir». */
+          temValor={temOpcaoPreenchida || (naoLetivo && temVinculo && opcoesDoVinculo.length > 0)}
           temErro={campoDaRecusa === "vinculo" || campoDaRecusa === "opcoes"}
           slot="mais-opcoes"
         >

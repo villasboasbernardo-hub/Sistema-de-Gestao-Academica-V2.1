@@ -15,7 +15,7 @@
  * percentual.
  *
  * ⚠️ CADA GRÁFICO LEVA A FORMA E A ORDEM DAS BARRAS EM ATRIBUTO. É o que a ponta a ponta lê para contar
- * três de barras e seis de pizza e provar a antiguidade no gráfico de posto, sem depender de como a
+ * quatro de barras e cinco de pizza e provar a antiguidade no gráfico de posto, sem depender de como a
  * biblioteca desenha.
  */
 import { CardKpi } from "@/components/ciaara/card-kpi";
@@ -101,10 +101,9 @@ export function PainelDeInstrutores({
               <GraficoBarras series={[serieDe(g)]} rotulo={g.titulo} altura={240} corPorCategoria />
             )}
             {g.chave === "capacitacao" ? (
-              /* veste: a dica que explica por que as fatias passam do total — texto fixo, nunca dado */
+              /* veste: por que a soma das barras pode passar do total — texto fixo, nunca dado */
               <p className="text-texto-tenue text-xs">
-                Quem tem duas qualificações conta nas duas fatias; o percentual é sobre a soma das
-                fatias.
+                Quem tem duas qualificações aparece nas duas barras.
               </p>
             ) : null}
           </div>

@@ -130,11 +130,21 @@ export type LinhaDoEvento = EventoDoCatalogo & {
   readonly planejada: { readonly inicio: string; readonly fim: string; readonly exata: boolean };
   /** A faixa realizada (da primeira à última data dos lançamentos vinculados), ou `null`. */
   readonly realizada: { readonly inicio: string; readonly fim: string } | null;
+  /** A data marcada no DSA para o evento que ainda não começou, ou `null`. */
+  readonly programada: { readonly inicio: string; readonly fim: string } | null;
   readonly lancamentos: number;
   readonly ta: number;
   /** Há lançamento vinculado com data fora da faixa planejada. */
   readonly foraDaEpoca: boolean;
 };
+
+/**
+ * Bloco 30 (spec 046, item 6): o lançamento em data futura só PLANEJA o evento; ele passa a realizado no dia seguinte ao
+ * primeiro lançamento (a view entrega a data, não a hora).
+ */
+function jaComecou(x: ExecucaoDoEvento, hoje: string): boolean {
+  return x.lancamentos > 0 && x.primeiraData < hoje.slice(0, 10);
+}
 
 /** A situação de UM evento, pela regra da D-E20. */
 export function situacaoDoEvento(
@@ -146,7 +156,7 @@ export function situacaoDoEvento(
   hoje: string,
 ): SituacaoDoEvento {
   if (e.situacaoManual === "cancelada") return "cancelada";
-  if (execucoes.some((x) => x.lancamentos > 0)) return "realizada";
+  if (execucoes.some((x) => jaComecou(x, hoje))) return "realizada";
   if (e.situacaoManual === "nao_realizada") return "nao_realizada";
   if (faixaPlanejada(e).fim < hoje.slice(0, 10)) return "nao_realizada";
   return "planejada";
@@ -169,19 +179,24 @@ export function linhasDoCatalogo(entrada: {
     .map((e) => {
       const execucoes = porEvento.get(e.id) ?? [];
       const planejada = faixaPlanejada(e);
-      const datas = execucoes.flatMap((x) => [x.primeiraData, x.ultimaData]).sort();
-      const realizada =
-        datas.length > 0 ? { inicio: datas[0] as string, fim: datas.at(-1) as string } : null;
+      const faixaDe = (xs: readonly ExecucaoDoEvento[]) => {
+        const datas = xs.flatMap((x) => [x.primeiraData, x.ultimaData]).sort();
+        return datas.length > 0
+          ? { inicio: datas[0] as string, fim: datas.at(-1) as string }
+          : null;
+      };
+      const noDsa = faixaDe(execucoes);
+      const realizada = faixaDe(execucoes.filter((x) => jaComecou(x, entrada.hoje)));
       return {
         ...e,
         situacao: situacaoDoEvento(e, execucoes, entrada.hoje),
         planejada,
         realizada,
+        programada: realizada === null ? noDsa : null,
         lancamentos: execucoes.reduce((s, x) => s + x.lancamentos, 0),
         ta: execucoes.reduce((s, x) => s + x.ta, 0),
         foraDaEpoca:
-          realizada !== null &&
-          (realizada.inicio < planejada.inicio || realizada.fim > planejada.fim),
+          noDsa !== null && (noDsa.inicio < planejada.inicio || noDsa.fim > planejada.fim),
       };
     });
 }

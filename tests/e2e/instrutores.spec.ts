@@ -512,13 +512,13 @@ test.describe("`FR-025` a `FR-028` · a tela pelo percurso de quem usa (quicksta
       page.locator('[data-slot="indicadores-de-instrutores"] [data-slot="card-kpi"]'),
     ).toHaveCount(3);
     await expect(page.locator('[data-slot="grafico-de-instrutores"]')).toHaveCount(9);
-    // Spec 022 (item 7): sem teto de fatias, a escolaridade vai para a pizza do `FR-026.2` — três de barras, seis de pizza.
+    // Spec 022 (item 7): sem teto de fatias, a escolaridade vai para a pizza; spec 046 (item 2): a capacitação sai dela — quatro de barras, cinco de pizza.
     await expect(
       page.locator('[data-slot="grafico-de-instrutores"][data-forma="barras"]'),
-    ).toHaveCount(3);
+    ).toHaveCount(4);
     await expect(
       page.locator('[data-slot="grafico-de-instrutores"][data-forma="pizza"]'),
-    ).toHaveCount(6);
+    ).toHaveCount(5);
 
     // Toda barra traz o valor escrito; o status de seleção pinta as duas barras com cores diferentes.
     const status = page.locator('[data-chave="status-de-selecao"]');
@@ -1007,6 +1007,7 @@ test.describe("`SC-006` · o alerta de faixa avisa, nomeia a semana e não bloqu
    * ⚠️ Spec 025 (Bloco 10, item 9, D-29; emenda a A-2 da spec 022): o da FAIXA voltou à ficha, em lilás, do ano
    *    escolhido — e continua em Avisos. O da capacitação continua só em Avisos.
    */
+  const quantasSemanas = (n: number) => new RegExp(`(^|[^0-9])${n} semanas?, de `);
   const SEMANA_14H =
     /Semana \d+\/\d{4} \(\d{2}\/\d{2}\/\d{4} a \d{2}\/\d{2}\/\d{4}\): 14 h, acima da faixa de 8 a 12 h\./g;
 
@@ -1037,8 +1038,10 @@ test.describe("`SC-006` · o alerta de faixa avisa, nomeia a semana e não bloqu
     await abrirAvisosPeloSininho(page);
     const aviso = avisoDaChave(page, `instrutores:acima-da-faixa:${amostra.codigos.ctMaisAntigo}`);
     await expect(aviso).toContainText("Carga semanal prevista acima da faixa do regime");
-    expect(((await aviso.textContent()) ?? "").match(SEMANA_14H) ?? []).toHaveLength(
-      semanasAVencerDaAmostra(4),
+    /* Bloco 30 (item 10): em Avisos, um resumo por instrutor, e a semana do ano que vem também conta (a ficha é por ano). */
+    await expect(aviso).toContainText(quantasSemanas(4));
+    await expect(aviso).toContainText(
+      /Pico de 14 h na semana de \d{2}\/\d{2}\/\d{4}, para o máximo de 12 h\./,
     );
     await aviso.getByRole("link").click();
     await expect
@@ -1233,11 +1236,10 @@ test.describe("`SC-006` · o alerta de faixa avisa, nomeia a semana e não bloqu
     ).toHaveCount(0);
   });
 
-  test("CHK005 (RT-6) · a turma do ano conta no ano dela, e o alerta nomeia só as semanas do ano que ainda não passaram", async ({
+  test("CHK005 (RT-6) · a turma do ano conta no ano dela, e o alerta conta só as semanas que ainda não passaram", async ({
     page,
   }) => {
     /* Quatro semanas que já passaram e cinco a partir desta, 25 h em todas: acima da faixa de 8 a 12 h do 20h. */
-    const ano = new Date().getFullYear();
     await abrirFicha(page, amostra.codigos.semCapacitacao);
     /*
      * ⚠️ RT-6 (conferência de 24/10/2026) substitui a T011 c: a turma da amostra é do ano CORRENTE, então a carga dela
@@ -1252,19 +1254,9 @@ test.describe("`SC-006` · o alerta de faixa avisa, nomeia a semana e não bloqu
       `instrutores:acima-da-faixa:${amostra.codigos.semCapacitacao}`,
     );
     await expect(alerta).toContainText("Carga semanal prevista acima da faixa do regime");
-    const semanas =
-      ((await alerta.textContent()) ?? "").match(
-        /Semana [0-9]+\/[0-9]{4} [(][^)]*[)]: [^.]*[.]/g,
-      ) ?? [];
-    /* Spec 040 (item 2): «não mais ao que já passou» — a primeira é a corrente, e as quatro anteriores não saem. */
-    expect(semanas.length, "o alerta nomeou semana que já passou, ou faltou a por vir").toBe(
-      semanasAVencerDaAmostra(5),
-    );
-    for (const texto of semanas) {
-      expect(texto, "semana de outro ano entrou no alerta").toMatch(
-        new RegExp(`^Semana [0-9]+/${ano} [(].*: 25 h, acima da faixa de 8 a 12 h[.]$`),
-      );
-    }
+    /* Spec 040 (item 2): «não mais ao que já passou» — conta da corrente em diante, e as quatro anteriores não. */
+    await expect(alerta).toContainText(quantasSemanas(5));
+    await expect(alerta).toContainText(/Pico de 25 h na semana de .*, para o máximo de 12 h\./);
   });
 
   test("CHK019 · a ficha de instrutor inativo não exibe alerta normativo", async ({ page }) => {

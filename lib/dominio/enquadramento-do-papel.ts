@@ -10,7 +10,8 @@
  * ⚠️ **O PAPEL NÃO MUDA**: é a folha A4 paisagem da impressão (`app/print/dsa/documento.css`, 297 × 210 mm). Quem o
  *    reduz é uma escala de CSS sobre a folha inteira; estas são as medidas dela em pixels de CSS (96 por polegada).
  * ⚠️ **O PISO DE 0,35 (D-22)**: abaixo dele a página rola, em vez de o papel virar um selo ilegível — em 1366 × 768 e
- *    1920 × 1080 ele não age. Vale para as duas medidas: a largura estreita também para no piso.
+ *    1920 × 1080 ele não age. Vale só para a altura: a página rola para baixo, mas não para o lado, e no telefone o piso na
+ *    largura cortava o papel (spec 046).
  * ⚠️ **SEM TETO EM 1**: numa janela alta e larga a folha pode passar do tamanho natural (~1,03 em 1920 × 1080) — o
  *    pedido é caber, não ficar pequeno.
  *
@@ -31,8 +32,8 @@ export const ALTURA_DA_FOLHA_PX = (210 * PX_POR_POLEGADA) / MM_POR_POLEGADA;
 export const PISO_DA_ESCALA = 0.35;
 
 /**
- * A escala que faz a folha caber na área disponível — pela largura **e** pela altura (`FR-008.3`) —, nunca abaixo do
- * piso (D-22).
+ * A escala que faz a folha caber na área disponível — pela largura **e** pela altura (`FR-008.3`) —, com a altura nunca
+ * abaixo do piso (D-22).
  *
  * ⚠️ **MEDIDA INVÁLIDA DEVOLVE O NEUTRO (1), SEM ESTOURAR** (`RN-DEG-01`): zero, negativa ou `NaN` é medida que não
  *    aconteceu (caixa ainda sem leiaute, por exemplo), e o papel fica no tamanho da impressão. Quem mede e sabe que
@@ -45,11 +46,10 @@ export function escalaQueCabe(
 ): number {
   const valida = (medida: number) => Number.isFinite(medida) && medida > 0;
   if (!valida(larguraDisponivel) || !valida(alturaDisponivel)) return 1;
-  const cabe = Math.min(
+  return Math.min(
     larguraDisponivel / LARGURA_DA_FOLHA_PX,
-    alturaDisponivel / ALTURA_DA_FOLHA_PX,
+    Math.max(alturaDisponivel / ALTURA_DA_FOLHA_PX, piso),
   );
-  return Math.max(cabe, piso);
 }
 
 /**

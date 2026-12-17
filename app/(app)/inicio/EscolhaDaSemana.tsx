@@ -35,6 +35,7 @@ import { useParametro } from "@/lib/navegacao/usar-parametro";
 
 export function EscolhaDaSemana({
   titulo,
+  acoes,
   rotulo,
   dataDaSemana,
   anterior,
@@ -44,6 +45,8 @@ export function EscolhaDaSemana({
 }: {
   /** O título da seção (o `h2`), desenhado no servidor — fica no centro, antes das datas. */
   readonly titulo: React.ReactNode;
+  /** As ações da página (os Filtros), ao lado do calendário — spec 046, item 1. */
+  readonly acoes?: React.ReactNode;
   /** *"26/10 a 31/10/2026"*. */
   readonly rotulo: string;
   /** A segunda-feira da semana mostrada, `aaaa-mm-dd` — o valor do calendário. */
@@ -82,6 +85,8 @@ export function EscolhaDaSemana({
         acao="voltar"
         rotulo="Semana anterior"
         ladoDaDica="right"
+        variante="fantasma"
+        className="size-10 [&_svg]:size-6"
         onClick={() => void definirSemana(anterior)}
         data-acao="semana-anterior"
       />
@@ -107,6 +112,7 @@ export function EscolhaDaSemana({
             data-acao="semana-atual"
           />
         )}
+        {acoes}
         {calendarioAberto ? (
           <Input
             type="date"
@@ -125,6 +131,8 @@ export function EscolhaDaSemana({
         acao="avancar"
         rotulo="Semana seguinte"
         ladoDaDica="left"
+        variante="fantasma"
+        className="size-10 [&_svg]:size-6"
         onClick={() => void definirSemana(seguinte)}
         data-acao="semana-seguinte"
       />

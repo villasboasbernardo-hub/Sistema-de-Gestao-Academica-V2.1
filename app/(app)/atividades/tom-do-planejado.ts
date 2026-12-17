@@ -7,14 +7,21 @@
  * ⚠️ Sem marcador de cliente: é dado, lido pelas folhas e pelo servidor.
  */
 import type { SituacaoDaApoinst } from "@/lib/dominio/atividades/apoinst";
+import type { AndamentoNoDsa } from "@/lib/dominio/atividades/ja-ocorreu";
 import type { SituacaoDaPrevista } from "@/lib/dominio/atividades/previstas";
 import type { Tom } from "@/lib/design/vocabulario";
 
 export const TOM_DA_SITUACAO_DA_PREVISTA: Readonly<Record<SituacaoDaPrevista, Tom>> = {
-  a_cumprir: "planejado",
+  a_cumprir: "inativo",
+  planejada: "planejado",
   em_andamento: "adiantado",
   cumprida: "executado",
   cumprida_a_mao: "executado",
+};
+
+export const TOM_DO_ANDAMENTO_NO_DSA: Readonly<Record<AndamentoNoDsa, Tom>> = {
+  planejada: "planejado",
+  cumprida: "executado",
 };
 
 export const TOM_DA_SITUACAO_DA_APOINST: Readonly<Record<SituacaoDaApoinst, Tom>> = {

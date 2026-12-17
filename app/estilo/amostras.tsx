@@ -27,6 +27,7 @@ import { BadgeTeto, type Teto } from "@/components/ciaara/badge-teto";
 import { CampoObrigatorio, propsDoControle } from "@/components/ciaara/campo-obrigatorio";
 import { BarraDeProgresso } from "@/components/ciaara/barra-de-progresso";
 import { CardKpi } from "@/components/ciaara/card-kpi";
+import { Medidor } from "@/components/ciaara/medidor";
 import { EmBreve } from "@/components/ciaara/em-breve";
 import { AvisoDoCurriculoEmUso } from "@/components/ciaara/aviso-do-curriculo-em-uso";
 import { Carrossel } from "@/components/ciaara/carrossel";
@@ -132,7 +133,8 @@ export function AmostraIndicadores() {
         compacto
         rotulo="CH restante"
         valor="647 TA"
-        detalhe={<span>prevista − executada</span>}
+        dica="prevista − executada"
+        explicacao="prevista − executada"
       />
       <CardKpi compacto tom="executado" rotulo="Situação" valor="Ativa" />
       <CardKpi compacto tom="atrasado" rotulo="Saldo de CH" valor="-24 TA" />
@@ -158,6 +160,24 @@ export function AmostraIndicadores() {
  * turma que **passou de 100%** (a faixa para na caixa, o número não) e a que **não tem percentual**
  * (curso por competências — a barra não desenha nada, e quem chama diz a frase).
  */
+export function AmostraMedidor() {
+  return (
+    <div className="flex flex-wrap items-center gap-4">
+      <Medidor valor={10} rotuloAcessivel="Progresso da turma" />
+      <Medidor valor={62} marcador={90} rotuloAcessivel="AEC em relação ao máximo" />
+      <Medidor valor={120} tom="atrasado" rotuloAcessivel="TAD acima do máximo" />
+      <div className="w-56">
+        <CardKpi
+          compacto
+          rotulo="Avaliações"
+          valor="1 de 2"
+          grafico={<Medidor valor={50} rotuloAcessivel="Avaliações aplicadas" />}
+        />
+      </div>
+    </div>
+  );
+}
+
 export function AmostraBarraDeProgresso() {
   return (
     <div className="flex max-w-md flex-col gap-3">

@@ -12,10 +12,18 @@ import type { SituacaoDaSemana } from "@/lib/dominio/dsa/publicacao";
 export function NotasDaPublicacao({
   situacao,
   podeOperar,
+  podePublicar,
+  esperaPublicacao,
+  contaSoPublicada,
 }: {
   readonly situacao: SituacaoDaSemana;
   /** Bloco 21 (TC-024): quem pode operar a publicação — só para ele a nota aponta o «Fazer alteração». */
   readonly podeOperar: boolean;
+  readonly podePublicar: boolean;
+  /** Spec 046 (item 7): a semana está salva e falta publicar. */
+  readonly esperaPublicacao: boolean;
+  /** Spec 046: a alteração só conta publicada (banco com `publicacao_pelo_encarregado`). */
+  readonly contaSoPublicada: boolean;
 }) {
   return (
     <>
@@ -36,7 +44,7 @@ export function NotasDaPublicacao({
             Semana publicada: para lançar, editar ou excluir, use «Fazer alteração».
           </p>
         ) : null
-      ) : situacao.rascunhos > 0 ? (
+      ) : situacao.naoSalvos > 0 ? (
         /*
           ⚠️ RP-9, D-25 (spec 029): NA ALTERAÇÃO, o «Salvar alteração» leva à CH e ao andamento, NUNCA ao papel — o papel
              só muda em «Publicar alteração» (achado 14 da revisão do Bloco 14). Fora dela, o «Salvar minuta» leva aos três.
@@ -54,10 +62,18 @@ export function NotasDaPublicacao({
         ⚠️ Pelo `houveSalvoNestaAlteracao`, não pelo `alteracaoSalva` do selo: com rascunho novo o selo perde o «· salva»
            (D-8), mas o que foi salvo continua contando e fora do papel — a linha fica (achado 5 da revisão do Bloco 14).
       */}
-      {situacao.houveSalvoNestaAlteracao ? (
+      {situacao.houveSalvoNestaAlteracao && !contaSoPublicada ? (
         <p role="status" className="text-atrasado-tinta text-sm" data-slot="alteracao-salva">
           Alteração salva: já conta na CH e no andamento; o papel publicado continua valendo até
           «Publicar alteração».
+        </p>
+      ) : null}
+      {esperaPublicacao ? (
+        <p role="status" className="text-atrasado-tinta text-sm" data-slot="espera-publicacao">
+          {situacao.podePublicarAlteracao
+            ? "Alteração salva: só conta depois de publicada."
+            : "Semana salva: falta publicar."}
+          {podePublicar ? "" : " O Encarregado e o Ajudante já veem o aviso."}
         </p>
       ) : null}
     </>

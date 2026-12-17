@@ -18,23 +18,14 @@
  * dali para frente deixaria o mesmo campo com dois formatos no banco — divergência anotada, não
  * corrigida no documento 25.
  *
- * ⚠️ DADO PESSOAL VIAJA EM ESQUEMA PRÓPRIO (`FR-032`). O bloco funcional descarta CPF, RG, telefone e
- * endereço: eles só são gravados pela função com porteiro, e só por quem os lê.
+ * ⚠️ SEM IDENTIFICAÇÃO CIVIL NEM RESIDÊNCIA (spec 046, item 3): o Zod descarta o que vier a mais.
  */
 import { z } from "zod";
 
-import { UFS } from "@/lib/constantes/instrutor";
 import { ehCapacitacaoDidatica, emOrdemDaLista } from "@/lib/dominio/capacitacao-didatica";
 import { CELULAS_DA_GRADE, DISPOSICOES } from "@/lib/dominio/disponibilidade-semanal";
 import { ehMilitar } from "@/lib/dominio/militar-ou-civil";
-import {
-  limparMascara,
-  mascararCep,
-  mascararCpf,
-  mascararNip,
-  mascararRetelma,
-  mascararTelefone,
-} from "@/lib/formato/mascaras";
+import { limparMascara, mascararNip } from "@/lib/formato/mascaras";
 import { Constants } from "@/lib/tipos/database";
 
 const REGIMES = Constants.public.Enums.regime_trabalho_docente;
@@ -121,11 +112,6 @@ const comMascara = (
     .refine((d) => d.length === 0 || tamanhos.includes(d.length), mensagem)
     .transform((d) => (d === "" ? null : mascarar(d)));
 
-const ufOpcional = z
-  .union([z.enum(UFS, { error: "Estado fora da lista de UFs." }), z.literal("")])
-  .optional()
-  .transform((v) => (v === undefined || v === "" ? null : v));
-
 const regimeOpcional = z
   .union([z.enum(REGIMES, { error: "Regime fora do domínio." }), z.literal("")])
   .optional()
@@ -189,27 +175,6 @@ export const esquemaFuncionalDeInstrutor = z.object({
   area_conhecimento: textoOpcional(200),
 });
 
-/**
- * As 12 colunas de identificação civil e residência (`FR-032`).
- *
- * ⚠️ A GRAVAÇÃO PASSA POR `gravar_dados_pessoais_instrutor`, com o porteiro do banco. Este esquema só
- * confere a forma; quem decide se a pessoa pode gravar é o banco.
- */
-export const esquemaDeDadosPessoais = z.object({
-  cpf: comMascara("O CPF deve ter 11 dígitos.", [11], mascararCpf),
-  rg: textoOpcional(30),
-  orgao_emissor: textoOpcional(30),
-  telefone: comMascara("O telefone deve ter 10 ou 11 dígitos.", [10, 11], mascararTelefone),
-  retelma: comMascara("O RETELMA deve ter 8 ou 10 dígitos.", [8, 10], mascararRetelma),
-  endereco_logradouro: textoOpcional(200),
-  endereco_numero: textoOpcional(20),
-  endereco_complemento: textoOpcional(120),
-  endereco_bairro: textoOpcional(120),
-  endereco_cidade: textoOpcional(120),
-  endereco_estado: ufOpcional,
-  endereco_cep: comMascara("O CEP deve ter 8 dígitos.", [8], mascararCep),
-});
-
 /** A grade da semana (spec 044, item 14). Fora do bloco funcional: a tela só a manda quando o banco tem a coluna. */
 const gradeSemanal = z
   .partialRecord(z.enum(CELULAS_DA_GRADE), z.enum(DISPOSICOES), {
@@ -236,11 +201,6 @@ export const esquemaDeEdicaoDeInstrutor = z.object({
   id: z.guid("Instrutor inválido."),
   disponibilidade_semanal: gradeSemanal,
   funcional: esquemaFuncionalDeInstrutor,
-});
-
-export const esquemaDeGravacaoDePessoais = z.object({
-  id: z.guid("Instrutor inválido."),
-  pessoal: esquemaDeDadosPessoais,
 });
 
 export const esquemaDeSituacao = z.object({ id: z.guid("Instrutor inválido.") });
@@ -271,4 +231,3 @@ export const esquemaDeHabilitacoes = z.object({
 });
 
 export type DadosFuncionaisDeInstrutor = z.infer<typeof esquemaFuncionalDeInstrutor>;
-export type DadosPessoaisDeInstrutor = z.infer<typeof esquemaDeDadosPessoais>;

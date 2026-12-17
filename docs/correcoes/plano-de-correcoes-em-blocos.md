@@ -1130,6 +1130,57 @@ policy, função e dado: nenhuma vai ao remoto antes de ele ler o `banco.md` (po
 
 ---
 
+## Bloco 30 — dez correções de 16/12/2026 (spec 046)
+
+Pedido de Bernardo Villas Boas, 16/12/2026. Os itens, as decisões por padrão e o desenho das migrations estão em
+[`specs/046-bloco-30-correcoes-16-12/`](../../specs/046-bloco-30-correcoes-16-12/spec.md). Duas migrations **alteram** função e
+permissão: nenhuma vai ao remoto antes do "aprovado" dele (portão 9.4).
+
+### Pendências nomeadas do Bloco 30
+
+| # | O que fica | Depende de |
+|---|---|---|
+| **PEND-046-1** | **Apagar do banco a identificação civil e a residência dos instrutores.** Saíram das telas; o dado continua guardado | Decisão de Bernardo |
+| **PEND-046-2** | **Segurança Orgânica em 05/01/2027.** O PROENS 2027 põe nesse dia as palestras de currículo e cronograma do CAHO; Segurança Orgânica aparece na adaptação dos C-Espc (11 a 15/01) e na primeira semana dos C-Ap. Seguiu-se o PROENS | Conferência de Bernardo |
+| **PEND-046-3** | **Visita ao Serviço Meteorológico Marinho (CHM) do CAHO e «planejamento financeiro» dos C-Espc** não foram repetidos: o currículo já tem as visitas ao CHM e Educação Financeira 1 a 3 | Conferência de Bernardo |
+| **PEND-046-4** | **O evento do PROENS vira realizado só no dia seguinte**: a view da execução não traz a hora | Nada |
+| **PEND-046-5** | **Turma que ainda não começou conta os dias úteis desde hoje**, e não desde o início dela. É regra de saldo (`RN-SALDO-01`) | ✅ Resolvida em 17/12/2026, no PR 129 (D-26 da spec 046) |
+| **PEND-046-6** | **Avisos demoram cerca de 3 s** com os dados reais (medido pelo crítico; as consultas mais pesadas são as de carga do instrutor) | Agente de desempenho |
+| **PEND-046-7** | **Palestras de 2026 lançadas sem dizer o que cumprem** seguem «A cumprir» | Decisão de Bernardo |
+| **PEND-046-8** | **Acabamento achado pelo crítico:** contraste do subtítulo do papel e das Estatísticas de Instrutores; «100 %» com carga faltando; sininho em «99+»; percentual com ponto; rótulos cortados nas pizzas; quadro que fecha ao voltar; semana vazia oferece Publicar | Agente de design |
+
+---
+
+## O time de agentes
+
+_Pedido de Bernardo Villas Boas, 16/12/2026. Os arquivos ficam só na máquina dele, junto do testador-critico (decisão de
+10/12/2026); aqui fica o papel de cada um._
+
+| Agente | Responde | Primeiro trabalho |
+|---|---|---|
+| **testador-critico** | A tarefa funciona para quem não foi treinado? | já em uso |
+| **design** | A tela se entende de relance? Gráficos, cartões, contraste, menos texto e mais ícones, transições discretas | a página inicial |
+| **desempenho** | Abre rápido, sem precisar de F5, sem travar? | início, turma, DSA e o sininho |
+| **fluxo** | Quantos cliques e passos? Cada perfil e divisão vê e faz o que a documentação e o Regimento Interno mandam? Quem usa os módulos futuros? A Avaliação Externa está à mão? | publicar DSA, cadastrar turma e instrutor, datas e cronograma |
+
+Os quatro só relatam. Quem corrige é o desenvolvedor, por ordem de Bernardo.
+
+---
+
+## Os próximos épicos, na ordem
+
+_Definida por Bernardo Villas Boas em 16/12/2026. O Épico 7 (cronogramas) está **concluído**; a ficha do instrutor fecha no Bloco 30._
+
+| Ordem | Épico | O que é |
+|---|---|---|
+| **1** | **LIQ por trimestre** | A LIQ dos instrutores, gerada por trimestre |
+| **2** | **OS de Instrutoria** | Parecida com a da v2.0, por curso ou por trimestre |
+| **3** | **Motor preditivo do DSA** | Propõe a semana pelas preferências dos instrutores. ⚠️ O Épico 7 foi entregue **sem** motor (spec 035); esta ordem o traz de volta, como épico próprio |
+| **4** | **Alunos** | Cadastro com foto, avaliações, notas, ficha, médias, reforço e baixo desempenho, integrado à Divisão de Orientação Pedagógica. ⚠️ **Esbarra na regra 2 do `CLAUDE.md`** (aluno fora do sistema): a regra só muda com a confirmação dele, antes da spec |
+| **5** | **Relatório do curso e Avaliação Externa**, juntos | Corpo docente, corpo discente e ODP ligados aos lançamentos. Referência: as planilhas de maio/2026 na pasta «Avaliação Externa» do Drive. Infraestrutura **não** entra |
+
+---
+
 ## Fora do plano
 
 - **"Revisar o fluxo e tornar o sistema mais amigável"** e **"padronizar os botões"**: vago demais para virar requisito; entra item a item nos blocos (a barra de ações do 1.6 é o primeiro) e no Claude Design.

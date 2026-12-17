@@ -51,6 +51,25 @@ export const esquemaDaFoto = z.object({
     .max(TAMANHO_MAXIMO_DA_FOTO, "A foto passou de 2 MB."),
 });
 
+/* O começo do arquivo de cada formato: o `type` vem do nome do arquivo, e qualquer coisa com final `.jpg` passaria. */
+const COMECO_DA_IMAGEM: Readonly<
+  Record<(typeof TIPOS_DE_IMAGEM_ACEITOS)[number], readonly number[]>
+> = {
+  "image/jpeg": [0xff, 0xd8, 0xff],
+  "image/png": [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+};
+
+/** Confere tipo, tamanho e conteúdo da foto; devolve a frase da recusa, ou nulo. */
+export async function recusaDaFoto(arquivo: File): Promise<string | null> {
+  const conferido = esquemaDaFoto.safeParse({ tipo: arquivo.type, tamanho: arquivo.size });
+  if (!conferido.success) return conferido.error.issues[0]?.message ?? "Arquivo inválido.";
+  const comeco = COMECO_DA_IMAGEM[conferido.data.tipo];
+  const bytes = new Uint8Array(await arquivo.slice(0, comeco.length).arrayBuffer());
+  return comeco.every((b, i) => bytes[i] === b)
+    ? null
+    : "Este arquivo não é uma imagem JPG ou PNG de verdade.";
+}
+
 export type ProprioCadastroParaGravar = z.infer<typeof esquemaDoProprioCadastro>;
 
 /**

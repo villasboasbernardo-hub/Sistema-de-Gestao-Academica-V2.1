@@ -27,7 +27,11 @@ const servico = createClient(URL_SUPABASE, CHAVE_SERVICO, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
-const CONTAS = { operador: "operador", visualizacao: "visualizacao" } as const;
+const CONTAS = {
+  operador: "operador",
+  visualizacao: "visualizacao",
+  ajudante: "ajudante_administracao_academica",
+} as const;
 type Conta = keyof typeof CONTAS;
 const sessoes = new Map<Conta, SupabaseClient>();
 const sessao = (c: Conta) => sessoes.get(c)!;
@@ -290,14 +294,21 @@ describe("Spec 024 · o rascunho e a publicação com sessão real", () => {
 
   it("publicar trava: a edição da semana publicada é recusada", async () => {
     const s = semanaDez();
-    const publicada = await sessao("operador").rpc("publicar_semana_do_dsa", {
+    const entrada = {
       p_turma: TURMA_ID,
       p_ano: s.ano,
       p_semana: s.semana,
       p_de: s.de,
       p_ate: s.ate,
       p_retrato: { hoje: s.ate, dados: {} },
-    });
+    };
+    /* ⚠️ O caso que discrimina (spec 046, item 7): o Operador salva e não publica; o Ajudante publica. */
+    const pelaOperacao = await sessao("operador").rpc("publicar_semana_do_dsa", entrada);
+    expect(pelaOperacao.error?.code).toBe("42501");
+    expect((pelaOperacao.error as { hint?: string } | null)?.hint).toBe(
+      "dsa_so_o_encarregado_publica",
+    );
+    const publicada = await sessao("ajudante").rpc("publicar_semana_do_dsa", entrada);
     expect(publicada.error).toBeNull();
     const nova = await sessao("operador").rpc("gravar_rascunho_do_dsa", {
       p_operacoes: [
@@ -306,6 +317,23 @@ describe("Spec 024 · o rascunho e a publicação com sessão real", () => {
     });
     expect(nova.error?.code).toBe("23514");
     expect((nova.error as { hint?: string } | null)?.hint).toBe("semana_do_dsa_publicada");
+  });
+
+  it("na alteração, o Operador salva e não registra; e vê o nome de quem salvou, não a conta", async () => {
+    const s = semanaDez();
+    const daSemana = { p_turma: TURMA_ID, p_ano: s.ano, p_semana: s.semana };
+    const comDatas = { ...daSemana, p_de: s.de, p_ate: s.ate };
+    expect((await sessao("operador").rpc("iniciar_alteracao_do_dsa", daSemana)).error).toBeNull();
+    expect((await sessao("operador").rpc("salvar_semana_do_dsa", comDatas)).error).toBeNull();
+    const registrar = await sessao("operador").rpc("registrar_alteracao_do_dsa", comDatas);
+    expect(registrar.error?.code).toBe("42501");
+    const lidos = await sessao("ajudante").rpc("assinantes_do_dsa", daSemana);
+    expect((lidos.data as { papel: string; nome: string }[]).map((l) => [l.papel, l.nome])).toEqual(
+      expect.arrayContaining([
+        ["salvou", `${MARCA} operador`],
+        ["sessao", `${MARCA} ajudante`],
+      ]),
+    );
   });
 
   it("a trilha não se escreve nem se apaga direto", async () => {

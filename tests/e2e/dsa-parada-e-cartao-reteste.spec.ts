@@ -30,7 +30,7 @@ const TELAS = [
   { width: 375, height: 812 },
 ] as const;
 
-let OPERADOR = "";
+let ENCARREGADO = "";
 let S: DsaSemeado;
 let MARCA = "";
 let turmaId = "";
@@ -81,23 +81,23 @@ async function arquivamento(acao: "arquivar" | "desarquivar"): Promise<void> {
 test.beforeAll(async ({}, info) => {
   const p = info.workerIndex;
   MARCA = `rt-p${p}-${Date.now().toString(36)}`;
-  OPERADOR = emailDeTeste("reteste-b24", p);
-  await criarConta(OPERADOR, `USR-RB24-${p}`, "operador", "geral");
-  S = await semearDsa(p, OPERADOR);
+  ENCARREGADO = emailDeTeste("reteste-b24", p);
+  await criarConta(ENCARREGADO, `USR-RB24-${p}`, "encarregado_administracao_academica", "geral");
+  S = await semearDsa(p, ENCARREGADO);
   turmaId = await idDaTurma(S.turmaComRelogio);
   turmaArquivadaId = await idDaTurma(S.turmaSemRelogio);
 });
 
 test.afterAll(async () => {
   await limparDsa(S);
-  await apagarConta(OPERADOR);
+  await apagarConta(ENCARREGADO);
 });
 
 async function abrirASemana(
   page: Page,
   da: { readonly semana: number; readonly segunda: string },
 ): Promise<void> {
-  await irAFichaDaTurma(page, OPERADOR, S.turmaComRelogio);
+  await irAFichaDaTurma(page, ENCARREGADO, S.turmaComRelogio);
   await page.locator('[data-slot="abrir-o-dsa"]').click();
   await irParaASemanaDoDia(page, da.segunda, da.semana, ANO);
   await destravarASemana(page);
@@ -110,7 +110,7 @@ const celula = (page: Page, ta: number, dia: string) =>
   );
 
 async function abrirOCalendario(page: Page): Promise<void> {
-  await entrar(page, OPERADOR, "/inicio");
+  await entrar(page, ENCARREGADO, "/inicio");
   await page
     .getByRole("navigation", { name: "Navegação principal" })
     .getByRole("link", { name: "Atividades", exact: true })

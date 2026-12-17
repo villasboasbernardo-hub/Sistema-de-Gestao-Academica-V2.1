@@ -179,9 +179,15 @@ export function QuadroDeApoinst({
       celula: (l) => (
         <span data-slot="periodo-realizado">
           {periodo(l.primeiroLancamento, l.ultimoLancamento)}
+          {l.proximoLancamento ? (
+            <span className="text-texto-suave block text-xs" data-slot="proxima-data-da-apoinst">
+              próxima: {dataParaLeitura(l.proximoLancamento)}
+            </span>
+          ) : null}
         </span>
       ),
     },
+    { chave: "local", titulo: "Local", celula: (l) => l.locais.join(", ") || "—" },
     {
       chave: "ta",
       titulo: "TA",

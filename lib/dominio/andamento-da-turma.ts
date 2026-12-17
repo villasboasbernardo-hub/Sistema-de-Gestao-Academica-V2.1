@@ -74,8 +74,8 @@ export type TurmaParaAndamento = {
   /** CHD executada, em TA — de lançamento, nunca de planejamento. */
   readonly executada: number;
   /**
-   * Spec 024 (D-9): o primeiro dia da capacidade, quando ela não começa amanhã — o início da etapa presencial da turma
-   * semipresencial que ainda não chegou (`contagemDaTurma`). Ausente: amanhã.
+   * O primeiro dia da capacidade, quando ela não começa amanhã (`contagemDaTurma`): o início da turma que ainda não
+   * começou (emenda da `RN-SALDO-01`, spec 046) ou o da etapa presencial da semipresencial (spec 024, D-9). Ausente: amanhã.
    */
   readonly inicioDaCapacidade?: string | null;
 };
@@ -515,7 +515,7 @@ export function andamentoDaTurma(
    *    Num sábado ou domingo nada muda — os dias úteis começam na segunda dos dois jeitos.
    */
   const amanha = diaSeguinte(hoje);
-  /* Spec 024 (D-9): a etapa presencial que ainda não começou conta do início dela. */
+  /* A turma, ou a etapa presencial, que ainda não começou conta do início dela. */
   const inicio =
     turma.inicioDaCapacidade && turma.inicioDaCapacidade > amanha
       ? turma.inicioDaCapacidade
@@ -622,6 +622,8 @@ export function contagemDaTurma(
     readonly prevista: number;
     readonly executada: number;
     readonly dataTermino: string | null;
+    /** O primeiro dia da turma: a que ainda não começou conta os dias úteis dele, e não de amanhã (`RN-SALDO-01`). */
+    readonly dataInicio: string | null;
   },
   presencial: ContagemPresencial | null,
 ): {
@@ -635,7 +637,7 @@ export function contagemDaTurma(
     prevista: turma.prevista,
     executada: turma.executada,
     dataTermino: turma.dataTermino,
-    inicioDaCapacidade: null,
+    inicioDaCapacidade: turma.dataInicio,
   };
   if (turma.modalidade !== "semipresencial") return { ...comoVeio, aviso: null };
   if (presencial === null || presencial.disciplinasMarcadas === 0)

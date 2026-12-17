@@ -18,6 +18,7 @@
  *    Villas Boas, 29/10/2026. Ícones, com o mesmo `data-slot` de antes; os itens ganham um respiro dos dois lados para
  *    que a seta nunca fique sobre o conteúdo. *Pausar* também virou ícone, ao lado do *N de M*, embaixo. Vale para os
  *    dois carrosséis do Início, porque é um componente só.
+ * ⚠️ **AS SETAS SÃO CHEIAS E GRANDES** (spec 046, item 1): em contorno, sobre o fundo claro, quase não se viam.
  * ⚠️ **A TELA CHEIA É DO CARROSSEL** (Bloco 15, `FR-001`, D-2, D-3 e D-22), quando quem o usa pede (`telaCheia`): clicar
  *    num item — ou focá-lo e apertar `Enter` ou `Espaço` — abre uma sobreposição na janela inteira com o **mesmo
  *    elemento** do item (o servidor o mandou uma vez só; a tela cheia o desenha de novo), *Sair da tela cheia* no canto
@@ -247,7 +248,8 @@ export function Carrossel({
               acao="voltar"
               rotulo={`Item anterior: ${rotulo}`}
               ladoDaDica="right"
-              className="absolute top-1/2 left-0 -translate-y-1/2"
+              variante="padrao"
+              className="absolute top-1/2 left-0 size-10 -translate-y-1/2 [&_svg]:size-6"
               onClick={() => definirAtual(anteriorDe)}
               data-slot="carrossel-anterior"
             />
@@ -255,7 +257,8 @@ export function Carrossel({
               acao="avancar"
               rotulo={`Item seguinte: ${rotulo}`}
               ladoDaDica="left"
-              className="absolute top-1/2 right-0 -translate-y-1/2"
+              variante="padrao"
+              className="absolute top-1/2 right-0 size-10 -translate-y-1/2 [&_svg]:size-6"
               onClick={() => definirAtual((i) => seguinte(i))}
               data-slot="carrossel-proximo"
             />
@@ -383,7 +386,8 @@ function TelaCheia({
                   acao="voltar"
                   rotulo={`Item anterior: ${titulo}`}
                   ladoDaDica="right"
-                  className="absolute top-1/2 left-2 -translate-y-1/2"
+                  variante="padrao"
+                  className="absolute top-1/2 left-2 size-10 -translate-y-1/2 [&_svg]:size-6"
                   onClick={anterior}
                   data-slot="tela-cheia-anterior"
                 />
@@ -391,7 +395,8 @@ function TelaCheia({
                   acao="avancar"
                   rotulo={`Item seguinte: ${titulo}`}
                   ladoDaDica="left"
-                  className="absolute top-1/2 right-2 -translate-y-1/2"
+                  variante="padrao"
+                  className="absolute top-1/2 right-2 size-10 -translate-y-1/2 [&_svg]:size-6"
                   onClick={seguinte}
                   data-slot="tela-cheia-proximo"
                 />

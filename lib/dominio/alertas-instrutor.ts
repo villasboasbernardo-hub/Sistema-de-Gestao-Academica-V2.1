@@ -29,7 +29,8 @@ import { temCapacitacao, type CapacitacaoDoInstrutor } from "./capacitacao-didat
 import type { FaixaDoRegime } from "./carga-horaria";
 
 export type AlertaDoInstrutor = {
-  readonly chave: "acima-da-faixa" | "sem-capacitacao";
+  readonly chave:
+    "acima-da-faixa" | "sem-capacitacao" | "disciplinas-a-frente" | "disciplinas-atrasadas";
   readonly titulo: string;
   readonly detalhes: readonly string[];
 };

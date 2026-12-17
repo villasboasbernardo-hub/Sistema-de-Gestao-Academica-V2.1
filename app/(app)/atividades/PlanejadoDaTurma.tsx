@@ -131,7 +131,7 @@ export async function PalestrasDeUmaTurma({
             ? "O currículo da turma não traz AEC prevista."
             : `${n.cumpridas} de ${n.previstas} AEC previstas do currículo cumpridas`}
           {n.obrigatoriasPendentes > 0
-            ? ` · ${n.obrigatoriasPendentes} obrigatória(s) a cumprir`
+            ? ` · ${n.obrigatoriasPendentes} obrigatória${n.obrigatoriasPendentes === 1 ? "" : "s"} a cumprir`
             : ""}
           {` · ${n.avulsas} fora do currículo`}
           {contexto.somenteLeitura ? ` · situação em ${dataParaLeitura(contexto.hoje)}` : ""}.

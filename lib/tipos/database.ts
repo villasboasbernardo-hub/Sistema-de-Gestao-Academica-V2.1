@@ -60,6 +60,7 @@ export type Database = {
           curriculo_id: string
           curso_id: string
           disciplina_id: string | null
+          do_proens: boolean
           editado_em: string | null
           editado_por: string | null
           fonte_arquivo: string | null
@@ -82,6 +83,7 @@ export type Database = {
           curriculo_id: string
           curso_id: string
           disciplina_id?: string | null
+          do_proens?: boolean
           editado_em?: string | null
           editado_por?: string | null
           fonte_arquivo?: string | null
@@ -104,6 +106,7 @@ export type Database = {
           curriculo_id?: string
           curso_id?: string
           disciplina_id?: string | null
+          do_proens?: boolean
           editado_em?: string | null
           editado_por?: string | null
           fonte_arquivo?: string | null
@@ -3674,6 +3677,7 @@ export type Database = {
           endereco_numero: string | null
           esp_hab_obs: string | null
           formacao_principal_secundaria: string | null
+          foto_caminho: string | null
           id: string
           nip: string | null
           nivel_escolaridade: string | null
@@ -3726,6 +3730,7 @@ export type Database = {
           endereco_numero?: string | null
           esp_hab_obs?: string | null
           formacao_principal_secundaria?: string | null
+          foto_caminho?: string | null
           id?: string
           nip?: string | null
           nivel_escolaridade?: string | null
@@ -3778,6 +3783,7 @@ export type Database = {
           endereco_numero?: string | null
           esp_hab_obs?: string | null
           formacao_principal_secundaria?: string | null
+          foto_caminho?: string | null
           id?: string
           nip?: string | null
           nivel_escolaridade?: string | null
@@ -4094,6 +4100,98 @@ export type Database = {
           valor_depois?: string | null
         }
         Relationships: []
+      }
+      palestras_do_proens: {
+        Row: {
+          criado_em: string
+          criado_por: string | null
+          editado_em: string | null
+          editado_por: string | null
+          epoca_fim: string | null
+          epoca_inicio: string | null
+          id: string
+          prevista_id: string
+          secao: string
+          status: Database["public"]["Enums"]["status_registro"]
+          turma_id: string
+        }
+        Insert: {
+          criado_em?: string
+          criado_por?: string | null
+          editado_em?: string | null
+          editado_por?: string | null
+          epoca_fim?: string | null
+          epoca_inicio?: string | null
+          id?: string
+          prevista_id: string
+          secao: string
+          status?: Database["public"]["Enums"]["status_registro"]
+          turma_id: string
+        }
+        Update: {
+          criado_em?: string
+          criado_por?: string | null
+          editado_em?: string | null
+          editado_por?: string | null
+          epoca_fim?: string | null
+          epoca_inicio?: string | null
+          id?: string
+          prevista_id?: string
+          secao?: string
+          status?: Database["public"]["Enums"]["status_registro"]
+          turma_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "palestras_do_proens_prevista_id_fkey"
+            columns: ["prevista_id"]
+            isOneToOne: false
+            referencedRelation: "aec_previstas_curriculo"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "palestras_do_proens_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "turmas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "palestras_do_proens_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "vw_carga_horaria_turma"
+            referencedColumns: ["turma_id"]
+          },
+          {
+            foreignKeyName: "palestras_do_proens_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "vw_carga_presencial_turma"
+            referencedColumns: ["turma_id"]
+          },
+          {
+            foreignKeyName: "palestras_do_proens_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "vw_conformidade_tetos"
+            referencedColumns: ["turma_id"]
+          },
+          {
+            foreignKeyName: "palestras_do_proens_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "vw_disciplinas_execucao"
+            referencedColumns: ["turma_id"]
+          },
+          {
+            foreignKeyName: "palestras_do_proens_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "vw_turmas_rotulo"
+            referencedColumns: ["turma_id"]
+          },
+        ]
       }
       perfil_permissao: {
         Row: {
@@ -7195,6 +7293,16 @@ export type Database = {
         Args: { p_curriculo_id: string; p_hoje: string }
         Returns: undefined
       }
+      assinantes_do_dsa: {
+        Args: { p_ano: number; p_semana: number; p_turma: string }
+        Returns: {
+          especialidade: string
+          nome: string
+          papel: string
+          perfil: string
+          posto: string
+        }[]
+      }
       capacidades_do_banco: { Args: never; Returns: string[] }
       chd_da_turma_ate: {
         Args: { p_ate: string }
@@ -7631,6 +7739,16 @@ export type Database = {
         Args: { p_ate: string; p_de: string; p_turma: string }
         Returns: number
       }
+      rascunhos_por_salvar_na_semana: {
+        Args: {
+          p_ano: number
+          p_ate: string
+          p_de: string
+          p_semana: number
+          p_turma: string
+        }
+        Returns: number
+      }
       rastro_da_conta: {
         Args: { p_conta_alvo_id: string }
         Returns: {
@@ -7692,6 +7810,16 @@ export type Database = {
         Returns: undefined
       }
       registrar_acesso: { Args: never; Returns: undefined }
+      registrar_alteracao_do_dsa: {
+        Args: {
+          p_ano: number
+          p_ate: string
+          p_de: string
+          p_semana: number
+          p_turma: string
+        }
+        Returns: number
+      }
       registrar_vigencia_regime: {
         Args: { p_curso_id: string; p_vigencia: Json }
         Returns: {

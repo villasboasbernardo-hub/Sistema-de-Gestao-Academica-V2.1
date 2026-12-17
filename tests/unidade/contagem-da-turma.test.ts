@@ -49,6 +49,7 @@ describe("FR-020 · a semipresencial conta só a etapa presencial", () => {
     modalidade: "semipresencial",
     prevista: 400,
     executada: 120,
+    dataInicio: "2026-02-02",
     dataTermino: "2026-12-18",
   };
   const etapa = { inicioEtapa: "2026-10-26", terminoEtapa: "2026-10-30" };
@@ -81,7 +82,7 @@ describe("FR-020 · a semipresencial conta só a etapa presencial", () => {
       prevista: 400,
       executada: 120,
       dataTermino: "2026-12-18",
-      inicioDaCapacidade: null,
+      inicioDaCapacidade: "2026-02-02",
       aviso: "sem_marca",
     });
   });
@@ -98,7 +99,7 @@ describe("FR-020 · a semipresencial conta só a etapa presencial", () => {
       prevista: 400,
       executada: 120,
       dataTermino: "2026-12-18",
-      inicioDaCapacidade: null,
+      inicioDaCapacidade: "2026-02-02",
       aviso: "sem_etapa",
     });
   });
@@ -127,5 +128,58 @@ describe("FR-020 · a semipresencial conta só a etapa presencial", () => {
       "2026-10-20",
     );
     expect(a.diasUteis).toBe(5);
+  });
+});
+
+/*
+ * RN-SALDO-01, emenda de 17/12/2026. CONTA: a turma vai de seg 04/01/2027 a sex 15/01/2027 → 10 dias úteis × 8 TA = 80 TA.
+ * Contando de amanhã (ter 08/12/2026) seriam 29 dias úteis e o saldo sairia inflado em 152 TA.
+ */
+describe("RN-SALDO-01 · a turma que ainda não começou conta do início dela", () => {
+  const andamentoEm = (hoje: string) => {
+    const c = contagemDaTurma(
+      {
+        modalidade: "presencial",
+        prevista: 80,
+        executada: 0,
+        dataInicio: "2027-01-04",
+        dataTermino: "2027-01-15",
+      },
+      null,
+    );
+    return andamentoDaTurma(
+      { status: "planejada", ...c, modalidade: "presencial" },
+      REGIME,
+      [],
+      hoje,
+    );
+  };
+  it("antes do início: os 10 dias úteis da turma, e não os de hoje até lá", () => {
+    const a = andamentoEm("2026-12-07");
+    expect(a.diasUteis).toBe(10);
+    expect(a.saldo).toBe(0);
+  });
+  it("na véspera e no primeiro dia: nada muda em relação à conta de amanhã", () => {
+    expect(andamentoEm("2027-01-03").diasUteis).toBe(10);
+    expect(andamentoEm("2027-01-04").diasUteis).toBe(9);
+  });
+  it("sem data de início: conta de amanhã, como antes", () => {
+    const c = contagemDaTurma(
+      {
+        modalidade: "presencial",
+        prevista: 80,
+        executada: 0,
+        dataInicio: null,
+        dataTermino: "2027-01-15",
+      },
+      null,
+    );
+    const a = andamentoDaTurma(
+      { status: "planejada", ...c, modalidade: "presencial" },
+      REGIME,
+      [],
+      "2026-12-07",
+    );
+    expect(a.diasUteis).toBe(29);
   });
 });

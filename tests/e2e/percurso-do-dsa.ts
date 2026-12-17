@@ -133,7 +133,7 @@ export async function publicarASemana(page: Page): Promise<void> {
     await expect(situacaoDoDsa(page)).toHaveAttribute("data-situacao", "registrado");
     await page.locator('[data-slot="publicar-semana"]').click();
     await page
-      .locator('[data-slot="dialogo-confirmacao"]')
+      .locator('[data-slot="formulario-da-publicacao"]')
       .getByRole("button", { name: "Publicar" })
       .click();
   }

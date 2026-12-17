@@ -43,6 +43,7 @@ import {
 import {
   ROTULO_DA_SITUACAO_DA_PREVISTA,
   ehCumprida,
+  obrigatoriaPendente,
   type LinhaDaPrevista,
   type QuadroDasPrevistas,
   type SituacaoDaPrevista,
@@ -89,6 +90,8 @@ export type AvulsaNaTela = {
   readonly ta: number;
   readonly responsavel: string | null;
   readonly local: string | null;
+  /** O tempo dela já passou (`jaOcorreu`)? Senão, está planejada. */
+  readonly realizado: boolean;
   readonly descricao: string | null;
   /** Como a linha conta (AEC, TAD, TR, TA da disciplina); `null` quando a categoria gravada não é de atividade. */
   readonly comoConta: ComoConta | null;
@@ -126,19 +129,25 @@ export type LinhaDeApoinst = LinhaDaApoinst & {
 };
 
 /** As situações que o filtro da aba Palestras oferece («Cumprida» junta a cumprida pelo DSA e a à mão). */
-export const SITUACOES_DO_FILTRO_DE_PALESTRAS = ["a_cumprir", "em_andamento", "cumprida"] as const;
+export const SITUACOES_DO_FILTRO_DE_PALESTRAS = [
+  "a_cumprir",
+  "planejada",
+  "em_andamento",
+  "cumprida",
+] as const;
 export type SituacaoNoFiltroDePalestras = (typeof SITUACOES_DO_FILTRO_DE_PALESTRAS)[number];
 
 export const ROTULO_DA_SITUACAO_NO_FILTRO_DE_PALESTRAS: Readonly<
   Record<SituacaoNoFiltroDePalestras, string>
 > = {
   a_cumprir: "A cumprir",
+  planejada: "Planejada",
   em_andamento: "Em andamento",
   cumprida: "Cumprida",
 };
 
 export function situacaoNoFiltroDePalestras(s: SituacaoDaPrevista): SituacaoNoFiltroDePalestras {
-  return ehCumprida(s) ? "cumprida" : s === "em_andamento" ? "em_andamento" : "a_cumprir";
+  return s === "cumprida_a_mao" ? "cumprida" : s;
 }
 
 /** O valor da URL é uma situação DESTA aba? (o parâmetro `situacao` é um só para Palestras e APOINST). */
@@ -260,6 +269,7 @@ export type NumerosDasPalestras = {
   readonly cumpridas: number;
   readonly cumpridasAMao: number;
   readonly emAndamento: number;
+  readonly planejadas: number;
   readonly aCumprir: number;
   readonly obrigatoriasPendentes: number;
   readonly avulsas: number;
@@ -276,7 +286,9 @@ export function numerosDasPalestras(
   avulsas: readonly AvulsaDaAba[],
 ): NumerosDasPalestras {
   const conta = (s: SituacaoDaPrevista) => linhas.filter((l) => l.situacao === s).length;
-  const porSituacao = (["a_cumprir", "em_andamento", "cumprida", "cumprida_a_mao"] as const)
+  const porSituacao = (
+    ["a_cumprir", "planejada", "em_andamento", "cumprida", "cumprida_a_mao"] as const
+  )
     .map((s) => ({ nome: ROTULO_DA_SITUACAO_DA_PREVISTA[s], valor: conta(s) }))
     .filter((f) => f.valor > 0);
   return {
@@ -284,8 +296,9 @@ export function numerosDasPalestras(
     cumpridas: linhas.filter((l) => ehCumprida(l.situacao)).length,
     cumpridasAMao: conta("cumprida_a_mao"),
     emAndamento: conta("em_andamento"),
+    planejadas: conta("planejada"),
     aCumprir: conta("a_cumprir"),
-    obrigatoriasPendentes: linhas.filter((l) => l.obrigatoria && !ehCumprida(l.situacao)).length,
+    obrigatoriasPendentes: linhas.filter(obrigatoriaPendente).length,
     avulsas: avulsas.length,
     taDasAvulsas: avulsas.reduce((s, a) => s + a.ta, 0),
     taDasAvulsasNaAec: avulsas.reduce((s, a) => s + (a.comoConta === "AEC" ? a.ta : 0), 0),

@@ -25,6 +25,7 @@
  */
 "use client";
 
+import { BarraDeProgresso } from "@/components/ciaara/barra-de-progresso";
 import { TabelaDensa, type Coluna } from "@/components/ciaara/tabela-densa";
 import { percentualExecutado } from "@/lib/dominio/andamento-da-turma";
 import { dataParaLeitura } from "@/lib/formato/data";
@@ -158,7 +159,18 @@ function colunas(
       celula: (l) => {
         const pct = percentualExecutado(l.cargaHorariaTempos, l.temposExecutados);
         /* veste: dica de ausência — a disciplina sem CH prevista não tem percentual, e não tem 0 % */
-        return pct === null ? <span className="text-texto-tenue">—</span> : `${pct} %`;
+        return pct === null ? (
+          <span className="text-texto-tenue">—</span>
+        ) : (
+          <span className="flex items-center justify-end gap-2" data-slot="progresso-da-disciplina">
+            <BarraDeProgresso
+              valor={pct}
+              className="w-20"
+              rotuloAcessivel={`${l.nomeDisciplina}: ${l.temposExecutados} de ${l.cargaHorariaTempos} TA`}
+            />
+            <span className="w-12 text-right tabular-nums">{pct} %</span>
+          </span>
+        );
       },
     },
     {

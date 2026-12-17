@@ -33,6 +33,7 @@ import { compararCodigoNatural } from "@/lib/dominio/ordem-natural";
 import type { TetosDaTurma } from "@/lib/dominio/tetos-da-turma";
 
 import type { AtividadeParaEstatistica } from "./estatisticas";
+import type { AndamentoNoDsa } from "./ja-ocorreu";
 
 /** Uma atividade da lista, já com o tipo pelo rótulo, a turma, o curso e o responsável resolvidos. */
 export type AtividadeDaLista = {
@@ -41,6 +42,8 @@ export type AtividadeDaLista = {
   readonly data: string;
   readonly taInicial: number | null;
   readonly tempos: number | null;
+  /** Planejada até o tempo dela passar (Bloco 30, item 6) — derivado da data e do horário, nunca gravado. */
+  readonly andamento: AndamentoNoDsa;
   readonly categoria: CategoriaDeAtividade;
   readonly contaComo: ContaComo | null;
   /** O VALOR do tipo (a chave do catálogo); na linha histórica sem tipo, o `subtipo`. */
@@ -64,6 +67,8 @@ export type AtividadeDaLista = {
   readonly disciplinaRotulo: string | null;
   readonly atividadePrevistaId: string | null;
   readonly apoinstId: string | null;
+  /** A APOINST do PROENS que a linha cumpre (o catálogo do Bloco 22); `apoinstId` é a planejada antiga. */
+  readonly apoinstEventoId: string | null;
   /** O nome da AEC prevista ou da APOINST que a linha cumpre (quando a leitura alcançou). */
   readonly vinculoNome: string | null;
 };
@@ -143,9 +148,13 @@ export function classificacaoDaLinha(
 
 /** A linha cumpre algo planejado (a AEC prevista ou a APOINST)? */
 export function vinculoDaLinha(
-  linha: Pick<AtividadeDaLista, "atividadePrevistaId" | "apoinstId">,
+  linha: Pick<AtividadeDaLista, "atividadePrevistaId" | "apoinstId" | "apoinstEventoId">,
 ): Vinculo {
-  return linha.atividadePrevistaId !== null || linha.apoinstId !== null ? "do_curriculo" : "avulsa";
+  return linha.atividadePrevistaId !== null ||
+    linha.apoinstId !== null ||
+    linha.apoinstEventoId !== null
+    ? "do_curriculo"
+    : "avulsa";
 }
 
 /** Para comparar texto: sem maiúsculas, sem acento, sem espaço sobrando. */

@@ -120,6 +120,8 @@ import { AbasDeVersao } from "./AbasDeVersao";
 import { NotasDaPublicacao } from "./NotasDaPublicacao";
 import { PapelDaVersao } from "./PapelDaVersao";
 import { lerAutoriaDaSemana } from "./autoria";
+import { rubricaResolvida } from "@/lib/dominio/dsa/assinatura-editada";
+import { lerAssinaturasDaSemana } from "./assinantes";
 import { lerPublicacaoDaSemana } from "./publicacao";
 import { PainelDeSituacao } from "./PainelDeSituacao";
 import { AcompanhamentoDeApoinst } from "./AcompanhamentoDeApoinst";
@@ -378,6 +380,7 @@ export default async function SemanaDoDsa({
     publicacao.eventos,
     publicacao.rascunhos,
     documentoDifere,
+    publicacao.porSalvar,
   );
   /*
    * Bloco 15 (`FR-007`): as abas — a Minuta e as versões publicadas — e a que o `?versao=` pede (Minuta, com aviso,
@@ -471,6 +474,18 @@ export default async function SemanaDoDsa({
   const arquivada = arquivamentoRes.error !== null || arquivamentoRes.data !== null;
   /* Spec 024 (RP-5): quem lança o DSA da turma salva, publica e altera — e a semana publicada não aceita lançamento. */
   const podeOperarAPublicacao = pode(permissoes, "registros_aula", "criar") && !arquivada;
+  /* Spec 046 (item 7): no banco com a regra nova, publicar é do Encarregado e do Ajudante, e a alteração só conta publicada. */
+  const peloEncarregado = publicacao.porSalvar !== null;
+  const podePublicar =
+    podeOperarAPublicacao && (!peloEncarregado || pode(permissoes, "publicacao_do_dsa", "editar"));
+  const esperaPublicacao =
+    peloEncarregado &&
+    situacaoDaPublicacao.naoSalvos === 0 &&
+    (situacaoDaPublicacao.podePublicarAlteracao
+      ? situacaoDaPublicacao.alteracaoSalva && situacaoDaPublicacao.rascunhos > 0
+      : situacaoDaPublicacao.podePublicar &&
+        publicacao.eventos.some((e) => e.tipo === "salvo") &&
+        lida.temLancamentoSalvo);
   const podeLancar = podeOperarAPublicacao && !situacaoDaPublicacao.travada;
 
   /*
@@ -479,7 +494,7 @@ export default async function SemanaDoDsa({
    * verdade sobre o que **vai** sair — e não um palpite sobre o que talvez saia.
    */
   /* ⚠️ A MESMA montagem da rota `/print/dsa` — a grade da tela e a do papel saem do mesmo objeto. */
-  const documento = montarDocumentoDoDsa({
+  const montado = montarDocumentoDoDsa({
     codigoDaTurma: codigo,
     turma,
     cursoId,
@@ -490,6 +505,27 @@ export default async function SemanaDoDsa({
     /* A tela mostra todas as linhas da semana, para que se possa lançar num tempo que o papel ainda não tem. */
     minimoDeTempos: lida.semana.linhas,
   });
+  /* Publicada e travada, quem assina é quem assinou: as do papel publicado, e não as de quem abre a tela (spec 046, item 7). */
+  const doPapelPublicado = situacaoDaPublicacao.travada
+    ? (
+        publicacao.eventos.findLast((e) => e.numero === situacaoDaPublicacao.versaoVigente)
+          ?.dados as { readonly assinaturas?: typeof montado.assinaturas } | null | undefined
+      )?.assinaturas
+    : undefined;
+  const documento = {
+    ...montado,
+    assinaturas:
+      doPapelPublicado ??
+      (await lerAssinaturasDaSemana(supabase, {
+        turmaId,
+        ano: escolha.ano,
+        numero: escolha.numero,
+        responsaveis: extras.responsaveis,
+        cadastradas: montado.assinaturas,
+        publica: podePublicar,
+        porSalvar: situacaoDaPublicacao.naoSalvos > 0,
+      })),
+  };
   const assinaturas = documento.assinaturas;
   const impresso = documento.dias;
   /* ⚠️ As linhas de Estudo Individual não contam: elas existem mesmo na semana vazia. */
@@ -621,6 +657,16 @@ export default async function SemanaDoDsa({
           sabadoAberto={lida.sabadoAberto}
           situacao={situacaoDaPublicacao}
           podeOperar={podeOperarAPublicacao && !publicacao.erro}
+          podePublicar={podePublicar}
+          contaSoPublicada={peloEncarregado}
+          rubricas={
+            peloEncarregado
+              ? {
+                  esquerda: rubricaResolvida(assinaturas.esquerda, usuario?.nome ?? null),
+                  direita: rubricaResolvida(assinaturas.direita, usuario?.nome ?? null),
+                }
+              : null
+          }
           podeLancar={podeLancar}
           regime={lida.regimeDaSemana}
           regimesOferecidos={lida.regimesOferecidos}
@@ -681,6 +727,9 @@ export default async function SemanaDoDsa({
       <NotasDaPublicacao
         situacao={situacaoDaPublicacao}
         podeOperar={podeOperarAPublicacao && !publicacao.erro}
+        podePublicar={podePublicar}
+        esperaPublicacao={esperaPublicacao}
+        contaSoPublicada={peloEncarregado}
       />
       {escolhaDaVersao.aviso ? (
         <p role="status" className="text-sm text-atrasado-tinta" data-slot="aviso-de-versao">
@@ -836,11 +885,11 @@ export default async function SemanaDoDsa({
               alteracaoSalva={situacaoDaPublicacao.alteracaoSalva}
               temLancamentoSalvo={lida.temLancamentoSalvo}
             />
-            {situacaoDaPublicacao.rascunhos > 0 ? (
+            {situacaoDaPublicacao.naoSalvos > 0 ? (
               <span className="text-atrasado-tinta text-xs font-medium" data-slot="nao-salvos">
-                {situacaoDaPublicacao.rascunhos} lançamento
-                {situacaoDaPublicacao.rascunhos === 1 ? "" : "s"} não salvo
-                {situacaoDaPublicacao.rascunhos === 1 ? "" : "s"}
+                {situacaoDaPublicacao.naoSalvos} lançamento
+                {situacaoDaPublicacao.naoSalvos === 1 ? "" : "s"} não salvo
+                {situacaoDaPublicacao.naoSalvos === 1 ? "" : "s"}
               </span>
             ) : null}
           </span>
@@ -893,6 +942,11 @@ export default async function SemanaDoDsa({
               cursoId={cursoId}
               salaDaTurma={(turma.sala_alocada as string | null) ?? null}
               podeLancar={podeLancar}
+              rotuloDoRascunho={
+                peloEncarregado && situacaoDaPublicacao.podePublicarAlteracao
+                  ? "não publicado"
+                  : "não salvo"
+              }
               leituraIncompleta={leitura.motivo}
               unidades={lida.unidades}
               atribuicoesPorUe={lida.atribuicoesPorUe}

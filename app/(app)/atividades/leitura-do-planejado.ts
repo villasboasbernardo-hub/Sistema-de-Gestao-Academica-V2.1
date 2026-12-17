@@ -24,6 +24,7 @@ import {
   type LancamentoDaApoinst,
   type QuadroDaApoinst,
 } from "@/lib/dominio/atividades/apoinst";
+import { jaOcorreu } from "@/lib/dominio/atividades/ja-ocorreu";
 import { VALOR_DO_TIPO_PALESTRA, rotuloDoTipo } from "@/lib/dominio/atividades/grupos";
 import type { MarcacaoDeAtividade } from "@/lib/dominio/atividades/marcacoes";
 import {
@@ -32,15 +33,21 @@ import {
   type AvulsaNaTela,
 } from "@/lib/dominio/atividades/palestras-e-apoinst-na-tela";
 import {
+  previstasDaTurma,
   quadroDasPrevistas,
   type AecPrevista,
   type LancamentoVinculado,
+  type PrevistaNoProens,
   type QuadroDasPrevistas,
 } from "@/lib/dominio/atividades/previstas";
 import { externoComOm } from "@/lib/dominio/atividades/responsavel";
 import { nomeEmTexto } from "@/lib/dominio/nome-instrutor";
+import { hojeNaCiaara } from "@/lib/formato/ano-corrente";
+import { horaNaCiaara } from "@/lib/formato/data";
 import { contagemNaPrimeira, lerTodasAsPaginas } from "@/lib/supabase/paginacao";
 import { criarClienteDeServidor } from "@/lib/supabase/server";
+
+import { lerFimDosTemposDeHoje } from "./fim-dos-tempos-de-hoje";
 
 type Linha = Record<string, unknown>;
 
@@ -64,7 +71,29 @@ const FRASE_DA_FALHA =
   "Não foi possível ler as atividades previstas agora. Recarregue a página; se persistir, procure o suporte.";
 
 const COLUNAS_DO_LANCAMENTO =
-  "codigo, turma_id, data, tempos_consumidos, atividade_prevista_id, apoinst_id, instrutor_id, responsavel_externo, responsavel_externo_om, local, descricao, subtipo, categoria_normativa, conta_como";
+  "codigo, turma_id, data, ta_inicial, tempos_consumidos, atividade_prevista_id, apoinst_id, instrutor_id, responsavel_externo, responsavel_externo_om, local, descricao, subtipo, categoria_normativa, conta_como";
+
+/** A linha já ocorreu? Só lê o horário quando há lançamento hoje (`lerFimDosTemposDeHoje`). */
+async function quemJaOcorreu(
+  supabase: ClienteDaSessao,
+  linhas: readonly Linha[],
+): Promise<(l: Linha) => boolean> {
+  const agora = { dia: hojeNaCiaara(), hora: horaNaCiaara() };
+  const deHoje = linhas.filter((l) => l.data === agora.dia).map((l) => l.turma_id as string);
+  const fim = await lerFimDosTemposDeHoje(supabase, deHoje, agora.dia);
+  return (l) =>
+    jaOcorreu(
+      {
+        data: l.data as string,
+        fim: fim({
+          turmaId: l.turma_id as string,
+          taInicial: (l.ta_inicial as number | null) ?? null,
+          tempos: (l.tempos_consumidos as number | null) ?? null,
+        }),
+      },
+      agora,
+    );
+}
 
 /** Os nomes dos instrutores do cadastro que os lançamentos citam (por id). */
 async function nomesDosInstrutores(
@@ -114,6 +143,50 @@ function marcacaoDaLinha(m: Linha): MarcacaoDeAtividade {
   };
 }
 
+/** O banco anterior à migration não tem a tabela nem a coluna: é «sem PROENS», e não falha (`RN-DEG-01`). */
+const BANCO_SEM_PROENS = new Set(["PGRST205", "42P01", "42703"]);
+
+/** As ligações das turmas com o PROENS do ano, e os ids das previstas que só o PROENS traz. Nulo = a leitura falhou. */
+async function lerProens(
+  supabase: ClienteDaSessao,
+  turmaIds: readonly string[],
+  curriculos: readonly string[],
+): Promise<{
+  readonly ids: ReadonlySet<string>;
+  readonly porTurma: ReadonlyMap<string, ReadonlyMap<string, PrevistaNoProens>>;
+} | null> {
+  if (curriculos.length === 0) return { ids: new Set(), porTurma: new Map() };
+  const [ligacoes, soDoProens] = await Promise.all([
+    supabase
+      .from("palestras_do_proens")
+      .select("turma_id, prevista_id, epoca_inicio, epoca_fim")
+      .in("turma_id", [...turmaIds])
+      .eq("status", "ativo"),
+    supabase
+      .from("aec_previstas_curriculo")
+      .select("id")
+      .in("curriculo_id", [...curriculos])
+      .eq("do_proens", true),
+  ]);
+  for (const { error } of [ligacoes, soDoProens]) {
+    if (error && !BANCO_SEM_PROENS.has(error.code)) return null;
+  }
+  const ids = new Set((soDoProens.data ?? []).map((p) => p.id));
+  const porTurma = new Map<string, Map<string, PrevistaNoProens>>();
+  for (const l of ligacoes.data ?? []) {
+    const daTurma = porTurma.get(l.turma_id) ?? new Map<string, PrevistaNoProens>();
+    daTurma.set(l.prevista_id, {
+      soDoProens: ids.has(l.prevista_id),
+      epoca:
+        l.epoca_inicio !== null && l.epoca_fim !== null
+          ? { inicio: l.epoca_inicio, fim: l.epoca_fim }
+          : null,
+    });
+    porTurma.set(l.turma_id, daTurma);
+  }
+  return { ids, porTurma };
+}
+
 /**
  * As AEC previstas de cada turma (pelo currículo dela), com os lançamentos vinculados e as marcações — e as palestras
  * AVULSAS das mesmas turmas.
@@ -135,7 +208,8 @@ export async function lerPalestrasDasTurmas(
     ...new Set(turmas.map((t) => t.curriculoId).filter((c): c is string => c !== null)),
   ];
 
-  const [previstas, vinculados, avulsas, marcacoes] = await Promise.all([
+  const [proens, previstas, vinculados, avulsas, marcacoes] = await Promise.all([
+    lerProens(supabase, turmaIds, curriculos),
     curriculos.length === 0
       ? Promise.resolve({ data: [] as Linha[], error: null })
       : supabase
@@ -185,12 +259,13 @@ export async function lerPalestrasDasTurmas(
       .eq("status", "ativo")
       .not("atividade_prevista_id", "is", null),
   ]);
-  if (previstas.error || vinculados.error || avulsas.error || marcacoes.error) {
+  if (proens === null || previstas.error || vinculados.error || avulsas.error || marcacoes.error) {
     return { ...vazio, erro: FRASE_DA_FALHA };
   }
 
   const linhasVinculadas = (vinculados.data ?? []) as Linha[];
   const linhasAvulsas = (avulsas.data ?? []) as Linha[];
+  const ocorreu = await quemJaOcorreu(supabase, [...linhasVinculadas, ...linhasAvulsas]);
   const nomes = await nomesDosInstrutores(
     supabase,
     [
@@ -244,6 +319,7 @@ export async function lerPalestrasDasTurmas(
     ta: Number(l.tempos_consumidos ?? 0),
     responsavel: responsavelDaLinha(l, nomes),
     local: (l.local as string | null) ?? null,
+    realizado: ocorreu(l),
     descricao: (l.descricao as string | null) ?? null,
     comoConta: comoContaDaLinha(
       l.categoria_normativa as string | null,
@@ -257,9 +333,15 @@ export async function lerPalestrasDasTurmas(
   /* Os vinculados a AEC prevista fora do quadro da turma: vão para as avulsas, com a marca (não somem). */
   const foraDoQuadro: PalestraAvulsa[] = [];
   for (const t of turmas) {
-    const previstasDaTurma =
-      t.curriculoId === null ? [] : (previstasPorCurriculo.get(t.curriculoId) ?? []);
-    const ativasDaTurma = new Set(previstasDaTurma.map((p) => p.id));
+    const daTurmaPrevistas =
+      t.curriculoId === null
+        ? []
+        : previstasDaTurma(
+            previstasPorCurriculo.get(t.curriculoId) ?? [],
+            proens.ids,
+            proens.porTurma.get(t.id) ?? new Map(),
+          );
+    const ativasDaTurma = new Set(daTurmaPrevistas.map((p) => p.id));
     const daTurma = linhasVinculadas.filter((l) => l.turma_id === t.id);
     for (const l of daTurma) {
       const fora = vinculoForaDoQuadro(
@@ -278,11 +360,12 @@ export async function lerPalestrasDasTurmas(
         ta: Number(l.tempos_consumidos ?? 0),
         responsavel: responsavelDaLinha(l, nomes),
         local: (l.local as string | null) ?? null,
+        realizado: ocorreu(l),
       }));
     quadros.set(
       t.id,
       quadroDasPrevistas({
-        previstas: previstasDaTurma,
+        previstas: daTurmaPrevistas,
         lancamentos,
         marcacoes: todasAsMarcacoes.filter((m) => m.turmaId === t.id),
       }),
@@ -315,14 +398,17 @@ export async function lerApoinstDasTurmas(
     supabase
       .from("apoinst_planejadas")
       .select(
-        "id, codigo, turma_id, nome, inicio_previsto, fim_previsto, ta_previstos, status, instrutor_id, disciplina:disciplinas!apoinst_planejadas_disciplina_id_fkey(id, codigo, cod_disciplina, nome_disciplina)",
+        "id, codigo, turma_id, nome, inicio_previsto, fim_previsto, ta_previstos, status, instrutor_id, evento_id, disciplina:disciplinas!apoinst_planejadas_disciplina_id_fkey(id, codigo, cod_disciplina, nome_disciplina)",
       )
       .in("turma_id", turmaIds)
       .order("inicio_previsto"),
     lerTodasAsPaginas((f) =>
       supabase
         .from("atividades_nao_letivas")
-        .select("codigo, apoinst_id, data, tempos_consumidos", contagemNaPrimeira(f))
+        .select(
+          "codigo, turma_id, apoinst_id, data, ta_inicial, tempos_consumidos, local",
+          contagemNaPrimeira(f),
+        )
         .in("turma_id", turmaIds)
         .eq("status", "ativo")
         .eq("salvo", true)
@@ -372,13 +458,17 @@ export async function lerApoinstDasTurmas(
       fimPrevisto: a.fim_previsto as string,
       taPrevistos: Number(a.ta_previstos),
       ativa: a.status === "ativo",
+      eventoId: (a.evento_id as string | null) ?? null,
     };
   });
+  const ocorreu = await quemJaOcorreu(supabase, (lancamentos.data ?? []) as Linha[]);
   const lancs: LancamentoDaApoinst[] = ((lancamentos.data ?? []) as Linha[]).map((l) => ({
     codigo: l.codigo as string,
     apoinstId: l.apoinst_id as string,
     data: l.data as string,
     ta: Number(l.tempos_consumidos ?? 0),
+    local: (l.local as string | null) ?? null,
+    realizado: ocorreu(l),
   }));
   return {
     quadro: quadroDaApoinst({

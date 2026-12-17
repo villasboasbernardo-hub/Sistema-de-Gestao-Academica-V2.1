@@ -436,6 +436,8 @@ function porChave(
       return "O regime escolhido não é um regime ativo do curso desta turma.";
     case "alteracao_sem_justificativa":
       return "Escreva a justificativa da alteração (ao menos 10 caracteres).";
+    case "dsa_so_o_encarregado_publica":
+      return "O seu perfil salva o DSA, mas não publica: quem publica é o Encarregado ou o Ajudante da divisão.";
     case "dsa_fora_do_alcance":
       return "O seu perfil não lança o DSA desta turma.";
     case "lancamento_salvo_so_pelo_salvar":

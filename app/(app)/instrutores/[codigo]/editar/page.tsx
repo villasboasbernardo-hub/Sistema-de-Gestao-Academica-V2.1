@@ -5,24 +5,25 @@
  * > 24/10/2026 (`docs/correcoes/padroes-de-tela.md`)
  *
  * ⚠️ **O MESMO FORMULÁRIO QUE FICAVA RECOLHIDO NO FIM DA FICHA** (spec 016, FR-010.2): o cadastro funcional, as
- *    disciplinas habilitadas e — para os três perfis que leem a PII — a identificação civil e a residência.
- * ⚠️ **O DADO PESSOAL SÓ É LIDO PELA VISÃO COM PORTEIRO.** Se ela entrega a linha, a sessão é de um dos três perfis que
- *    leem a PII, e só então a seção existe no formulário. Quem decidiu foi o banco.
+ *    disciplinas habilitadas e a foto (spec 046, item 4).
+ * ⚠️ **SEM IDENTIFICAÇÃO CIVIL NEM RESIDÊNCIA** (spec 046, item 3): o sistema não as lê nem as pede.
  * ⚠️ **SEM PERMISSÃO, A TELA DIZ ISSO** — e não mostra um formulário que o banco vai recusar.
  * ⚠️ **SEM MARCADOR DE CLIENTE.** Só o formulário é folha.
  */
 import Link from "next/link";
 
 import { EstadoVazio } from "@/components/ciaara/EstadoVazio";
+import { EnvioDeFoto } from "@/app/(app)/EnvioDeFoto";
 import { NomeInstrutor } from "@/components/ciaara/nome-instrutor";
+import { enviarFotoDoInstrutor, removerFotoDoInstrutor } from "@/lib/acoes/foto-do-instrutor";
 import { permissoesDoPerfil, pode } from "@/lib/autorizacao/matriz";
 import { usuarioDaSessao } from "@/lib/autorizacao/sessao";
 import { criarClienteDeServidor } from "@/lib/supabase/server";
 
-import { COLUNAS_PESSOAIS, valoresFuncionaisDe, valoresPessoaisDe } from "../../campos";
+import { valoresFuncionaisDe } from "../../campos";
 import { comSigla } from "../../catalogo";
 import { FormularioDeInstrutor } from "../../FormularioDeInstrutor";
-import { lerDisponibilidade, lerListasDoCadastro } from "../../listas";
+import { lerDisponibilidade, lerFoto, lerListasDoCadastro } from "../../listas";
 
 const COLUNAS_DA_EDICAO =
   "id, codigo, status, posto_graduacao, esp_hab_obs, nome_completo, categoria, om, nome_guerra, nip, data_nascimento, dep_divisao, data_assuncao_setor, email, regime_trabalho, nivel_escolaridade, formacao_principal_secundaria, capacitacoes_didaticas, capacitacao_didatica_a_corrigir, data_inicio_docencia_mb, data_inicio_docencia_ciaara, ultima_avaliacao_desempenho, data_avaliacao_desempenho, preferencia, antiguidade_declarada, area_conhecimento";
@@ -93,18 +94,14 @@ export default async function EditarInstrutor({ params }: { params: Promise<{ co
     );
   }
 
-  const [{ data: pessoal }, vinculosRes, disponibilidade] = await Promise.all([
-    supabase
-      .from("vw_instrutor_dados_pessoais")
-      .select(COLUNAS_PESSOAIS)
-      .eq("id", instrutor.id)
-      .maybeSingle(),
+  const [vinculosRes, disponibilidade, foto] = await Promise.all([
     supabase
       .from("instrutor_disciplina")
       .select("disciplina_id")
       .eq("instrutor_id", instrutor.id)
       .eq("status", "ativo"),
     lerDisponibilidade(supabase, instrutor.id),
+    lerFoto(supabase, instrutor.id),
   ]);
 
   const catalogo = comSigla(
@@ -139,6 +136,19 @@ export default async function EditarInstrutor({ params }: { params: Promise<{ co
         {voltar}
       </header>
 
+      {foto !== null && instrutor.id !== null ? (
+        <section className="border-borda rounded-ciaara flex flex-col gap-3 border p-4">
+          <h2 className="text-texto text-sm font-medium">Foto</h2>
+          <EnvioDeFoto
+            nome={instrutor.nome_completo ?? ""}
+            fotoUrl={foto.url}
+            temFoto={foto.tem}
+            enviar={enviarFotoDoInstrutor.bind(null, instrutor.id)}
+            remover={removerFotoDoInstrutor.bind(null, instrutor.id)}
+          />
+        </section>
+      ) : null}
+
       {/*
        * ⚠️ SEM AS HABILITAÇÕES LIDAS, NÃO HÁ FORMULÁRIO (RN-DEG-01; revisão do PR #90): ele abriria com todas as disciplinas
        *    desmarcadas, e o *Salvar* sincroniza a lista — desativaria todo vínculo ativo do instrutor sem ninguém ter
@@ -154,9 +164,6 @@ export default async function EditarInstrutor({ params }: { params: Promise<{ co
           modo="edicao"
           instrutorId={instrutor.id}
           iniciais={valoresFuncionaisDe(instrutor)}
-          pessoais={
-            pessoal ? valoresPessoaisDe(pessoal as unknown as Record<string, unknown>) : null
-          }
           postos={(escalaRes.data ?? []).map((e) => e.valor)}
           disciplinas={catalogo.filter((d) => d.ativa)}
           habilitadas={habilitadas}

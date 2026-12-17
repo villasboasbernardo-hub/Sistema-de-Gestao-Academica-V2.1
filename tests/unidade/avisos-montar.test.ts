@@ -132,9 +132,9 @@ describe("§6 · cada quadro de hoje, um módulo e um link", () => {
     });
     expect(avisos.map((a) => [a.modulo, a.chave, a.destino])).toEqual([
       ["turmas", "turmas:sem_sala:T1 2026", "/turmas/T1%202026"],
-      ["instrutores", "instrutores:sem-nip:15", "/instrutores/15"],
       ["instrutores", "instrutores:acima-da-faixa:15", "/instrutores/15"],
       ["instrutores", "instrutores:capacitacao_a_corrigir:15", "/instrutores/15"],
+      ["instrutores", "instrutores:sem-nip:15", "/instrutores/15"],
     ]);
   });
 });

@@ -250,7 +250,7 @@ async function apoinstNoBanco() {
 async function abrirAbaDaTurma(page: Page, rotulo: "Palestras" | "APOINST"): Promise<void> {
   const abas = page.getByRole("tablist", { name: "Seções da turma" });
   await expect(abas.getByRole("tab")).toHaveText([
-    "Ficha",
+    "Disciplinas",
     "Avaliações",
     "Atividades",
     "APOINST",

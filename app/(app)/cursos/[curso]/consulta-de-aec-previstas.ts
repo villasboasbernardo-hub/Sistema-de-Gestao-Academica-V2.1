@@ -12,6 +12,7 @@
  */
 import "server-only";
 
+import { bancoTem } from "@/lib/banco/capacidades";
 import {
   aecPrevistaDoBanco,
   emOrdemDoCurriculo,
@@ -38,10 +39,14 @@ export async function lerAecPrevistasDoCurriculo(
   soAtivas: boolean,
 ): Promise<AecPrevistasLidas> {
   const supabase = await criarClienteDeServidor();
-  const doCurriculo = supabase
+  const todas = supabase
     .from("aec_previstas_curriculo")
     .select(COLUNAS)
     .eq("curriculo_id", curriculoId);
+  /* A que só o PROENS do ano prevê é da turma, e não do currículo (spec 046, item 9). */
+  const doCurriculo = (await bancoTem("palestras_do_proens"))
+    ? todas.eq("do_proens", false)
+    : todas;
   const { data, error } = await (soAtivas ? doCurriculo.eq("status", "ativo") : doCurriculo)
     .order("ordem")
     .order("nome");

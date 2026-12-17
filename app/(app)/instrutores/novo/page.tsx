@@ -6,10 +6,8 @@
  * ⚠️ **QUEM NÃO PODE CRIAR NÃO VÊ O FORMULÁRIO** — e, se chamar a ação por fora da tela, a RLS nega.
  * A ocultação é cortesia; a negação é do banco (`FR-020` e `FR-022` da spec 004).
  *
- * ⚠️ **SEM DADO PESSOAL NO CADASTRO.** Identificação civil e residência são gravadas na ficha, depois
- * de o instrutor existir, e só por quem as lê. Decidir aqui quem as vê exigiria escrever na tela a
- * lista de perfis autorizados — uma segunda declaração de permissão, que o `FR-021` da spec 004
- * proíbe. Na ficha, quem decide é a visão com porteiro: se ela entrega a linha, a seção aparece.
+ * ⚠️ **SEM IDENTIFICAÇÃO CIVIL NEM RESIDÊNCIA** (spec 046, item 3): o sistema não as pede. A foto entra em *Editar*, depois de o
+ * instrutor existir.
  */
 import { EstadoVazio } from "@/components/ciaara/EstadoVazio";
 import { permissoesDoPerfil, pode } from "@/lib/autorizacao/matriz";
@@ -65,17 +63,13 @@ export default async function NovoInstrutor() {
     <section className="flex flex-col gap-4">
       <header className="flex flex-col gap-1">
         <h1 className="text-texto text-lg font-semibold">Novo instrutor</h1>
-        {/* veste: a dica sobre o código e o dado pessoal — texto fixo, nunca dado */}
-        <p className="text-texto-tenue text-xs">
-          O código é gerado pelo sistema. Identificação civil e residência são registradas na ficha,
-          depois do cadastro.
-        </p>
+        {/* veste: a dica sobre o código — texto fixo, nunca dado */}
+        <p className="text-texto-tenue text-xs">O código é gerado pelo sistema.</p>
       </header>
 
       <FormularioDeInstrutor
         modo="novo"
         iniciais={valoresFuncionaisDe(null)}
-        pessoais={null}
         postos={(escala ?? []).map((e) => e.valor)}
         disciplinas={comSigla(disciplinas ?? [], cursos ?? [], curriculos ?? []).filter(
           (d) => d.ativa,

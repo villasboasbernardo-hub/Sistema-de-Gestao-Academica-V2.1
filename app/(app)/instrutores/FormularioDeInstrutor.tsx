@@ -15,14 +15,9 @@
  * ⚠️ AO EDITAR, TODO CAMPO VEM COM O VALOR SALVO (`FR-012`), inclusive o posto que a escala não conhece:
  * ele entra como opção, em vez de sumir e virar "Selecione" — que salvaria em branco por engano.
  *
- * ⚠️ AS MÁSCARAS ASSISTEM A DIGITAÇÃO E NÃO DECIDEM NADA (`FR-024`). NIP, CPF, telefone, RETELMA e CEP
- * se formatam a cada tecla; quem recusa quantidade errada de dígitos é o Zod da Server Action. O valor
+ * ⚠️ A MÁSCARA DO NIP ASSISTE A DIGITAÇÃO E NÃO DECIDE NADA (`FR-024`). O número
+ * se formata a cada tecla; quem recusa quantidade errada de dígitos é o Zod da Server Action. O valor
  * já salvo aparece como está, sem reformatação em lote (spec 025 da v2.0, casos de fronteira).
- *
- * ⚠️ O ESTADO NÃO NASCE COM RJ, E ISTO DIVERGE DA v2.0. Lá, `RJ` vinha pré-selecionado **em modo
- * cadastro**; aqui o cadastro não tem a seção de endereço (ela só existe na ficha, para quem lê a PII).
- * Pré-selecionar `RJ` na edição gravaria um estado em quem nunca informou endereço, a cada vez que
- * alguém salvasse o dado funcional. Registrado em `specs/006-cadastro-de-instrutores/paridade.md`.
  *
  * ⚠️ O PAINEL DE DISCIPLINAS GRAVA DEPOIS DO INSTRUTOR (`FR-022`; spec 019 da v2.0, `FR-007`). Se o
  * cadastro falha, nenhum vínculo é criado; se o cadastro passa, a sincronização vai numa chamada só,
@@ -36,9 +31,8 @@
  * ⚠️ A GRADE DIA × TURNO DO `RF-INSTR-06` É DA SPEC 044 (item 14), e o texto livre `preferencia` continua ao lado dela, como
  * observação: o que já estava escrito não se perde. Sem a coluna no banco, só o texto aparece.
  *
- * ⚠️ O DADO PESSOAL SÓ EXISTE NA TELA DE QUEM O LÊ (`FR-032`). A seção aparece quando a ficha conseguiu
- * ler `vw_instrutor_dados_pessoais` — o banco decidiu, não esta folha. No cadastro ela não aparece: a
- * identificação civil é gravada na ficha, depois de o instrutor existir.
+ * ⚠️ SEM IDENTIFICAÇÃO CIVIL NEM RESIDÊNCIA (spec 046, item 3): o sistema não as pede. A ficha impressa traz esses campos em
+ * branco.
  */
 "use client";
 
@@ -49,22 +43,11 @@ import { useRef, useState } from "react";
 import { BotaoDeIcone } from "@/components/ciaara/botao-de-icone";
 import { CampoObrigatorio, propsDoControle } from "@/components/ciaara/campo-obrigatorio";
 import { DialogoConfirmacao } from "@/components/ciaara/dialogo-confirmacao";
-import {
-  criarInstrutor,
-  editarInstrutor,
-  gravarDadosPessoaisDoInstrutor,
-  sincronizarHabilitacoes,
-} from "@/lib/acoes/instrutor";
-import { ROTULO_DO_REGIME, UFS } from "@/lib/constantes/instrutor";
+import { criarInstrutor, editarInstrutor, sincronizarHabilitacoes } from "@/lib/acoes/instrutor";
+import { ROTULO_DO_REGIME } from "@/lib/constantes/instrutor";
 import { CAPACITACOES_DIDATICAS } from "@/lib/dominio/capacitacao-didatica";
 import type { GradeSemanal } from "@/lib/dominio/disponibilidade-semanal";
-import {
-  mascararCep,
-  mascararCpf,
-  mascararNip,
-  mascararRetelma,
-  mascararTelefone,
-} from "@/lib/formato/mascaras";
+import { mascararNip } from "@/lib/formato/mascaras";
 import { Constants } from "@/lib/tipos/database";
 import { CATEGORIAS_DE_INSTRUTOR, categoriaDeHoje } from "@/lib/dominio/categoria-de-instrutor";
 import {
@@ -87,12 +70,7 @@ import { EscolhaComOutra, valorComOutra } from "./EscolhaComOutra";
 import { GradeDeDisponibilidade } from "./GradeDeDisponibilidade";
 import type { ListasDoCadastro } from "./listas";
 import { PainelDeDisciplinas, type DisciplinaDoPainel } from "./PainelDeDisciplinas";
-import {
-  CAMPOS_FUNCIONAIS,
-  CAMPOS_PESSOAIS,
-  type ValoresFuncionais,
-  type ValoresPessoais,
-} from "./campos";
+import { CAMPOS_FUNCIONAIS, type ValoresFuncionais } from "./campos";
 
 type Tipo = "texto" | "data" | "email" | "area";
 
@@ -197,8 +175,6 @@ export type FormularioDeInstrutorProps = {
   readonly modo: "novo" | "edicao";
   readonly instrutorId?: string;
   readonly iniciais: ValoresFuncionais;
-  /** `null` quando o banco não entregou o dado pessoal a esta sessão — a seção não existe. */
-  readonly pessoais: ValoresPessoais | null;
   /** Os postos da escala de antiguidade, como `config_listas` os entrega. */
   readonly postos: readonly string[];
   /** O catálogo de disciplinas ativas do painel (`FR-022`). */
@@ -215,7 +191,6 @@ export function FormularioDeInstrutor({
   modo,
   instrutorId,
   iniciais,
-  pessoais,
   postos,
   disciplinas,
   habilitadas,
@@ -274,16 +249,6 @@ export function FormularioDeInstrutor({
       setMensagem({ tom: "erro", texto: resultado.erro });
       setEnviando(false);
       return;
-    }
-
-    if (modo === "edicao" && pessoais !== null) {
-      const pessoal = Object.fromEntries(CAMPOS_PESSOAIS.map((c) => [c, ler(c)]));
-      const gravado = await gravarDadosPessoaisDoInstrutor({ id: instrutorId, pessoal });
-      if (!gravado.ok) {
-        setMensagem({ tom: "erro", texto: `Dado funcional gravado. ${gravado.erro}` });
-        setEnviando(false);
-        return;
-      }
     }
 
     const idGravado = modo === "novo" ? resultado.id : instrutorId;
@@ -496,54 +461,6 @@ export function FormularioDeInstrutor({
           tipo="area"
         />
       </Secao>
-
-      {pessoais !== null ? (
-        <Secao titulo="Identificação civil e residência">
-          <Campo id="cpf" rotulo="CPF" valor={pessoais.cpf} mascara={mascararCpf} />
-          <Campo id="rg" rotulo="RG" valor={pessoais.rg} />
-          <Campo id="orgao_emissor" rotulo="Órgão emissor" valor={pessoais.orgao_emissor} />
-          <Campo
-            id="telefone"
-            rotulo="Telefone"
-            valor={pessoais.telefone}
-            mascara={mascararTelefone}
-          />
-          <Campo id="retelma" rotulo="RETELMA" valor={pessoais.retelma} mascara={mascararRetelma} />
-          <Campo
-            id="endereco_logradouro"
-            rotulo="Logradouro"
-            valor={pessoais.endereco_logradouro}
-          />
-          <Campo id="endereco_numero" rotulo="Número" valor={pessoais.endereco_numero} />
-          <Campo
-            id="endereco_complemento"
-            rotulo="Complemento"
-            valor={pessoais.endereco_complemento}
-          />
-          <Campo id="endereco_bairro" rotulo="Bairro" valor={pessoais.endereco_bairro} />
-          <Campo id="endereco_cidade" rotulo="Cidade" valor={pessoais.endereco_cidade} />
-          <CampoDeEscolha
-            id="endereco_estado"
-            rotulo="Estado"
-            valor={pessoais.endereco_estado}
-            opcoes={[
-              ...UFS,
-              // Valor legado fora da lista entra como opção, em vez de sumir e salvar em branco.
-              ...(pessoais.endereco_estado !== "" &&
-              !(UFS as readonly string[]).includes(pessoais.endereco_estado)
-                ? [pessoais.endereco_estado]
-                : []),
-            ].map((uf) => ({ valor: uf, rotulo: uf }))}
-            vazio="Não informado"
-          />
-          <Campo
-            id="endereco_cep"
-            rotulo="CEP"
-            valor={pessoais.endereco_cep}
-            mascara={mascararCep}
-          />
-        </Secao>
-      ) : null}
 
       <PainelDeDisciplinas disciplinas={disciplinas} marcadas={marcadas} aoMudar={setMarcadas} />
 

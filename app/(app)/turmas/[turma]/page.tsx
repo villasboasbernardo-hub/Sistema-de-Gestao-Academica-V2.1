@@ -39,6 +39,7 @@ import {
   AVISO_DA_CONTAGEM_PRESENCIAL,
   contagemDaTurma,
   regimesDasSemanas,
+  diaSeguinte,
 } from "@/lib/dominio/andamento-da-turma";
 import {
   estadoDoArquivamento,
@@ -108,6 +109,7 @@ import { EdicaoDoPrevisto } from "./EdicaoDoPrevisto";
 import { ExclusaoComRegistros } from "./ExclusaoComRegistros";
 import { HistoricoDaTurma } from "./HistoricoDaTurma";
 import { IndicadoresDaTurma } from "./IndicadoresDaTurma";
+import { lerPrevistasDaTurma } from "./previstas-da-turma";
 import { Rotulo } from "./Rotulo";
 import {
   CHAVES_DOS_PARAMETROS_DOS_TETOS,
@@ -310,6 +312,7 @@ export default async function FichaDaTurma({
   const contagem = contagemDaTurma(
     {
       modalidade: turma.modalidade as string,
+      dataInicio: (turma.data_inicio as string | null) ?? null,
       dataTermino,
       prevista: Number(cargaDoAndamento?.chr_curricular ?? 0),
       executada: Number(
@@ -489,6 +492,16 @@ export default async function FichaDaTurma({
       )
     : undefined;
 
+  /* Bloco 30 (item 8): o «N de M» das palestras do currículo e das APOINST, nos cartões. */
+  const previstasPromessa = ehEadPuro(turma.modalidade as string | null)
+    ? Promise.resolve({ palestras: null, apoinst: null })
+    : lerPrevistasDaTurma(supabase, {
+        permissoes,
+        turma: { id: turmaId, codigo, curriculoId: curriculoDaTurma?.id ?? null },
+        ano,
+        hoje,
+      });
+
   // Spec 014, PR 5 (FR-055 a FR-058): o quadro de avaliações. Turma EAD puro não tem DSA nem avaliação lançada.
   const avaliacoes = ehEadPuro(turma.modalidade as string | null)
     ? null
@@ -501,6 +514,8 @@ export default async function FichaDaTurma({
         terminoDaTurma: dataTermino,
         turmaCodigo: codigo,
       });
+
+  const previstasDaTurma = await previstasPromessa;
 
   /* D-COR-6 (spec 025, D-13): sem resposta do banco, desabilitado — nunca liberado. */
   const estadoDaExclusao = estadoDaExclusaoDaTurma(
@@ -696,6 +711,11 @@ export default async function FichaDaTurma({
         andamento={andamento}
         cargaNaoLida={executadaRes.error !== null || cargaRes.error !== null}
         dataTermino={dataTermino}
+        comecaEm={
+          contagem.inicioDaCapacidade !== null && contagem.inicioDaCapacidade > diaSeguinte(hoje)
+            ? contagem.inicioDaCapacidade
+            : null
+        }
         execucaoSeparada={separada}
         avisoDaContagem={
           contagem.aviso === null ? null : AVISO_DA_CONTAGEM_PRESENCIAL[contagem.aviso]
@@ -705,6 +725,8 @@ export default async function FichaDaTurma({
         autoria={autoria}
         {...(edicao ? { edicao } : {})}
         avaliacoes={avaliacoes?.quadro?.contagem ?? null}
+        palestras={previstasDaTurma.palestras}
+        apoinst={previstasDaTurma.apoinst}
         turmaCodigo={turma.codigo as string}
         situacaoDaTurma={{
           valor: turma.status as string,

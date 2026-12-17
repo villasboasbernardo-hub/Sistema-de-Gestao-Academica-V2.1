@@ -285,6 +285,7 @@ test.describe("`FR-020` a `FR-023` · o próprio cadastro", () => {
     await expect(page.locator('header [data-slot="avatar-imagem"]')).toBeVisible();
 
     await page.getByRole("button", { name: /remover foto/i }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Remover" }).click();
     await expect(secao(page, "Foto").getByRole("status")).toContainText("voltou às iniciais");
 
     await expect(page.locator('header [data-slot="avatar-recuo"]')).toBeVisible();

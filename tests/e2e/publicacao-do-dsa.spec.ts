@@ -22,7 +22,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-import { apagarConta, chaveLocal, criarConta, emailDeTeste } from "./conta-de-teste";
+import { apagarConta, chaveLocal, criarConta, emailDeTeste, entrar } from "./conta-de-teste";
 import { limparDsa, semearDsa, type DsaSemeado } from "./dsa-de-teste";
 import { irAFichaDaTurma } from "./navegar-turmas";
 import { escolherDisciplinaEUnidade, irParaASemanaDoDia, salvarASemana } from "./percurso-do-dsa";
@@ -192,7 +192,7 @@ test("SC-001/SC-003/SC-004 · rascunho → salvar → prévia → publicar → a
   /* 3. Publicar: trava. */
   await page.locator('[data-slot="publicar-semana"]').click();
   await page
-    .locator('[data-slot="dialogo-confirmacao"]')
+    .locator('[data-slot="formulario-da-publicacao"]')
     .getByRole("button", { name: "Publicar" })
     .click();
   await expect(page.locator('[data-slot="resposta-da-publicacao"]')).toContainText(
@@ -280,26 +280,28 @@ test("SC-007 · a turma EAD: o andamento é da Divisão de Ensino a Distância",
 });
 
 /*
- * Spec 029 (Bloco 14), item 3 — RP-9, *Salvar alteração* (FR-003; D-8, D-23 a D-25, D-29).
+ * Spec 029 (Bloco 14), item 3 — RP-9, *Salvar alteração*, com a emenda da spec 046 (item 7, 16/12/2026): a alteração salva só
+ * conta depois de publicada.
  *
  * ⚠️ **POR ÚLTIMO NO ARQUIVO, DE PROPÓSITO**: o arquivo é serial, e um caso que reprova pula os seguintes. Antes da spec
  *    029 este reprova (o botão não existe), e não pode levar o SC-007 junto.
  * ⚠️ **O PAPEL É CONFERIDO PELO TÓPICO DENTRO DO CARTÃO**, nunca pelo ALT só: a original e a semana com a alteração salva
  *    têm o mesmo «ORIGINAL», e só o conteúdo distingue o retrato publicado do salvo de hoje.
  */
-test("RP-9 · Fazer alteração → lançar → «Salvar alteração»: conta na CH e o papel segue o publicado; sair e voltar; Descartar volta ao salvo; Publicar → ALT 1", async ({
+test("RP-9 · Fazer alteração → lançar → «Salvar alteração»: guarda e NÃO conta; sair e voltar; Descartar volta ao publicado; Publicar → ALT 1 e conta", async ({
   page,
 }) => {
   test.setTimeout(420_000);
   const daOriginal = topico("rp9-original");
   const daAlteracao = topico("rp9-alteracao");
   const descartada = topico("rp9-descartada");
+  const refeita = topico("rp9-refeita");
   const selo = page.locator('[data-slot="selo-da-semana"]');
   const naoSalvos = page.locator('[data-slot="nao-salvos"]');
   const resposta = page.locator('[data-slot="resposta-da-publicacao"]');
   const salvarAlteracao = page.locator('[data-slot="salvar-alteracao"]');
   /* RP-9, D-25: a linha «Alteração salva…» e a nota do rascunho, abaixo do cabeçalho (`VersoesPublicadas`). */
-  const linhaDaAlteracaoSalva = page.locator('[data-slot="alteracao-salva"]');
+  const linhaDaAlteracaoSalva = page.locator('[data-slot="espera-publicacao"]');
   const notaDoRascunho = page.locator('[data-slot="nota-do-rascunho"]');
   /* Bloco 21 (TC-014): a nota diz só o fato, sem a instrução de qual botão apertar. */
   const NOTA_DO_RASCUNHO_NA_ALTERACAO =
@@ -321,7 +323,7 @@ test("RP-9 · Fazer alteração → lançar → «Salvar alteração»: conta na
   await salvarASemana(page);
   await page.locator('[data-slot="publicar-semana"]').click();
   await page
-    .locator('[data-slot="dialogo-confirmacao"]')
+    .locator('[data-slot="formulario-da-publicacao"]')
     .getByRole("button", { name: "Publicar" })
     .click();
   await expect(resposta).toContainText("Semana publicada (original)");
@@ -382,9 +384,9 @@ test("RP-9 · Fazer alteração → lançar → «Salvar alteração»: conta na
   await expect(salvarAlteracao).toBeVisible();
   await expect(page.locator('[data-slot="fazer-alteracao"]')).toHaveCount(0);
 
-  /* O banco: a linha é SALVA e conta na CH; a trilha ganha um `salvo` e nenhuma publicação (D-24). */
-  expect(await aulaNoBanco(daAlteracao)).toEqual([{ status: "ativo", salvo: true }]);
-  await expect.poll(taDaTurma, { message: "a alteração salva não contou na CH" }).toBe(antes + 2);
+  /* O banco: a linha continua fora da CH; a trilha ganha um `salvo` e nenhuma publicação (D-24). */
+  expect(await aulaNoBanco(daAlteracao)).toEqual([{ status: "ativo", salvo: false }]);
+  expect(await taDaTurma(), "⚠️ a alteração salva contou antes de publicar").toBe(antes + 1);
   expect(await trilhaDaSemana(SEMANA_DA_ALTERACAO)).toEqual([
     "salvo",
     "publicado",
@@ -433,11 +435,12 @@ test("RP-9 · Fazer alteração → lançar → «Salvar alteração»: conta na
   await irParaASemanaDoDia(page, SEGUNDA_DA_ALTERACAO, SEMANA_DA_ALTERACAO, ANO);
   await expect(situacao(page)).toHaveAttribute("data-situacao", "alteracao_em_andamento");
   await expect(naGrade(daAlteracao).first()).toBeVisible();
-  await expect(naGrade(daAlteracao).first().locator('[data-slot="nao-salvo"]')).toHaveCount(0);
+  await expect(naGrade(daAlteracao).first().locator('[data-slot="nao-salvo"]')).toHaveText(
+    "não publicado",
+  );
   await expect(naoSalvos).toHaveCount(0);
   await expect(selo).toHaveAttribute("data-selo", "Em alteração · salva");
-  /* D-25: a tela diz que a alteração salva ainda não chegou ao papel publicado. */
-  await expect(page.getByText(/papel publicado.*continua valendo/)).toBeVisible();
+  await expect(linhaDaAlteracaoSalva).toContainText("só conta depois de publicada");
 
   /* SC-003: o Início também continua no papel PUBLICADO — a original, sem o tópico da alteração (RD-7). */
   await page
@@ -461,6 +464,10 @@ test("RP-9 · Fazer alteração → lançar → «Salvar alteração»: conta na
   const papelNoInicio = page.locator(
     `[data-slot="carrossel-do-dsa"] [data-turma="${S.turmaComRelogio}"]`,
   );
+  /* Spec 046 (item 7): quem publica vê, no Início, a semana salva que espera. */
+  await expect(
+    page.locator('[data-slot="semana-a-publicar"]').filter({ hasText: S.turmaComRelogio }).first(),
+  ).toBeVisible();
   await expect(papelNoInicio).toHaveCount(1);
   await expect(papelNoInicio.locator("figcaption")).toContainText("original");
   const cartaoNoInicio = (texto: string) =>
@@ -468,44 +475,40 @@ test("RP-9 · Fazer alteração → lançar → «Salvar alteração»: conta na
   await expect(cartaoNoInicio(daOriginal)).toHaveCount(1);
   await expect(cartaoNoInicio(daAlteracao), "o Início mostrou o salvo da alteração").toHaveCount(0);
 
-  /* De volta ao DSA (pelo menu), lançar outra e descartar: volta ao último SALVO, não ao publicado (FR-003.4, D-29). */
+  /* De volta ao DSA (pelo menu), lançar outra e descartar: a alteração inteira sai, e volta o publicado. */
   await abrirASemana(page, SEGUNDA_DA_ALTERACAO, SEMANA_DA_ALTERACAO);
   await lancarAula(page, 3, QUARTA_DA_ALTERACAO, descartada);
   await expect(naoSalvos).toContainText("1 lançamento não salvo");
   /* D-8: com rascunho novo, o selo deixa de dizer «salva». */
   await expect(selo).toHaveAttribute("data-selo", "Em alteração");
-  /*
-   * ⚠️ O CASO QUE DISCRIMINA (D-25; achado 5 da revisão do Bloco 14): o selo perdeu o «· salva», mas o que foi SALVO nesta
-   *    alteração continua contando na CH e fora do papel — a linha da D-25 FICA. Até 28/10/2026 ela lia o mesmo sinal do
-   *    selo e sumia com o rascunho novo, deixando a tela sem dizer o descompasso entre a CH e o papel.
-   */
-  await expect(
-    linhaDaAlteracaoSalva,
-    "a linha «Alteração salva…» sumiu com o rascunho novo (D-25)",
-  ).toBeVisible();
+  await expect(linhaDaAlteracaoSalva).toHaveCount(0);
   await expect(notaDoRascunho).toHaveText(NOTA_DO_RASCUNHO_NA_ALTERACAO);
   await page.locator('[data-slot="descartar-rascunho"]').click();
   await page
     .locator('[data-slot="dialogo-confirmacao"]')
-    .getByRole("button", { name: "Descartar" })
+    .getByRole("button", { name: "Desistir" })
     .click();
-  await expect(resposta).toContainText("Rascunho descartado");
+  await expect(resposta).toContainText("a semana voltou a Publicado");
   await expect(naoSalvos).toHaveCount(0);
-  await expect(selo).toHaveAttribute("data-selo", "Em alteração · salva");
+  await expect(selo).toHaveAttribute("data-selo", "Publicado");
   await expect(naGrade(descartada)).toHaveCount(0);
-  await expect(naGrade(daAlteracao).first()).toBeVisible();
+  await expect(naGrade(daAlteracao)).toHaveCount(0);
+  await expect(naGrade(daOriginal).first()).toBeVisible();
   expect(await aulaNoBanco(descartada)).toEqual([{ status: "inativo", salvo: false }]);
-  expect(await aulaNoBanco(daAlteracao), "o descarte desfez o que estava SALVO").toEqual([
-    { status: "ativo", salvo: true },
-  ]);
-  expect(await taDaTurma()).toBe(antes + 2);
+  expect(await taDaTurma()).toBe(antes + 1);
+  /* Desistir encerra a alteração: para mexer de novo, começa outra. */
+  await page.locator('[data-slot="fazer-alteracao"]').click();
+  await expect(selo).toHaveAttribute("data-selo", "Em alteração");
 
-  /* Publicar alteração, com justificativa: ALT 1, com o tópico SALVO — e sem o descartado. */
+  /* Publicar alteração, com justificativa: o que falta salvar é salvo junto, e só agora conta. */
+  await lancarAula(page, 3, TERCA_DA_ALTERACAO, refeita);
+  await expect(naoSalvos).toContainText("1 lançamento não salvo");
   await page.locator('[data-slot="publicar-alteracao"]').click();
   const form = page.locator('[data-slot="formulario-da-alteracao"]');
   await form
     .locator("#justificativa-da-alteracao")
     .fill("Aula acrescentada e salva antes de publicar");
+  await form.locator("#publicar-esquerda-nome").fill("Auxiliar do Percurso");
   await form.locator('[data-slot="gravar-alteracao"]').click();
   await expect(resposta).toContainText("ALT 1");
   await expect(selo).toHaveAttribute("data-selo", "ALT 1");
@@ -514,7 +517,7 @@ test("RP-9 · Fazer alteração → lançar → «Salvar alteração»: conta na
   await expect(page.locator('[data-slot="justificativa-da-versao"]')).toContainText(
     "Aula acrescentada e salva",
   );
-  expect(await taDaTurma()).toBe(antes + 2);
+  await expect.poll(taDaTurma, { message: "publicada, a alteração não contou" }).toBe(antes + 2);
   const { data: publicacoes } = await banco()
     .from("dsa_eventos_da_semana")
     .select("tipo, numero")
@@ -529,7 +532,33 @@ test("RP-9 · Fazer alteração → lançar → «Salvar alteração»: conta na
   ]);
   await page.locator('[data-slot="papel-da-versao"] [data-slot="reimprimir-versao"]').click();
   await expect(page.locator('[data-slot="dsa-alt"]')).toHaveText("ALT 1");
-  await expect(cartaoNoPapel(daAlteracao)).toHaveCount(1);
+  await expect(cartaoNoPapel(refeita)).toHaveCount(1);
   await expect(cartaoNoPapel(daOriginal)).toHaveCount(1);
   await expect(cartaoNoPapel(descartada)).toHaveCount(0);
+  /* A assinatura escrita no diálogo ficou no papel publicado. */
+  await expect(page.locator('[data-slot="dsa-assinaturas"]')).toContainText("Auxiliar do Percurso");
+});
+
+/* Spec 046 (item 7): a turma que ainda não começou também tem semana a publicar, e sem o aviso ela começaria sem DSA. */
+test("a semana salva de uma turma planejada avisa quem publica", async ({ page }) => {
+  const turma = await idDaTurma();
+  const anoQueVem = new Date().getFullYear() + 1;
+  const mudar = await banco().from("turmas").update({ status: "planejada" }).eq("id", turma);
+  expect(mudar.error).toBeNull();
+  try {
+    const evento = await banco()
+      .from("dsa_eventos_da_semana")
+      .insert({ turma_id: turma, ano: anoQueVem, semana: 10, tipo: "salvo" });
+    expect(evento.error).toBeNull();
+    await entrar(page, ADMIN, "/inicio");
+    /* As chaves dos avisos, e não a tarja: ela mostra só as primeiras semanas. */
+    const { chaves } = (await (await page.request.get("/avisos/resumo")).json()) as {
+      chaves: string[];
+    };
+    expect(
+      chaves.filter((c) => c.includes(`precisa_publicar:${S.turmaComRelogio}:${anoQueVem}-10`)),
+    ).toHaveLength(1);
+  } finally {
+    await banco().from("turmas").update({ status: "ativa" }).eq("id", turma);
+  }
 });

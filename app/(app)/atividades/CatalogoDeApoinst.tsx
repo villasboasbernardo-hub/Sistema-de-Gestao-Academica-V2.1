@@ -154,7 +154,9 @@ export async function CatalogoDeApoinst({
                   <td className="border-borda border-b p-1 whitespace-nowrap tabular-nums">
                     {l.realizada
                       ? `${l.realizada.inicio === l.realizada.fim ? dataParaLeitura(l.realizada.inicio) : intervaloDeDatas(l.realizada.inicio, l.realizada.fim)} · ${l.lancamentos} lanç. · ${l.ta} TA`
-                      : "—"}
+                      : l.programada
+                        ? `no DSA em ${intervaloDeDatas(l.programada.inicio, l.programada.fim)}`
+                        : "—"}
                   </td>
                   <td className="border-borda border-b p-1">{l.meios ?? "—"}</td>
                   <td className="border-borda border-b p-1 whitespace-nowrap">

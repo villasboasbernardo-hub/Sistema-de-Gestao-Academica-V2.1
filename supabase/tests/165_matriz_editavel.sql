@@ -51,6 +51,7 @@ insert into telas select unnest(array[
   'parametros:editar',
   'planejamento_de_atividades:editar',
   'previsto_proens:editar',
+  'publicacao_do_dsa:editar',
   'registros_aula:criar',
   'registros_aula:editar',
   'registros_aula:ler',

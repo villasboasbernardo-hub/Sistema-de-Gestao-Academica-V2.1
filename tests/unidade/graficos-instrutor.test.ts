@@ -50,7 +50,7 @@ const SELECAO = { habilitados: 2, selecionados: 3 };
 const grafico = (lista: readonly InstrutorParaGraficos[], chave: string) =>
   graficosDeInstrutores(lista, ESCALA, SELECAO).find((g) => g.chave === chave);
 
-describe("`FR-026.2` emendado · exatamente nove gráficos, três de barras e seis de pizza", () => {
+describe("`FR-026.2` emendado · exatamente nove gráficos, quatro de barras e cinco de pizza", () => {
   it("são nove, na ordem da spec, com os dois novos no fim", () => {
     expect(graficosDeInstrutores([], ESCALA, SELECAO).map((g) => g.chave)).toEqual([
       "status-de-selecao",
@@ -69,7 +69,7 @@ describe("`FR-026.2` emendado · exatamente nove gráficos, três de barras e se
    * ⚠️ A ESCOLARIDADE FICAVA EM BARRAS SÓ PELO TETO DE 5 FATIAS DA PIZZA (pendência do `FR-026.2`, 15/09/2026). O teto
    *    saiu na spec 022 (Bloco 7, item 7), e ela vai para a pizza que o `FR-026.2` decidiu: três de barras, seis de pizza.
    */
-  it("barras: status de seleção, posto e OM; pizza: as seis do `FR-026.2`, escolaridade inclusive", () => {
+  it("barras: status de seleção, posto, OM e — desde o Bloco 30 — capacitação; pizza: as outras cinco", () => {
     const formas = Object.fromEntries(
       graficosDeInstrutores([], ESCALA, SELECAO).map((g) => [g.chave, g.forma]),
     );
@@ -80,7 +80,8 @@ describe("`FR-026.2` emendado · exatamente nove gráficos, três de barras e se
       om: "barras",
       escolaridade: "pizza",
       regime: "pizza",
-      capacitacao: "pizza",
+      /* Bloco 30 (item 2): quem tem duas capacitações conta em duas — parte de um todo ela não é. */
+      capacitacao: "barras",
       circulo: "pizza",
       "indice-capacitacao": "pizza",
     });

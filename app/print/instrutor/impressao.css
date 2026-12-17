@@ -1,0 +1,33 @@
+/* A ficha do instrutor em papel: A4 em pé (spec 046, item 5). Sem cor literal: o papel imprime os tokens do tema claro. */
+@page ficha {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+.ficha-impressa {
+  page: ficha;
+  max-width: 210mm;
+  margin: 0 auto;
+  padding: 12mm;
+}
+
+[data-slot="faixa-de-ambiente"] {
+  display: none;
+}
+
+.ficha-impressa section,
+.ficha-impressa table {
+  break-inside: avoid;
+}
+
+@media print {
+  /* O fundo da tela é cinza; no papel, é o da folha. */
+  html,
+  body {
+    background: transparent;
+  }
+
+  .ficha-impressa {
+    padding: 0;
+  }
+}

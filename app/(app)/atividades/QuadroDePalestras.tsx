@@ -26,6 +26,7 @@ import { useRouter } from "next/navigation";
 
 import { BadgeStatus } from "@/components/ciaara/badge-status";
 import { TabelaDensa, type Coluna } from "@/components/ciaara/tabela-densa";
+import { ROTULO_DO_ANDAMENTO_NO_DSA } from "@/lib/dominio/atividades/ja-ocorreu";
 import { ROTULO_DA_SITUACAO_DA_PREVISTA, ehCumprida } from "@/lib/dominio/atividades/previstas";
 import {
   MARCA_DO_VINCULO_DA_AVULSA,
@@ -40,7 +41,7 @@ import {
 } from "@/lib/navegacao/endereco-de-turma";
 
 import { MarcacaoAMao, type GravacaoDaMarcacao } from "./MarcacaoAMao";
-import { TOM_DA_SITUACAO_DA_PREVISTA } from "./tom-do-planejado";
+import { TOM_DA_SITUACAO_DA_PREVISTA, TOM_DO_ANDAMENTO_NO_DSA } from "./tom-do-planejado";
 
 const RESPOSTA: Readonly<Record<GravacaoDaMarcacao, string>> = {
   marcacao: "Cumprimento registrado.",
@@ -113,6 +114,7 @@ export function QuadroDePalestras({
             {l.tipoRotulo}
             {l.disciplina ? ` · ${l.disciplina.codigo} ${l.disciplina.nome}` : ""}
             {l.obrigatoria ? " · obrigatória" : " · facultativa"}
+            {l.proens?.soDoProens ? " · PROENS" : ""}
           </span>
           {/* O histórico da marcação à mão, na própria linha: do mais novo ao mais velho (RA-5). */}
           {l.historico.length > 0 ? (
@@ -143,6 +145,19 @@ export function QuadroDePalestras({
             tom={TOM_DA_SITUACAO_DA_PREVISTA[l.situacao]}
             rotulo={ROTULO_DA_SITUACAO_DA_PREVISTA[l.situacao]}
           />
+        </span>
+      ),
+    },
+    {
+      chave: "epoca",
+      titulo: "Época (PROENS)",
+      celula: (l) => (
+        <span data-slot="epoca-do-proens">
+          {l.proens === undefined
+            ? "—"
+            : l.proens.epoca === null
+              ? "ao longo do curso"
+              : intervaloDeDatas(l.proens.epoca.inicio, l.proens.epoca.fim)}
         </span>
       ),
     },
@@ -183,6 +198,21 @@ export function QuadroDePalestras({
     { chave: "data", titulo: "Data", celula: (a) => dataParaLeitura(a.data) },
     ...(comTurma ? [colunaDaTurma as Coluna<AvulsaDaAba>] : []),
     { chave: "ta", titulo: "TA", celula: (a) => `${a.ta} TA` },
+    {
+      chave: "situacao",
+      titulo: "Situação",
+      celula: (a) => {
+        const andamento = a.realizado ? "cumprida" : "planejada";
+        return (
+          <span data-slot="andamento-da-avulsa" data-andamento={andamento}>
+            <BadgeStatus
+              tom={TOM_DO_ANDAMENTO_NO_DSA[andamento]}
+              rotulo={ROTULO_DO_ANDAMENTO_NO_DSA[andamento]}
+            />
+          </span>
+        );
+      },
+    },
     {
       chave: "descricao",
       titulo: "Descrição",

@@ -16,6 +16,10 @@
  * máximo), DENTRO do cartão — nunca numa linha solta abaixo dele, que deixava um cartão mais alto que o vizinho. Numa
  * grade, todos têm a altura da linha (`h-full`). A ação do cartão (o ícone *Editar* do previsto) vai em `acao`, no
  * canto, e o cartão que leva a outro lugar recebe `href`.
+ *
+ * ⚠️ **NÚMERO E DESENHO À VISTA, EXPLICAÇÃO NA DICA** (Bloco 30, spec 046, item 8): o mini gráfico vai em `grafico`, ao
+ * lado do número; a frase que explica a conta vai em `explicacao`, lida pelo leitor de tela e fora da vista. O que pede
+ * providência (acima do máximo, sem previsto) continua em `detalhe`, escrito.
  */
 import type * as React from "react";
 import Link from "next/link";
@@ -40,6 +44,12 @@ export type CardKpiProps = {
   readonly variacao?: Variacao;
   /** O que vai abaixo do valor, dentro do cartão (RT-7). */
   readonly detalhe?: React.ReactNode;
+  /** O mini gráfico, ao lado do número. */
+  readonly grafico?: React.ReactNode;
+  /** A explicação da conta: fora da vista, para o leitor de tela (a dica do cartão é `dica`). */
+  readonly explicacao?: React.ReactNode;
+  /** A dica ao passar o ponteiro, em texto puro. */
+  readonly dica?: string;
   /** Um ícone de ação no canto do cartão (ex.: *Editar* do previsto). */
   readonly acao?: React.ReactNode;
   /** O cartão inteiro leva a este endereço (ex.: a aba Avaliações da turma). */
@@ -57,6 +67,9 @@ export function CardKpi({
   unidade,
   variacao,
   detalhe,
+  grafico,
+  explicacao,
+  dica,
   acao,
   href,
   compacto = false,
@@ -70,6 +83,7 @@ export function CardKpi({
       data-slot="card-kpi"
       data-compacto={compacto ? "" : undefined}
       data-tom={tom}
+      title={dica}
       className={cn(
         "h-full gap-0",
         compacto ? "py-2" : "py-4",
@@ -85,20 +99,28 @@ export function CardKpi({
           </p>
           {acao ?? null}
         </div>
-        <p className="flex items-baseline gap-1">
-          <span
-            className={cn(
-              "leading-none font-semibold tabular-nums",
-              compacto ? "text-xl" : "text-kpi",
-            )}
-          >
-            {valor}
-          </span>
-          {unidade ? (
-            /* veste: a unidade do indicador — texto estático, nunca o valor (FR-031) */
-            <span className="text-texto-tenue text-2xs font-medium">{unidade}</span>
-          ) : null}
-        </p>
+        <div className="flex flex-1 items-center justify-between gap-2">
+          <p className="flex flex-wrap items-baseline gap-1">
+            <span
+              className={cn(
+                "leading-none font-semibold tabular-nums",
+                compacto ? "text-xl" : "text-kpi",
+              )}
+            >
+              {valor}
+            </span>
+            {unidade ? (
+              /* veste: a unidade do indicador — texto estático, nunca o valor (FR-031) */
+              <span className="text-texto-tenue text-2xs font-medium">{unidade}</span>
+            ) : null}
+          </p>
+          {grafico ?? null}
+        </div>
+        {explicacao ? (
+          <div className="sr-only" data-slot="explicacao-do-kpi">
+            {explicacao}
+          </div>
+        ) : null}
         {variacao ? (
           <p
             className={cn(

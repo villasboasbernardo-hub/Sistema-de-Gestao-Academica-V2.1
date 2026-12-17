@@ -61,8 +61,11 @@ describe("D-22 · o piso de 0,35: abaixo dele a página rola, em vez de o papel 
     /* 200 px de altura dariam 0,252. */
     expect(200 / ALTURA_DA_FOLHA_PX).toBeLessThan(0.35);
     expect(escalaQueCabe(1278, 200)).toBe(0.35);
-    /* E a largura estreita também para no piso. */
-    expect(escalaQueCabe(100, 2_000)).toBe(0.35);
+  });
+
+  it("a largura não para no piso: no telefone o papel encolhe inteiro, sem corte do lado (spec 046)", () => {
+    expect(escalaQueCabe(342, 2_000)).toBeCloseTo(342 / LARGURA_DA_FOLHA_PX, 6);
+    expect(escalaQueCabe(342, 100)).toBeCloseTo(342 / LARGURA_DA_FOLHA_PX, 6);
   });
 
   it("acima do piso, o piso não age", () => {

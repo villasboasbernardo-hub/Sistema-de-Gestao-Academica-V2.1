@@ -52,6 +52,10 @@ import { FiltroDoPanorama } from "./FiltroDoPanorama";
 import { CartaoDaTurma } from "./CartaoDaTurma";
 import { EscalaDoPapel } from "./EscalaDoPapel";
 import { EscolhaDaSemana } from "./EscolhaDaSemana";
+import { PrecisaPublicar } from "./PrecisaPublicar";
+import { lerSemanasAPublicar } from "../turmas/semanas-a-publicar";
+import { permissoesDoPerfil, pode } from "@/lib/autorizacao/matriz";
+import { usuarioDaSessao } from "@/lib/autorizacao/sessao";
 import { DocumentoDoDsa } from "../../print/dsa/DocumentoDoDsa";
 import type { DadosDoDocumento } from "../../print/dsa/documento";
 import { lerPublicadosDaSemana } from "../turmas/[turma]/dsa/publicacao";
@@ -150,6 +154,7 @@ export default async function Inicio({
     presenciais,
     semanasDasTurmas,
     diasBloqueados,
+    aPublicar,
   ] = await Promise.all([
     consultaDeCursos,
     supabase
@@ -220,6 +225,12 @@ export default async function Inicio({
     lerRegimesDasSemanas(supabase, { hoje }),
     /* Bloco 17 (`RN-SALDO-01`): os dias bloqueados no DSA não contam como dia útil do saldo. */
     lerDiasBloqueadosAFrente(supabase, hoje),
+    /* Spec 046 (item 7): para quem publica, as semanas salvas que esperam. */
+    usuarioDaSessao()
+      .then((u) => permissoesDoPerfil(u?.perfil ?? null))
+      .then((p) =>
+        pode(p, "publicacao_do_dsa", "editar") ? lerSemanasAPublicar(supabase, hoje) : [],
+      ),
   ]);
 
   /*
@@ -349,17 +360,12 @@ export default async function Inicio({
         de todo módulo (RT-6). Ao lado, o ícone *Filtros* (RT-4, D-19): os números do ano continuam à vista.
         Spec 029 (Bloco 14, item 8, FR-008.1): a frase do panorama saiu; o título e a barra ficam (RT-1 e RT-6).
       */}
-        <header
-          className="flex flex-wrap items-start justify-between gap-3"
-          data-slot="cabecalho-do-inicio"
-        >
-          <h1 className="text-texto text-lg font-semibold">Início</h1>
-          <BarraDeAcoes rotulo="Ações do Início">
-            <GatilhoDePainel
-              painel="filtros"
-              contagem={filtrosForaDoPadrao("/inicio", { classificacao, modalidade })}
-            />
-          </BarraDeAcoes>
+        {/*
+         * Spec 046 (Bloco 30, item 1): *"DSA direto e inteiro (…) sem os textos de cima"*. O título da página e o da seção
+         * ficam só para o leitor de tela; os Filtros vão para a linha da semana, e a altura que sobra é do papel.
+         */}
+        <header className="sr-only" data-slot="cabecalho-do-inicio">
+          <h1>Início</h1>
         </header>
 
         <ConteudoDePainel painel="filtros">
@@ -387,9 +393,17 @@ export default async function Inicio({
           */}
           <EscolhaDaSemana
             titulo={
-              <h2 id="titulo-dsa-publicados" className="text-texto text-base font-semibold">
+              <h2 id="titulo-dsa-publicados" className="sr-only">
                 DSA publicados da semana
               </h2>
+            }
+            acoes={
+              <BarraDeAcoes rotulo="Ações do Início">
+                <GatilhoDePainel
+                  painel="filtros"
+                  contagem={filtrosForaDoPadrao("/inicio", { classificacao, modalidade })}
+                />
+              </BarraDeAcoes>
             }
             rotulo={intervaloDeDatas(
               diasDaSemanaMostrada[0],
@@ -401,6 +415,7 @@ export default async function Inicio({
             ehAAtual={ehAAtual}
             anos={{ minimo: ANOS_DA_URL.minimo, maximo: ANOS_DA_URL.maximo }}
           />
+          <PrecisaPublicar semanas={aPublicar ?? []} />
           {publicadosNaoLidos ? (
             <p
               role="status"
@@ -449,11 +464,11 @@ export default async function Inicio({
               itens={publicados.map((p) => (
                 <figure
                   key={p.turmaId}
-                  className="m-0 flex flex-col gap-1"
+                  className="relative m-0 flex flex-col"
                   data-turma={p.turma.codigo}
                 >
-                  {/* D-21 (spec 029): a legenda centrada, como o papel embaixo dela. */}
-                  <figcaption className="text-texto-suave text-center text-xs">
+                  {/* Spec 046 (item 1): o papel já diz a turma e o ALT; a legenda fica para o leitor de tela e a tela cheia. */}
+                  <figcaption className="sr-only">
                     {p.turma.codigo} · {p.numero === 0 ? "original" : `ALT ${p.numero}`} · publicada
                     em {instanteComHoraParaLeitura(p.ocorridoEm)}
                   </figcaption>

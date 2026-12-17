@@ -26,7 +26,7 @@ import { semanaDoPainel } from "@/lib/dominio/painel-de-turmas";
 import { hojeNaCiaara } from "@/lib/formato/ano-corrente";
 
 import { limparBloco2, maisDias, semearBloco2, type Bloco2Semeado } from "./bloco-2-de-teste";
-import { abrirAvisosPeloSininho, avisoDaChave } from "./avisos";
+import { abrirAvisosPeloSininho, abrirOsQuadros, avisoDaChave } from "./avisos";
 import { apagarConta, criarConta, emailDeTeste } from "./conta-de-teste";
 import { abrirPainel } from "./paineis";
 import { abrirFiltros, escolherNoFiltro, irAListaDeTurmas } from "./navegar-turmas";
@@ -205,6 +205,7 @@ test.describe("FR-005 · cinco indicadores e três avisos, do recorte", () => {
       await expect.poll(() => new URL(page.url()).pathname).toBe(destino(codigo(chave)));
       await page.goBack();
       await expect(page.locator('[data-slot="pagina-de-avisos"]')).toBeVisible();
+      await abrirOsQuadros(page);
     }
   });
 });

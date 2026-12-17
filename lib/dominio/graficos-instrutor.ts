@@ -25,6 +25,9 @@
  * (`FR-026.2`, pendência de 15/09/2026), e o limite saiu na spec 022 (Bloco 7, item 7). São três de barras e seis
  * de pizza, como o `FR-026.2` decidiu.
  *
+ * ⚠️ A CAPACITAÇÃO SAIU DA PIZZA EM 16/12/2026 (spec 046, item 2): quem tem duas contava em duas fatias, e o percentual
+ * era sobre uma soma maior que o total. São quatro de barras e cinco de pizza.
+ *
  * ⚠️ ESTA FUNÇÃO NÃO SABE DESENHAR. Ela devolve forma, categorias e contagens; cor, marcador e rótulo de
  * exibição são de quem desenha (`components/graficos/`). Por isso não importa componente.
  */
@@ -222,8 +225,9 @@ export function graficosDeInstrutores(
     },
     {
       chave: "capacitacao",
-      titulo: "Capacitação didática",
-      forma: "pizza",
+      titulo: "Capacitação didática (instrutores por qualificação)",
+      /* Spec 046 (item 2): as fatias somavam mais que o total; em barras, cada uma diz quantos TÊM aquela qualificação. */
+      forma: "barras",
       barras: fatiasDeCapacitacao(instrutores),
     },
     {

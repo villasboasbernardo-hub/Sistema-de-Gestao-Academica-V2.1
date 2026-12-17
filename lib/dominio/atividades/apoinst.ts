@@ -12,6 +12,8 @@
  *    aqui lê relógio.
  * ⚠️ **O ANO INICIAL É PARÂMETRO** (`apoinst.ano_inicial`, regra 8), lido por quem chama; ausente, não restringe
  *    (RN-DEG-01). O banco recusa a APOINST de turma anterior (`apoinst_antes_do_ano_inicial`).
+ * ⚠️ **SÓ O QUE JÁ OCORREU ANDA** (Bloco 30, spec 046, item 6): o lançamento em data futura deixa a APOINST
+ *    **planejada** com data e local; ela anda e conclui com os TA cujo tempo passou (`realizado`, de `ja-ocorreu.ts`).
  * ⚠️ **OS TA LANÇADOS SÃO OS SALVOS** (RP-8): quem chama só passa lançamento salvo e ativo.
  *
  * Função pura: nada de `supabase`, `next` nem `react` (imposto por ESLint).
@@ -44,16 +46,17 @@ export function apoinstSeAplica(anoDaTurma: number, anoInicial: number | null): 
 export function situacaoDaApoinst(
   entrada: {
     readonly taPrevistos: number;
-    readonly taLancados: number;
-    readonly lancamentos: number;
+    /** Os TA e os lançamentos cujo tempo já passou. */
+    readonly taRealizados: number;
+    readonly realizados: number;
     readonly fimPrevisto: string;
     readonly marcacao: MarcacaoNoHistorico | null;
   },
   hoje: string,
 ): SituacaoDaApoinst {
-  if (entrada.marcacao !== null || entrada.taLancados >= entrada.taPrevistos) return "concluida";
+  if (entrada.marcacao !== null || entrada.taRealizados >= entrada.taPrevistos) return "concluida";
   if (diasAte(entrada.fimPrevisto, hoje) < 0) return "atrasada";
-  return entrada.lancamentos > 0 ? "em_andamento" : "planejada";
+  return entrada.realizados > 0 ? "em_andamento" : "planejada";
 }
 
 export type ApoinstPlanejada = {
@@ -68,6 +71,8 @@ export type ApoinstPlanejada = {
   readonly fimPrevisto: string;
   readonly taPrevistos: number;
   readonly ativa: boolean;
+  /** O evento do PROENS que ela cumpre, ou nulo. */
+  readonly eventoId: string | null;
 };
 
 /** Um lançamento SALVO e ATIVO vinculado a uma APOINST. */
@@ -76,14 +81,24 @@ export type LancamentoDaApoinst = {
   readonly apoinstId: string;
   readonly data: string;
   readonly ta: number;
+  readonly local: string | null;
+  /** O tempo dele já passou (`jaOcorreu`)? */
+  readonly realizado: boolean;
 };
 
 export type LinhaDaApoinst = ApoinstPlanejada & {
   readonly situacao: SituacaoDaApoinst;
+  /** Os TA no DSA, com os de data futura. */
   readonly taLancados: number;
+  /** Só os TA cujo tempo já passou. */
+  readonly taRealizados: number;
   readonly lancamentos: number;
+  /** O período REALIZADO: só os lançamentos cujo tempo já passou. */
   readonly primeiroLancamento: string | null;
   readonly ultimoLancamento: string | null;
+  /** A próxima data no DSA que ainda não ocorreu. */
+  readonly proximoLancamento: string | null;
+  readonly locais: readonly string[];
   /** TA lançados − previstos (negativo = falta). */
   readonly diferencaDeTa: number;
   readonly historico: readonly MarcacaoNoHistorico[];
@@ -126,13 +141,15 @@ export function quadroDaApoinst(entrada: {
     .map((a): LinhaDaApoinst => {
       const lancs = [...(porApoinst.get(a.id) ?? [])].sort((x, y) => x.data.localeCompare(y.data));
       const taLancados = lancs.reduce((s, l) => s + l.ta, 0);
+      const realizados = lancs.filter((l) => l.realizado);
+      const taRealizados = realizados.reduce((s, l) => s + l.ta, 0);
       const historico = historicos.get(a.id) ?? [];
       const marcacao = marcadaAMao(historico);
       const situacao = situacaoDaApoinst(
         {
           taPrevistos: a.taPrevistos,
-          taLancados,
-          lancamentos: lancs.length,
+          taRealizados,
+          realizados: realizados.length,
           fimPrevisto: a.fimPrevisto,
           marcacao,
         },
@@ -143,9 +160,12 @@ export function quadroDaApoinst(entrada: {
         ...a,
         situacao,
         taLancados,
+        taRealizados,
         lancamentos: lancs.length,
-        primeiroLancamento: lancs[0]?.data ?? null,
-        ultimoLancamento: lancs.at(-1)?.data ?? null,
+        primeiroLancamento: realizados[0]?.data ?? null,
+        ultimoLancamento: realizados.at(-1)?.data ?? null,
+        proximoLancamento: lancs.find((l) => !l.realizado)?.data ?? null,
+        locais: [...new Set(lancs.map((l) => l.local?.trim() ?? ""))].filter((l) => l !== ""),
         diferencaDeTa: taLancados - a.taPrevistos,
         historico,
         marcacao,

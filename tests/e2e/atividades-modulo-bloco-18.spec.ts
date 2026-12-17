@@ -53,7 +53,6 @@ const SEMANA_DO_CUMPRE = 20;
 const SEGUNDA_DO_CUMPRE = "2047-05-13";
 /** Terça-feira, 1º tempo: a Palestra que cumpre (2 TA). E o 3º tempo, livre, para reabrir o formulário depois. */
 const CELULA_DO_CUMPRE = "0:1";
-const CELULA_DA_CONFERENCIA = "2:1";
 /** A AEC prevista que o DSA cumpre — nasce no próprio caso, para não mudar o «1 de 1» do FR-006.3. */
 const NOME_PREVISTA_DO_DSA = "Palestra prevista que o DSA cumpre";
 /** Uma sala da lista que a migration semeia (`20260917210558`). */
@@ -458,8 +457,8 @@ test("FR-006.3 · as estatísticas da amostra e a legenda que tira um grupo (RT-
   );
   await expect(painel.locator('[data-indicador="ta-CHD"]')).toHaveText(/TA da disciplina\s*3\s*TA/);
   await expect(painel.locator('[data-indicador="ta-AEC"]')).toHaveText(/TA de AEC\s*4\s*TA/);
-  /* A AEC prevista (2 TA) está cumprida pela palestra vinculada (2 TA) — D-7. */
-  await expect(painel.locator('[data-indicador="palestras-cumpridas"]')).toContainText("1 de 1");
+  /* A palestra vinculada é de 2047: está planejada, e ainda não cumpre (Bloco 30, item 6). */
+  await expect(painel.locator('[data-indicador="palestras-cumpridas"]')).toContainText("0 de 1");
 
   /* Pizza por classificação: AEC, TA da disciplina e TAD. A legenda tira um e «Mostrar todos» devolve. */
   const pizza = painel.locator('[data-chave="por-classificacao"] [data-slot="grafico-pizza"]');
@@ -643,7 +642,7 @@ async function desfechoDoLancamento(page: Page): Promise<string> {
   return ler();
 }
 
-test("SC-005 · o «Cumpre» do DSA: a Palestra vinculada é rascunho e não cumpre; «Salvar a semana» a faz «Cumprida» na turma e no DSA", async ({
+test("SC-005 · o «Cumpre» do DSA: a Palestra vinculada é rascunho e não cumpre; «Salvar a semana» a faz «Planejada», e fora do DSA ela volta a «A cumprir»", async ({
   page,
 }) => {
   /*
@@ -749,36 +748,39 @@ test("SC-005 · o «Cumpre» do DSA: a Palestra vinculada é rascunho e não cum
     .poll(async () => (await lancamentoVinculado(previstaId))?.salvo, { timeout: 30_000 })
     .toBe(true);
 
-  /* ── 6. Cumprida no acompanhamento do DSA — por lançamento, não à mão ────────────────────────────────────── */
+  /*
+   * ── 6. A data é de 2047: salva, ela está PLANEJADA, e não cumprida (Bloco 30, item 6; emenda da RA-5) ───────────
+   * A virada para «Cumprida» depende do relógio: está na unidade (`situacaoDaPrevista`).
+   */
   await abrirPalestrasDoDsa(page);
   await expect(noDsa().locator('[data-slot="situacao-da-prevista"]')).toHaveAttribute(
     "data-situacao",
-    "cumprida",
+    "planejada",
     { timeout: 15_000 },
   );
-  await expect(noDsa()).toContainText("Cumprida");
-  await expect(noDsa()).toContainText("2 de 2 TA");
+  await expect(noDsa()).toContainText("Planejada");
 
-  /* E o «Cumpre» do formulário passa a dizer «(já cumprida)» — sem esconder a opção (a palestra pode ter mais sessões). */
-  await page.locator(`${GRADE} td[data-celula="${CELULA_DA_CONFERENCIA}"]`).click();
-  await expect(page.locator(FORMULARIO)).toBeVisible();
-  await page.locator('[data-tipo="AEC"]').click();
-  await page.locator("#dsa-subtipo").selectOption({ label: "Palestra" });
-  await abrirRecolhido(page);
-  await expect(page.locator(`#dsa-vinculo option[value="prevista:${previstaId}"]`)).toContainText(
-    "(já cumprida)",
-  );
-  await page.locator('[data-slot="fechar-formulario"]').click();
-  await expect(page.locator(FORMULARIO)).toHaveCount(0);
-
-  /* ── 7. Cumprida na ficha da turma, e sem o *Registrar cumprimento* (não há o que marcar à mão) ───────────── */
   await voltarAFicha(page);
   await abrirPalestrasDaTurma(page);
   await expect(naFicha().locator('[data-slot="situacao-da-prevista"]')).toHaveAttribute(
     "data-situacao",
-    "cumprida",
+    "planejada",
   );
-  await expect(naFicha()).toContainText("Cumprida");
-  await expect(naFicha()).toContainText("2 de 2 TA");
-  await expect(naFicha().locator('[data-slot="registrar-marcacao"]')).toHaveCount(0);
+
+  /* ── 7. Sai do DSA: volta a «A cumprir» ──────────────────────────────────────────────────────────────────── */
+  conferir(
+    "retirar a palestra do DSA",
+    (
+      await banco
+        .from("atividades_nao_letivas")
+        .update({ status: "inativo" })
+        .eq("atividade_prevista_id", previstaId)
+    ).error,
+  );
+  await page.reload();
+  await expect(naFicha().locator('[data-slot="situacao-da-prevista"]')).toHaveAttribute(
+    "data-situacao",
+    "a_cumprir",
+    { timeout: 15_000 },
+  );
 });

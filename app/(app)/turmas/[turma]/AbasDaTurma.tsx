@@ -1,5 +1,5 @@
 /**
- * As abas da ficha da turma — **Ficha** e **Avaliações** — folha de cliente (spec 014, PR 5, R-12, T177).
+ * As abas da ficha da turma — **Disciplinas** (`ficha` na URL), **Avaliações** e as demais — folha de cliente (spec 014, PR 5, R-12, T177).
  *
  * ⚠️ **A ABA MORA NA URL E EMPILHA HISTÓRICO** (decisão de Bernardo Villas Boas, 14/10/2026, que recusou a D5.1):
  *    o card de avaliações leva a `?aba=avaliacoes`, e «voltar» desfaz um passo. O padrão das abas da página do
@@ -20,7 +20,8 @@ import {
 import { useParametro } from "@/lib/navegacao/usar-parametro";
 
 const ABAS = [
-  { valor: "ficha", rotulo: "Ficha" },
+  /* Bloco 30 (item 9): o nome é o do conteúdo; o valor na URL continua `ficha` (os links já enviados valem). */
+  { valor: "ficha", rotulo: "Disciplinas" },
   { valor: "avaliacoes", rotulo: "Avaliações" },
   /* Bloco 18 (spec 033, D-9): a aba Atividades, com os filtros e as estatísticas da turma. */
   { valor: "atividades", rotulo: "Atividades" },
