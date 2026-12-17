@@ -49,6 +49,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CirclePause,
+  ClipboardList,
   Clock,
   Download,
   Eraser,
@@ -58,6 +59,7 @@ import {
   ImageOff,
   ImageUp,
   KeyRound,
+  ListChecks,
   ListPlus,
   LoaderCircle,
   Merge,
@@ -153,6 +155,9 @@ export const ICONE_DA_ACAO = {
   "semana-especial": Flag,
   /* Spec 043: o Gravar do cartão dos instrutores da turma, em ícone. */
   gravar: Save,
+  /* Spec 048: os dois documentos da tela de Instrutores — a LIQ e a OS de Instrutoria. */
+  liq: ListChecks,
+  "os-instrutoria": ClipboardList,
 } as const satisfies Record<string, LucideIcon>;
 
 export type AcaoDeIcone = keyof typeof ICONE_DA_ACAO;
@@ -215,6 +220,8 @@ export const ROTULO_DA_ACAO: Readonly<Record<AcaoDeIcone, string | null>> = {
   dividir: "Dividir",
   "semana-especial": "Semana especial",
   gravar: "Gravar",
+  liq: "LIQ",
+  "os-instrutoria": "OS de Instrutoria",
 };
 
 /** A dica do botão: o verbo do vocabulário, ou o rótulo quando o verbo é ele (D-16). */

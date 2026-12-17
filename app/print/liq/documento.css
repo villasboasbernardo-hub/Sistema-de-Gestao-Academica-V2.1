@@ -1,0 +1,109 @@
+/*
+ * O desenho da folha da LIQ (spec 048, `FR-002`) — a tela da prévia e a rota de impressão carregam este arquivo; o que é
+ * só da ROTA (a página A4 paisagem, as margens com o ofício e a paginação, a faixa de ambiente fora) fica em
+ * `impressao.css`. Sem cor literal: só tokens do tema.
+ */
+.liq-documento {
+  page: liq;
+  max-width: 297mm;
+  margin: 0 auto;
+  padding: 10mm 12mm;
+  color: var(--color-texto);
+  background: var(--color-superficie);
+  font-size: 9pt;
+  line-height: 1.25;
+}
+
+/* Q3: a marca da minuta sai no papel também — é ela que impede a minuta de passar por lista definitiva. */
+.liq-minuta {
+  text-align: center;
+  font-weight: 700;
+  font-size: 12pt;
+  border: 2px solid var(--color-borda-forte);
+  padding: 1.5mm;
+  margin-bottom: 4mm;
+}
+
+.liq-anexo {
+  text-align: right;
+  margin-bottom: 4mm;
+}
+
+.liq-cabecalho {
+  text-align: center;
+  font-weight: 700;
+  margin-bottom: 6mm;
+}
+
+.liq-cabecalho p,
+.liq-cabecalho h1 {
+  margin: 0 0 2mm;
+  font-size: 11pt;
+}
+
+.liq-documento h2 {
+  font-weight: 700;
+  font-size: 10pt;
+  margin: 4mm 0 2mm;
+}
+
+.liq-tabela {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.liq-tabela th,
+.liq-tabela td {
+  border: 1px solid var(--color-borda-forte);
+  padding: 1mm 1.5mm;
+  vertical-align: middle;
+  text-align: center;
+}
+
+.liq-tabela thead th {
+  font-weight: 700;
+}
+
+.liq-tabela tr {
+  break-inside: avoid;
+}
+
+.liq-curso {
+  font-weight: 700;
+}
+
+.liq-periodo {
+  white-space: nowrap;
+}
+
+.liq-linha {
+  display: block;
+}
+
+.liq-notas {
+  margin-top: 2mm;
+}
+
+/* A seção 2 começa em página nova, como no modelo. */
+.liq-secao-2 {
+  break-before: page;
+}
+
+.liq-rodape {
+  margin-top: 6mm;
+  break-inside: avoid;
+}
+
+.liq-local {
+  text-align: right;
+}
+
+.liq-assinatura {
+  margin-top: 14mm;
+  text-align: center;
+}
+
+.liq-nome-do-comandante {
+  min-height: 1.25em;
+  font-weight: 700;
+}

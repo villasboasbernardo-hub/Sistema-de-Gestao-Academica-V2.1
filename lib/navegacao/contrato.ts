@@ -1523,6 +1523,53 @@ export const CONTRATO = {
     origem: "RF-INSTR-02",
     parametros: {},
   },
+  /*
+   * Spec 048 (US1, US2): a prévia da LIQ — o ano é o do cabeçalho (RT-6) e o trimestre, a escolha da tela. A impressão,
+   * `/print/liq`, herda os dois (`FR-035`) e acrescenta o número do ofício, que vem do formulário e não é estado de tela.
+   */
+  "/instrutores/liq": {
+    rota: "/instrutores/liq",
+    origem: "RF-PDF-05",
+    parametros: {
+      ano: { nome: "ano", tipo: "texto", padrao: "", historico: "substitui", avisaServidor: true },
+      trimestre: {
+        nome: "trimestre",
+        tipo: "escolha",
+        padrao: "",
+        opcoes: ["1", "2", "3", "4"],
+        historico: "empilha",
+        avisaServidor: true,
+      },
+    },
+  },
+  /*
+   * Spec 048 (US3, US4): a OS de Instrutoria — *Por trimestre* (ano do cabeçalho + trimestre) ou *Por curso* (a lista das
+   * turmas do ano, cada uma levando à impressão dela). `/print/os-instrutoria` herda `ano` e `trimestre`; a turma vai
+   * pela consulta, montada só por `enderecoDaOsDaTurma`.
+   */
+  "/instrutores/os-instrutoria": {
+    rota: "/instrutores/os-instrutoria",
+    origem: "RF-PDF-06",
+    parametros: {
+      ano: { nome: "ano", tipo: "texto", padrao: "", historico: "substitui", avisaServidor: true },
+      recorte: {
+        nome: "recorte",
+        tipo: "escolha",
+        padrao: "trimestre",
+        opcoes: ["trimestre", "curso"],
+        historico: "empilha",
+        avisaServidor: true,
+      },
+      trimestre: {
+        nome: "trimestre",
+        tipo: "escolha",
+        padrao: "",
+        opcoes: ["1", "2", "3", "4"],
+        historico: "empilha",
+        avisaServidor: true,
+      },
+    },
+  },
 } as const satisfies Record<string, ContratoDeRota>;
 
 /** As rotas que o contrato conhece. */

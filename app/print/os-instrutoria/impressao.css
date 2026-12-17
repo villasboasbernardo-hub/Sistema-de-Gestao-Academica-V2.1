@@ -1,0 +1,29 @@
+/*
+ * A OS de Instrutoria em papel (spec 048, `FR-012`): A4 paisagem, com a paginação na margem. O desenho da folha mora em
+ * `documento.css`; aqui só o que é da ROTA.
+ */
+@page os {
+  size: A4 landscape;
+  margin: 14mm 12mm 16mm 12mm;
+
+  @bottom-center {
+    content: "- " counter(page) " de " counter(pages) " -";
+    font-size: 9pt;
+  }
+}
+
+[data-slot="faixa-de-ambiente"] {
+  display: none;
+}
+
+@media print {
+  html,
+  body {
+    background: transparent;
+  }
+
+  .os-documento {
+    max-width: none;
+    padding: 0;
+  }
+}

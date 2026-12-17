@@ -336,6 +336,23 @@ export default async function Instrutores({
             <BarraDeAcoes rotulo="Ações dos instrutores">
               <GatilhoDePainel painel="filtros" contagem={ativos} />
               <GatilhoDePainel painel="estatisticas" />
+              {/* Spec 048: os dois documentos — a permissão é a da tela de destino (LIQ: instrutores; OS: o DSA). */}
+              <SePodeVer permissoes={permissoes} recurso="instrutores" acao="ler">
+                <BotaoDeIcone
+                  acao="liq"
+                  rotulo="LIQ"
+                  href={`/instrutores/liq?ano=${ano}`}
+                  data-slot="abrir-liq"
+                />
+              </SePodeVer>
+              <SePodeVer permissoes={permissoes} recurso="registros_aula" acao="ler">
+                <BotaoDeIcone
+                  acao="os-instrutoria"
+                  rotulo="OS de Instrutoria"
+                  href={`/instrutores/os-instrutoria?ano=${ano}`}
+                  data-slot="abrir-os-instrutoria"
+                />
+              </SePodeVer>
               {/* ⚠️ Oculto para quem não pode criar — e a RLS nega se a ação vier por fora da tela. */}
               <SePodeVer permissoes={permissoes} recurso="instrutores" acao="criar">
                 <BotaoDeIcone
