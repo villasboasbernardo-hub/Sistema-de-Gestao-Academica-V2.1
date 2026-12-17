@@ -102,7 +102,7 @@ export function PainelDeInstrutores({
             )}
             {g.chave === "capacitacao" ? (
               /* veste: por que a soma das barras pode passar do total — texto fixo, nunca dado */
-              <p className="text-texto-tenue text-xs">
+              <p className="text-texto-suave text-xs">
                 Quem tem duas qualificações aparece nas duas barras.
               </p>
             ) : null}

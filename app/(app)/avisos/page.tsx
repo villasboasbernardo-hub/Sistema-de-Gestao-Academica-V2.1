@@ -20,13 +20,24 @@ import { permissoesDoPerfil, pode } from "@/lib/autorizacao/matriz";
 import { usuarioDaSessao } from "@/lib/autorizacao/sessao";
 import { agruparPorModulo, prioritarios, ROTULO_DO_MODULO } from "@/lib/dominio/avisos/central";
 import { hojeNaCiaara } from "@/lib/formato/ano-corrente";
+import { lerParametros } from "@/lib/navegacao/esquema";
 import { criarClienteDeServidor } from "@/lib/supabase/server";
 
 import { lerAvisos } from "./leitura";
 import { MarcarComoVistos } from "./MarcarComoVistos";
+import { LembrarQuadrosAbertos } from "./LembrarQuadrosAbertos";
 import { QuadroDeAvisos } from "./QuadroDeAvisos";
 
-export default async function Avisos() {
+export default async function Avisos({
+  searchParams,
+}: {
+  readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  /* Bloco 31 (DS-005): sem `?abertos=`, abre só o quadro do topo; com ele, o que a lista diz. */
+  const { valores } = lerParametros("/avisos", await searchParams);
+  const abertos = valores.abertos as readonly string[];
+  const aberto = (id: string, padrao: boolean) =>
+    abertos.length === 0 ? padrao : abertos.includes(id);
   const supabase = await criarClienteDeServidor();
   const usuario = await usuarioDaSessao();
   const permissoes = await permissoesDoPerfil(usuario?.perfil ?? null);
@@ -51,6 +62,7 @@ export default async function Avisos() {
       </header>
 
       <MarcarComoVistos chaves={avisos.map((a) => a.chave)} />
+      <LembrarQuadrosAbertos />
 
       {naoLidos.length > 0 ? (
         <p role="alert" className="text-atrasado-tinta text-sm" data-slot="avisos-nao-lidos">
@@ -68,11 +80,23 @@ export default async function Avisos() {
       ) : null}
 
       {noTopo.length > 0 ? (
-        <QuadroDeAvisos id="prioritarios" rotulo="Começa em breve" avisos={noTopo} prioritario />
+        <QuadroDeAvisos
+          id="prioritarios"
+          rotulo="Começa em breve"
+          avisos={noTopo}
+          prioritario
+          aberto={aberto("prioritarios", true)}
+        />
       ) : null}
 
       {grupos.map((g) => (
-        <QuadroDeAvisos key={g.modulo} id={g.modulo} rotulo={g.rotulo} avisos={g.avisos} />
+        <QuadroDeAvisos
+          key={g.modulo}
+          id={g.modulo}
+          rotulo={g.rotulo}
+          avisos={g.avisos}
+          aberto={aberto(g.modulo, false)}
+        />
       ))}
     </section>
   );

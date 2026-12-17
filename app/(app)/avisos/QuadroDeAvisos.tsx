@@ -16,15 +16,18 @@ export function QuadroDeAvisos({
   rotulo,
   avisos,
   prioritario = false,
+  aberto = prioritario,
 }: {
   readonly id: string;
   readonly rotulo: string;
   readonly avisos: readonly Aviso[];
   readonly prioritario?: boolean;
+  /** Bloco 31 (DS-005): aberto pelo endereço; sem ele, só o quadro do topo. */
+  readonly aberto?: boolean;
 }) {
   return (
     <details
-      open={prioritario}
+      open={aberto}
       data-modulo={id}
       className={cn(
         "group rounded-ciaara border",

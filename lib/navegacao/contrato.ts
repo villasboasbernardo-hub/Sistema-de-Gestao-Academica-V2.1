@@ -16,6 +16,7 @@
  * Reabrir isso exige medição na mão, não um parâmetro reservado por via das dúvidas.
  */
 
+import { MODULOS_DE_AVISO } from "@/lib/dominio/avisos/central";
 import { CLASSIFICACOES_DE_CURSO } from "@/lib/dominio/classificacoes-de-curso";
 import { Constants } from "@/lib/tipos/database";
 
@@ -1082,6 +1083,24 @@ export const CONTRATO = {
     rota: "/admin/salas",
     origem: "RF-CRUD-01",
     parametros: {},
+  },
+  /*
+   * Bloco 31 (DS-005 do agente de design): os quadros abertos da página Avisos. Sem o parâmetro, o quadro do topo abre e os
+   *    outros ficam fechados; com ele, abre o que a lista diz — e quem segue um aviso e volta acha a página como deixou.
+   */
+  "/avisos": {
+    rota: "/avisos",
+    origem: "RF-INI-04",
+    parametros: {
+      abertos: {
+        nome: "abertos",
+        tipo: "lista",
+        padrao: [],
+        opcoes: ["prioritarios", ...MODULOS_DE_AVISO],
+        historico: "substitui",
+        avisaServidor: false,
+      },
+    },
   },
   /* Spec 044 (item 1): o alerta de faixa semanal, ligado e desligado por quem edita parâmetros. */
   "/admin/alertas": {

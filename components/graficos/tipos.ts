@@ -79,7 +79,12 @@ export const MAXIMO_DE_FATIAS_COM_ROTULO_COMPLETO = 5;
 
 /** O percentual de uma fatia, escrito — o olho julga ângulo mal, e o número continua legível sem cor. */
 export function percentualDaFatia(valor: number, total: number): string {
-  return `${((valor / total) * 100).toFixed(1)}%`;
+  /* Bloco 31 (DS-009): em português, com vírgula e espaço — «90,1 %», e não «90.1%». */
+  const numero = ((valor / total) * 100).toLocaleString("pt-BR", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  return `${numero} %`;
 }
 
 /**

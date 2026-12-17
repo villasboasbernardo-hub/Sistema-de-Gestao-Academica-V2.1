@@ -32,7 +32,10 @@ describe("RT-5 · ocultar redistribui", () => {
     const visiveis = gruposVisiveis(ESCOLARIDADE, nome, new Set(["Não informado"]));
     const total = totalVisivel(visiveis);
     expect(total).toBe(80);
-    expect(visiveis.map((g) => percentualDaFatia(g.item.valor, total))).toEqual(["37.5%", "62.5%"]);
+    expect(visiveis.map((g) => percentualDaFatia(g.item.valor, total))).toEqual([
+      "37,5 %",
+      "62,5 %",
+    ]);
   });
 
   it("o índice de origem fica — a cor da fatia não muda quando outra some", () => {
