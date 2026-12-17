@@ -22,7 +22,8 @@ comment on column public.usuarios.funcao is
 --    deixa a pessoa editar a própria linha, e o porteiro só barrava perfil, escopo e situação. Com o DSA assinando pelo
 --    cadastro, qualquer perfil poderia gravar em si o posto e a função que quisesse, ou ligar a conta ao instrutor de outra
 --    pessoa. Agora nome, e-mail, código, credencial, instrutor ligado, posto e função são do Admin; a pessoa segue mudando
---    o nome de exibição e a foto.
+--    o nome de exibição e a foto. O primeiro vínculo da credencial (`app.vincular_credencial`, do nulo para a sessão)
+--    continua livre: só trocar um vínculo que já existe é do Admin.
 create or replace function app.impedir_autoescalonamento()
 returns trigger
 language plpgsql
@@ -49,7 +50,7 @@ begin
   if new.nome            is distinct from old.nome
   or new.email           is distinct from old.email
   or new.codigo          is distinct from old.codigo
-  or new.auth_user_id    is distinct from old.auth_user_id
+  or (old.auth_user_id is not null and new.auth_user_id is distinct from old.auth_user_id)
   or new.instrutor_id    is distinct from old.instrutor_id
   or new.posto_graduacao is distinct from old.posto_graduacao
   or new.funcao          is distinct from old.funcao then

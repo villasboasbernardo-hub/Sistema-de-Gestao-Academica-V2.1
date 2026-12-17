@@ -3,7 +3,7 @@
 -- assina por eles. O que discrimina: o posto da conta vale sobre o do instrutor; vazio, volta o do instrutor.
 -- =====================================================================================
 begin;
-select plan(7);
+select plan(9);
 
 select has_column('public', 'usuarios', 'posto_graduacao', 'a conta tem posto ou graduação');
 select has_column('public', 'usuarios', 'funcao', 'a conta tem função');
@@ -53,6 +53,19 @@ select lives_ok(
   $$update public.usuarios set nome_exibicao = 'Prova' where auth_user_id = 'a1700000-0000-0000-0000-000000000001'$$,
   'o nome de exibição continua da pessoa');
 reset role;
+
+-- O primeiro login liga a credencial à conta (`app.vincular_credencial`, security definer, com a sessão da pessoa no
+-- JWT): o porteiro deixa o vínculo do nulo, e recusa trocar um vínculo que já existe.
+select set_config('request.jwt.claim.sub', '', true);
+update public.usuarios set auth_user_id = null where codigo = 'T170-USR';
+select set_config('request.jwt.claim.sub', 'a1700000-0000-0000-0000-000000000001', true);
+select results_eq(
+  $$with feito as (update public.usuarios set auth_user_id = 'a1700000-0000-0000-0000-000000000001'
+                    where codigo = 'T170-USR' returning 1) select count(*)::int from feito$$,
+  array[1], 'o primeiro vínculo da credencial continua livre');
+select throws_ok(
+  $$update public.usuarios set auth_user_id = 'a1700000-0000-0000-0000-000000000009' where codigo = 'T170-USR'$$,
+  '42501', null, 'trocar um vínculo que já existe é do Admin');
 
 select * from finish();
 rollback;
