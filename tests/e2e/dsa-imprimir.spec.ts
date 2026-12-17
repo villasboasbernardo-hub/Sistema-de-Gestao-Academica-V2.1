@@ -44,6 +44,8 @@ import { irAFichaDaTurma } from "./navegar-turmas";
 import { irParaASemanaDoDia } from "./percurso-do-dsa";
 
 let EMAIL = "";
+/** Spec 046 (item 7): quem publica assina à direita. Para ver o responsável CADASTRADO, a conta não pode publicar. */
+let EMAIL_DO_OPERADOR = "";
 let SEMEADO: DsaSemeado;
 let PROCESSO = 0;
 
@@ -53,12 +55,15 @@ test.beforeAll(async ({}, info) => {
   PROCESSO = info.workerIndex;
   EMAIL = emailDeTeste("dsaimprimir", PROCESSO);
   await criarConta(EMAIL, `USR-DSAI-${PROCESSO}`);
+  EMAIL_DO_OPERADOR = emailDeTeste("dsaimprimirop", PROCESSO);
+  await criarConta(EMAIL_DO_OPERADOR, `USR-DSAIO-${PROCESSO}`, "operador");
   SEMEADO = await semearDsa(PROCESSO, EMAIL);
 });
 
 test.afterAll(async () => {
   await limparDsa(SEMEADO);
   await apagarConta(EMAIL);
+  await apagarConta(EMAIL_DO_OPERADOR);
 });
 
 /**
@@ -74,8 +79,13 @@ function paginasDoPdf(pdf: Buffer): number {
 }
 
 /** Abre a impressão de uma semana, direto. */
-async function abrirAImpressao(page: Page, semana: number, ano = ANO): Promise<void> {
-  await entrar(page, EMAIL);
+async function abrirAImpressao(
+  page: Page,
+  semana: number,
+  ano = ANO,
+  email = EMAIL,
+): Promise<void> {
+  await entrar(page, email);
   await page.goto(
     `/print/dsa?turma=${encodeURIComponent(SEMEADO.turmaComRelogio)}&semana=${semana}&ano=${ano}`,
   );
@@ -302,7 +312,7 @@ test.describe("⚠️ `FR-036` · as assinaturas são as da DATA DA SEMANA — o
   test("o rodapé sai PREENCHIDO — o defeito histórico não reaparece (critério 2)", async ({
     page,
   }) => {
-    await abrirAImpressao(page, SEMANA);
+    await abrirAImpressao(page, SEMANA, ANO, EMAIL_DO_OPERADOR);
     const assinaturas = page.locator('[data-slot="dsa-assinaturas"]');
     await expect(assinaturas).toContainText(ASSINANTE_ENCARREGADO);
     await expect(assinaturas).toContainText("Encarregado da Div. de Adm. Academica");
@@ -366,7 +376,7 @@ test.describe("⚠️ item 7 · a ASSINATURA traz o posto POR EXTENSO; a coluna 
     page,
   }) => {
     test.setTimeout(120_000);
-    await irAFichaDaTurma(page, EMAIL, SEMEADO.turmaComRelogio);
+    await irAFichaDaTurma(page, EMAIL_DO_OPERADOR, SEMEADO.turmaComRelogio);
     await page.locator('[data-slot="abrir-o-dsa"]').click();
     await expect(page.getByRole("heading", { name: "Detalhe Semanal de Aula" })).toBeVisible();
 
@@ -483,7 +493,7 @@ test.describe("⚠️ item 4 · assinatura editada na tela vai para o papel, e o
     test.setTimeout(120_000);
     const antes = await linhaDoEncarregado();
 
-    await irAFichaDaTurma(page, EMAIL, SEMEADO.turmaComRelogio);
+    await irAFichaDaTurma(page, EMAIL_DO_OPERADOR, SEMEADO.turmaComRelogio);
     await page.locator('[data-slot="abrir-o-dsa"]').click();
     await expect(page.getByRole("heading", { name: "Detalhe Semanal de Aula" })).toBeVisible();
     await irParaASemanaDoDia(page, SEGUNDA, SEMANA, ANO);

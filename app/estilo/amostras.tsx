@@ -133,7 +133,8 @@ export function AmostraIndicadores() {
         compacto
         rotulo="CH restante"
         valor="647 TA"
-        detalhe={<span>prevista − executada</span>}
+        dica="prevista − executada"
+        explicacao="prevista − executada"
       />
       <CardKpi compacto tom="executado" rotulo="Situação" valor="Ativa" />
       <CardKpi compacto tom="atrasado" rotulo="Saldo de CH" valor="-24 TA" />
