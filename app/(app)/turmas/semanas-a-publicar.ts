@@ -5,10 +5,10 @@
  * ⚠️ SÓ O ANO DE HOJE EM DIANTE, e só turma ativa ou planejada, não arquivada: a semana da turma que ainda não
  *    começou também se publica, e sem o aviso ela começaria sem DSA. Alerta de ano passado não pede ação.
  * ⚠️ «NÃO LI» É `null`, e não lista vazia (gotcha 4).
+ * ⚠️ **SEM `server-only`**, como `dias-bloqueados.ts`: a leitura dos Avisos importa este módulo e é chamada por teste de
+ *    invariante sem servidor. Por isso a capacidade do banco é lida pelo cliente recebido, e não por `bancoTem`.
  */
-import "server-only";
-
-import { bancoTem } from "@/lib/banco/capacidades";
+import type { Capacidade } from "@/lib/banco/capacidades";
 import { semanasAPublicar, type SemanaAPublicar } from "@/lib/dominio/dsa/a-publicar";
 import type { TipoDeEvento } from "@/lib/dominio/dsa/publicacao";
 import { contagemNaPrimeira, lerTodasAsPaginas } from "@/lib/supabase/paginacao";
@@ -18,7 +18,9 @@ export async function lerSemanasAPublicar(
   supabase: Awaited<ReturnType<typeof criarClienteDeServidor>>,
   hoje: string,
 ): Promise<readonly SemanaAPublicar[] | null> {
-  if (!(await bancoTem("publicacao_pelo_encarregado"))) return [];
+  const nova: Capacidade = "publicacao_pelo_encarregado";
+  const { data: capacidades } = await supabase.rpc("capacidades_do_banco");
+  if (!(capacidades ?? []).includes(nova)) return [];
   const [eventos, arquivadas] = await Promise.all([
     lerTodasAsPaginas((f) =>
       supabase
