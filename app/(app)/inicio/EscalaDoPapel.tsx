@@ -138,7 +138,7 @@ function PapelNaTelaCheia({ children }: { readonly children: React.ReactNode }) 
 /** Abaixo desta largura de janela, o papel do Início acompanha a largura e rola (Bloco 32, DS-006). */
 const LARGURA_DO_CELULAR_PX = 768;
 /** A menor escala em que o texto do papel se lê no celular: a letra de 11 px da folha sai perto de 7 px. */
-const ESCALA_LEGIVEL_NO_CELULAR = 0.6;
+const ESCALA_LEGIVEL_NO_CELULAR = 1; // 0,6 deixava a letra com 4 a 5 px (agente de design, 17/12/2026, DS-002)
 
 function PapelNoCarrossel({ children }: { readonly children: React.ReactNode }) {
   const caixa = React.useRef<HTMLDivElement>(null);

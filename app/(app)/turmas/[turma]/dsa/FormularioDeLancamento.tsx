@@ -518,6 +518,9 @@ export function FormularioDeLancamento({
   const palestra = subtipos.find(
     (s) => s.categoria === "AEC" && s.valor === VALOR_DO_TIPO_PALESTRA,
   );
+  const ePalestra =
+    palestra !== null && palestra !== undefined && tipoDoBotao === "AEC" && subtipo === palestra.id;
+
   function escolherPalestra(id: string): void {
     escolherTipo("AEC");
     escolherSubtipo(id);
@@ -873,13 +876,14 @@ export function FormularioDeLancamento({
       {/* a) O TIPO, primeiro. */}
       <div className="flex flex-wrap gap-1">
         <div className="contents" role="group" aria-label="O que lançar">
+          {/* DS-006: com a Palestra escolhida, só ela fica pressionada, e não o AEC junto. */}
           {TIPOS.map(([valor, rotulo]) => (
             <Button
               key={valor}
               type="button"
               size="sm"
-              variant={tipoDoBotao === valor ? "default" : "outline"}
-              aria-pressed={tipoDoBotao === valor}
+              variant={tipoDoBotao === valor && !ePalestra ? "default" : "outline"}
+              aria-pressed={tipoDoBotao === valor && !ePalestra}
               onClick={() => escolherTipo(valor)}
               data-tipo={valor}
             >

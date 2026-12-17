@@ -40,7 +40,7 @@ export function AbasDaAdministracao({ veContas }: { readonly veContas: boolean }
 
   return (
     <nav aria-label="Administração" data-slot="abas-da-administracao">
-      <ul className="border-borda flex gap-1 border-b">
+      <ul className="border-borda flex gap-1 overflow-x-auto border-b">
         {abas.map((aba) => {
           const ativa = caminho === aba.rota || caminho.startsWith(`${aba.rota}/`);
           return (

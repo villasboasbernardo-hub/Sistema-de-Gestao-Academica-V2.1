@@ -161,6 +161,7 @@ function CartaoDeTeto({
         grafico={
           barra ? (
             <div
+              className="min-w-16 flex-1"
               data-teto="barra"
               data-maximo={barra.maximo}
               data-previsto={barra.marcadorDoPrevisto ?? ""}
