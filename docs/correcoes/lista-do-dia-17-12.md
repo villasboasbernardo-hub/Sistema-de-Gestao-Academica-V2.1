@@ -23,7 +23,7 @@ sem envio.
 
 | Pedido | Situação |
 |---|---|
-| Nova rodada de Design, Fluxo de trabalho e Desempenho, com a **meta de toda página abrir em menos de 1 s** | a fazer, antes de fechar o bloco |
+| Nova rodada de Design, Fluxo de trabalho e Desempenho, com a **meta de toda página abrir em menos de 1 s** | em andamento, com Segurança e Testes |
 
 ## Cliques a menos (agente de Fluxo de trabalho; Bernardo: «Todas», 17/12)
 
@@ -38,6 +38,21 @@ sem envio.
 | Lançar palestra | 12 | 9 | «Palestra» à vista no lançamento, fora do botão «AEC» |
 | Imprimir a ficha do instrutor | 4 | 3 | o botão Imprimir à vista na ficha |
 | Clique perdido depois de trocar o ano em Turmas | — | 0 | conferir à mão e corrigir o seletor de ano |
+
+**Resultado (17/12, noite):**
+
+| Tarefa | Antes | Agora | Observação |
+|---|---|---|---|
+| Lançar a 1ª aula de turma futura | 11 | 7 | DSA no período da turma (Bloco 31) e o clique perdido |
+| Cadastrar turma | 9 | 9 (8 com o curso já filtrado) | «Nova turma» na lista de Turmas; 7 exigiria preencher ano e situação pela pessoa, e a FR-015.1 proíbe |
+| Cadastrar instrutor | 9, rolando 1.812 px | 9, sem rolar | cadastro curto; 8 tiraria a especialidade, obrigatória pela RN-INST-03 |
+| Trocar o instrutor de uma disciplina | 10 + 1 perdido | 9 | o nome abre a linha e a troca de uma vez |
+| Acertar as datas da turma | 5 + 1 perdido | 5 | o clique perdido |
+| Preencher o cronograma | 3 + 1 por célula | 3 | Tab e Enter gravam e abrem a próxima célula |
+| Lançar palestra | 13 | 10 | botão «Palestra» ao lado dos tipos |
+| Imprimir a ficha do instrutor | 4 | 3 | ícone de imprimir em cada linha da lista |
+| Clique perdido em Turmas | 1 | 0 | a causa era o aviso das turmas EAD, que abria sozinho e empurrava a tabela entre o apertar e o soltar do botão |
+
 
 ## Agentes novos (Bernardo, 17/12)
 
