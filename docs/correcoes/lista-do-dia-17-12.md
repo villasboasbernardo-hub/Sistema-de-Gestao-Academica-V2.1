@@ -38,3 +38,9 @@ sem envio.
 | Lançar palestra | 12 | 9 | «Palestra» à vista no lançamento, fora do botão «AEC» |
 | Imprimir a ficha do instrutor | 4 | 3 | o botão Imprimir à vista na ficha |
 | Clique perdido depois de trocar o ano em Turmas | — | 0 | conferir à mão e corrigir o seletor de ano |
+
+## Agentes novos (Bernardo, 17/12)
+
+| Pedido | Situação |
+|---|---|
+| Agente de **Segurança e dados** (permissões, RLS, acessos, LGPD) e agente de **Testes** (tarefas do dia a dia antes de cada bloco), no fluxo como os outros | criados e no fluxo; rodam junto com a rodada do fim do dia |

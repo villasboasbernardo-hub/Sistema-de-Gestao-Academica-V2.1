@@ -1181,9 +1181,11 @@ _Pedido de Bernardo Villas Boas, 16/12/2026. Os arquivos ficam só na máquina d
 | **testador-critico** | A tarefa funciona para quem não foi treinado? | já em uso |
 | **design** | A tela se entende de relance? Gráficos, cartões, contraste, menos texto e mais ícones, transições discretas | a página inicial |
 | **desempenho** | Abre rápido, sem precisar de F5, sem travar? | início, turma, DSA e o sininho |
+| **seguranca** | Um perfil lê ou grava o que não pode, pelo banco ou pela tela? O dado pessoal (instrutor, conta, aluno) está guardado e mostrado só onde precisa (LGPD)? | permissões de 17/12 e o módulo Alunos |
+| **testes** | As tarefas do dia a dia funcionam do começo ao fim, em cada perfil, sem clique perdido nem erro? | antes de cada bloco |
 | **fluxo** | Quantos cliques e passos? Cada perfil e divisão vê e faz o que a documentação e o Regimento Interno mandam? Quem usa os módulos futuros? A Avaliação Externa está à mão? | publicar DSA, cadastrar turma e instrutor, datas e cronograma |
 
-Os quatro só relatam. Quem corrige é o desenvolvedor, por ordem de Bernardo.
+Todos só relatam. Quem corrige é o desenvolvedor, por ordem de Bernardo. Segurança e testes entraram em 17/12/2026, a pedido dele.
 
 **No fluxo desde 17/12/2026** (pedido de Bernardo da noite de 16/12): o `/corrigir` e o `/desenvolver` chamam os agentes
 pelo que o PR mudou (tela → design; leitura ou gravação → desempenho, sozinho e primeiro; caminho, perfil ou permissão →
