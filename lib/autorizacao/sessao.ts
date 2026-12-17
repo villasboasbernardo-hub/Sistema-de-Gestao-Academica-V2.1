@@ -13,6 +13,8 @@ import "server-only";
  * O custo é uma consulta pequena por requisição sobre uma tabela de poucas dezenas de linhas. O
  * benefício é que a única fonte de verdade continua sendo uma só.
  */
+import { cache } from "react";
+
 import { criarClienteDeServidor } from "@/lib/supabase/server";
 
 export type UsuarioDaSessao = {
@@ -35,8 +37,10 @@ export type UsuarioDaSessao = {
  *   2. credencial válida sem linha em `usuarios` — o T-09 do documento 22;
  *   3. linha existente com `status = 'inativo'`.
  * Quem chama não precisa distinguir: em todos, a resposta é a mesma.
+ *
+ * ⚠️ UMA LEITURA POR REQUISIÇÃO (`cache`, Bloco 31, TD-006): o layout e a página pediam a mesma linha duas vezes.
  */
-export async function usuarioDaSessao(): Promise<UsuarioDaSessao | null> {
+export const usuarioDaSessao = cache(async (): Promise<UsuarioDaSessao | null> => {
   const supabase = await criarClienteDeServidor();
 
   const {
@@ -64,4 +68,4 @@ export async function usuarioDaSessao(): Promise<UsuarioDaSessao | null> {
     escopoCurso: data.escopo_curso,
     avatarCaminho: data.avatar_caminho,
   };
-}
+});

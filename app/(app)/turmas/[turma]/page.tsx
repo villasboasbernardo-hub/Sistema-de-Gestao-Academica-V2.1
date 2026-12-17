@@ -215,6 +215,56 @@ export default async function FichaDaTurma({
     ? supabase.rpc("contagens_da_turma", { p_turma_id: turmaId })
     : null;
 
+  /* Spec 021 (RC-4): a turma segue o SEU currículo — disciplinas, duração, avaliações. */
+  const curriculoDaTurma =
+    (
+      turma as unknown as {
+        curriculo?: { id?: string; versao?: number; vigente_de?: string } | null;
+      }
+    ).curriculo ?? null;
+  /*
+   * ⚠️ TUDO O QUE SÓ PRECISA DA TURMA SAI JÁ (Bloco 31, TD-003): a grade, as avaliações, as palestras e a lista de
+   *    instrutores esperavam, em fila, o lote de baixo — perto de 650 ms a mais na ficha, medido.
+   */
+  const cursoPromessa = supabase
+    .from("cursos")
+    .select("codigo, nome_curso, status")
+    .eq("id", cursoId)
+    .maybeSingle();
+  const gradePromessa = cursoPromessa.then((c) =>
+    lerGradeDeDisciplinas({
+      cursoCodigo: (c.data?.codigo as string | undefined) ?? "",
+      turmaCodigo: codigo,
+      curriculoId: curriculoDaTurma?.id ?? null,
+    }),
+  );
+  // Spec 014, PR 5 (FR-055 a FR-058): o quadro de avaliações. Turma EAD puro não tem DSA nem avaliação lançada.
+  const avaliacoesPromessa = ehEadPuro(turma.modalidade as string | null)
+    ? Promise.resolve(null)
+    : lerAvaliacoesDaTurma({
+        turmaId,
+        cursoId,
+        /* Spec 021 (RC-4): as avaliações do currículo DA TURMA. */
+        curriculoId: curriculoDaTurma?.id ?? null,
+        hoje,
+        terminoDaTurma: dataTermino,
+        turmaCodigo: codigo,
+      });
+  /* Bloco 30 (item 8): o «N de M» das palestras do currículo e das APOINST, nos cartões. */
+  const previstasPromessa = ehEadPuro(turma.modalidade as string | null)
+    ? Promise.resolve({ palestras: null, apoinst: null })
+    : lerPrevistasDaTurma(supabase, {
+        permissoes,
+        turma: { id: turmaId, codigo, curriculoId: curriculoDaTurma?.id ?? null },
+        ano: Number(turma.ano_letivo),
+        hoje,
+      });
+  /* A lista só é usada por quem habilita pela turma; a turma arquivada a descarta mais abaixo. */
+  const instrutoresPromessa =
+    pode(permissoes, "habilitacao_pela_turma", "criar") && pode(permissoes, "disciplinas", "editar")
+      ? lerInstrutoresAtivos()
+      : Promise.resolve(null);
+
   const [
     cursoRes,
     cargaRes,
@@ -234,7 +284,7 @@ export default async function FichaDaTurma({
     diasBloqueados,
     contagensRes,
   ] = await Promise.all([
-    supabase.from("cursos").select("codigo, nome_curso, status").eq("id", cursoId).maybeSingle(),
+    cursoPromessa,
     /* A carga vem da MESMA view do `/inicio`: a CH curricular e os cartões de AEC, TAD e TR. */
     supabase
       .from("vw_carga_horaria_turma")
@@ -353,18 +403,7 @@ export default async function FichaDaTurma({
    */
   const regimeNaoLido = !semanasDaTurma.lido && !ehEadPuro(turma.modalidade as string | null);
 
-  /* Spec 021 (RC-4): a turma segue o SEU currículo — disciplinas, duração, avaliações. */
-  const curriculoDaTurma =
-    (
-      turma as unknown as {
-        curriculo?: { id?: string; versao?: number; vigente_de?: string } | null;
-      }
-    ).curriculo ?? null;
-  const grade = await lerGradeDeDisciplinas({
-    cursoCodigo: sigla,
-    turmaCodigo: codigo,
-    curriculoId: curriculoDaTurma?.id ?? null,
-  });
+  const grade = await gradePromessa;
   const naGrade = grade.linhas.filter((l) => l.turmaDisciplinaId !== null);
 
   /* Os cartões de AEC, TAD e TR saem de `tetosDaTurma`, o único lugar que decide teto (SC-003). */
@@ -449,7 +488,7 @@ export default async function FichaDaTurma({
     pode(permissoes, "disciplinas", "editar") &&
     !arquivada &&
     (await bancoTem("habilitar_na_turma"))
-      ? await lerInstrutoresAtivos()
+      ? await instrutoresPromessa
       : null;
   const historico = historicoDaTurma({
     trocas: trocas.map((t) => ({
@@ -492,28 +531,7 @@ export default async function FichaDaTurma({
       )
     : undefined;
 
-  /* Bloco 30 (item 8): o «N de M» das palestras do currículo e das APOINST, nos cartões. */
-  const previstasPromessa = ehEadPuro(turma.modalidade as string | null)
-    ? Promise.resolve({ palestras: null, apoinst: null })
-    : lerPrevistasDaTurma(supabase, {
-        permissoes,
-        turma: { id: turmaId, codigo, curriculoId: curriculoDaTurma?.id ?? null },
-        ano,
-        hoje,
-      });
-
-  // Spec 014, PR 5 (FR-055 a FR-058): o quadro de avaliações. Turma EAD puro não tem DSA nem avaliação lançada.
-  const avaliacoes = ehEadPuro(turma.modalidade as string | null)
-    ? null
-    : await lerAvaliacoesDaTurma({
-        turmaId,
-        cursoId,
-        /* Spec 021 (RC-4): as avaliações do currículo DA TURMA. */
-        curriculoId: curriculoDaTurma?.id ?? null,
-        hoje,
-        terminoDaTurma: dataTermino,
-        turmaCodigo: codigo,
-      });
+  const avaliacoes = await avaliacoesPromessa;
 
   const previstasDaTurma = await previstasPromessa;
 

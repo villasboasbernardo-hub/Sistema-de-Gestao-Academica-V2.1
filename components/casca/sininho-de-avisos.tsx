@@ -47,6 +47,11 @@ export function SininhoDeAvisos() {
   }, []);
 
   React.useEffect(() => {
+    /*
+     * ⚠️ NA PÁGINA AVISOS O SININHO NÃO LÊ (Bloco 31, TD-002): a página já roda a mesma leitura, e as duas juntas disputavam
+     *    as mesmas views (2,3 s contra 1,4 s, medido). O número chega pelo evento de `MarcarComoVistos`.
+     */
+    if (caminho.startsWith(enderecoDosAvisos())) return;
     if (Date.now() - ultimaLeitura.current < INTERVALO_MINIMO_MS) return;
     ultimaLeitura.current = Date.now();
     let vivo = true;
