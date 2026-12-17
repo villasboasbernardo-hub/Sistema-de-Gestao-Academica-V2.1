@@ -355,3 +355,148 @@ export function BotaoDeIcone({
     </Tooltip>
   );
 }
+
+export type BotaoDeIconeDeLinhaProps = {
+  readonly acao: AcaoDeIcone;
+  /** O nome acessível — o mesmo `rotulo` do `BotaoDeIcone`. */
+  readonly rotulo: string;
+  /** Com endereço, é um link com cara de botão (sem pré-carga: numa lista longa, 1 pedido por linha à vista). */
+  readonly href?: string;
+  readonly variante?: Variante;
+  readonly ocupado?: boolean;
+  readonly rotuloOcupado?: string;
+  readonly ladoDaDica?: "top" | "bottom" | "left" | "right";
+  /** O motivo de a ação não estar disponível (D-13): `aria-disabled`, não aciona nada, e a dica é o motivo. */
+  readonly indisponivel?: string | null;
+  readonly onClick?: (evento: React.MouseEvent<HTMLButtonElement>) => void;
+};
+
+/**
+ * A **variante de linha** do botão de ícone — para tabelas longas (TD-009, Bloco 32: `/atividades` com 291 linhas e
+ * 748 dicas do Radix hidratadas no navegador).
+ *
+ * ⚠️ **O MESMO CONTRATO DO `BotaoDeIcone` (RT-1):** o mesmo ícone, o mesmo nome acessível (o rótulo; no indisponível,
+ *    *"<rótulo> — indisponível: <motivo>"*), a mesma dica (o verbo, ou o motivo) e os mesmos `data-acao` e
+ *    `data-indisponivel`. O que muda é **quando** a dica nasce: só no primeiro apontar ou foco. Até lá, o botão é um
+ *    `<button>` (ou `<a>`) simples, sem árvore do Radix.
+ * ⚠️ **O BOTÃO NUNCA É REMONTADO:** a dica se ancora num `<span>` vazio, por cima do botão e sem ponteiro, que entra
+ *    DENTRO dele quando é preciso. Trocar o botão por um embrulhado no `Tooltip` no meio do apontar perderia o clique
+ *    (o `pointerdown` cairia no elemento velho) e o foco de quem navega por teclado.
+ * ⚠️ **QUEM ABRE E FECHA A DICA É ESTE COMPONENTE**, com as regras do Radix: abre ao apontar (não ao toque) e ao foco
+ *    que não veio de um clique; fecha ao sair, ao clicar, ao perder o foco e no `Escape`.
+ * ⚠️ **NÃO SERVE DE GATILHO `asChild`** (não repassa `ref` nem props): a confirmação fica com quem chama, por `onClick`.
+ */
+export function BotaoDeIconeDeLinha({
+  acao,
+  rotulo,
+  href,
+  variante = "contorno",
+  ocupado = false,
+  rotuloOcupado = "Gravando…",
+  ladoDaDica = "top",
+  indisponivel = null,
+  onClick,
+}: BotaoDeIconeDeLinhaProps): React.ReactNode {
+  const [montada, montar] = React.useState(false);
+  const [aberta, definirAberta] = React.useState(false);
+  const ponteiroAbaixo = React.useRef(false);
+
+  const Icone = ocupado ? LoaderCircle : ICONE_DA_ACAO[acao];
+  const dica = ocupado ? rotuloOcupado : (indisponivel ?? dicaDoBotao(acao, rotulo));
+  const abrir = () => {
+    montar(true);
+    definirAberta(true);
+  };
+  const fechar = () => definirAberta(false);
+  const gatilhos = {
+    onPointerEnter: (e: React.PointerEvent) => {
+      if (e.pointerType !== "touch") abrir();
+    },
+    onPointerLeave: fechar,
+    onPointerDown: () => {
+      ponteiroAbaixo.current = true;
+      fechar();
+    },
+    onPointerUp: () => {
+      ponteiroAbaixo.current = false;
+    },
+    onFocus: () => {
+      if (!ponteiroAbaixo.current) abrir();
+    },
+    onBlur: () => {
+      ponteiroAbaixo.current = false;
+      fechar();
+    },
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key === "Escape") fechar();
+    },
+  };
+  const conteudo = (
+    <>
+      <Icone
+        aria-hidden
+        className={ocupado ? "animate-spin motion-reduce:animate-none" : undefined}
+      />
+      {montada ? (
+        <Tooltip open={aberta} onOpenChange={definirAberta}>
+          <TooltipTrigger asChild>
+            <span aria-hidden className="pointer-events-none absolute inset-0" />
+          </TooltipTrigger>
+          <TooltipContent side={ladoDaDica}>{dica}</TooltipContent>
+        </Tooltip>
+      ) : null}
+    </>
+  );
+
+  if (indisponivel !== null) {
+    return (
+      <Button
+        type="button"
+        size="icon-sm"
+        variant={VARIANTE_DO_BOTAO[variante]}
+        aria-label={`${rotulo} — indisponível: ${indisponivel}`}
+        aria-disabled="true"
+        data-acao={acao}
+        data-indisponivel="sim"
+        className="relative cursor-not-allowed opacity-50"
+        {...gatilhos}
+        onClick={(e) => e.preventDefault()}
+      >
+        {conteudo}
+      </Button>
+    );
+  }
+
+  if (href !== undefined) {
+    return (
+      <Button
+        asChild
+        size="icon-sm"
+        variant={VARIANTE_DO_BOTAO[variante]}
+        data-acao={acao}
+        className="relative"
+      >
+        <Link href={href} prefetch={false} aria-label={rotulo} {...gatilhos}>
+          {conteudo}
+        </Link>
+      </Button>
+    );
+  }
+
+  return (
+    <Button
+      type="button"
+      size="icon-sm"
+      variant={VARIANTE_DO_BOTAO[variante]}
+      aria-label={ocupado ? rotuloOcupado : rotulo}
+      aria-busy={ocupado || undefined}
+      disabled={ocupado}
+      data-acao={acao}
+      className="relative"
+      {...gatilhos}
+      onClick={onClick}
+    >
+      {conteudo}
+    </Button>
+  );
+}

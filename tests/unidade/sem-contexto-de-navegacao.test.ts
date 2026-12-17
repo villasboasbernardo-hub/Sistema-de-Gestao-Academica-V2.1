@@ -89,12 +89,21 @@ describe("`SC-022` · zero contêiner de contexto como fonte de verdade de naveg
    *    **só se o item está sendo desenhado na tela cheia** — um booleano de apresentação, que o papel lê para escolher a
    *    escala. Não é recorte nem posição: a pergunta do `FR-010` dá *não*, e a tela cheia não vai para a URL.
    */
+  /*
+   * ⚠️ **O SEXTO ISENTO ENTROU EM 17/12/2026** (TD-009 do Bloco 32: `/atividades` passava de 1 s com 291 diálogos de
+   *    confirmação hidratados, um por linha). Ele guarda **o pedido de desativação** (a função que abre o diálogo ÚNICO
+   *    da tabela com a linha clicada) e **qual linha está com o pedido em curso** (o ícone que gira) — mecânica de uma
+   *    ação, como a resposta do `AvisoDaLista`. Não recorta, não é posição e a pergunta do `FR-010` dá *não*: um link
+   *    mandado a outra pessoa não abre com o diálogo nem com o giro. O contêiner existe porque as linhas são desenhadas
+   *    pelo servidor (não recebem função por propriedade) e o diálogo é um só, em volta da tabela.
+   */
   const ISENTOS = [
     "components/ciaara/carrossel.tsx",
     "components/ciaara/paineis-da-pagina.tsx",
     "components/ciaara/lista-navegavel.tsx",
     "app/(app)/admin/usuarios/AvisoDaLista.tsx",
     "app/(app)/turmas/[turma]/dsa/AssinaturasEditaveis.tsx",
+    "app/(app)/atividades/AcoesDaListaDeAtividades.tsx",
   ];
 
   it("nenhum `createContext` novo entrou para guardar recorte, identidade ou página", () => {

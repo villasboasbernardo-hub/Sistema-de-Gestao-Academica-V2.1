@@ -145,7 +145,7 @@ const FOLHAS_DE_CLIENTE: Readonly<Record<string, string>> = {
     "spec 033: os filtros das abas Palestras e APOINST, na URL",
   /* Bloco 18 (spec 033, FR-006.4): Editar · Desativar · Excluir da linha da lista — a confirmação e o pedido são interação. */
   "app/(app)/atividades/AcoesDaListaDeAtividades.tsx":
-    "spec 033: as ações da linha da lista de atividades; a exclusão (a do cartão do DSA) chega por propriedade",
+    "spec 033: as ações da linha da lista de atividades e, envolvendo a tabela, o diálogo único de confirmação (TD-009); a exclusão (a do cartão do DSA) chega por propriedade",
   "app/(app)/atividades/AbasDeAtividades.tsx": "spec 023: as abas Atividades e Calendário, na URL",
   "app/(app)/atividades/PainelDoCalendario.tsx":
     "spec 023: a lista do calendário, com as ações por linha e a resposta acima dela",
