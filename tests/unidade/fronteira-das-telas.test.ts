@@ -42,6 +42,9 @@ const FOLHAS_DE_CLIENTE: Readonly<Record<string, string>> = {
   "app/(app)/disciplinas/paineis/SituacaoDaDisciplina.tsx": "desativar e reativar a disciplina",
   // Spec 022 (Bloco 7, D-10): abrir a página Avisos marca as chaves como vistas, no navegador.
   "app/(app)/avisos/MarcarComoVistos.tsx": "o visto dos avisos, guardado no navegador",
+  // Bloco 31 (DS-005): os quadros abertos da página Avisos, escritos na URL (?abertos=).
+  "app/(app)/avisos/LembrarQuadrosAbertos.tsx":
+    "os quadros abertos dos avisos, escritos na URL (?abertos=)",
   // ── Épico 7 (spec 035): os cronogramas ─────────────────────────────────────────────────────
   "app/(app)/cronograma/AbasDoCronograma.tsx": "as abas das visões, escritas na URL (?visao=)",
   "app/(app)/cronograma/AlternanciaDeModo.tsx":
