@@ -44,3 +44,9 @@ sem envio.
 | Pedido | Situação |
 |---|---|
 | Agente de **Segurança e dados** (permissões, RLS, acessos, LGPD) e agente de **Testes** (tarefas do dia a dia antes de cada bloco), no fluxo como os outros | criados e no fluxo; rodam junto com a rodada do fim do dia |
+
+## Assinaturas do DSA pelo cadastro (Bernardo, 17/12, noite)
+
+| Pedido | Situação |
+|---|---|
+| Posto ou graduação e função (ex.: «Encarregado da Divisão de Administração Acadêmica», «Auxiliar da Divisão de Administração Acadêmica», «Encarregado da Seção de Cursos Regulares») entram no cadastro do usuário; o DSA puxa sozinho nome completo, posto e função de quem salvou e de quem publicou, sem digitar de novo | a fazer (coluna nova em `usuarios`: migration que só acrescenta) |
