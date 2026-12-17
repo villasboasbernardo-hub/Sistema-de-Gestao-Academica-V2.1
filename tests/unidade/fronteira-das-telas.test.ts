@@ -45,6 +45,8 @@ const FOLHAS_DE_CLIENTE: Readonly<Record<string, string>> = {
   // Bloco 31 (DS-005): os quadros abertos da página Avisos, escritos na URL (?abertos=).
   "app/(app)/avisos/LembrarQuadrosAbertos.tsx":
     "os quadros abertos dos avisos, escritos na URL (?abertos=)",
+  // Bloco 32 (resposta 5): a ciência do aviso, guardada no navegador, tira o aviso do número do sininho.
+  "app/(app)/avisos/CienciaDoAviso.tsx": "a ciência dos avisos, guardada no navegador",
   // ── Épico 7 (spec 035): os cronogramas ─────────────────────────────────────────────────────
   "app/(app)/cronograma/AbasDoCronograma.tsx": "as abas das visões, escritas na URL (?visao=)",
   "app/(app)/cronograma/AlternanciaDeModo.tsx":

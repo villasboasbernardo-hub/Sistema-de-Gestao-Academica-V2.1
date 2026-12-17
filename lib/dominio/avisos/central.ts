@@ -92,6 +92,22 @@ export function haAvisoNovo(chaves: readonly string[], vistas: readonly string[]
 }
 
 /**
+ * O número do sininho: os avisos de que ainda não se deu ciência (Bloco 32, resposta 5 de Bernardo, 17/12/2026).
+ *
+ * > *«Uma vez que eu visualizo o alerta e dou algum tipo de ciência, mesmo que ele não tenha sido resolvido, ele sai do
+ * > número das notificações. Ele fica lá nos alertas, como discrepância, mas o sininho só vai exibir as novas.»*
+ *
+ * ⚠️ **CIÊNCIA NÃO RESOLVE**: o aviso continua na página Avisos até o dado ser corrigido; só deixa de contar no número.
+ *    Resolvido e voltando depois, com a mesma chave, ele não conta de novo enquanto a ciência estiver guardada.
+ */
+export function semCiencia(
+  chaves: readonly string[],
+  cientes: readonly string[],
+): readonly string[] {
+  return naoVistos(chaves, cientes);
+}
+
+/**
  * As vistas depois de abrir a página: as de antes mais as que ela mostrou, sem repetir, guardando só as ÚLTIMAS
  * `limite` — o armazenamento do navegador não cresce para sempre, e uma chave antiga que saiu da lista só volta a
  * contar como nova se o aviso voltar depois de muito tempo, que é exatamente quando ele merece o pulso.

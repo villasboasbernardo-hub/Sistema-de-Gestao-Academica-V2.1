@@ -11,6 +11,8 @@ import Link from "next/link";
 import { cn } from "cn";
 import type { Aviso } from "@/lib/dominio/avisos/central";
 
+import { CienciaDoAviso } from "./CienciaDoAviso";
+
 export function QuadroDeAvisos({
   id,
   rotulo,
@@ -47,20 +49,27 @@ export function QuadroDeAvisos({
           className="text-texto-suave ml-auto size-4 transition-transform group-open:rotate-180 motion-reduce:transition-none"
         />
       </summary>
+      {/* Bloco 32 (resposta 5): a ciência tira do número do sininho; o aviso fica aqui até ser resolvido. */}
+      <div className="border-borda flex justify-end border-t px-3 py-1.5">
+        <CienciaDoAviso chaves={avisos.map((a) => a.chave)} rotulo="Ciente de todos" />
+      </div>
       <ul className="border-borda flex flex-col border-t">
         {avisos.map((a) => (
           <li
             key={a.chave}
-            className="border-borda flex flex-col gap-0.5 border-b px-3 py-2 last:border-b-0"
+            className="border-borda flex items-start gap-3 border-b px-3 py-2 last:border-b-0"
             data-aviso={a.chave}
           >
-            <Link
-              href={a.destino}
-              className="text-texto text-sm font-medium underline-offset-2 hover:underline"
-            >
-              {a.titulo}
-            </Link>
-            {a.detalhe ? <span className="text-texto-suave text-sm">{a.detalhe}</span> : null}
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <Link
+                href={a.destino}
+                className="text-texto text-sm font-medium underline-offset-2 hover:underline"
+              >
+                {a.titulo}
+              </Link>
+              {a.detalhe ? <span className="text-texto-suave text-sm">{a.detalhe}</span> : null}
+            </div>
+            <CienciaDoAviso chaves={[a.chave]} />
           </li>
         ))}
       </ul>

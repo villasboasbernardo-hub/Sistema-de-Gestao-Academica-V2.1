@@ -19,10 +19,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bell } from "lucide-react";
 
-import { haAvisoNovo, rotuloDoSininho } from "@/lib/dominio/avisos/central";
+import { haAvisoNovo, rotuloDoSininho, semCiencia } from "@/lib/dominio/avisos/central";
 import { enderecoDoResumoDosAvisos, enderecoDosAvisos } from "@/lib/navegacao/endereco-dos-avisos";
 
-import { EVENTO_DE_VISTAS, lerVistas, type ResumoDosAvisos } from "./vistas-dos-avisos";
+import {
+  assinarCiencia,
+  cientesGuardados,
+  EVENTO_DE_VISTAS,
+  lerVistas,
+  type ResumoDosAvisos,
+} from "./vistas-dos-avisos";
 
 const INTERVALO_MINIMO_MS = 2 * 60 * 1000;
 
@@ -30,6 +36,10 @@ export function SininhoDeAvisos() {
   const caminho = usePathname();
   const [resumo, definirResumo] = React.useState<ResumoDosAvisos | null>(null);
   const [vistas, definirVistas] = React.useState<readonly string[]>([]);
+  /* Bloco 32 (resposta 5): a ciência dada na página Avisos tira o aviso do número, sem esperar a próxima leitura. */
+  const cientes = JSON.parse(
+    React.useSyncExternalStore(assinarCiencia, cientesGuardados, () => "[]"),
+  ) as readonly string[];
   const ultimaLeitura = React.useRef(0);
 
   /* As vistas do navegador entram junto com o resumo (na resposta e no evento): sem resumo, o sininho não as usa. */
@@ -72,7 +82,8 @@ export function SininhoDeAvisos() {
     };
   }, [caminho]);
 
-  const total = resumo?.total ?? null;
+  /* Bloco 32 (resposta 5): o número é o dos avisos sem ciência; o total continua na página Avisos. */
+  const total = resumo === null ? null : semCiencia(resumo.chaves, cientes).length;
   const novo = resumo !== null && haAvisoNovo(resumo.chaves, vistas);
   const rotulo = total === null ? "Avisos" : rotuloDoSininho(total, novo);
 
