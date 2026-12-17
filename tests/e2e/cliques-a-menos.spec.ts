@@ -174,7 +174,8 @@ test("FX-005 · «Palestra» à vista no lançamento: um clique escolhe AEC e o 
   await expect(atalho).toHaveAttribute("aria-pressed", "false");
   await atalho.click();
   await expect(atalho).toHaveAttribute("aria-pressed", "true");
-  await expect(formulario.locator('[data-tipo="AEC"]')).toHaveAttribute("aria-pressed", "true");
+  /* DS-006: com a Palestra escolhida, só ela fica pressionada; o tipo continua AEC por baixo. */
+  await expect(formulario.locator('[data-tipo="AEC"]')).toHaveAttribute("aria-pressed", "false");
   await expect(formulario.locator("#dsa-subtipo option:checked")).toHaveText("Palestra");
   /* O «Conta como» é o padrão da AEC, o mesmo que os dois cliques de antes davam. */
   await expect(formulario.locator("#dsa-conta-como")).toHaveValue("AEC");

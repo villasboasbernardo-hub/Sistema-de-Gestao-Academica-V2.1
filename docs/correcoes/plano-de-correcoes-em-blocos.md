@@ -1151,6 +1151,8 @@ permissão: nenhuma vai ao remoto antes do "aprovado" dele (portão 9.4).
 
 ## Bloco 31 — o que a primeira rodada dos agentes achou (spec 047)
 
+**Em produção** desde 17/12/2026 (PR 130, aprovado por Bernardo Villas Boas).
+
 Rodada da noite de 17/12/2026 (design, desempenho e fluxo), na cópia do remoto. O que foi corrigido e o que espera decisão
 estão em [`specs/047-bloco-31-melhorias-dos-agentes/`](../../specs/047-bloco-31-melhorias-dos-agentes/spec.md). Uma
 migration **recria** três views (portão 9.4): não vai ao remoto antes do "aprovado" dele.

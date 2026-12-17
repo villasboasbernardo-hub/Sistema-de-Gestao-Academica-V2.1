@@ -76,3 +76,21 @@ sem envio.
 
 Tudo junto, de uma vez: as correções desta lista **mais** a LIQ (lista de instrutores qualificados) e a OS de Instrutoria, especificadas
 na thread "Especificar LIQ e OS de Instrutoria". Começa depois do ok dele.
+
+## Rodada dos cinco agentes (17/12, noite)
+
+Relatórios fora do git, em `docs/critica/2026-12-17-*-bloco-32/`. O que foi corrigido no próprio bloco:
+
+| Agente | Achado | O que mudou |
+|---|---|---|
+| Segurança | SG-01, grave: qualquer perfil gravava na própria conta nome, posto, função e instrutor ligado (e assinaria o DSA com eles) | o porteiro do banco só deixa o Admin; o primeiro vínculo da credencial continua livre (teste 170, 9 de 9) |
+| Segurança | SG-03: o NIP da OS aparecia na prévia para quem só lê | o NIP só para quem emite |
+| Design | DS-001: a barra de AEC, TAD e TR não aparecia | a barra ganhou largura |
+| Design | DS-002: o papel do DSA no celular saía com letra de 4 a 5 px | escala 1, rolando de lado |
+| Design | DS-004: tabelas estouravam a largura em 390 px | texto oculto contido na tabela; abas da Administração rolam |
+| Design | DS-006: AEC e Palestra pressionados juntos | só a Palestra |
+| Fluxo | FX-102 e FX-103: a LIQ e a OS deixavam fora as turmas arquivadas (de 110 a 439 aulas por trimestre em 2026) | a arquivada (concluída) conta; só sai das pendências |
+| Desempenho | TD-009: Atividades perto de 1 s | um diálogo só e dicas sob demanda; o tempo quase não mudou (cerca de 0,97 s): o peso são as 291 linhas |
+| Testes | TS-001: o teste da Palestra esperava o AEC pressionado | teste ajustado |
+
+**Ficam para decisão ou para o próximo bloco:** Atividades abrir com um recorte (mês ou trimestre) ou com «Mostrar mais», porque muda o que a tela mostra; SG-02 (Chefe do DE, Encarregado e Ajudante leem e-mail e último acesso das outras contas, anterior ao bloco); FX-101 (o link cortado na borda de baixo da lista de Turmas perde o clique); FX-104 (a Orientação Pedagógica ainda não tem tela de avaliações para escrever); FX-105 (o menu Administração leva os outros perfis a uma página recusada); DS-003, DS-005, DS-007 a DS-010 (avisos com a contagem «sem ciência», Imprimir da LIQ no canto, botões «Ciente», o cartão da conta, a coluna de ações presa à direita, contraste do texto tênue); TS-002 (o Operador liga alertas: a permissão foi dada pela tela em 16/12 e passou ao Encarregado e ao Ajudante). As caixas sobrepostas no DSA da CAHO 2027 não foram reproduzidas em 9 larguras.
