@@ -11,7 +11,7 @@
 --    (a) o instrutor que a RLS esconde continua com ordem NULA na prevista (a função devolvia nulo, e o fim da fila também);
 --    (b) com o mesmo posto duas vezes na escala ativa, vale a MENOR ordem, onde a função pegava uma qualquer (`limit 1` sem
 --        ordem). Hoje a escala não tem posto repetido.
--- ⚠️ `with (security_invoker = on)` EXPLÍCITO nas três: `create or replace` sem ele APAGA a opção (visto no ensaio), e a view
+-- ⚠️ `with (security_invoker = true)` EXPLÍCITO nas três: `create or replace` sem ele APAGA a opção (visto no ensaio), e a view
 --    passaria a ler com o dono, por cima da RLS. Comentários e permissões ficam.
 -- ⚠️ A função `app.fn_antiguidade_ordem` FICA: `vw_instrutor_disciplina_rotulada` a usa, e o teste 169 a usa como gabarito.
 --
@@ -19,7 +19,7 @@
 -- a anual) e da migration mais recente que recriou `vw_instrutores` (`git log -S "create or replace view public.vw_instrutores"`).
 -- =====================================================================================================
 
-create or replace view public.vw_instrutor_carga_prevista with (security_invoker = on) as
+create or replace view public.vw_instrutor_carga_prevista with (security_invoker = true) as
  WITH atribuicoes AS (
          SELECT tdi.id AS atribuicao_id,
             tdi.instrutor_id,
@@ -135,7 +135,7 @@ create or replace view public.vw_instrutor_carga_prevista with (security_invoker
         END AS media_semanal
    FROM rateadas r;
 
-create or replace view public.vw_instrutor_carga_anual with (security_invoker = on) as
+create or replace view public.vw_instrutor_carga_anual with (security_invoker = true) as
  WITH prev AS MATERIALIZED (
          SELECT vw_instrutor_carga_prevista.atribuicao_id,
             vw_instrutor_carga_prevista.instrutor_id,
@@ -297,7 +297,7 @@ create or replace view public.vw_instrutor_carga_anual with (security_invoker = 
      LEFT JOIN consolidado co ON co.instrutor_id = i.id AND co.ano = a.ano
      LEFT JOIN previstos p ON p.instrutor_id = i.id AND p.ano = a.ano;
 
-create or replace view public.vw_instrutores with (security_invoker = on) as
+create or replace view public.vw_instrutores with (security_invoker = true) as
  WITH atribuicoes_ativas AS (
          SELECT tdi.instrutor_id,
             td.disciplina_id
