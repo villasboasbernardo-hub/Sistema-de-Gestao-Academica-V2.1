@@ -1144,7 +1144,7 @@ permissão: nenhuma vai ao remoto antes do "aprovado" dele (portão 9.4).
 | **PEND-046-2** | **Segurança Orgânica em 05/01/2027.** O PROENS 2027 põe nesse dia as palestras de currículo e cronograma do CAHO; Segurança Orgânica aparece na adaptação dos C-Espc (11 a 15/01) e na primeira semana dos C-Ap. Seguiu-se o PROENS | Conferência de Bernardo |
 | **PEND-046-3** | **Visita ao Serviço Meteorológico Marinho (CHM) do CAHO e «planejamento financeiro» dos C-Espc** não foram repetidos: o currículo já tem as visitas ao CHM e Educação Financeira 1 a 3 | Conferência de Bernardo |
 | **PEND-046-4** | **O evento do PROENS vira realizado só no dia seguinte**: a view da execução não traz a hora | Nada |
-| **PEND-046-5** | **Turma que ainda não começou conta os dias úteis desde hoje**, e não desde o início dela. É regra de saldo (`RN-SALDO-01`) | Decisão de Bernardo |
+| **PEND-046-5** | **Turma que ainda não começou conta os dias úteis desde hoje**, e não desde o início dela. É regra de saldo (`RN-SALDO-01`) | ✅ Resolvida em 17/12/2026, no PR 129 (D-24 da spec 046) |
 | **PEND-046-6** | **Avisos demoram cerca de 3 s** com os dados reais (medido pelo crítico; as consultas mais pesadas são as de carga do instrutor) | Agente de desempenho |
 | **PEND-046-7** | **Palestras de 2026 lançadas sem dizer o que cumprem** seguem «A cumprir» | Decisão de Bernardo |
 | **PEND-046-8** | **Acabamento achado pelo crítico:** contraste do subtítulo do papel e das Estatísticas de Instrutores; «100 %» com carga faltando; sininho em «99+»; percentual com ponto; rótulos cortados nas pizzas; quadro que fecha ao voltar; semana vazia oferece Publicar | Agente de design |

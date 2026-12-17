@@ -204,6 +204,7 @@ function CartaoDeTeto({
 export function IndicadoresDaTurma({
   andamento,
   dataTermino,
+  comecaEm,
   execucaoSeparada,
   avisoDaContagem,
   tetos,
@@ -232,6 +233,8 @@ export function IndicadoresDaTurma({
   };
   /** O término **gravado na turma** — é ele que a frase de `sem_termino` manda informar. */
   readonly dataTermino: string | null;
+  /** O primeiro dia da conta do saldo, quando ele ainda não chegou (`RN-SALDO-01`); nulo = conta de amanhã. */
+  readonly comecaEm: string | null;
   /** *"45 TA executados · 40 no DSA · 5 fora do DSA"* (D-COR-3), quando há TA fora do DSA. */
   readonly execucaoSeparada: string | null;
   /** A semipresencial sem marca presencial (ou sem etapa) conta tudo — e diz o que falta (spec 024). */
@@ -321,7 +324,7 @@ export function IndicadoresDaTurma({
   const calculada = andamento.situacaoDaCapacidade === "calculada";
   const razaoCurta =
     andamento.situacaoDaCapacidade === "sem_termino" ? "sem término" : "sem regime vigente";
-  const fraseDosDiasUteis = `de amanhã${dataTermino === null ? "" : ` a ${dataParaLeitura(dataTermino)}`}, sem feriados, licenças e dias parados`;
+  const fraseDosDiasUteis = `${comecaEm === null ? "de amanhã" : `de ${dataParaLeitura(comecaEm)}`}${dataTermino === null ? "" : ` a ${dataParaLeitura(dataTermino)}`}, sem feriados, licenças e dias parados`;
   const tipos = tetos.ead ? [] : Object.entries(tetos.diasParados.porTipo);
 
   return (

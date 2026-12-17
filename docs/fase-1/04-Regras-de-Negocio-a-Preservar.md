@@ -405,6 +405,8 @@ Fórmula normativa: **CHT = CHD + AEC + TAD + TR** (Estudo Individual não integ
 >
 > **Implementação v2.1:** **Domínio TS puro.** `andamentoDaTurma` (`lib/dominio/andamento-da-turma.ts`) devolve, além do saldo, `semanaDeAula` e `situacaoDoSaldo` (`situacaoDoSaldo(saldo, semana)`); os dias bloqueados no DSA entram pela mesma lista de datas que tira os feriados (`datasBloqueadasDaTurma`), lidos uma vez para todas as turmas (`app/(app)/turmas/dias-bloqueados.ts`). **Nenhuma view mudou.** ⚠️ **«Uma semana de aula» usa o TA/dia do primeiro dia útil da janela** — o regime em vigor —, o mesmo que divide o saldo em dias (D-13 da spec 029). ⚠️ **A parada de PARTE do dia não tira o dia** (só tempos dele), e por isso não entra na conta. **Teste:** Vitest nomeado `RN-SALDO-01` com os três níveis, o limite inclusivo da semana, a turma planejada sem veredito e o dia parado da turma, de todas, de outra turma e de parte do dia.
 >
+> ⚠️ **EMENDA de 17/12/2026** *(Bloco 30, spec 046, D-24)*: na turma que **ainda não começou**, os dias úteis contam **do dia em que ela começa**, e não de amanhã; na que já começou nada muda. **Autorização:** Bernardo Villas Boas respondeu «Aprovado», em 17/12/2026, ao pedido de aprovação do PR 129, que citava «o saldo de dias úteis a partir do início da turma». Teste: `tests/unidade/contagem-da-turma.test.ts`.
+>
 > ⚠️ **Esta regra vai SÓ no `.md`**, como a `RN-EVT-04`: o `.docx` não a recebeu.
 
 ---

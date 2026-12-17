@@ -60,6 +60,8 @@ export type CargaDaTurma = {
  */
 export type TurmaDoPanorama = {
   readonly id: string;
+  /** O início da turma: a que ainda não começou conta os dias úteis dele (`RN-SALDO-01`). Ausente = de amanhã. */
+  readonly data_inicio?: string | null;
   readonly data_termino: string | null;
   readonly modalidade: string;
   /** Spec 018 (Bloco 3): o regime nomeado que a turma escolheu, ou nulo (o do curso). */
@@ -164,6 +166,7 @@ export function montarPanorama(
       const contagem = contagemDaTurma(
         {
           modalidade: daTabela?.modalidade ?? "",
+          dataInicio: daTabela?.data_inicio ?? null,
           dataTermino: daTabela?.data_termino ?? null,
           prevista: Number(c.chr_curricular ?? 0),
           executada: Number(executadaAteHoje.get(c.turma_id) ?? 0),

@@ -39,6 +39,7 @@ import {
   AVISO_DA_CONTAGEM_PRESENCIAL,
   contagemDaTurma,
   regimesDasSemanas,
+  diaSeguinte,
 } from "@/lib/dominio/andamento-da-turma";
 import {
   estadoDoArquivamento,
@@ -311,6 +312,7 @@ export default async function FichaDaTurma({
   const contagem = contagemDaTurma(
     {
       modalidade: turma.modalidade as string,
+      dataInicio: (turma.data_inicio as string | null) ?? null,
       dataTermino,
       prevista: Number(cargaDoAndamento?.chr_curricular ?? 0),
       executada: Number(
@@ -709,6 +711,11 @@ export default async function FichaDaTurma({
         andamento={andamento}
         cargaNaoLida={executadaRes.error !== null || cargaRes.error !== null}
         dataTermino={dataTermino}
+        comecaEm={
+          contagem.inicioDaCapacidade !== null && contagem.inicioDaCapacidade > diaSeguinte(hoje)
+            ? contagem.inicioDaCapacidade
+            : null
+        }
         execucaoSeparada={separada}
         avisoDaContagem={
           contagem.aviso === null ? null : AVISO_DA_CONTAGEM_PRESENCIAL[contagem.aviso]

@@ -80,6 +80,8 @@ Nenhuma `RN-*` do documento 04 muda: os limites de AEC, TAD e TR e a faixa de ca
 - **D-21.** Disciplina atrasada é a de fim previsto vencido sem a carga cumprida. Sem conseguir ler a execução, não se acusa atraso.
 - **D-22.** Os quadros dos módulos nascem fechados, com a contagem à vista; o do topo nasce aberto.
 - **D-23.** O que falta no cadastro do curso continua avisando até ser preenchido.
+- **D-24.** O saldo da turma que ainda não começou conta os dias úteis do início dela, e não de amanhã (emenda da `RN-SALDO-01`,
+  17/12/2026). A ficha diz a data de que conta.
 
 ## 4. Critérios de aceite
 

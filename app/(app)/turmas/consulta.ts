@@ -220,6 +220,7 @@ export function comAndamento(
     const contagem = contagemDaTurma(
       {
         modalidade: l.modalidade,
+        dataInicio: l.dataInicio,
         dataTermino: l.dataTermino,
         prevista: Number(daCarga.chr_curricular ?? 0),
         executada: executada.get(l.id) ?? 0,
