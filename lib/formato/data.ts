@@ -172,3 +172,53 @@ export function horaNaCiaara(agora: Date = new Date()): string {
     hourCycle: "h23",
   }).format(agora);
 }
+
+/** Os meses como a Marinha os escreve na data naval (`01JUL`), na ordem do calendário. */
+const MES_NAVAL = [
+  "JAN",
+  "FEV",
+  "MAR",
+  "ABR",
+  "MAI",
+  "JUN",
+  "JUL",
+  "AGO",
+  "SET",
+  "OUT",
+  "NOV",
+  "DEZ",
+] as const;
+
+function partesDaData(iso: string | null | undefined) {
+  const casamento = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso?.trim() ?? "");
+  if (!casamento) return null;
+  const [, ano = "", mes = "", dia = ""] = casamento;
+  const sigla = MES_NAVAL[Number(mes) - 1];
+  return sigla ? { ano, sigla, dia } : null;
+}
+
+/**
+ * `AAAA-MM-DD` → `01JUL` — a data naval da LIQ, sem o ano (spec 048: *"Datas no formato naval `DDMMM` (01JUL)"*, lido no
+ * Anexo do Of nº 66/2026). Vazio quando a data não se lê — o papel nunca leva "Invalid Date".
+ */
+export function dataNaval(iso: string | null | undefined): string {
+  const partes = partesDaData(iso);
+  return partes ? `${partes.dia}${partes.sigla}` : "";
+}
+
+/** `AAAA-MM-DD` → `30JAN20` — a data naval com o ano em dois dígitos, a da coluna de assunção da LIQ. */
+export function dataNavalComAno(iso: string | null | undefined): string {
+  const partes = partesDaData(iso);
+  return partes ? `${partes.dia}${partes.sigla}${partes.ano.slice(2)}` : "";
+}
+
+/** O período naval da seção 2 da LIQ: `01JUL a 17JUL`. Um dia só sai uma vez. */
+export function periodoNaval(periodo: {
+  readonly inicio: string;
+  readonly termino: string;
+}): string {
+  const inicio = dataNaval(periodo.inicio);
+  const termino = dataNaval(periodo.termino);
+  if (inicio === "" || termino === "") return "";
+  return inicio === termino ? inicio : `${inicio} a ${termino}`;
+}

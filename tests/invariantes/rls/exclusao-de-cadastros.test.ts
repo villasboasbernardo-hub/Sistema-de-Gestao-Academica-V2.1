@@ -297,8 +297,8 @@ describe("D-9 · a turma: quem tem `turmas.criar` E alcança o curso", () => {
 });
 
 describe("D-9 · a linha do calendário: quem tem `calendario.criar`", () => {
-  it("⚠️ DISCRIMINA · o Ajudante, que exclui turma, NÃO exclui do calendário (42501)", async () => {
-    const { error } = await cliente("ajudante_administracao_academica").rpc("excluir_feriado", {
+  it("a Orientação Pedagógica NÃO exclui do calendário (42501)", async () => {
+    const { error } = await cliente("encarregado_orientacao_pedagogica").rpc("excluir_feriado", {
       p_feriado_id: feriado.id,
       p_codigo_confirmacao: feriado.codigo,
     });
@@ -328,8 +328,8 @@ describe("D-9 · a linha do calendário: quem tem `calendario.criar`", () => {
 });
 
 describe("D-30 · a sala: quem tem `parametros.criar`", () => {
-  it("o Ajudante é recusado (42501)", async () => {
-    const { error } = await cliente("ajudante_administracao_academica").rpc("excluir_sala", {
+  it("a Orientação Pedagógica é recusada (42501)", async () => {
+    const { error } = await cliente("encarregado_orientacao_pedagogica").rpc("excluir_sala", {
       p_sala_id: sala.id,
       p_nome_confirmacao: sala.valor,
     });

@@ -105,6 +105,7 @@ import { LOCAL_DO_ESTUDO_INDIVIDUAL } from "@/lib/dominio/dsa/rotulos";
 import { provasParaSessaoNoDia, ultimaProvaDoItem } from "@/lib/dominio/dsa/sessao-de-aplicacao";
 import type { TempoParaEscolher } from "@/lib/dominio/dsa/tempos-do-dia";
 import type { InstrutorParaExibir } from "@/lib/dominio/nome-instrutor";
+import { VALOR_DO_TIPO_PALESTRA } from "@/lib/dominio/atividades/grupos";
 import { regraDoResponsavel } from "@/lib/dominio/responsavel";
 import { dataParaLeitura } from "@/lib/formato/data";
 
@@ -509,6 +510,22 @@ export function FormularioDeLancamento({
     definirContaComo("");
   }
 
+  /*
+   * Bloco 32 («Cliques a menos» de 17/12/2026; achado FX-005 da rodada de fluxo): a Palestra à vista, fora do botão AEC. ⚠️
+   * NÃO É TIPO NOVO: é o atalho de «AEC» + «Tipo de atividade: Palestra», com a mesma escolha e o mesmo «Conta como» que
+   * os dois cliques dariam — por isso só aparece quando o catálogo da AEC oferece a Palestra.
+   */
+  const palestra = subtipos.find(
+    (s) => s.categoria === "AEC" && s.valor === VALOR_DO_TIPO_PALESTRA,
+  );
+  const ePalestra =
+    palestra !== null && palestra !== undefined && tipoDoBotao === "AEC" && subtipo === palestra.id;
+
+  function escolherPalestra(id: string): void {
+    escolherTipo("AEC");
+    escolherSubtipo(id);
+  }
+
   /* RA-4 (FR-003.2): sair do «TA da disciplina» para uma classificação sem disciplina tira a disciplina escolhida. */
   function escolherContaComo(valor: string): void {
     definirContaComo(valor);
@@ -859,19 +876,33 @@ export function FormularioDeLancamento({
       {/* a) O TIPO, primeiro. */}
       <div className="flex flex-wrap gap-1">
         <div className="contents" role="group" aria-label="O que lançar">
+          {/* DS-006: com a Palestra escolhida, só ela fica pressionada, e não o AEC junto. */}
           {TIPOS.map(([valor, rotulo]) => (
             <Button
               key={valor}
               type="button"
               size="sm"
-              variant={tipoDoBotao === valor ? "default" : "outline"}
-              aria-pressed={tipoDoBotao === valor}
+              variant={tipoDoBotao === valor && !ePalestra ? "default" : "outline"}
+              aria-pressed={tipoDoBotao === valor && !ePalestra}
               onClick={() => escolherTipo(valor)}
               data-tipo={valor}
             >
               {rotulo}
             </Button>
           ))}
+          {palestra ? (
+            <Button
+              type="button"
+              size="sm"
+              variant={tipoDoBotao === "AEC" && subtipo === palestra.id ? "default" : "outline"}
+              aria-pressed={tipoDoBotao === "AEC" && subtipo === palestra.id}
+              onClick={() => escolherPalestra(palestra.id)}
+              data-slot="atalho-da-palestra"
+              title="AEC · Palestra"
+            >
+              {palestra.rotulo}
+            </Button>
+          ) : null}
         </div>
         {/*
           Spec 040 (TC-004): a licença se lança de onde a pessoa já está. ⚠️ Não é um TIPO de lançamento, e por isso fica fora do grupo: abre o formulário

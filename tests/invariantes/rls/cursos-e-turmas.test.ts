@@ -276,11 +276,18 @@ describe("N-4 e N-5 · quem escreve na lista de salas é decisão do banco (`FR-
     metadados: { ambiente_virtual: false },
   });
 
-  it("N-4 · o Ajudante da Divisão NÃO acrescenta sala — o banco devolve 42501", async () => {
+  it("N-4 · a Orientação Pedagógica NÃO acrescenta sala — o banco devolve 42501", async () => {
+    const { error } = await cliente("encarregado_orientacao_pedagogica")
+      .from("config_listas")
+      .insert(sala("Sala 5A Orientação"));
+    expect(error?.code, "a Orientação Pedagógica acrescentou sala").toBe("42501");
+  });
+
+  it("N-4 · o Ajudante da Divisão acrescenta sala, como o Encarregado (Bernardo Villas Boas, 17/12/2026)", async () => {
     const { error } = await cliente("ajudante_administracao_academica")
       .from("config_listas")
       .insert(sala("Sala 5A Ajudante"));
-    expect(error?.code, "o Ajudante da Divisão acrescentou sala").toBe("42501");
+    expect(error).toBeNull();
   });
 
   it("N-5 · o Admin acrescenta sala", async () => {

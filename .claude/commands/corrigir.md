@@ -69,7 +69,7 @@ Production respondendo). Nunca `--include-all`.
 - Repositório público: nenhum nome pessoal ou e-mail em código, doc ou commit; instrutor pelo código.
 - Não mexer no stash antigo. Não escrever dado no remoto por script sem autorização nominal.
 
-## 3a. O portão dos agentes (Bernardo, 16 e 17/12/2026)
+## 3a. O portão dos agentes (Bernardo, 16 e 17/12/2026; segurança e testes em 17/12)
 
 Antes da entrega, na máquina dele, os agentes conferem o que o PR mudou (`/avaliar <agente> <escopo>`, com o ambiente
 da rodada preparado uma vez):
@@ -79,6 +79,8 @@ da rodada preparado uma vez):
 | uma tela, um cartão, um gráfico | **design** | contraste, texto pequeno, celular, tema escuro |
 | uma leitura, consulta, view, gravação ou folha de cliente | **desempenho** | **sozinho e primeiro**: mede tempo, e outro agente rodando junto falseia a medida |
 | um caminho, formulário, perfil ou permissão | **fluxo** | cliques por tarefa e documento × matriz × tela |
+| permissão, policy, migration ou dado pessoal | **seguranca** | tenta ler e gravar o indevido no banco local, com as contas de teste |
+| fim do bloco, antes do PR | **testes** | roda as tarefas do dia a dia e confere cada item da lista do dia |
 | uma tarefa de quem não foi treinado | **testador-critico** | como sempre |
 
 Achado **«bloqueia»** trava a entrega como no crítico. Os outros vão para o PR como corrigidos ou como `PEND-…`. O que

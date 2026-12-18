@@ -1,0 +1,85 @@
+/*
+ * O desenho da folha da OS de Instrutoria (spec 048, `FR-012`) — a tela e a rota de impressão carregam este arquivo; a
+ * página A4 e a paginação ficam em `impressao.css`. Sem cor literal: só tokens do tema.
+ */
+.os-documento {
+  page: os;
+  max-width: 297mm;
+  margin: 0 auto;
+  padding: 10mm 12mm;
+  color: var(--color-texto);
+  background: var(--color-superficie);
+  font-size: 9pt;
+  line-height: 1.25;
+}
+
+.os-cabecalho {
+  text-align: center;
+  margin-bottom: 5mm;
+}
+
+.os-cabecalho p,
+.os-cabecalho h1 {
+  margin: 0 0 1.5mm;
+  font-size: 11pt;
+  font-weight: 700;
+}
+
+.os-cabecalho .os-recorte,
+.os-cabecalho .os-parcial,
+.os-cabecalho .os-numero {
+  font-weight: 400;
+  font-size: 10pt;
+}
+
+.os-tabela {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.os-tabela th,
+.os-tabela td {
+  border: 1px solid var(--color-borda-forte);
+  padding: 1mm 1.5mm;
+  vertical-align: middle;
+  text-align: center;
+}
+
+.os-tabela thead th,
+.os-total td {
+  font-weight: 700;
+}
+
+.os-nome {
+  font-weight: 400;
+  text-align: left;
+}
+
+.os-tabela tr {
+  break-inside: avoid;
+}
+
+.os-total td:first-child {
+  text-align: right;
+}
+
+.os-numero-da-celula {
+  text-align: right;
+}
+
+.os-aviso {
+  margin-top: 2mm;
+}
+
+.os-assinatura {
+  margin-top: 10mm;
+  break-inside: avoid;
+}
+
+.os-linha-de-assinatura {
+  margin: 14mm auto 0;
+  width: 70mm;
+  border-top: 1px solid var(--color-borda-forte);
+  padding-top: 1mm;
+  text-align: center;
+}

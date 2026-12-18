@@ -28,10 +28,12 @@ select ok(
   (select reloptions @> array['security_invoker=true'] from pg_class
     where oid = 'public.vw_apoinst_eventos_execucao'::regclass),
   'Gotcha 10 · vw_apoinst_eventos_execucao com security_invoker');
+-- Desde 17/12/2026 (Bernardo, Bloco 32) o Ajudante da Administração Acadêmica pode o mesmo que o Encarregado.
 select set_eq(
   $$select perfil::text from public.perfil_permissao where recurso = 'apoinst_eventos' and acao = 'editar' and permitido$$,
-  $$values ('admin'), ('encarregado_administracao_academica'), ('encarregado_ensino_a_distancia')$$,
-  'D-E20 · apoinst_eventos:editar no Admin e no Encarregado');
+  $$values ('admin'), ('encarregado_administracao_academica'), ('ajudante_administracao_academica'),
+          ('encarregado_ensino_a_distancia')$$,
+  'D-E20 · apoinst_eventos:editar no Admin, no Encarregado e no Ajudante');
 select ok(
   (select count(*) from public.cursos) > 0 or (select count(*) from public.apoinst_eventos) = 0,
   'D-E20 · a migration de dado se abstém na base limpa (sem cursos) — o catálogo vem pela ETAPA 6e no local');

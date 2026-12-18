@@ -6126,6 +6126,7 @@ export type Database = {
           email: string
           escopo_curso: Database["public"]["Enums"]["escopo_curso"]
           excluida_em: string | null
+          funcao: string | null
           id: string
           instrutor_id: string | null
           nome: string
@@ -6133,6 +6134,7 @@ export type Database = {
           observacao: string | null
           origem_migracao_v1: string | null
           perfil: Database["public"]["Enums"]["perfil_usuario"]
+          posto_graduacao: string | null
           status: Database["public"]["Enums"]["status_registro"]
           ultimo_acesso: string | null
         }
@@ -6147,6 +6149,7 @@ export type Database = {
           email: string
           escopo_curso?: Database["public"]["Enums"]["escopo_curso"]
           excluida_em?: string | null
+          funcao?: string | null
           id?: string
           instrutor_id?: string | null
           nome: string
@@ -6154,6 +6157,7 @@ export type Database = {
           observacao?: string | null
           origem_migracao_v1?: string | null
           perfil: Database["public"]["Enums"]["perfil_usuario"]
+          posto_graduacao?: string | null
           status?: Database["public"]["Enums"]["status_registro"]
           ultimo_acesso?: string | null
         }
@@ -6168,6 +6172,7 @@ export type Database = {
           email?: string
           escopo_curso?: Database["public"]["Enums"]["escopo_curso"]
           excluida_em?: string | null
+          funcao?: string | null
           id?: string
           instrutor_id?: string | null
           nome?: string
@@ -6175,6 +6180,7 @@ export type Database = {
           observacao?: string | null
           origem_migracao_v1?: string | null
           perfil?: Database["public"]["Enums"]["perfil_usuario"]
+          posto_graduacao?: string | null
           status?: Database["public"]["Enums"]["status_registro"]
           ultimo_acesso?: string | null
         }
@@ -7297,6 +7303,7 @@ export type Database = {
         Args: { p_ano: number; p_semana: number; p_turma: string }
         Returns: {
           especialidade: string
+          funcao: string
           nome: string
           papel: string
           perfil: string

@@ -20,6 +20,11 @@ export type PessoaQueAssina = {
   /** Do instrutor ligado à conta, quando há. */
   readonly posto: string | null;
   readonly especialidade: string | null;
+  /**
+   * A função do cadastro da conta (Bloco 32; Bernardo, 17/12/2026), como sai na assinatura. Quando há, vale sobre a função
+   * cadastrada do curso; ausente (`undefined`) ou vazia, a assinatura segue como antes.
+   */
+  readonly funcao?: string | null;
 };
 
 const comparavel = (nome: string): string =>
@@ -41,7 +46,7 @@ export function assinaturaDaPessoa(
     pessoa.posto !== null ? pessoa.especialidade : (cadastro?.especialidade ?? null);
   return {
     papel,
-    funcaoDescricao: cadastro?.funcaoDescricao ?? pessoa.rotuloDoPerfil,
+    funcaoDescricao: pessoa.funcao || cadastro?.funcaoDescricao || pessoa.rotuloDoPerfil,
     nomeCompleto: pessoa.nome,
     postoGraduacao,
     especialidade,

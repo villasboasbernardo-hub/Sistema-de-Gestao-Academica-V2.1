@@ -59,12 +59,13 @@ select ok(
   and not has_table_privilege('authenticated', 'public.avaliacoes_planejadas', 'UPDATE')
   and has_table_privilege('authenticated', 'public.avaliacoes_planejadas', 'SELECT'),
   'FR-039.1 · avaliacoes_planejadas fica só de leitura (histórico da RN-AVAL-01)');
+-- Desde 17/12/2026 (Bernardo, Bloco 32) o Ajudante da Administração Acadêmica pode o mesmo que o Encarregado.
 select is(
   (select array_agg(perfil::text order by perfil::text) from public.perfil_permissao
     where recurso = 'avaliacoes_curriculo_arbitrado' and acao = 'editar' and permitido),
-  array['admin', 'encarregado_administracao_academica',
+  array['admin', 'ajudante_administracao_academica', 'encarregado_administracao_academica',
         'encarregado_ensino_a_distancia'],
-  'FR-031.7 · o arbitrado é do Admin e do Encarregado');
+  'FR-031.7 · o arbitrado é do Admin, do Encarregado e do Ajudante');
 select ok(
   'substituida_pela_planilha' = any (enum_range(null::public.status_avaliacao)::text[]),
   'FR-047 · status_avaliacao tem substituida_pela_planilha');

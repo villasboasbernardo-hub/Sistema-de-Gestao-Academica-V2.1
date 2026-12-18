@@ -135,6 +135,11 @@ function PapelNaTelaCheia({ children }: { readonly children: React.ReactNode }) 
   );
 }
 
+/** Abaixo desta largura de janela, o papel do Início acompanha a largura e rola (Bloco 32, DS-006). */
+const LARGURA_DO_CELULAR_PX = 768;
+/** A menor escala em que o texto do papel se lê no celular: a letra de 11 px da folha sai perto de 7 px. */
+const ESCALA_LEGIVEL_NO_CELULAR = 1; // 0,6 deixava a letra com 4 a 5 px (agente de design, 17/12/2026, DS-002)
+
 function PapelNoCarrossel({ children }: { readonly children: React.ReactNode }) {
   const caixa = React.useRef<HTMLDivElement>(null);
   /* `null` = ainda não medido: é o que o servidor desenha (D-28). */
@@ -160,8 +165,16 @@ function PapelNoCarrossel({ children }: { readonly children: React.ReactNode }) 
        *    zero ou negativa, e por isso a altura que falta chega como 1 px — senão o papel voltaria ao tamanho natural
        *    justamente na janela mais baixa.
        */
+      /*
+       * ⚠️ NO CELULAR, O PAPEL SE LÊ, E NÃO SÓ SE VÊ (Bloco 32, DS-006; resposta 4 de Bernardo, 17/12/2026): abaixo de 768 px
+       *    a folha inteira caberia com letra de 3 px. Ali a escala não desce de `ESCALA_LEGIVEL_NO_CELULAR`, e a caixa rola
+       *    de lado; a folha inteira continua na tela cheia do carrossel.
+       */
+      const cabe = escalaQueCabe(retangulo.width, Math.max(alturaDisponivel, 1));
       const nova = tresCasasParaBaixo(
-        escalaQueCabe(retangulo.width, Math.max(alturaDisponivel, 1)),
+        window.innerWidth < LARGURA_DO_CELULAR_PX
+          ? Math.max(cabe, ESCALA_LEGIVEL_NO_CELULAR)
+          : cabe,
       );
       const medicao: MedidaDoPapel = {
         escala: nova,

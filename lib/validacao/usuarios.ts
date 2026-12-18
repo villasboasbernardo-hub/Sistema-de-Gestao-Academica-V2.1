@@ -66,6 +66,16 @@ export const esquemaDeEdicao = z.object({
  * ⚠️ **É `nome_exibicao`, NÃO `nome`** — a mesma distinção do próprio cadastro: `nome` é o que o
  * convite gravou e costuma ser o nome de registro; `nome_exibicao` é como a pessoa aparece na tela.
  */
+/**
+ * Posto ou graduação e função da conta, como saem na assinatura do DSA (Bloco 32; Bernardo, 17/12/2026). Os dois podem ficar
+ * vazios: a assinatura então segue o instrutor ligado à conta e o responsável cadastrado do curso, como antes.
+ */
+export const esquemaDaAssinaturaDaConta = z.object({
+  usuarioId: z.string().uuid(),
+  postoGraduacao: z.string().trim().max(60, "O posto ou graduação passou de 60 caracteres."),
+  funcao: z.string().trim().max(120, "A função passou de 120 caracteres."),
+});
+
 export const esquemaDeEdicaoDeNome = z.object({
   usuarioId: z.string().uuid(),
   nomeExibicao: z

@@ -34,13 +34,14 @@ const ABAS = [
   { rotulo: "Alertas", rota: "/admin/alertas" },
 ] as const;
 
-export function AbasDaAdministracao() {
+export function AbasDaAdministracao({ veContas }: { readonly veContas: boolean }) {
   const caminho = usePathname() ?? "/";
+  const abas = ABAS.filter((a) => veContas || a.rota !== "/admin/usuarios");
 
   return (
     <nav aria-label="Administração" data-slot="abas-da-administracao">
-      <ul className="border-borda flex gap-1 border-b">
-        {ABAS.map((aba) => {
+      <ul className="border-borda flex gap-1 overflow-x-auto border-b">
+        {abas.map((aba) => {
           const ativa = caminho === aba.rota || caminho.startsWith(`${aba.rota}/`);
           return (
             <li key={aba.rota}>

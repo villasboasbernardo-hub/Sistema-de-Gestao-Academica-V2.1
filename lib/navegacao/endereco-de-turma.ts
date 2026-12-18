@@ -543,3 +543,14 @@ export function codigoDaTurmaNoSegmento(segmento: string): string {
     return segmento;
   }
 }
+
+/** A rota da OS de Instrutoria impressa — **fora** de `(app)`, sem casca (spec 048, `FR-012`). */
+export const ROTA_DA_OS_DE_INSTRUTORIA = "/print/os-instrutoria" as const;
+
+/**
+ * A OS de Instrutoria de uma turma — `/print/os-instrutoria?turma=` (spec 048, US4: *"Por curso"*, ao encerrar).
+ * ⚠️ Mora aqui pelo mesmo motivo do DSA: o código da turma tem espaços, e `?turma=` só se monta neste módulo.
+ */
+export function enderecoDaOsDaTurma(codigo: string): string {
+  return `${ROTA_DA_OS_DE_INSTRUTORIA}?${new URLSearchParams({ turma: codigo }).toString()}`;
+}

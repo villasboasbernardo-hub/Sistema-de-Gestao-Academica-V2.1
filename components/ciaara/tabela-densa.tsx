@@ -326,7 +326,7 @@ export function TabelaDensa<T>(props: TabelaDensaProps<T>) {
         rotulo={rotulo}
         chaveDeReinicio={busca}
         aoAtivar={ativar}
-        className="w-full max-w-full overflow-x-auto"
+        className="relative w-full max-w-full overflow-x-auto"
       >
         {visiveis.length === 0 ? (
           <EstadoVazio

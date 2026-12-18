@@ -33,6 +33,12 @@
  *
  * ⚠️ SEM IDENTIFICAÇÃO CIVIL NEM RESIDÊNCIA (spec 046, item 3): o sistema não as pede. A ficha impressa traz esses campos em
  * branco.
+ *
+ * ⚠️ O CADASTRO NOVO É CURTO (Bloco 32, «Cliques a menos» de 17/12/2026; achado FX-004 da rodada de fluxo): só o que o
+ * banco exige para o instrutor existir — posto, especialidade (`RN-INST-03` delimitado: obrigatória em militar novo),
+ * nome completo, categoria e OM —, e o botão de cadastrar à vista, sem rolar. Nenhum campo saiu do cadastro: o resto
+ * (nome de guerra, NIP, lotação, formação, preferências, a grade da semana e as disciplinas habilitadas) se completa na
+ * ficha, em *Editar instrutor*, que é este mesmo formulário no modo `edicao`.
  */
 "use client";
 
@@ -274,6 +280,21 @@ export function FormularioDeInstrutor({
   }
 
   const v = iniciais;
+  /* O cadastro novo é curto; a edição tem o formulário inteiro (ver o cabeçalho). */
+  const completo = modo === "edicao";
+
+  const campoDaOm = (
+    <EscolhaComOutra
+      key={`om-${v.om}`}
+      id="om"
+      rotulo="Organização militar"
+      valor={v.om}
+      opcoes={oms.map((om) => ({ valor: om, rotulo: om }))}
+      vazio="Selecione"
+      rotuloDaOutra="Sigla da outra OM"
+      obrigatorio
+    />
+  );
 
   return (
     <form
@@ -323,6 +344,7 @@ export function FormularioDeInstrutor({
               : undefined
           }
         />
+        {/* A reserva compõe a sigla com a especialidade (spec 044, item 15): fica no cadastro curto. */}
         <CampoDeEscolha
           id="reserva"
           rotulo="Reserva ou Quadro Técnico"
@@ -331,7 +353,7 @@ export function FormularioDeInstrutor({
           vazio="Em branco (ativa)"
         />
         <Campo id="nome_completo" rotulo="Nome completo" valor={v.nome_completo} obrigatorio />
-        <Campo id="nome_guerra" rotulo="Nome de guerra" valor={v.nome_guerra} />
+        {completo ? <Campo id="nome_guerra" rotulo="Nome de guerra" valor={v.nome_guerra} /> : null}
         <EscolhaDaLista
           id="categoria"
           rotulo="Categoria"
@@ -340,129 +362,144 @@ export function FormularioDeInstrutor({
           vazio="Selecione"
           obrigatorio
         />
-        <Campo id="nip" rotulo="NIP" valor={v.nip} mascara={mascararNip} />
-        <Campo
-          id="data_nascimento"
-          rotulo="Data de nascimento"
-          valor={v.data_nascimento}
-          tipo="data"
-        />
-        <Campo id="email" rotulo="E-mail" valor={v.email} tipo="email" />
-      </Secao>
-
-      <Secao titulo="Lotação e vínculo">
-        <EscolhaComOutra
-          key={`om-${v.om}`}
-          id="om"
-          rotulo="Organização militar"
-          valor={v.om}
-          opcoes={oms.map((om) => ({ valor: om, rotulo: om }))}
-          vazio="Selecione"
-          rotuloDaOutra="Sigla da outra OM"
-          obrigatorio
-        />
-        <Campo id="dep_divisao" rotulo="Departamento/Divisão" valor={v.dep_divisao} />
-        <Campo
-          id="data_assuncao_setor"
-          rotulo="Assunção no setor"
-          valor={v.data_assuncao_setor}
-          tipo="data"
-        />
-        <CampoDeEscolha
-          id="regime_trabalho"
-          rotulo="Regime de trabalho"
-          valor={v.regime_trabalho}
-          opcoes={Constants.public.Enums.regime_trabalho_docente.map((r) => ({
-            valor: r,
-            rotulo: ROTULO_DO_REGIME[r],
-          }))}
-          vazio="Não informado"
-        />
-        <Campo
-          id="antiguidade_declarada"
-          rotulo="Antiguidade declarada"
-          valor={v.antiguidade_declarada}
-        />
-      </Secao>
-
-      <Secao titulo="Formação e capacitação">
-        <EscolhaDaLista
-          id="nivel_escolaridade"
-          rotulo="Escolaridade"
-          valor={v.nivel_escolaridade}
-          opcoes={ESCOLARIDADES}
-          vazio="Não informada"
-        />
-        <Campo id="area_conhecimento" rotulo="Área de conhecimento" valor={v.area_conhecimento} />
-        <Campo
-          id="formacao_principal_secundaria"
-          rotulo="Formação principal e secundária"
-          valor={v.formacao_principal_secundaria}
-        />
-        {/* Spec 020 (Bloco 5), C-9 a C-11: lista fechada, mais de uma marcável. */}
-        <fieldset className="flex flex-col gap-1" data-slot="capacitacoes-didaticas">
-          <legend className="text-texto text-sm">Capacitação didática</legend>
-          <div className="flex flex-wrap gap-x-4 gap-y-1">
-            {CAPACITACOES_DIDATICAS.map((c) => (
-              <label key={c} className="text-texto flex items-center gap-1.5 text-sm">
-                <input
-                  type="checkbox"
-                  name="capacitacoes_didaticas"
-                  value={c}
-                  defaultChecked={v.capacitacoes_didaticas.split(",").includes(c)}
-                />
-                {c}
-              </label>
-            ))}
-          </div>
-          {v.capacitacao_didatica_a_corrigir.trim() !== "" ? (
+        {completo ? (
+          <>
+            <Campo id="nip" rotulo="NIP" valor={v.nip} mascara={mascararNip} />
             <Campo
-              id="capacitacao_didatica_a_corrigir"
-              rotulo="Texto antigo a corrigir (apague depois de marcar as certas)"
-              valor={v.capacitacao_didatica_a_corrigir}
+              id="data_nascimento"
+              rotulo="Data de nascimento"
+              valor={v.data_nascimento}
+              tipo="data"
             />
-          ) : null}
-        </fieldset>
-        <Campo
-          id="data_inicio_docencia_mb"
-          rotulo="Início da docência na MB"
-          valor={v.data_inicio_docencia_mb}
-          tipo="data"
-        />
-        <Campo
-          id="data_inicio_docencia_ciaara"
-          rotulo="Início da docência no CIAARA"
-          valor={v.data_inicio_docencia_ciaara}
-          tipo="data"
-        />
+            <Campo id="email" rotulo="E-mail" valor={v.email} tipo="email" />
+          </>
+        ) : (
+          campoDaOm
+        )}
       </Secao>
 
-      <Secao titulo="Avaliação e preferências">
-        <Campo
-          id="ultima_avaliacao_desempenho"
-          rotulo="Última avaliação de desempenho"
-          valor={v.ultima_avaliacao_desempenho}
-        />
-        <Campo
-          id="data_avaliacao_desempenho"
-          rotulo="Data da avaliação"
-          valor={v.data_avaliacao_desempenho}
-          tipo="data"
-        />
-        {grade !== null ? <GradeDeDisponibilidade grade={grade} aoMudar={setGrade} /> : null}
-        <Campo
-          id="preferencia"
-          rotulo={
-            grade === null
-              ? "Preferências e restrições gerais"
-              : "Observações sobre as preferências e restrições"
-          }
-          valor={v.preferencia}
-          tipo="area"
-        />
-      </Secao>
+      {completo ? (
+        <>
+          <Secao titulo="Lotação e vínculo">
+            {campoDaOm}
+            <Campo id="dep_divisao" rotulo="Departamento/Divisão" valor={v.dep_divisao} />
+            <Campo
+              id="data_assuncao_setor"
+              rotulo="Assunção no setor"
+              valor={v.data_assuncao_setor}
+              tipo="data"
+            />
+            <CampoDeEscolha
+              id="regime_trabalho"
+              rotulo="Regime de trabalho"
+              valor={v.regime_trabalho}
+              opcoes={Constants.public.Enums.regime_trabalho_docente.map((r) => ({
+                valor: r,
+                rotulo: ROTULO_DO_REGIME[r],
+              }))}
+              vazio="Não informado"
+            />
+            <Campo
+              id="antiguidade_declarada"
+              rotulo="Antiguidade declarada"
+              valor={v.antiguidade_declarada}
+            />
+          </Secao>
 
-      <PainelDeDisciplinas disciplinas={disciplinas} marcadas={marcadas} aoMudar={setMarcadas} />
+          <Secao titulo="Formação e capacitação">
+            <EscolhaDaLista
+              id="nivel_escolaridade"
+              rotulo="Escolaridade"
+              valor={v.nivel_escolaridade}
+              opcoes={ESCOLARIDADES}
+              vazio="Não informada"
+            />
+            <Campo
+              id="area_conhecimento"
+              rotulo="Área de conhecimento"
+              valor={v.area_conhecimento}
+            />
+            <Campo
+              id="formacao_principal_secundaria"
+              rotulo="Formação principal e secundária"
+              valor={v.formacao_principal_secundaria}
+            />
+            {/* Spec 020 (Bloco 5), C-9 a C-11: lista fechada, mais de uma marcável. */}
+            <fieldset className="flex flex-col gap-1" data-slot="capacitacoes-didaticas">
+              <legend className="text-texto text-sm">Capacitação didática</legend>
+              <div className="flex flex-wrap gap-x-4 gap-y-1">
+                {CAPACITACOES_DIDATICAS.map((c) => (
+                  <label key={c} className="text-texto flex items-center gap-1.5 text-sm">
+                    <input
+                      type="checkbox"
+                      name="capacitacoes_didaticas"
+                      value={c}
+                      defaultChecked={v.capacitacoes_didaticas.split(",").includes(c)}
+                    />
+                    {c}
+                  </label>
+                ))}
+              </div>
+              {v.capacitacao_didatica_a_corrigir.trim() !== "" ? (
+                <Campo
+                  id="capacitacao_didatica_a_corrigir"
+                  rotulo="Texto antigo a corrigir (apague depois de marcar as certas)"
+                  valor={v.capacitacao_didatica_a_corrigir}
+                />
+              ) : null}
+            </fieldset>
+            <Campo
+              id="data_inicio_docencia_mb"
+              rotulo="Início da docência na MB"
+              valor={v.data_inicio_docencia_mb}
+              tipo="data"
+            />
+            <Campo
+              id="data_inicio_docencia_ciaara"
+              rotulo="Início da docência no CIAARA"
+              valor={v.data_inicio_docencia_ciaara}
+              tipo="data"
+            />
+          </Secao>
+
+          <Secao titulo="Avaliação e preferências">
+            <Campo
+              id="ultima_avaliacao_desempenho"
+              rotulo="Última avaliação de desempenho"
+              valor={v.ultima_avaliacao_desempenho}
+            />
+            <Campo
+              id="data_avaliacao_desempenho"
+              rotulo="Data da avaliação"
+              valor={v.data_avaliacao_desempenho}
+              tipo="data"
+            />
+            {grade !== null ? <GradeDeDisponibilidade grade={grade} aoMudar={setGrade} /> : null}
+            <Campo
+              id="preferencia"
+              rotulo={
+                grade === null
+                  ? "Preferências e restrições gerais"
+                  : "Observações sobre as preferências e restrições"
+              }
+              valor={v.preferencia}
+              tipo="area"
+            />
+          </Secao>
+
+          <PainelDeDisciplinas
+            disciplinas={disciplinas}
+            marcadas={marcadas}
+            aoMudar={setMarcadas}
+          />
+        </>
+      ) : (
+        /* veste: dica do cadastro curto — onde fica o resto do cadastro */
+        <p className="text-texto-suave text-sm" data-slot="resto-na-ficha">
+          O resto do cadastro — nome de guerra, NIP, lotação, formação, preferências, a semana e as
+          disciplinas habilitadas — se completa na ficha, em Editar instrutor.
+        </p>
+      )}
 
       {mensagem ? (
         <p
@@ -482,7 +519,7 @@ export function FormularioDeInstrutor({
           titulo={modo === "novo" ? "Cadastrar este instrutor?" : "Gravar as alterações?"}
           consequencia={
             modo === "novo"
-              ? "O instrutor passa a existir no cadastro e recebe um código gerado pelo sistema."
+              ? "O instrutor passa a existir no cadastro e recebe um código gerado pelo sistema. O resto do cadastro se completa na ficha."
               : "Os valores atuais substituem os gravados. A autoria e o momento ficam registrados."
           }
           rotuloConfirmar={modo === "novo" ? "Cadastrar" : "Gravar"}

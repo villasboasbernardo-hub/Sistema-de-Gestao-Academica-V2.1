@@ -1151,6 +1151,8 @@ permissão: nenhuma vai ao remoto antes do "aprovado" dele (portão 9.4).
 
 ## Bloco 31 — o que a primeira rodada dos agentes achou (spec 047)
 
+**Em produção** desde 17/12/2026 (PR 130, aprovado por Bernardo Villas Boas).
+
 Rodada da noite de 17/12/2026 (design, desempenho e fluxo), na cópia do remoto. O que foi corrigido e o que espera decisão
 estão em [`specs/047-bloco-31-melhorias-dos-agentes/`](../../specs/047-bloco-31-melhorias-dos-agentes/spec.md). Uma
 migration **recria** três views (portão 9.4): não vai ao remoto antes do "aprovado" dele.
@@ -1181,9 +1183,11 @@ _Pedido de Bernardo Villas Boas, 16/12/2026. Os arquivos ficam só na máquina d
 | **testador-critico** | A tarefa funciona para quem não foi treinado? | já em uso |
 | **design** | A tela se entende de relance? Gráficos, cartões, contraste, menos texto e mais ícones, transições discretas | a página inicial |
 | **desempenho** | Abre rápido, sem precisar de F5, sem travar? | início, turma, DSA e o sininho |
+| **seguranca** | Um perfil lê ou grava o que não pode, pelo banco ou pela tela? O dado pessoal (instrutor, conta, aluno) está guardado e mostrado só onde precisa (LGPD)? | permissões de 17/12 e o módulo Alunos |
+| **testes** | As tarefas do dia a dia funcionam do começo ao fim, em cada perfil, sem clique perdido nem erro? | antes de cada bloco |
 | **fluxo** | Quantos cliques e passos? Cada perfil e divisão vê e faz o que a documentação e o Regimento Interno mandam? Quem usa os módulos futuros? A Avaliação Externa está à mão? | publicar DSA, cadastrar turma e instrutor, datas e cronograma |
 
-Os quatro só relatam. Quem corrige é o desenvolvedor, por ordem de Bernardo.
+Todos só relatam. Quem corrige é o desenvolvedor, por ordem de Bernardo. Segurança e testes entraram em 17/12/2026, a pedido dele.
 
 **No fluxo desde 17/12/2026** (pedido de Bernardo da noite de 16/12): o `/corrigir` e o `/desenvolver` chamam os agentes
 pelo que o PR mudou (tela → design; leitura ou gravação → desempenho, sozinho e primeiro; caminho, perfil ou permissão →
@@ -1201,7 +1205,7 @@ _Definida por Bernardo Villas Boas em 16/12/2026. O Épico 7 (cronogramas) está
 | **1** | **LIQ por trimestre** | A LIQ dos instrutores, gerada por trimestre |
 | **2** | **OS de Instrutoria** | Parecida com a da v2.0, por curso ou por trimestre |
 | **3** | **Motor preditivo do DSA** | Propõe a semana pelas preferências dos instrutores. ⚠️ O Épico 7 foi entregue **sem** motor (spec 035); esta ordem o traz de volta, como épico próprio |
-| **4** | **Alunos** | Cadastro com foto, avaliações, notas, ficha, médias, reforço e baixo desempenho, integrado à Divisão de Orientação Pedagógica. ⚠️ **Esbarra na regra 2 do `CLAUDE.md`** (aluno fora do sistema): a regra só muda com a confirmação dele, antes da spec |
+| **4** | **Alunos** | Cadastro com foto, avaliações, notas, ficha, médias, reforço e baixo desempenho, integrado à Divisão de Orientação Pedagógica. ⚠️ **Esbarra na regra 2 do `CLAUDE.md`** (aluno fora do sistema): a regra só muda com a confirmação dele, antes da spec. **Detalhado por Bernardo em 17/12/2026:** dados individuais de cada aluno, com **foto** e **dados profissionais** (como o instrutor), **sem dados pessoais**; cada aluno registrado numa turma, **limitado ao efetivo** dela (efetivo 10, até 10 alunos); **notas** e **histórico escolar**; a **Orientação Pedagógica lança as notas**. O agente de Segurança e dados confere a LGPD antes da entrega |
 | **5** | **Relatório do curso e Avaliação Externa**, juntos | Corpo docente, corpo discente e ODP ligados aos lançamentos. Referência: as planilhas de maio/2026 na pasta «Avaliação Externa» do Drive. Infraestrutura **não** entra |
 
 ---

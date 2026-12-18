@@ -34,6 +34,7 @@ export function BarraDeProgresso({
   valor,
   rotuloAcessivel,
   tom = "executado",
+  marcador = null,
   className,
 }: {
   /** O percentual executado, ou `null` quando ele não existe. */
@@ -41,6 +42,11 @@ export function BarraDeProgresso({
   /** O que a barra representa — ela não tem rótulo visível próprio. */
   readonly rotuloAcessivel: string;
   readonly tom?: TomDoProgresso;
+  /**
+   * Bloco 32 (resposta 2 de Bernardo, 17/12/2026): um risco vertical na posição do previsto, em percentual da barra. Nos
+   * cartões de AEC, TAD e TR a barra mede o máximo, e o risco mostra onde fica o previsto.
+   */
+  readonly marcador?: number | null;
   readonly className?: string;
 }) {
   if (valor === null) return null;
@@ -58,7 +64,7 @@ export function BarraDeProgresso({
       data-tom={tom}
       /* veste: o trilho da barra — fundo de superfície, nunca dado */
       className={cn(
-        "bg-superficie-2 border-borda h-2 w-full overflow-hidden rounded-full border",
+        "bg-superficie-2 border-borda relative h-2 w-full overflow-hidden rounded-full border",
         className,
       )}
     >
@@ -69,6 +75,14 @@ export function BarraDeProgresso({
         )}
         style={{ width: `${faixa}%` }}
       />
+      {marcador === null ? null : (
+        <span
+          aria-hidden
+          data-teto="marcador-do-previsto"
+          className="bg-texto absolute inset-y-0 w-0.5"
+          style={{ left: `calc(${Math.max(0, Math.min(100, marcador))}% - 1px)` }}
+        />
+      )}
     </div>
   );
 }

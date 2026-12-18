@@ -73,6 +73,11 @@ type PropsDoPainel = {
    * quando o banco deste ambiente ainda não tem a função: a opção não aparece, e o resto do cartão continua igual.
    */
   readonly cadastrados: readonly HabilitadoDaLinha[] | null;
+  /**
+   * O diálogo de edição nasce aberto (Bloco 32, «Cliques a menos»): é o pedido feito pelo nome na coluna Instrutores da
+   * ficha da turma. Quem pede remonta o painel (`key`) a cada pedido.
+   */
+  readonly abrirEdicaoAoMontar?: boolean;
 };
 
 /**
@@ -94,6 +99,7 @@ export function PainelDeInstrutores(props: PropsDoPainel) {
     cadastrados,
   } = props;
   const [mensagem, setMensagem] = React.useState<string | null>(null);
+  const [editando, definirEditando] = React.useState(props.abrirEdicaoAoMontar === true);
   const atribuidosEmOrdem = doCartao.filter((h) =>
     atribuidos.some((a) => a.instrutorId === h.instrutorId),
   );
@@ -116,6 +122,8 @@ export function PainelDeInstrutores(props: PropsDoPainel) {
             titulo="Instrutores nesta turma"
             largo
             slot="dialogo-dos-instrutores"
+            aberto={editando}
+            aoMudar={definirEditando}
             gatilho={
               <BotaoDeIcone
                 acao="editar"

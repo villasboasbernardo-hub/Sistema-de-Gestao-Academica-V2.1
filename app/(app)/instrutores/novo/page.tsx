@@ -8,15 +8,14 @@
  *
  * ⚠️ **SEM IDENTIFICAÇÃO CIVIL NEM RESIDÊNCIA** (spec 046, item 3): o sistema não as pede. A foto entra em *Editar*, depois de o
  * instrutor existir.
+ * ⚠️ **CADASTRO CURTO** (Bloco 32, FX-004): só os obrigatórios; o resto se completa na ficha (`FormularioDeInstrutor`).
  */
 import { EstadoVazio } from "@/components/ciaara/EstadoVazio";
 import { permissoesDoPerfil, pode } from "@/lib/autorizacao/matriz";
 import { usuarioDaSessao } from "@/lib/autorizacao/sessao";
-import { bancoTem } from "@/lib/banco/capacidades";
 import { criarClienteDeServidor } from "@/lib/supabase/server";
 
 import { valoresFuncionaisDe } from "../campos";
-import { comSigla } from "../catalogo";
 import { FormularioDeInstrutor } from "../FormularioDeInstrutor";
 import { lerListasDoCadastro } from "../listas";
 
@@ -37,27 +36,19 @@ export default async function NovoInstrutor() {
   }
 
   const supabase = await criarClienteDeServidor();
-  const temGrade = await bancoTem("disponibilidade_semanal");
-  const [{ data: escala }, { data: disciplinas }, { data: cursos }, { data: curriculos }, listas] =
-    await Promise.all([
-      supabase
-        .from("config_listas")
-        .select("valor, ordem")
-        .eq("lista", "escala_antiguidade")
-        .eq("ativo", true)
-        .order("ordem"),
-      supabase
-        .from("disciplinas")
-        .select("id, nome_disciplina, curso_id, curriculo_id, status")
-        .eq("status", "ativo")
-        .order("nome_disciplina"),
-      // ⚠️ `status` entra porque o painel precisa dele: disciplina ATIVA de curso INATIVO não é
-      //    oferecível (`FR-017.6` da spec 009). Ver `catalogo.ts`.
-      supabase.from("cursos").select("id, codigo, status"),
-      /* Spec 021 (RC-12): o currículo no rótulo, quando o curso tem mais de um. */
-      supabase.from("curriculos").select("id, curso_id, versao, vigente_de").eq("status", "ativo"),
-      lerListasDoCadastro(supabase),
-    ]);
+  /*
+   * Bloco 32 (FX-004): o cadastro novo é curto — posto, especialidade, nome, categoria e OM. O painel de disciplinas e a
+   * grade da semana moram na ficha (*Editar instrutor*), e por isso esta página não lê mais o catálogo de disciplinas.
+   */
+  const [{ data: escala }, listas] = await Promise.all([
+    supabase
+      .from("config_listas")
+      .select("valor, ordem")
+      .eq("lista", "escala_antiguidade")
+      .eq("ativo", true)
+      .order("ordem"),
+    lerListasDoCadastro(supabase),
+  ]);
 
   return (
     <section className="flex flex-col gap-4">
@@ -71,12 +62,10 @@ export default async function NovoInstrutor() {
         modo="novo"
         iniciais={valoresFuncionaisDe(null)}
         postos={(escala ?? []).map((e) => e.valor)}
-        disciplinas={comSigla(disciplinas ?? [], cursos ?? [], curriculos ?? []).filter(
-          (d) => d.ativa,
-        )}
+        disciplinas={[]}
         habilitadas={[]}
         listas={listas}
-        disponibilidade={temGrade ? {} : null}
+        disponibilidade={null}
       />
     </section>
   );

@@ -660,8 +660,9 @@ describe("FR-028 · recorte do dado pessoal de instrutor", () => {
  * ⚠️ N-3 E N-5 SÃO CONTROLE POSITIVO, E SEM ELAS O BLOCO NÃO VALE. Um recorte que negasse todo mundo
  * passaria em N-1, N-2 e N-6 — e quebraria a tela para quem tem direito, sem erro visível.
  */
-const EDITAM_INSTRUTOR: readonly Perfil[] = [
-  ...COM_PII,
+const EDITAM_INSTRUTOR: readonly Perfil[] = COM_PII;
+/** Desde 17/12/2026 (Bernardo Villas Boas, spec 048) a Orientação Pedagógica só edita avaliações. */
+const SO_VISUALIZAM_INSTRUTOR: readonly Perfil[] = [
   "encarregado_orientacao_pedagogica",
   "ajudante_orientacao_pedagogica",
 ];
@@ -764,6 +765,18 @@ describe("FR-032 · recorte de escrita do dado pessoal", () => {
         .eq("id", idDoInstrutor);
       expect(error).toBeNull();
       expect((await lerComoDono())?.nome_guerra).toBe(valor);
+    },
+  );
+
+  it.each(SO_VISUALIZAM_INSTRUTOR)(
+    "N-5 (NEGATIVO) · %s NÃO grava coluna funcional — o valor no banco continua o mesmo",
+    async (perfil) => {
+      const antes = (await lerComoDono())?.nome_guerra;
+      await cliente(perfil)
+        .from("instrutores")
+        .update({ nome_guerra: `Guerra ${perfil}` })
+        .eq("id", idDoInstrutor);
+      expect((await lerComoDono())?.nome_guerra).toBe(antes);
     },
   );
 

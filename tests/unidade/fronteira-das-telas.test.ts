@@ -45,6 +45,8 @@ const FOLHAS_DE_CLIENTE: Readonly<Record<string, string>> = {
   // Bloco 31 (DS-005): os quadros abertos da página Avisos, escritos na URL (?abertos=).
   "app/(app)/avisos/LembrarQuadrosAbertos.tsx":
     "os quadros abertos dos avisos, escritos na URL (?abertos=)",
+  // Bloco 32 (resposta 5): a ciência do aviso, guardada no navegador, tira o aviso do número do sininho.
+  "app/(app)/avisos/CienciaDoAviso.tsx": "a ciência dos avisos, guardada no navegador",
   // ── Épico 7 (spec 035): os cronogramas ─────────────────────────────────────────────────────
   "app/(app)/cronograma/AbasDoCronograma.tsx": "as abas das visões, escritas na URL (?visao=)",
   "app/(app)/cronograma/AlternanciaDeModo.tsx":
@@ -143,7 +145,7 @@ const FOLHAS_DE_CLIENTE: Readonly<Record<string, string>> = {
     "spec 033: os filtros das abas Palestras e APOINST, na URL",
   /* Bloco 18 (spec 033, FR-006.4): Editar · Desativar · Excluir da linha da lista — a confirmação e o pedido são interação. */
   "app/(app)/atividades/AcoesDaListaDeAtividades.tsx":
-    "spec 033: as ações da linha da lista de atividades; a exclusão (a do cartão do DSA) chega por propriedade",
+    "spec 033: as ações da linha da lista de atividades e, envolvendo a tabela, o diálogo único de confirmação (TD-009); a exclusão (a do cartão do DSA) chega por propriedade",
   "app/(app)/atividades/AbasDeAtividades.tsx": "spec 023: as abas Atividades e Calendário, na URL",
   "app/(app)/atividades/PainelDoCalendario.tsx":
     "spec 023: a lista do calendário, com as ações por linha e a resposta acima dela",

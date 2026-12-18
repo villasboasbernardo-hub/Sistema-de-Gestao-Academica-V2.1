@@ -25,6 +25,8 @@
  */
 "use client";
 
+import * as React from "react";
+
 import { BarraDeProgresso } from "@/components/ciaara/barra-de-progresso";
 import { TabelaDensa, type Coluna } from "@/components/ciaara/tabela-densa";
 import { percentualExecutado } from "@/lib/dominio/andamento-da-turma";
@@ -73,6 +75,7 @@ function colunas(
   hoje: string,
   avisoInicioDias: number,
   foraDaLinha: (l: LinhaDaGradeDeDisciplinas) => number,
+  trocarInstrutores: ((l: LinhaDaGradeDeDisciplinas) => void) | null,
 ): readonly Coluna<LinhaDaGradeDeDisciplinas>[] {
   return [
     {
@@ -199,18 +202,42 @@ function colunas(
       titulo: "Instrutores",
       ordenavel: true,
       valor: (l) => l.instrutores.length,
-      celula: (l) =>
-        l.instrutores.length === 0 ? (
-          <span className="text-conflito-tinta text-xs">nenhum</span>
-        ) : (
-          <span className="text-xs whitespace-normal">
-            {l.instrutores
-              .map((i) =>
-                i.temposPrevistos === null ? i.nome : `${i.nome} (${i.temposPrevistos})`,
-              )
-              .join(" · ")}
-          </span>
-        ),
+      celula: (l) => {
+        const nomes =
+          l.instrutores.length === 0 ? (
+            <span className="text-conflito-tinta text-xs">nenhum</span>
+          ) : (
+            <span className="text-xs whitespace-normal">
+              {l.instrutores
+                .map((i) =>
+                  i.temposPrevistos === null ? i.nome : `${i.nome} (${i.temposPrevistos})`,
+                )
+                .join(" · ")}
+            </span>
+          );
+        if (trocarInstrutores === null || l.turmaDisciplinaId === null) return nomes;
+        /*
+         * Bloco 32 («Cliques a menos» de 17/12/2026; achado FX-007 da rodada de fluxo): o nome na coluna abre a troca de
+         * instrutores DAQUELA disciplina — a linha abre e o diálogo do detalhe já vem aberto, sem o clique na linha e no
+         * lápis. ⚠️ Sem parada de Tab nova (`tabIndex={-1}`): pelo teclado o caminho continua o da linha (Enter) e o do
+         * lápis do detalhe, como em toda tabela densa.
+         */
+        return (
+          <button
+            type="button"
+            tabIndex={-1}
+            className="hover:text-marca cursor-pointer text-left underline-offset-2 hover:underline"
+            title="Trocar os instrutores desta disciplina"
+            data-slot="trocar-instrutores-da-linha"
+            onClick={(evento) => {
+              evento.stopPropagation();
+              trocarInstrutores(l);
+            }}
+          >
+            {nomes}
+          </button>
+        );
+      },
     },
     {
       chave: "situacao",
@@ -293,6 +320,17 @@ export function DisciplinasDaTurma({
    */
   const [aberta, definirAberta] = useParametro(ROTA_DA_FICHA_DA_TURMA, "aberta");
   const abertas = aberta === "" ? [] : [aberta];
+  /*
+   * O pedido de trocar instrutores pelo nome na coluna (Bloco 32): o painel da linha renasce com o diálogo aberto. É estado
+   * efêmero de interface — o diálogo aberto não é endereço —, por isso fica fora da URL.
+   */
+  const [pedido, definirPedido] = React.useState<{ codigo: string; vez: number } | null>(null);
+  const trocarInstrutores = podeEditar
+    ? (l: LinhaDaGradeDeDisciplinas) => {
+        definirPedido((antes) => ({ codigo: l.codigo, vez: (antes?.vez ?? 0) + 1 }));
+        if (aberta !== l.codigo) void definirAberta(l.codigo);
+      }
+    : null;
 
   /*
    * ⚠️ **OS DOIS INDICADORES TAMBÉM VIERAM DE `/disciplinas`**, onde eram os únicos que dependiam de
@@ -336,7 +374,7 @@ export function DisciplinasDaTurma({
       <TabelaDensa
         rotulo={`Disciplinas de ${turmaCodigo}`}
         linhas={linhas}
-        colunas={colunas(hoje, avisoInicioDias, foraDaLinha)}
+        colunas={colunas(hoje, avisoInicioDias, foraDaLinha, trocarInstrutores)}
         chaveLinha={(l) => l.codigo}
         densidade="compacta"
         motivoDoVazio="sem-dado"
@@ -366,6 +404,8 @@ export function DisciplinasDaTurma({
               />
 
               <PainelDeInstrutores
+                key={pedido?.codigo === l.codigo ? `pedido-${pedido.vez}` : "painel"}
+                abrirEdicaoAoMontar={pedido?.codigo === l.codigo}
                 turmaDisciplinaId={l.turmaDisciplinaId}
                 nomeDaDisciplina={l.nomeDisciplina}
                 cadastrados={cadastrados}

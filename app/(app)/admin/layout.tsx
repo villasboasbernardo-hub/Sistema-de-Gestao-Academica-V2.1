@@ -16,12 +16,17 @@
  * navegador — até 17/10/2026 eram desenhadas aqui com o caminho da requisição, e o layout não é
  * redesenhado ao trocar de aba por clique: a aba marcada ficava a de entrada (conferência do PR #67).
  */
+import { usuarioDaSessao } from "@/lib/autorizacao/sessao";
+import { ehPerfilAdmin } from "@/lib/dominio/perfis";
+
 import { AbasDaAdministracao } from "./AbasDaAdministracao";
 
-export default function LayoutDaAdministracao({ children }: { children: React.ReactNode }) {
+export default async function LayoutDaAdministracao({ children }: { children: React.ReactNode }) {
+  /* Bloco 32 (resposta 9 de Bernardo, 17/12/2026): «só o administrador pode ver as contas» — a aba é só dele. */
+  const usuario = await usuarioDaSessao();
   return (
     <div className="flex flex-col gap-4">
-      <AbasDaAdministracao />
+      <AbasDaAdministracao veContas={ehPerfilAdmin(usuario?.perfil)} />
       {children}
     </div>
   );

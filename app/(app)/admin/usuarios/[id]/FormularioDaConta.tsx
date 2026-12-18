@@ -14,7 +14,11 @@
 import { useState } from "react";
 
 import { BotaoDeIcone } from "@/components/ciaara/botao-de-icone";
-import { editarNomeDeConta, editarPerfilEEscopo } from "@/lib/acoes/usuarios";
+import {
+  editarAssinaturaDaConta,
+  editarNomeDeConta,
+  editarPerfilEEscopo,
+} from "@/lib/acoes/usuarios";
 
 import { CamposDaConta, type EstadoDaConta } from "../CamposDaConta";
 import type { CursoParaVincular } from "../dados-da-conta";
@@ -25,6 +29,9 @@ const CAMPO =
 export function FormularioDaConta({
   usuarioId,
   nomeExibicao,
+  postoGraduacao,
+  funcao,
+  assinaturaNoBanco,
   perfil,
   escopo,
   cursosVinculados,
@@ -32,12 +39,18 @@ export function FormularioDaConta({
 }: {
   readonly usuarioId: string;
   readonly nomeExibicao: string;
+  readonly postoGraduacao: string;
+  readonly funcao: string;
+  /** O banco já tem as colunas da assinatura (Bloco 32); antes da migration o quadro não aparece. */
+  readonly assinaturaNoBanco: boolean;
   readonly perfil: string;
   readonly escopo: string;
   readonly cursosVinculados: readonly string[];
   readonly cursos: readonly CursoParaVincular[];
 }) {
   const [nome, definirNome] = useState(nomeExibicao);
+  const [posto, definirPosto] = useState(postoGraduacao);
+  const [funcaoDaConta, definirFuncao] = useState(funcao);
   const [estado, definirEstado] = useState<EstadoDaConta>({
     perfil,
     escopo,
@@ -88,6 +101,53 @@ export function FormularioDaConta({
           />
         </div>
       </div>
+
+      {assinaturaNoBanco ? (
+        <fieldset className="flex flex-col gap-2" data-slot="assinatura-da-conta">
+          <legend className="text-texto-suave mb-1 text-xs">
+            Assinatura no DSA (sai sozinha quando esta conta salva ou publica)
+          </legend>
+          <div className="flex flex-wrap gap-2">
+            <label className="flex grow flex-col gap-1 text-xs">
+              <span className="text-texto-suave">Posto ou graduação</span>
+              <input
+                id="posto-da-conta"
+                value={posto}
+                placeholder="como sai na assinatura"
+                onChange={(evento) => definirPosto(evento.target.value)}
+                className={CAMPO}
+              />
+            </label>
+            <label className="flex grow-[2] flex-col gap-1 text-xs">
+              <span className="text-texto-suave">Função</span>
+              <input
+                id="funcao-da-conta"
+                value={funcaoDaConta}
+                placeholder="Encarregado da Divisão de Administração Acadêmica"
+                onChange={(evento) => definirFuncao(evento.target.value)}
+                className={CAMPO}
+              />
+            </label>
+            <BotaoDeIcone
+              acao="salvar"
+              rotulo="Gravar assinatura"
+              ocupado={ocupado}
+              className="self-end"
+              onClick={() =>
+                executar(
+                  () =>
+                    editarAssinaturaDaConta({
+                      usuarioId,
+                      postoGraduacao: posto,
+                      funcao: funcaoDaConta,
+                    }),
+                  "Assinatura atualizada.",
+                )
+              }
+            />
+          </div>
+        </fieldset>
+      ) : null}
 
       <CamposDaConta estado={estado} aoMudar={definirEstado} cursos={cursos} />
 

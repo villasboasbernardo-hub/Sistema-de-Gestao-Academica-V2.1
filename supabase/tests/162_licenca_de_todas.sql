@@ -12,9 +12,10 @@ select set_eq(
       from unnest(array['admin', 'encarregado_administracao_academica', 'ajudante_administracao_academica', 'operador']) p,
            unnest(array['criar', 'editar']) a$$,
   'Spec 044 · param e desfazem: Admin, Encarregado, Ajudante e Operador');
+-- Desde 17/12/2026 (Bernardo, Bloco 32) o Ajudante da Administração Acadêmica pode o mesmo que o Encarregado.
 select set_eq(
   $$select perfil::text from public.perfil_permissao where recurso = 'calendario' and acao = 'criar' and permitido$$,
-  $$values ('admin'), ('encarregado_administracao_academica')$$,
+  $$values ('admin'), ('encarregado_administracao_academica'), ('ajudante_administracao_academica')$$,
   'Spec 044 · o calendário não foi aberto a mais ninguém');
 select ok(app.efeito_fora_da_turma('licenca_de_todas_as_turmas', 'criar'),
   'Spec 044 · quem é restrito a EAD não para todas as turmas');

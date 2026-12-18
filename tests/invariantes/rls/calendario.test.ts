@@ -401,10 +401,11 @@ describe.each(["operador", "ajudante"] as const)(
           codigo: `${reserva.codigo}-B`,
           tipo_parada_id: null,
         } as never);
-      expect(outra.error?.code).toBe("42501");
+      expect(outra.error?.code).toBe(conta === "ajudante" ? "23514" : "42501");
     });
 
-    it("o resto do calendário continua fora: feriado, linha informativa e linha sem tipo (42501)", async () => {
+    /* Desde 17/12/2026 (Bernardo Villas Boas) o Ajudante pode no calendário o que o Encarregado pode; o Operador, não. */
+    it("o resto do calendário: o Operador recebe 42501 em feriado, linha informativa e sem tipo; o Ajudante cadastra", async () => {
       for (const linha of [
         licencaInteira("feriado", TIPO_FR),
         { ...licencaInteira("informativa"), impacto: "informativo" },
@@ -413,18 +414,18 @@ describe.each(["operador", "ajudante"] as const)(
         const { error } = await sessao(conta)
           .from("feriados")
           .insert(linha as never);
-        expect(error?.code, linha.descricao).toBe("42501");
+        expect(error?.code, linha.descricao).toBe(conta === "ajudante" ? undefined : "42501");
       }
     });
 
-    it("desfaz a licença que OUTRA pessoa parou, e não por UPDATE direto: a data não se edita", async () => {
+    it("desfaz a licença que OUTRA pessoa parou, e só quem edita o calendário muda a data por UPDATE", async () => {
       const id = await feriadoDoServico(`${conta} licença do serviço`);
       const { data } = await sessao(conta)
         .from("feriados")
         .update({ data: "2046-05-02" } as never)
         .eq("id", id)
         .select("id");
-      expect(data ?? []).toHaveLength(0);
+      expect(data ?? []).toHaveLength(conta === "ajudante" ? 1 : 0);
       expect((await desfazer("feriado", (await noBanco("feriados", id)).codigo)).error).toBeNull();
       expect((await noBanco("feriados", id)).status).toBe("inativo");
     });

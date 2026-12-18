@@ -14,8 +14,11 @@
  *    O *Desativar* daqui prometeria um rascunho que não existe; o caminho é o DSA de uma turma ou o Calendário, que dizem
  *    o efeito imediato.
  * ⚠️ **O ENDEREÇO DO DSA SAI DE `enderecoDoDsa`** (gotcha 12): o código da turma tem espaços.
- * ⚠️ SEM MARCADOR DE CLIENTE: só as ações da linha são folha.
+ * ⚠️ SEM MARCADOR DE CLIENTE: só as ações são folha — a da tabela (a exclusão e o diálogo, uma vez) e a da linha, que
+ *    recebe só o mínimo (TD-009, Bloco 32).
  */
+import type { ComponentProps } from "react";
+
 import { BadgeStatus } from "@/components/ciaara/badge-status";
 import { ROTULO_DO_ANDAMENTO_NO_DSA } from "@/lib/dominio/atividades/ja-ocorreu";
 import { rotuloDeComoConta } from "@/lib/dominio/categoria-pelo-tipo";
@@ -29,7 +32,11 @@ import {
 import { dataParaLeitura } from "@/lib/formato/data";
 import { enderecoDoDsa } from "@/lib/navegacao/endereco-de-turma";
 
-import { AcoesDaAtividade } from "./AcoesDaListaDeAtividades";
+import {
+  AcoesDaAtividade,
+  AcoesDaListaDeAtividades,
+  type MotivoDaLinha,
+} from "./AcoesDaListaDeAtividades";
 import { TOM_DO_ANDAMENTO_NO_DSA } from "./tom-do-planejado";
 
 export type AcoesDaTabela = {
@@ -43,18 +50,17 @@ export type AcoesDaTabela = {
   readonly semanasTravadas?: ReadonlySet<string>;
 };
 
-const MOTIVO_DA_ARQUIVADA = "turma arquivada: somente leitura";
-/** A global muda na hora, para todas as turmas: a lista não oferece o rascunho que ela não tem. */
-const MOTIVO_DA_GLOBAL =
-  "atividade de todas as turmas: muda na hora para todas — edite ou desfaça pelo DSA de uma turma ou pelo Calendário";
-
-/** O motivo de as ações da linha estarem indisponíveis, ou nulo quando valem. */
+/**
+ * O motivo de as ações da linha estarem indisponíveis, ou nulo quando valem. Só o CÓDIGO viaja para o cliente (TD-009):
+ * a frase, que se repetia em cada linha, é montada lá. A global muda na hora, para todas as turmas: a lista não oferece
+ * o rascunho que ela não tem.
+ */
 function motivoDaLinhaIndisponivel(
   turmaId: string | null,
   arquivadas: ReadonlySet<string>,
-): string | null {
-  if (turmaId === null) return MOTIVO_DA_GLOBAL;
-  return arquivadas.has(turmaId) ? MOTIVO_DA_ARQUIVADA : null;
+): MotivoDaLinha | null {
+  if (turmaId === null) return "global";
+  return arquivadas.has(turmaId) ? "arquivada" : null;
 }
 
 function resumoDaLinha(l: AtividadeDaLista): string {
@@ -68,6 +74,31 @@ function enderecoParaEditar(l: AtividadeDaLista): string | null {
   return enderecoDoDsa(l.turmaCodigo, semana ?? undefined);
 }
 
+/**
+ * As propriedades das ações de UMA linha — só o mínimo (TD-009): o que é falso ou nulo nem viaja, e os textos repetidos
+ * (motivo, dica, confirmação) são montados no cliente.
+ */
+function propsDasAcoes(
+  l: AtividadeDaLista,
+  acoes: AcoesDaTabela,
+  pendente: boolean,
+): ComponentProps<typeof AcoesDaAtividade> {
+  const href = enderecoParaEditar(l);
+  const motivo = motivoDaLinhaIndisponivel(l.turmaId, acoes.arquivadas);
+  const semanaPublicada =
+    l.turmaId !== null &&
+    (acoes.semanasTravadas?.has(chaveDaSemanaDaData(l.turmaId, l.data) ?? "") ?? false);
+  return {
+    id: l.id,
+    resumo: resumoDaLinha(l),
+    data: dataParaLeitura(l.data),
+    ...(href === null ? {} : { href }),
+    ...(motivo === null ? {} : { motivo }),
+    ...(pendente ? { pendente } : {}),
+    ...(semanaPublicada ? { semanaPublicada } : {}),
+  };
+}
+
 export function TabelaDeAtividades({
   linhas,
   mostrarTurma,
@@ -79,7 +110,7 @@ export function TabelaDeAtividades({
   /** Nulo para quem não lança o DSA: a coluna de ações não existe. */
   readonly acoes: AcoesDaTabela | null;
 }) {
-  return (
+  const tabela = (
     <div className="overflow-x-auto">
       <table className="text-texto w-full text-sm" data-slot="tabela-de-atividades">
         <thead className="text-texto-suave text-left text-xs">
@@ -155,20 +186,7 @@ export function TabelaDeAtividades({
                 </td>
                 {acoes ? (
                   <td className="py-1 pr-3">
-                    <AcoesDaAtividade
-                      atividadeId={l.id}
-                      resumo={resumoDaLinha(l)}
-                      dataLegivel={dataParaLeitura(l.data)}
-                      hrefDoDsa={enderecoParaEditar(l)}
-                      indisponivel={motivoDaLinhaIndisponivel(l.turmaId, acoes.arquivadas)}
-                      pendente={pendente}
-                      semanaPublicada={
-                        l.turmaId !== null &&
-                        (acoes.semanasTravadas?.has(chaveDaSemanaDaData(l.turmaId, l.data) ?? "") ??
-                          false)
-                      }
-                      excluir={acoes.excluir}
-                    />
+                    <AcoesDaAtividade {...propsDasAcoes(l, acoes, pendente)} />
                   </td>
                 ) : null}
               </tr>
@@ -177,5 +195,11 @@ export function TabelaDeAtividades({
         </tbody>
       </table>
     </div>
+  );
+  /* TD-009: a exclusão e o diálogo de confirmação, UMA vez para a tabela inteira. */
+  return acoes ? (
+    <AcoesDaListaDeAtividades excluir={acoes.excluir}>{tabela}</AcoesDaListaDeAtividades>
+  ) : (
+    tabela
   );
 }

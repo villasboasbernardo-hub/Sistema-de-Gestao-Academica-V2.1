@@ -1,0 +1,42 @@
+/*
+ * A LIQ em papel (spec 048, `FR-002`): paisagem, como o Anexo do Of nº 66/2026. Sem cor literal — papel não tem tema, e
+ * `TemaClaroNaImpressao` garante os tokens do tema claro (a única exceção de cor literal do projeto é o CSS do DSA).
+ *
+ * ⚠️ O "Continuação do anexo…" e o "- x de y -" moram nas MARGENS DA PÁGINA (`@page`): o texto do ofício entra pela regra
+ *    que o documento escreve (`DocumentoDaLiq`), porque o número é digitado na prévia; a paginação é daqui.
+ * ⚠️ A DO "Anexo do Of" DA PRIMEIRA PÁGINA também vem da margem; na tela ela aparece no corpo, em `.liq-anexo`.
+ */
+@page liq {
+  size: A4 landscape;
+  margin: 16mm 12mm 16mm 12mm;
+
+  @bottom-center {
+    content: "- " counter(page) " de " counter(pages) " -";
+    font-size: 9pt;
+  }
+
+  @top-right {
+    font-size: 9pt;
+  }
+}
+
+[data-slot="faixa-de-ambiente"] {
+  display: none;
+}
+
+@media print {
+  html,
+  body {
+    background: transparent;
+  }
+
+  .liq-documento {
+    max-width: none;
+    padding: 0;
+  }
+
+  /* No papel, o "Anexo do Of" sai pela margem da página. */
+  .liq-anexo {
+    display: none;
+  }
+}
