@@ -6126,15 +6126,15 @@ export type Database = {
           email: string
           escopo_curso: Database["public"]["Enums"]["escopo_curso"]
           excluida_em: string | null
+          funcao: string | null
           id: string
           instrutor_id: string | null
           nome: string
           nome_exibicao: string | null
           observacao: string | null
-          funcao: string | null
           origem_migracao_v1: string | null
-          posto_graduacao: string | null
           perfil: Database["public"]["Enums"]["perfil_usuario"]
+          posto_graduacao: string | null
           status: Database["public"]["Enums"]["status_registro"]
           ultimo_acesso: string | null
         }
@@ -6149,15 +6149,15 @@ export type Database = {
           email: string
           escopo_curso?: Database["public"]["Enums"]["escopo_curso"]
           excluida_em?: string | null
+          funcao?: string | null
           id?: string
           instrutor_id?: string | null
           nome: string
           nome_exibicao?: string | null
           observacao?: string | null
-          funcao?: string | null
           origem_migracao_v1?: string | null
-          posto_graduacao?: string | null
           perfil: Database["public"]["Enums"]["perfil_usuario"]
+          posto_graduacao?: string | null
           status?: Database["public"]["Enums"]["status_registro"]
           ultimo_acesso?: string | null
         }
@@ -6172,15 +6172,15 @@ export type Database = {
           email?: string
           escopo_curso?: Database["public"]["Enums"]["escopo_curso"]
           excluida_em?: string | null
+          funcao?: string | null
           id?: string
           instrutor_id?: string | null
           nome?: string
           nome_exibicao?: string | null
           observacao?: string | null
-          funcao?: string | null
           origem_migracao_v1?: string | null
-          posto_graduacao?: string | null
           perfil?: Database["public"]["Enums"]["perfil_usuario"]
+          posto_graduacao?: string | null
           status?: Database["public"]["Enums"]["status_registro"]
           ultimo_acesso?: string | null
         }
