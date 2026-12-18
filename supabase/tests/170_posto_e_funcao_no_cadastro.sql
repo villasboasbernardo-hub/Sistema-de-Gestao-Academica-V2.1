@@ -10,6 +10,10 @@ select has_column('public', 'usuarios', 'funcao', 'a conta tem função');
 select ok('posto_e_funcao_da_conta' = any (public.capacidades_do_banco()), 'o banco diz à tela que a conta tem assinatura');
 
 insert into auth.users (id, email) values ('a1700000-0000-0000-0000-000000000001', 't170@ciaara.teste');
+-- Um segundo Admin com acesso: no banco limpo, rebaixar a única conta Admin é recusado (`ultimo_admin`).
+insert into auth.users (id, email) values ('a1700000-0000-0000-0000-000000000002', 't170b@ciaara.teste');
+insert into public.usuarios (codigo, auth_user_id, email, nome, perfil, escopo_curso)
+values ('T170-ADM', 'a1700000-0000-0000-0000-000000000002', 't170b@ciaara.teste', 'Prova 170 B', 'admin', 'geral');
 insert into public.instrutores (id, codigo, posto_graduacao, esp_hab_obs, nome_completo, categoria, om) values
   ('c1700000-0000-0000-0000-000000000001', 'T170-INS', 'CT', 'AA', 'Instrutor T170', 'Militar', 'CIAARA');
 insert into public.usuarios (codigo, auth_user_id, email, nome, perfil, escopo_curso, instrutor_id)
