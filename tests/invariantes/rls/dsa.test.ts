@@ -80,6 +80,12 @@ const SO_LEITURA = [
   "visualizacao",
 ] as const;
 
+/** Só leitura no resto do DSA, mas edita AVALIAÇÕES (Bernardo Villas Boas, 17/12/2026, spec 048). */
+const EDITAM_AVALIACAO: readonly string[] = [
+  "ajudante_orientacao_pedagogica",
+  "encarregado_orientacao_pedagogica",
+];
+
 /** Quem escreve nos controles positivos, e o operador recortado, que é o discriminante. */
 const ESCRITORES = ["encarregado_administracao_academica", "operador"] as const;
 
@@ -520,7 +526,7 @@ describe("`DoD 4` · o teste negativo por perfil: os cinco que SÓ LEEM", () => 
       expect((data as { status: string } | null)?.status).toBe("ativo");
     });
 
-    it(`${papel} não lança atividade não letiva nem avaliação — \`42501\` nas duas`, async () => {
+    it(`${papel} não lança atividade não letiva; avaliação, só a Orientação Pedagógica`, async () => {
       const atividade = await sessao(papel)
         .from("atividades_nao_letivas")
         .insert({
@@ -549,7 +555,11 @@ describe("`DoD 4` · o teste negativo por perfil: os cinco que SÓ LEEM", () => 
           tempos_consumidos: 1,
           ta_inicial: 7,
         });
-      expect(avaliacao.error?.code, JSON.stringify(avaliacao.error)).toBe("42501");
+      expect(avaliacao.error?.code, JSON.stringify(avaliacao.error)).toBe(
+        EDITAM_AVALIACAO.includes(papel) ? undefined : "42501",
+      );
+      // O dia volta a ficar livre para os casos seguintes.
+      await servico.from("avaliacoes").delete().eq("codigo", `DSA-AVA-NEG-${papel}-${SELO}`);
     });
   }
 

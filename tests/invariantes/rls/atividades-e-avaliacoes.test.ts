@@ -288,14 +288,14 @@ describe("dias parados (FR-024, FR-028.1)", () => {
     expect(error).toBeNull();
   });
 
-  it("o UPDATE direto do global é de quem edita o calendário: o do Ajudante volta vazio (ele desfaz pela função)", async () => {
+  it("o UPDATE direto do global é de quem edita o calendário: o do Operador volta vazio (ele desfaz pela função)", async () => {
     const { data: linha } = await servico
       .from("dias_parados")
       .select("id")
       .eq("motivo", "AAV global do encarregado")
       .single();
     const id = (linha as { id: string }).id;
-    const { data } = await sessao("ajudante_administracao_academica")
+    const { data } = await sessao("operador")
       .from("dias_parados")
       .update({ status: "inativo" })
       .eq("id", id)
@@ -326,7 +326,7 @@ describe("atividade global bloqueante (FR-025.1, FR-065)", () => {
     expect(error).toBeNull();
   });
 
-  it("o Ajudante cria o TR global com bloqueia_aula e tipo de licença (spec 044: o veredito virou); sem o tipo, 42501", async () => {
+  it("o Ajudante cria o TR global com bloqueia_aula e tipo de licença (spec 044: o veredito virou); sem o tipo, o banco recusa (23514: desde 17/12/2026 ele tem calendario.criar)", async () => {
     const { error } = await sessao("ajudante_administracao_academica")
       .from("atividades_nao_letivas")
       .insert(
@@ -347,7 +347,7 @@ describe("atividade global bloqueante (FR-025.1, FR-065)", () => {
           bloqueia_aula: true,
         }),
       );
-    expect(semTipo.error?.code).toBe("42501");
+    expect(semTipo.error?.code).toBe("23514");
   });
 
   it("o Encarregado cria o TR global com bloqueia_aula (controle positivo)", async () => {
@@ -605,14 +605,6 @@ describe("avaliações do currículo e o arbitrado (FR-031.7, T142)", () => {
     expect(error).toBeNull();
   });
 
-  it("o Ajudante também recebe 42501 no arbitrado", async () => {
-    const { error } = await sessao("ajudante_administracao_academica")
-      .from("avaliacoes_curriculo")
-      .update({ ta_vista: 1, origem_ta_vista: "arbitrado" })
-      .eq("id", itemId);
-    expect(error?.code).toBe("42501");
-  });
-
   it("o Encarregado arbitra o tempo (controle positivo)", async () => {
     const { error } = await sessao("encarregado_administracao_academica")
       .from("avaliacoes_curriculo")
@@ -623,7 +615,7 @@ describe("avaliações do currículo e o arbitrado (FR-031.7, T142)", () => {
 
   /*
    * D5.3 (condição de Bernardo Villas Boas, 14/10/2026): a trilha registra quem arbitrou, quando e o valor
-   * anterior. As tentativas recusadas do Operador e do Ajudante NÃO deixam linha (a transação desfaz o gatilho).
+   * anterior. As tentativas recusadas do Operador NÃO deixam linha (a transação desfaz o gatilho).
    */
   it("a trilha do arbitrado tem UMA linha — a do Encarregado —, com o valor anterior e o autor", async () => {
     const { data } = await sessao("encarregado_administracao_academica")
@@ -645,6 +637,14 @@ describe("avaliações do currículo e o arbitrado (FR-031.7, T142)", () => {
     expect(linhas[0]?.depois["origem_ta_vista"]).toBe("arbitrado");
     expect(linhas[0]?.autor_id).not.toBeNull();
     expect(linhas[0]?.registrado_em).not.toBeNull();
+  });
+
+  it("o Ajudante também arbitra (Bernardo Villas Boas, 17/12/2026: igual ao Encarregado)", async () => {
+    const { error } = await sessao("ajudante_administracao_academica")
+      .from("avaliacoes_curriculo")
+      .update({ ta_vista: 2, origem_ta_vista: "arbitrado" })
+      .eq("id", itemId);
+    expect(error).toBeNull();
   });
 
   it("ninguém escreve na trilha do arbitrado direto: o Encarregado recebe 42501", async () => {

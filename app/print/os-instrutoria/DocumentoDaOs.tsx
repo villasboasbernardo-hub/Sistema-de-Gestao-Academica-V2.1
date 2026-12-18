@@ -52,7 +52,7 @@ export function DocumentoDaOs({ recorte, parcial, os, comNip = true }: Documento
             </tr>
           </thead>
           {os.blocos.map((b, n) => (
-            <tbody key={`${n}|${b.instrutor.nip}`} data-slot="os-instrutor" className="os-bloco">
+            <tbody key={n} data-slot="os-instrutor" className="os-bloco">
               {b.linhas.map((l, m) => (
                 <tr key={`${m}|${l.curso}|${l.disciplina}`}>
                   {m === 0 ? (
@@ -80,14 +80,15 @@ export function DocumentoDaOs({ recorte, parcial, os, comNip = true }: Documento
               </tr>
             </tbody>
           ))}
-          <tfoot>
+          {/* Num corpo, e não no pé: o pé da tabela se repete em cada página do papel (TC-003). */}
+          <tbody>
             <tr className="os-total">
               <td colSpan={comNip ? 8 : 7}>Total geral</td>
               <td className="os-numero-da-celula" data-slot="os-total-geral">
                 {os.totalGeral}
               </td>
             </tr>
-          </tfoot>
+          </tbody>
         </table>
       )}
 

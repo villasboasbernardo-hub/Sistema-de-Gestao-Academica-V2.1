@@ -178,17 +178,25 @@ async function PorTrimestre({
           detalhe={`A OS não foi montada: ${dados.erro ?? "leitura incompleta"}.`}
         />
       ) : (
-        <div
-          className="border-borda rounded-ciaara overflow-x-auto border"
-          data-slot="previa-da-os"
-        >
-          <DocumentoDaOs
-            recorte={dados.recorte}
-            parcial={dados.parcial}
-            os={dados.os}
-            comNip={emite}
-          />
-        </div>
+        <>
+          {dados.os.totalGeral !== dados.os.temposDosRegistros ? (
+            <p className="text-texto-suave text-sm" data-slot="os-conferencia-com-o-dsa">
+              {dados.os.temposDosRegistros} tempos de aula no DSA e {dados.os.totalGeral} na OS: a
+              aula com mais de um instrutor conta para cada um, e a aula sem instrutor não entra.
+            </p>
+          ) : null}
+          <div
+            className="border-borda rounded-ciaara overflow-x-auto border"
+            data-slot="previa-da-os"
+          >
+            <DocumentoDaOs
+              recorte={dados.recorte}
+              parcial={dados.parcial}
+              os={dados.os}
+              comNip={emite}
+            />
+          </div>
+        </>
       )}
     </>
   );
@@ -204,24 +212,21 @@ async function PorCurso({
   /** Quem só lê vê as turmas sem link: o papel é de quem emite (Q6). */
   readonly emite: boolean;
 }) {
-  const [turmasRes, cursosRes, arquivadasRes] = await Promise.all([
+  const [turmasRes, cursosRes] = await Promise.all([
     supabase
       .from("turmas")
       .select("id, codigo, curso_id, ano_letivo, status")
       .eq("ano_letivo", ano),
     supabase.from("cursos").select("id, codigo, classificacao"),
-    supabase.from("vw_turmas_arquivadas").select("turma_id"),
   ]);
-  if (turmasRes.error || cursosRes.error || arquivadasRes.error) {
+  if (turmasRes.error || cursosRes.error) {
     return <EstadoVazio motivo="falha-de-leitura" detalhe="As turmas do ano não foram lidas." />;
   }
-  const arquivadas = new Set(
-    (arquivadasRes.data ?? []).flatMap((a) => (a.turma_id ? [a.turma_id] : [])),
-  );
   const cursos = new Map((cursosRes.data ?? []).map((c) => [c.id, c]));
   const turmas = emOrdemDeTurma(
     (turmasRes.data ?? [])
-      .filter((t) => t.status !== "cancelada" && !arquivadas.has(t.id))
+      /* A arquivada fica: é no fim do curso que a OS dele se emite (crítico, 18/12/2026, TC-002). */
+      .filter((t) => t.status !== "cancelada")
       .map((t) => ({
         codigo: t.codigo,
         cursoCodigo: cursos.get(t.curso_id)?.codigo ?? t.codigo,
@@ -244,8 +249,8 @@ async function PorCurso({
   return (
     <section className="flex flex-col gap-3" data-slot="os-turmas-do-ano">
       <p className="text-texto-suave text-sm">
-        Cada turma leva à OS dela, com todas as aulas, do início ao fim. Turma em andamento sai
-        parcial, até hoje.
+        {emite ? "Cada turma leva à OS dela" : "A OS de cada turma sai"}, com todas as aulas, do
+        início ao fim. Turma em andamento sai parcial, até hoje.
       </p>
       <ul className="flex flex-col gap-2">
         {[...porCurso].map(([curso, doCurso]) => (

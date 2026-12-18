@@ -22,7 +22,7 @@ import { Label } from "@/components/ui/label";
 import { permissoesDoPerfil, pode } from "@/lib/autorizacao/matriz";
 import { usuarioDaSessao } from "@/lib/autorizacao/sessao";
 import { podeEmitir, quemEmite } from "@/lib/dominio/emissao-de-documentos";
-import { TRIMESTRES, trimestrePadrao, type Trimestre } from "@/lib/dominio/liq";
+import { saiComoMinuta, TRIMESTRES, trimestrePadrao, type Trimestre } from "@/lib/dominio/liq";
 import { dataParaLeitura } from "@/lib/formato/data";
 import { anoEscolhido } from "@/lib/navegacao/ano-da-tela";
 import { enderecoDaSecaoDeDisciplinas } from "@/lib/navegacao/endereco-de-turma";
@@ -84,8 +84,10 @@ export default async function LiqDoTrimestre({
   }
 
   const dados = await lerDadosDaLiq(await criarClienteDeServidor(), ano, trimestre);
-  const semPeriodo = dados.pendencias.filter((p) => p.tipo === "sem_periodo");
-  const semInstrutor = dados.pendencias.filter((p) => p.tipo === "sem_instrutor");
+  const corrigiveis = dados.pendencias.filter((p) => !p.arquivada);
+  const arquivadas = dados.pendencias.length - corrigiveis.length;
+  const semPeriodo = corrigiveis.filter((p) => p.tipo === "sem_periodo");
+  const semInstrutor = corrigiveis.filter((p) => p.tipo === "sem_instrutor");
 
   return (
     <section className="flex flex-col gap-5" data-slot="tela-da-liq">
@@ -123,7 +125,14 @@ export default async function LiqDoTrimestre({
             pendência(s).
           </p>
 
-          {dados.pendencias.length > 0 ? (
+          {arquivadas > 0 ? (
+            <p className="text-texto-suave text-sm" data-slot="pendencias-de-turma-arquivada">
+              {arquivadas} dessas pendência(s) são de turma já arquivada: contam para a minuta e não
+              aparecem na lista para corrigir.
+            </p>
+          ) : null}
+
+          {corrigiveis.length > 0 ? (
             <section
               className="border-borda rounded-ciaara flex flex-col gap-3 border p-4"
               data-slot="pendencias-da-liq"
@@ -218,7 +227,7 @@ export default async function LiqDoTrimestre({
               habilitados={dados.habilitados}
               selecionados={dados.selecionados}
               comandante={dados.comandante}
-              minuta={dados.pendencias.length > 0}
+              minuta={saiComoMinuta(dados.selecionados)}
             />
           </div>
         </>

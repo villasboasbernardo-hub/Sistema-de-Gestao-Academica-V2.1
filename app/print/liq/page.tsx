@@ -14,7 +14,7 @@ import { notFound } from "next/navigation";
 import { permissoesDoPerfil, pode } from "@/lib/autorizacao/matriz";
 import { usuarioDaSessao } from "@/lib/autorizacao/sessao";
 import { podeEmitir } from "@/lib/dominio/emissao-de-documentos";
-import { ehTrimestre, numeroDoOficio } from "@/lib/dominio/liq";
+import { ehTrimestre, numeroDoOficio, saiComoMinuta } from "@/lib/dominio/liq";
 import { criarClienteDeServidor } from "@/lib/supabase/server";
 
 import { lerDadosDaLiq } from "../../(app)/instrutores/liq/leitura";
@@ -62,7 +62,7 @@ export default async function ImpressaoDaLiq({
         habilitados={dados.habilitados}
         selecionados={dados.selecionados}
         comandante={dados.comandante}
-        minuta={dados.pendencias.length > 0}
+        minuta={saiComoMinuta(dados.selecionados)}
       />
     </main>
   );

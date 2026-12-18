@@ -17,6 +17,7 @@ import {
   recortarAoPeriodo,
   rotuloDoInstrutorNaLiq,
   A_DEFINIR,
+  saiComoMinuta,
   secaoDosSelecionados,
   tempoNoSetor,
   trimestreDaData,
@@ -352,9 +353,43 @@ describe("US2 · as pendências, todas de uma vez, antes de imprimir", () => {
       periodo: T3,
     });
     expect(pendencias).toEqual([
-      { tipo: "sem_periodo", turmaCodigo: "CAHO T1 2026", curso: "CAHO", disciplina: "Marés" },
-      { tipo: "sem_instrutor", turmaCodigo: "CAHO T1 2026", curso: "CAHO", disciplina: "Geodésia" },
+      {
+        tipo: "sem_periodo",
+        turmaCodigo: "CAHO T1 2026",
+        curso: "CAHO",
+        disciplina: "Marés",
+        arquivada: false,
+      },
+      {
+        tipo: "sem_periodo",
+        turmaCodigo: "CAHO T9 2026",
+        curso: "CAHO",
+        disciplina: "Marés",
+        arquivada: true,
+      },
+      {
+        tipo: "sem_instrutor",
+        turmaCodigo: "CAHO T1 2026",
+        curso: "CAHO",
+        disciplina: "Geodésia",
+        arquivada: false,
+      },
     ]);
+  });
+
+  it("a minuta segue o papel: um «a definir», mesmo em turma arquivada, basta (TC-001)", () => {
+    const secao = (inicio: string | null, termino: string | null, comInstrutor: boolean) =>
+      secaoDosSelecionados({
+        turmas: [turma("T1", { arquivada: true })],
+        linhas: [linha("a", "T1", "Marés", inicio, termino)],
+        designacoes: comInstrutor ? [{ linhaId: "a", instrutorId: "id-1" }] : [],
+        instrutores: [instrutor("1", "CC")],
+        escala: ESCALA,
+        periodo: T3,
+      });
+    expect(saiComoMinuta(secao("2026-07-01", "2026-07-30", true))).toBe(false);
+    expect(saiComoMinuta(secao("2026-07-01", "2026-07-30", false))).toBe(true);
+    expect(saiComoMinuta(secao(null, null, true))).toBe(true);
   });
 
   it("turma sem datas, ou fora do trimestre, não gera pendência de período", () => {

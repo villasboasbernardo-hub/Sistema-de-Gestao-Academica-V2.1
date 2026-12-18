@@ -252,14 +252,11 @@ export type DesignacaoNaLiq = { readonly linhaId: string; readonly instrutorId: 
 /**
  * Turma cancelada fica fora da seção 2, das pendências e da OS. ⚠️ A ARQUIVADA CONTA (agente de fluxo, 17/12/2026,
  * FX-102 e FX-103): arquivar é o fim normal da turma concluída, e tirá-la apagava do trimestre passado as aulas que
- * aconteceram (em 2026, de 110 a 439 aulas por trimestre). Ela só fica fora das PENDÊNCIAS, porque já não se corrige.
+ * aconteceram (em 2026, de 110 a 439 aulas por trimestre). As pendências dela também contam, marcadas `arquivada`: sem
+ * isso, a LIQ com dezenas de «a definir» dizia «0 pendências» e saía como final (crítico, 18/12/2026, TC-001).
  */
 function turmaConta(t: TurmaDaLiq): boolean {
   return t.status !== "cancelada";
-}
-
-function turmaCorrigivel(t: TurmaDaLiq): boolean {
-  return turmaConta(t) && !t.arquivada;
 }
 
 /**
@@ -363,7 +360,18 @@ export type PendenciaDaLiq = {
   readonly turmaCodigo: string;
   readonly curso: string;
   readonly disciplina: string;
+  /** A turma já está arquivada: conta para a minuta, e a tela não oferece a correção. */
+  readonly arquivada: boolean;
 };
+
+/** A LIQ sai como MINUTA enquanto houver um lugar «a definir» no próprio papel: a faixa nunca discorda das linhas. */
+export function saiComoMinuta(grupos: readonly GrupoDosSelecionados[]): boolean {
+  return grupos.some((g) =>
+    g.linhas.some(
+      (l) => l.periodo === A_DEFINIR || l.instrutores.some((i) => i.rotulo === A_DEFINIR),
+    ),
+  );
+}
 
 /**
  * `RN-LIQ-05` (US2) — todas as pendências do trimestre de uma vez: disciplina sem período, em turma cujo período cruza o
@@ -377,12 +385,17 @@ export function pendenciasDaLiq(entrada: {
   readonly periodo: Periodo;
 }): PendenciaDaLiq[] {
   const comSelecionado = new Set(entrada.designacoes.map((d) => d.linhaId));
-  const turmas = new Map(entrada.turmas.filter(turmaCorrigivel).map((t) => [t.id, t]));
+  const turmas = new Map(entrada.turmas.filter(turmaConta).map((t) => [t.id, t]));
   const pendencias: PendenciaDaLiq[] = [];
   for (const l of entrada.linhas) {
     const t = turmas.get(l.turmaId);
     if (!t) continue;
-    const base = { turmaCodigo: t.codigo, curso: t.cursoCodigo, disciplina: l.disciplina };
+    const base = {
+      turmaCodigo: t.codigo,
+      curso: t.cursoCodigo,
+      disciplina: l.disciplina,
+      arquivada: t.arquivada,
+    };
     if (!l.inicio || !l.termino) {
       if (recortarAoPeriodo(t.inicio, t.termino, entrada.periodo))
         pendencias.push({ tipo: "sem_periodo", ...base });
