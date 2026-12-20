@@ -399,6 +399,11 @@ arquivo** carrega carimbo **UTC**, gerado pela CLI do Supabase (`supabase migrat
 MUST NOT ser renomeado para "corrigir" a data**: o nome é a chave de ordenação das migrations e do
 histórico do banco, e renomeá-lo quebra a ordem e a correspondência com o que já foi aplicado.
 
+## Fluxo dos agentes
+
+pedido → specify → **arquiteto** (só se estrutural) → **Designer** (se tela nova) → **Desenvolvedor** (plan/implement)
+→ **Crítico** (produção) → achados ESTRUTURAIS voltam ao arquiteto. O **Fluxo** observa gargalos de todo o ciclo.
+
 ## Definition of Done — uma fatia só está pronta quando **todos** passam
 
 1. `tsc --noEmit` sem erro e `eslint` sem aviso novo.

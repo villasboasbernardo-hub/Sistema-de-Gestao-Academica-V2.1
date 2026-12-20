@@ -29,6 +29,8 @@ $ARGUMENTS
 Rode, nesta ordem, **sem esperar resposta entre elas**: `/speckit-specify` → `/speckit-clarify` → `/speckit-plan` →
 `/speckit-tasks` → `/speckit-analyze` → `/speckit-implement`.
 
+- **Arquiteto, logo depois do `specify`:** se o pedido tocar banco, RLS/permissões, autenticação ou criar módulo novo,
+  chame o subagente `arquiteto` para a revisão de impacto e siga o veredito; se for só tela/texto/layout, pule este passo.
 - **Dúvidas:** em cada etapa, para cada dúvida, escolha a **recomendação** e siga. Registre a decisão na spec
   (seção Clarifications) como *"adotada por padrão — Bernardo confere no fim"*. Acumule todas no **lote final**.
 - **Um PR só.** Só divida em mais de um PR se houver razão concreta (ex.: mudança do papel do DSA que só pode entrar
